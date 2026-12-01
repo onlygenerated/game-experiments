@@ -52,6 +52,7 @@ export class App {
   store = new Store(defaultKV());
   game: Game | null = null;
   renderer: Renderer | null = null;
+  private ambientFrame = 0;
   overlays: Overlay[] = [];
   fresh = new Set<string>();
   private lastKey = 0;
@@ -231,6 +232,7 @@ export class App {
     this.resizeObs.observe(board);
     this.applyOptions();
     this.layout();
+    this.startAmbient();
     // A new run opens with its story; a resumed one has nothing waiting.
     this.consumeEvents(game.events.splice(0));
     this.refresh();
@@ -310,6 +312,7 @@ export class App {
   }
 
   private teardownPlay() {
+    cancelAnimationFrame(this.ambientFrame);
     this.resizeObs?.disconnect();
     this.resizeObs = null;
     this.renderer = null;
@@ -600,7 +603,10 @@ export class App {
     }
     game.autoPickup = this.options.autoPickup;
     game.act(a);
-    if (target && this.renderer) this.renderer.flash(target.x, target.y, COLORS.player);
+    if (target && this.renderer) {
+      this.renderer.flash(target.x, target.y, COLORS.player);
+      this.renderer.lunge(target.x - before.x, target.y - before.y);
+    }
     if (p.hp < before.hp && this.renderer) this.renderer.flash(p.x, p.y, COLORS.bad);
     this.consumeEvents(game.events.splice(0));
     this.save();
@@ -609,6 +615,24 @@ export class App {
     if (game.run.over) {
       this.deathTimer = window.setTimeout(() => this.death(), 900);
     }
+  }
+
+  /**
+   * Idle life on the map (creatures breathing, the lantern flickering): a
+   * redraw about 24 times a second while nothing else is animating. Browsers
+   * pause it in background tabs; Reduce motion turns it off.
+   */
+  private startAmbient() {
+    cancelAnimationFrame(this.ambientFrame);
+    let last = 0;
+    const tick = (now: number) => {
+      if (!this.renderer) return;
+      this.ambientFrame = requestAnimationFrame(tick);
+      if (!this.renderer.ambient || this.renderer.animating || now - last < 40) return;
+      last = now;
+      this.draw();
+    };
+    this.ambientFrame = requestAnimationFrame(tick);
   }
 
   private animate() {

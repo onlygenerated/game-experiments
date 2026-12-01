@@ -1,7 +1,11 @@
-import { itemGlyph } from '../engine/content.ts';
+import { MONSTERS } from '../engine/content.ts';
 import { idx } from '../engine/dungeon.ts';
 import type { Game } from '../engine/game.ts';
 import { T_HEART, T_STAIRS, T_UP, T_WALL, type Floor } from '../engine/types.ts';
+import { alpha, rgb } from './art/color.ts';
+import { drawFoe, drawGrave, drawHeart, drawItem, drawMerchant, drawPlayer, drawSchism, drawShrine, drawStairs, foeGlow, foeRadius, glow, playerGlow, type FoePose, type PlayerLook } from './art/sprites.ts';
+import { drawDecor, drawFloor, drawHazard, drawWall, palette, tileHash } from './art/tiles.ts';
+import { foeTraits } from './art/traits.ts';
 
 export const COLORS = {
   void: '#07080c',
@@ -33,15 +37,14 @@ export const COLORS = {
   bad: '#ff8a7a',
 };
 
-const MONO = '"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace';
+/** How long a step slides between tiles, and an attack lunges. */
+const STEP_MS = 120;
+const LUNGE_MS = 170;
 
-/** A fixed 0..1 value per tile, so decorations stay put from frame to frame. */
-function tileHash(seed: number, depth: number, x: number, y: number): number {
-  let h = (seed ^ Math.imul(depth, 0x9e3779b1) ^ Math.imul(x, 0x85ebca6b) ^ Math.imul(y, 0xc2b2ae35)) >>> 0;
-  h = Math.imul(h ^ (h >>> 16), 0x7feb352d);
-  h = Math.imul(h ^ (h >>> 15), 0x846ca68b);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
+const smooth = (a: number, b: number, v: number) => {
+  const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
 
 export interface View {
   cell: number;
@@ -53,12 +56,20 @@ export interface View {
   camY: number;
 }
 
+interface Slide {
+  fx: number;
+  fy: number;
+  tx: number;
+  ty: number;
+  t0: number;
+}
+
 export class Renderer {
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
   view: View = { cell: 20, w: 0, h: 0, camX: 0, camY: 0 };
   /**
-   * How far the player has dragged the camera away from following the @, in
+   * How far the player has dragged the camera away from following the player, in
    * pixels. Clamped at every draw so it never runs past the map's edges.
    */
   private panX = 0;
@@ -75,7 +86,7 @@ export class Renderer {
    * shrinking to fit the floor. Null on wide screens.
    */
   followCell: number | null = null;
-  /** Skip hit flashes. */
+  /** No sliding, lunging, bobbing or flicker. */
   reduceMotion = false;
   /** Who "fire" would hit right now (the nearest foe in reach), marked on the map. */
   target: { x: number; y: number } | null = null;
@@ -84,6 +95,13 @@ export class Renderer {
   private boundsCache: { x0: number; y0: number; x1: number; y1: number } | null = null;
   /** Tile index → time it should stop flashing (hit feedback). */
   private flashes = new Map<string, number>();
+  /** Movement between tiles, per actor ('p' or a monster id). */
+  private slides = new Map<string | number, Slide>();
+  private facings = new Map<string | number, { x: number; y: number }>();
+  private lunges = new Map<string | number, { dx: number; dy: number; t0: number }>();
+  private slidesFloor: Floor | null = null;
+  /** One pixel per tile, scaled up smoothly: the lighting. */
+  private light = document.createElement('canvas');
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -98,7 +116,14 @@ export class Renderer {
 
   flash(x: number, y: number, color: string) {
     if (this.reduceMotion) return;
-    this.flashes.set(`${x},${y},${color}`, performance.now() + 180);
+    this.flashes.set(`${x},${y},${color}`, performance.now() + 220);
+  }
+
+  /** The player lunges toward a tile they attacked. */
+  lunge(dx: number, dy: number) {
+    if (this.reduceMotion) return;
+    const n = Math.hypot(dx, dy) || 1;
+    this.lunges.set('p', { dx: dx / n, dy: dy / n, t0: performance.now() });
   }
 
   resize(w: number, h: number) {
@@ -184,6 +209,31 @@ export class Renderer {
     return [Math.round(cam), cam - rest];
   }
 
+  /** Where an actor is drawn this frame, in fractional tiles: it slides from its last tile. */
+  private place(key: string | number, x: number, y: number, now: number): { x: number; y: number } {
+    let s = this.slides.get(key);
+    if (!s) {
+      s = { fx: x, fy: y, tx: x, ty: y, t0: 0 };
+      this.slides.set(key, s);
+    }
+    if (s.tx !== x || s.ty !== y) {
+      const cur = this.at(s, now);
+      const dx = x - s.tx;
+      const dy = y - s.ty;
+      if (dx || dy) this.facings.set(key, { x: Math.sign(dx), y: Math.sign(dy) });
+      // Teleports, stairs and long jumps snap; steps slide.
+      const far = Math.abs(x - cur.x) > 1.5 || Math.abs(y - cur.y) > 1.5;
+      Object.assign(s, far || this.reduceMotion ? { fx: x, fy: y } : { fx: cur.x, fy: cur.y }, { tx: x, ty: y, t0: now });
+    }
+    return this.at(s, now);
+  }
+
+  private at(s: Slide, now: number) {
+    const k = Math.min(1, (now - s.t0) / STEP_MS);
+    const e = 1 - (1 - k) * (1 - k);
+    return { x: s.fx + (s.tx - s.fx) * e, y: s.fy + (s.ty - s.fy) * e };
+  }
+
   draw(game: Game) {
     const { ctx, view: v } = this;
     const run = game.run;
@@ -191,17 +241,28 @@ export class Renderer {
     const p = run.player;
     const dark = game.has('darkness');
     const elements = game.has('elements');
+    const now = performance.now();
+    const still = this.reduceMotion;
+    const t = still ? 0 : now / 1000;
+
+    if (this.slidesFloor !== f) {
+      this.slides.clear();
+      this.lunges.clear();
+      this.slidesFloor = f;
+    }
+    const pp = this.place('p', p.x, p.y, now);
+
     // Fit what exists of the floor when it can be shown legibly; otherwise follow the player.
     const b = this.bounds(f);
     const fit = Math.floor(Math.min(v.w / (b.x1 - b.x0), v.h / (b.y1 - b.y0)));
     v.cell = this.followCell ?? Math.max(this.tileRange[0], Math.min(this.tileRange[1], fit));
     const c = v.cell;
 
-    [v.camX, this.panX] = this.axis(v.w, b.x0 * c, b.x1 * c, p.x * c + c / 2, this.panX);
-    [v.camY, this.panY] = this.axis(v.h, b.y0 * c, b.y1 * c, p.y * c + c / 2, this.panY);
+    [v.camX, this.panX] = this.axis(v.w, b.x0 * c, b.x1 * c, pp.x * c + c / 2, this.panX);
+    [v.camY, this.panY] = this.axis(v.h, b.y0 * c, b.y1 * c, pp.y * c + c / 2, this.panY);
 
-    // Each premise has its own floors: palette, pattern and a scatter of decorations.
     const T = game.lex.premise.tiles;
+    const P = palette(T);
     ctx.fillStyle = T.void;
     ctx.fillRect(0, 0, v.w, v.h);
 
@@ -211,136 +272,272 @@ export class Renderer {
     const y1 = Math.min(f.h, Math.ceil((v.camY + v.h) / c));
     const sxOf = (x: number) => x * c - v.camX;
     const syOf = (y: number) => y * c - v.camY;
+    const wall = (x: number, y: number) => x < 0 || y < 0 || x >= f.w || y >= f.h || f.tiles[y * f.w + x] === T_WALL;
+    const shown = (i: number) => !dark || game.visible.has(i) || f.explored[i] === 1;
+    const seed = game.world.seed;
+    const cave = !!f.caverns;
 
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const glyph = (ch: string, x: number, y: number, color: string, bold = false, scale = 0.72) => {
-      ctx.font = `${bold ? 700 : 500} ${Math.round(c * scale)}px ${MONO}`;
-      ctx.fillStyle = color;
-      ctx.fillText(ch, sxOf(x) + c / 2, syOf(y) + c / 2 + 1);
-    };
-
-    // Tiles with something standing on them skip their own glyph, so the two don't overprint.
-    const covered = new Set<number>([idx(f, p.x, p.y)]);
-    for (const m of run.monsters) if (game.visible.has(idx(f, m.x, m.y))) covered.add(idx(f, m.x, m.y));
-    for (const fi of run.items) if (game.visible.has(idx(f, fi.x, fi.y))) covered.add(idx(f, fi.x, fi.y));
-
+    // --- Ground: floors, walls, stairs, hazards, decorations ----------------
+    let heartAt: { x: number; y: number } | null = null;
     for (let y = y0; y < y1; y++) {
       for (let x = x0; x < x1; x++) {
         const i = idx(f, x, y);
-        const seen = game.visible.has(i);
-        if (dark && !seen && !f.explored[i]) continue;
-        ctx.globalAlpha = seen ? 1 : 0.38;
+        if (!shown(i)) continue;
         const sx = sxOf(x);
         const sy = syOf(y);
-        const t = f.tiles[i];
-        if (t === T_WALL) {
-          // Only walls that border a floor are drawn, so rooms read as outlines
-          // instead of a striped slab. A floor below gets a lit top edge.
-          if (!this.bordersFloor(f.tiles, f.w, f.h, x, y)) continue;
-          ctx.fillStyle = T.wall;
-          ctx.fillRect(sx, sy, c, c);
-          if (y + 1 < f.h && f.tiles[i + f.w] !== T_WALL) {
-            ctx.fillStyle = T.wallEdge;
-            ctx.fillRect(sx, sy + c - Math.max(2, c * 0.16), c, Math.max(2, c * 0.16));
+        const tl = f.tiles[i];
+        const h = tileHash(seed, run.depth, x, y);
+        if (tl === T_WALL) {
+          if (!this.bordersFloor(f.tiles, f.w, f.h, x, y)) {
+            // Deep rock: solid, a shade darker than the wall tops, so masses read as stone, not holes.
+            if (x >= b.x0 && x < b.x1 && y >= b.y0 && y < b.y1) {
+              ctx.fillStyle = P.rock;
+              ctx.fillRect(sx, sy, c, c);
+            }
+            continue;
           }
+          drawWall(ctx, sx, sy, c, P, !wall(x, y + 1), { n: !wall(x, y - 1), w: !wall(x - 1, y), e: !wall(x + 1, y) }, x, y, h);
           continue;
         }
-        ctx.fillStyle = T.floorAlt && (x + y) % 2 ? T.floorAlt : T.floor;
-        ctx.fillRect(sx, sy, c, c);
+        const h2 = tileHash(seed, run.depth, x, y, 1);
+        drawFloor(ctx, sx, sy, c, P, !!T.floorAlt && (x + y) % 2 === 1, h, h2, cave, { n: wall(x, y - 1), w: wall(x - 1, y), e: wall(x + 1, y) });
         const g = f.glimmer[i];
-        if (covered.has(i) && !(g && elements)) continue;
-        if (t === T_STAIRS) glyph('>', x, y, COLORS.stairs, true, 0.8);
-        else if (t === T_UP) glyph('<', x, y, COLORS.stairsUp, true, 0.8);
-        else if (t === T_HEART) glyph('♥', x, y, COLORS.heart, true, 0.9);
+        if (tl === T_HEART) heartAt = { x, y };
+        if (tl === T_STAIRS) drawStairs(ctx, sx, sy, c, true, P.floor, COLORS.stairs);
+        else if (tl === T_UP) drawStairs(ctx, sx, sy, c, false, P.floor, COLORS.stairsUp);
         else if (g && elements) {
           const look = game.lex.element(g);
-          ctx.fillStyle = look.tint;
-          ctx.fillRect(sx + 1, sy + 1, c - 2, c - 2);
-          glyph(look.glyph, x, y, look.color, true);
+          drawHazard(ctx, sx, sy, c, g, look.tint, look.color, h, t);
         } else if (g) {
-          // Dormant: a faint tint and a different dot. Means nothing — yet.
-          glyph('∙', x, y, game.lex.element(g).dormant, true, 0.9);
-        } else {
-          const h = tileHash(game.world.seed, run.depth, x, y);
-          if (T.decor.length && h < T.density) {
-            const d = T.decor[Math.floor((h / T.density) * T.decor.length) % T.decor.length];
-            glyph(d.glyph, x, y, d.color, false, 0.62);
-          } else glyph(T.dot, x, y, T.dotColor);
+          // Dormant: a faint fleck in the stone. Means nothing — yet.
+          ctx.fillStyle = alpha(game.lex.element(g).dormant, 0.9);
+          ctx.beginPath();
+          ctx.arc(sx + c * (0.3 + h * 0.4), sy + c * (0.35 + h2 * 0.3), Math.max(1.2, c * 0.06), 0, Math.PI * 2);
+          ctx.fill();
+        } else if (P.decor.length && h < T.density * 1.6) {
+          const k = Math.floor((h / (T.density * 1.6)) * P.decor.length) % P.decor.length;
+          drawDecor(ctx, sx, sy, c, alpha(P.decor[k], 0.75), Math.floor(h2 * 3), h2);
         }
       }
     }
-    ctx.globalAlpha = 1;
 
     const canShow = (x: number, y: number) => game.visible.has(idx(f, x, y));
     const remembered = (x: number, y: number) => !dark || f.explored[idx(f, x, y)] === 1;
+    const cx = (x: number) => sxOf(x) + c / 2;
+    const cy = (y: number) => syOf(y) + c / 2;
 
+    // --- Things on the ground: fixtures, then items --------------------------
+    if (heartAt) drawHeart(ctx, cx(heartAt.x), cy(heartAt.y), c, COLORS.heart, t, still);
     if (f.shrine && remembered(f.shrine.pos.x, f.shrine.pos.y)) {
       const s = f.shrine;
-      glyph('Ω', s.pos.x, s.pos.y, s.used ? COLORS.shrineUsed : COLORS.shrine, true, 0.8);
+      drawShrine(ctx, cx(s.pos.x), cy(s.pos.y), c, COLORS.shrine, s.used, t, still);
     }
     const sc = f.schism;
-    if (sc && game.schismOpen(sc) && remembered(sc.pos.x, sc.pos.y)) glyph('◈', sc.pos.x, sc.pos.y, COLORS.schism, true, 0.85);
+    const schismOpen = !!sc && game.schismOpen(sc) && remembered(sc.pos.x, sc.pos.y);
+    if (sc && schismOpen) drawSchism(ctx, cx(sc.pos.x), cy(sc.pos.y), c, COLORS.schism, t, still);
     const mc = f.merchant;
-    if (mc && game.has('commerce') && remembered(mc.pos.x, mc.pos.y)) glyph('&', mc.pos.x, mc.pos.y, COLORS.merchant, true, 0.8);
+    const merchantShown = !!mc && game.has('commerce') && remembered(mc.pos.x, mc.pos.y);
+    if (mc && merchantShown) drawMerchant(ctx, cx(mc.pos.x), cy(mc.pos.y), c, COLORS.merchant, t, still);
     for (const g of game.floorGraves()) {
-      if (remembered(g.x, g.y)) glyph('†', g.x, g.y, g.looted ? '#5d6270' : COLORS.grave, true, 0.8);
+      if (remembered(g.x, g.y)) drawGrave(ctx, cx(g.x), cy(g.y), c, COLORS.grave, g.looted);
     }
-    // A foe standing on an item hides it: the two glyphs would overprint each other.
     const occupied = new Set(run.monsters.filter((m) => canShow(m.x, m.y)).map((m) => idx(f, m.x, m.y)));
     for (const fi of run.items) {
       if (!canShow(fi.x, fi.y) || occupied.has(idx(f, fi.x, fi.y))) continue;
-      glyph(itemGlyph(fi.item), fi.x, fi.y, COLORS[fi.item.kind], true);
+      const el = fi.item.element && elements ? game.lex.element(fi.item.element).color : null;
+      drawItem(ctx, cx(fi.x), cy(fi.y), c, fi.item, COLORS[fi.item.kind], el, t, still);
     }
+
+    // --- Actors, back to front -----------------------------------------------
+    const ranged = game.ctx.harm === 'volley';
+    const actors: { y: number; draw: () => void; glow: () => void; bar?: () => void }[] = [];
+    const live = new Set<string | number>(['p']);
     for (const m of run.monsters) {
-      if (!canShow(m.x, m.y)) continue;
-      const look = game.lex.foe(m.kind);
-      const color = elements && m.element ? game.lex.element(m.element).color : look.color;
-      glyph(look.glyph, m.x, m.y, color, true, 0.8);
-      // Health tick under wounded monsters, and a "?" over unaware ones in the dark.
-      const sx = sxOf(m.x);
-      const sy = syOf(m.y);
-      if (m.hp < m.maxHp) {
-        ctx.fillStyle = '#3b1f22';
-        ctx.fillRect(sx + 3, sy + c - 4, c - 6, 2);
-        ctx.fillStyle = COLORS.bad;
-        ctx.fillRect(sx + 3, sy + c - 4, Math.max(1, ((c - 6) * m.hp) / m.maxHp), 2);
+      if (!canShow(m.x, m.y)) {
+        this.slides.delete(m.id);
+        continue;
       }
-      if (m.stun > 0) {
-        ctx.font = `700 ${Math.round(c * 0.38)}px ${MONO}`;
-        ctx.fillStyle = COLORS.stun;
-        ctx.fillText('z', sx + c - 4, sy + 6);
-      } else if (dark && !m.aware) {
-        ctx.font = `700 ${Math.round(c * 0.38)}px ${MONO}`;
-        ctx.fillStyle = '#8b8f9c';
-        ctx.fillText('?', sx + c - 4, sy + 6);
+      live.add(m.id);
+      const at = this.place(m.id, m.x, m.y, now);
+      const def = MONSTERS[m.kind];
+      const tr = foeTraits({
+        maxHp: m.maxHp,
+        atk: m.atk,
+        def: m.def,
+        speed: def.speed,
+        erratic: def.erratic,
+        ranged: ranged && !!def.skirmish,
+        element: elements ? m.element : null,
+      });
+      const pose: FoePose = {
+        t,
+        seed: (m.id * 0.618) % 1,
+        aware: !dark || m.aware,
+        stunned: m.stun > 0,
+        facing: this.facings.get(m.id) ?? { x: p.x >= m.x ? 1 : -1, y: 0 },
+        look: { x: pp.x - at.x, y: pp.y - at.y },
+        still,
+      };
+      const color = game.lex.foe(m.kind).color;
+      const X = sxOf(at.x) + c / 2;
+      const Y = syOf(at.y) + c / 2;
+      actors.push({
+        y: at.y,
+        draw: () => drawFoe(ctx, X, Y, c, tr, color, pose),
+        glow: () => foeGlow(ctx, X, Y, c, tr, pose),
+        bar: () => {
+          if (m.hp < m.maxHp) {
+            const w = Math.max(c * 0.5, foeRadius(tr, c) * 2);
+            const bx = X - w / 2;
+            const by = syOf(at.y) + c - Math.max(3, c * 0.08);
+            const bh = Math.max(2, Math.round(c * 0.07));
+            ctx.fillStyle = 'rgba(10,6,8,0.85)';
+            ctx.fillRect(bx - 1, by - 1, w + 2, bh + 2);
+            ctx.fillStyle = COLORS.bad;
+            ctx.fillRect(bx, by, Math.max(1, (w * m.hp) / m.maxHp), bh);
+          }
+          if (m.stun > 0) {
+            ctx.font = `700 ${Math.round(c * 0.34)}px system-ui, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = COLORS.stun;
+            ctx.fillText('z', X + c * 0.32, syOf(at.y) + c * 0.14 + (still ? 0 : Math.sin(t * 3) * c * 0.04));
+          }
+        },
+      });
+    }
+    for (const k of this.slides.keys()) if (!live.has(k)) this.slides.delete(k);
+
+    const lg = this.lunges.get('p');
+    let lx = 0;
+    let ly = 0;
+    if (lg) {
+      const k = (now - lg.t0) / LUNGE_MS;
+      if (k >= 1) this.lunges.delete('p');
+      else {
+        const s = Math.sin(k * Math.PI) * c * 0.28;
+        lx = lg.dx * s;
+        ly = lg.dy * s;
+        this.facings.set('p', { x: Math.sign(lg.dx), y: Math.sign(lg.dy) });
       }
     }
+    const pf = this.facings.get('p') ?? { x: 1, y: 0 };
+    const weapon = p.weapon;
+    const look: PlayerLook = {
+      t,
+      facing: pf,
+      weapon: weapon?.atk ?? 0,
+      weaponColor: weapon?.element && elements ? game.lex.element(weapon.element).color : COLORS.weapon,
+      armour: p.armor?.def ?? 0,
+      still,
+    };
+    const PX = sxOf(pp.x) + c / 2 + lx;
+    const PY = syOf(pp.y) + c / 2 + ly;
+    actors.push({ y: pp.y + 0.01, draw: () => drawPlayer(ctx, PX, PY, c, look), glow: () => playerGlow(ctx, PX, PY, c, look) });
+    actors.sort((a, b2) => a.y - b2.y);
+    for (const a of actors) a.draw();
+
+    // --- Light: one value per tile, smoothed into soft pools ----------------
+    const lx0 = Math.max(0, x0 - 1);
+    const ly0 = Math.max(0, y0 - 1);
+    const lw = Math.min(f.w, x1 + 1) - lx0;
+    const lh = Math.min(f.h, y1 + 1) - ly0;
+    if (lw > 0 && lh > 0) {
+      const L = this.light;
+      if (L.width !== lw || L.height !== lh) {
+        L.width = lw;
+        L.height = lh;
+      }
+      const lc = L.getContext('2d')!;
+      const img = lc.createImageData(lw, lh);
+      const NIGHT = rgb(T.void);
+      const sight = game.stats.sight;
+      const flick = still ? 1 : 1 + 0.035 * Math.sin(t * 7.1) * Math.sin(t * 3.3);
+      const R = (dark ? Math.min(sight, 8) + 0.6 : 9) * flick;
+      for (let y = 0; y < lh; y++) {
+        for (let x = 0; x < lw; x++) {
+          const tx = x + lx0;
+          const ty = y + ly0;
+          const i = ty * f.w + tx;
+          let bright: number;
+          if (game.visible.has(i)) {
+            const d = Math.hypot(tx - pp.x, ty - pp.y);
+            bright = dark ? 1 - 0.8 * smooth(0.8, R, d) : 1 - 0.42 * smooth(2.5, R, d);
+          } else if (dark) bright = f.explored[i] ? 0.26 : 0;
+          else bright = 0.36;
+          const o = (y * lw + x) * 4;
+          img.data[o] = NIGHT[0];
+          img.data[o + 1] = NIGHT[1];
+          img.data[o + 2] = NIGHT[2];
+          img.data[o + 3] = Math.round((1 - bright) * 255);
+        }
+      }
+      lc.putImageData(img, 0, 0);
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(L, sxOf(lx0), syOf(ly0), lw * c, lh * c);
+      ctx.restore();
+    }
+
+    // --- Glow: light sources shine through the dark --------------------------
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const pulse = still ? 1 : 0.8 + 0.2 * Math.sin(t * 2.5);
+    if (heartAt) glow(ctx, cx(heartAt.x), cy(heartAt.y), c * 1.8, COLORS.heart, 0.45 * pulse);
+    if (f.shrine && !f.shrine.used && remembered(f.shrine.pos.x, f.shrine.pos.y)) glow(ctx, cx(f.shrine.pos.x), cy(f.shrine.pos.y) - c * 0.16, c * 1.3, COLORS.shrine, 0.4 * pulse);
+    if (sc && schismOpen) glow(ctx, cx(sc.pos.x), cy(sc.pos.y), c * 1.4, COLORS.schism, 0.38 * pulse);
+    if (mc && merchantShown) glow(ctx, cx(mc.pos.x), cy(mc.pos.y), c * 1.1, '#ffcf6e', 0.18);
+    const st = f.stairs;
+    if (f.tiles[idx(f, st.x, st.y)] === T_STAIRS && remembered(st.x, st.y)) glow(ctx, cx(st.x), cy(st.y), c * 0.9, COLORS.stairs, 0.12);
+    if (elements) {
+      for (const k in f.glimmer) {
+        const i = Number(k);
+        if (f.glimmer[i] !== 'ember' || !game.visible.has(i)) continue;
+        const gx = i % f.w;
+        const gy = (i - gx) / f.w;
+        if (gx < x0 - 1 || gx > x1 || gy < y0 - 1 || gy > y1) continue;
+        glow(ctx, cx(gx), cy(gy), c * 0.9, '#ff7a33', 0.22 * pulse);
+      }
+    }
+    for (const a of actors) a.glow();
+    ctx.restore();
+
+    // A soft vignette pulls the eye to the middle.
+    const vg = ctx.createRadialGradient(v.w / 2, v.h / 2, Math.min(v.w, v.h) * 0.35, v.w / 2, v.h / 2, Math.max(v.w, v.h) * 0.75);
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, 'rgba(0,0,0,0.45)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, v.w, v.h);
+
+    // --- Markers: drawn over the light so they always read ------------------
+    for (const a of actors) a.bar?.();
     if (this.travelTarget) {
-      const t = this.travelTarget;
+      const tt = this.travelTarget;
       ctx.save();
       ctx.strokeStyle = COLORS.shrine;
       ctx.lineWidth = 2;
       ctx.setLineDash([4, 3]);
-      ctx.strokeRect(sxOf(t.x) + 2, syOf(t.y) + 2, c - 4, c - 4);
+      ctx.beginPath();
+      ctx.ellipse(cx(tt.x), cy(tt.y) + c * 0.2, c * 0.36, c * 0.16, 0, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.restore();
     }
-    glyph('@', p.x, p.y, COLORS.player, true, 0.82);
     if (this.target && canShow(this.target.x, this.target.y)) {
       // Corner brackets: the nearest foe your means can reach.
-      const t = this.target;
+      const tg = this.target;
       ctx.fillStyle = COLORS.target;
       const k = Math.max(3, c * 0.25);
-      for (const [cx, cy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
-        ctx.fillRect(sxOf(t.x) + cx * (c - k), syOf(t.y) + cy * (c - 2), k, 2);
-        ctx.fillRect(sxOf(t.x) + cx * (c - 2), syOf(t.y) + cy * (c - k), 2, k);
+      for (const [qx, qy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+        ctx.fillRect(sxOf(tg.x) + qx * (c - k), syOf(tg.y) + qy * (c - 2), k, 2);
+        ctx.fillRect(sxOf(tg.x) + qx * (c - 2), syOf(tg.y) + qy * (c - k), 2, k);
       }
     }
     if (this.hoverCursor) {
-      const h = this.hoverCursor;
+      const hc = this.hoverCursor;
       ctx.strokeStyle = 'rgba(232, 228, 216, 0.35)';
       ctx.lineWidth = 1;
-      ctx.strokeRect(sxOf(h.x) + 0.5, syOf(h.y) + 0.5, c - 1, c - 1);
+      ctx.strokeRect(sxOf(hc.x) + 0.5, syOf(hc.y) + 0.5, c - 1, c - 1);
     }
     if (this.lookCursor) {
       const l = this.lookCursor;
@@ -350,30 +547,51 @@ export class Renderer {
       // Corner ticks make the cursor read as a reticle, not a selection.
       ctx.fillStyle = COLORS.shrine;
       const k = Math.max(3, c * 0.22);
-      for (const [cx, cy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
-        ctx.fillRect(sxOf(l.x) + cx * (c - k), syOf(l.y) + cy * (c - 2), k, 2);
-        ctx.fillRect(sxOf(l.x) + cx * (c - 2), syOf(l.y) + cy * (c - k), 2, k);
+      for (const [qx, qy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+        ctx.fillRect(sxOf(l.x) + qx * (c - k), syOf(l.y) + qy * (c - 2), k, 2);
+        ctx.fillRect(sxOf(l.x) + qx * (c - 2), syOf(l.y) + qy * (c - k), 2, k);
       }
     }
 
-    const now = performance.now();
     this.trails = this.trails.filter((tr) => tr.until > now);
     for (const tr of this.trails) {
-      ctx.globalAlpha = (tr.until - now) / 260;
-      ctx.fillStyle = COLORS.shot;
-      for (const t of tr.path) ctx.fillRect(sxOf(t.x) + c / 2 - 2, syOf(t.y) + c / 2 - 2, 4, 4);
+      const a = (tr.until - now) / 260;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = alpha(COLORS.shot, 0.8 * a);
+      ctx.lineWidth = Math.max(2, c * 0.08);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      tr.path.forEach((q, n) => (n ? ctx.lineTo(cx(q.x), cy(q.y)) : ctx.moveTo(cx(q.x), cy(q.y))));
+      ctx.stroke();
+      const head = tr.path[tr.path.length - 1];
+      glow(ctx, cx(head.x), cy(head.y), c * 0.6, COLORS.shot, 0.6 * a);
+      ctx.restore();
     }
-    ctx.globalAlpha = 1;
     for (const [k, until] of this.flashes) {
       if (until < now) {
         this.flashes.delete(k);
         continue;
       }
-      const [x, y, color] = k.split(',');
-      ctx.globalAlpha = (until - now) / 180;
+      // An impact: a burst of short rays that spreads and fades.
+      const [fx, fy, color] = k.split(',');
+      const prog = 1 - (until - now) / 220;
+      const X = cx(Number(fx));
+      const Y = cy(Number(fy));
+      ctx.globalAlpha = 1 - prog;
       ctx.strokeStyle = color;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(sxOf(Number(x)) + 1, syOf(Number(y)) + 1, c - 2, c - 2);
+      ctx.lineWidth = Math.max(1.5, c * 0.06);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let n = 0; n < 8; n++) {
+        const a = (n / 8) * Math.PI * 2 + 0.3;
+        const r0 = c * (0.18 + prog * 0.25);
+        const r1 = r0 + c * 0.14;
+        ctx.moveTo(X + Math.cos(a) * r0, Y + Math.sin(a) * r0);
+        ctx.lineTo(X + Math.cos(a) * r1, Y + Math.sin(a) * r1);
+      }
+      ctx.stroke();
+      ctx.lineCap = 'butt';
     }
     ctx.globalAlpha = 1;
   }
@@ -390,7 +608,16 @@ export class Renderer {
     return false;
   }
 
+  /** Something is mid-motion: keep drawing every frame until it settles. */
   get animating(): boolean {
-    return this.flashes.size > 0 || this.trails.length > 0;
+    if (this.flashes.size > 0 || this.trails.length > 0 || this.lunges.size > 0) return true;
+    const now = performance.now();
+    for (const s of this.slides.values()) if (now - s.t0 < STEP_MS) return true;
+    return false;
+  }
+
+  /** Idle life (bobbing, flicker) wants a slow redraw even when nothing moves. */
+  get ambient(): boolean {
+    return !this.reduceMotion;
   }
 }
