@@ -15,7 +15,7 @@ import { T_WALL, type Item, type Monster, type MonsterKind, type Pos, type RuleI
 import { derive, frontier, eligible, emergenceOf, previewLevel, previewRule, RULES, RULE_ORDER, type Preview } from '../rules/rules.ts';
 import { createWorld, type WorldOpts } from '../engine/world.ts';
 import { NEUTRAL, withOverrides, type Almanac } from '../engine/almanac.ts';
-import { isDialled, LEVEL_NAME } from '../rules/dials.ts';
+import { isDialled } from '../rules/dials.ts';
 import { DIAL_WORDS } from '../theme/dials-text.ts';
 import { lexiconFor } from '../theme/lexicon.ts';
 
@@ -62,6 +62,8 @@ export interface Choice {
   preview?: Preview;
   unlocks?: RuleId[];
   disabled?: boolean;
+  /** Rule offers and tuning cards: the rule's level now and after, and its two edges in short words. */
+  dial?: { rule: RuleId; from: number; to: number; up: string; down: string; level?: string };
 }
 
 export interface Settings {
@@ -207,11 +209,21 @@ export function choices(g: Game): Choice[] {
       for (const id of f.shrine?.offers ?? []) {
         const r = L.rule(id);
         const lv = g.world.dials && isDialled(id) ? (g.world.almanac?.start[id] ?? 1) : undefined;
+        const words = DIAL_WORDS[id];
+        const to = isDialled(id) ? (lv ?? 2) : 0;
         out.push({
           intent: { kind: 'draft', rule: id },
           kind: 'shrine',
-          label: `Draft ${r.name}${lv ? ` at ${lv} (${LEVEL_NAME[lv]})` : ''}`,
-          detail: lv ? `${r.tagline} ${DIAL_WORDS[id]?.levels?.[lv - 1] ?? ''}` : r.tagline,
+          label: `Draft ${r.name}`,
+          detail: r.tagline,
+          dial: {
+            rule: id,
+            from: 0,
+            to,
+            up: words?.up ?? r.upside,
+            down: words?.down ?? r.downside,
+            level: to && to !== 2 ? words?.levels?.[to - 1] : undefined,
+          },
           preview: previewRule(p, g.ctx, id, info, L, lv),
           unlocks: unlocksOf(g, id),
         });
@@ -222,8 +234,9 @@ export function choices(g: Game): Choice[] {
         out.push({
           intent: { kind: 'tune', rule: t.rule, dir: t.dir },
           kind: 'dial',
-          label: `${t.dir > 0 ? 'Raise' : 'Lower'} ${L.rule(t.rule).name} ${now} → ${to} (${LEVEL_NAME[to]})`,
-          detail: `${DIAL_WORDS[t.rule]?.levels?.[to - 1] ?? ''}${t.dir > 0 ? ' Raising heals you fully.' : ' Lowering gives no boon.'}`,
+          label: `${t.dir > 0 ? 'Raise' : 'Lower'} ${L.rule(t.rule).name}`,
+          detail: t.dir > 0 ? 'Raising heals you fully.' : 'Lowering gives no boon.',
+          dial: { rule: t.rule, from: now, to, up: DIAL_WORDS[t.rule]?.up ?? '', down: DIAL_WORDS[t.rule]?.down ?? '', level: DIAL_WORDS[t.rule]?.levels?.[to - 1] },
           preview: previewLevel(p, g.ctx, t.rule, to, info, L),
         });
       }

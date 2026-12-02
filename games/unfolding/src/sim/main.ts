@@ -26,6 +26,7 @@ import {
 } from './driver.ts';
 import { ARRIVAL, foeFacts, harmFacts, HAZARDS, KIND, PLAIN, RULE_STATE, SHAPES, TIMES } from './legend.ts';
 
+const pips = (lv: number) => `<span class="pips" aria-label="level ${lv} of 4">${[1, 2, 3, 4].map((n) => `<i class="${n <= lv ? 'on' : ''}"></i>`).join('')}</span>`;
 const esc = (s: string | number) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
 
@@ -246,9 +247,18 @@ function choiceCard(c: Choice, i: number, g: Game): string {
   const notes = pv?.notes.length ? `<ul class="notes">${pv.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : '';
   const unlocks = c.unlocks?.length ? `<p class="unlocks">Opens the way to ${c.unlocks.map((r) => `<span>${esc(g.lex.rule(r).name)}</span>`).join(' ')}</p>` : '';
   const variant = c.intent.kind === 'draft' && c.intent.rule && g.world.variants[c.intent.rule] === 'alt' ? `<p class="unlocks">This world rolls it as <span class="alt">${esc(g.lex.rule(c.intent.rule).variant.name)}</span></p>` : '';
+  const dl = c.dial;
+  // Rule offers and tuning cards read like the dials panel: level circles, then + and − in short words.
+  const dialHTML = dl
+    ? `<span class="cdial">
+        ${dl.to || dl.from ? `<span class="clevel">${pips(dl.from)}<span class="arrow">→</span>${pips(dl.to)}<span class="lvname">${dl.to} ${LEVEL_NAME[dl.to]}</span></span>` : ''}
+        <span class="edges"><span class="good">+ ${esc(dl.up)}</span><span class="bad">− ${esc(dl.down)}</span></span>
+        ${dl.level ? `<span class="detail">${esc(dl.level)}</span>` : ''}
+      </span>`
+    : '';
   return `<button class="choice" data-choice="${i}" style="--c:${k.color}" ${c.disabled ? 'disabled' : ''}>
     <span class="icon">${k.icon}</span>
-    <span class="body"><b>${esc(c.label)}</b>${c.detail ? `<span class="detail">${esc(c.detail)}</span>` : ''}${diff}${notes}${variant}${unlocks}</span>
+    <span class="body"><b>${esc(c.label)}</b>${dialHTML}${c.detail ? `<span class="detail">${esc(c.detail)}</span>` : ''}${diff}${notes}${variant}${unlocks}</span>
   </button>`;
 }
 
