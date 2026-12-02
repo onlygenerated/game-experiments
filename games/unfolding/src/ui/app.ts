@@ -24,6 +24,7 @@ import {
   schismHTML,
   shopHTML,
   shrineHTML,
+  spellsHTML,
   storyHTML,
   sidebarHTML,
   topbarHTML,
@@ -55,6 +56,9 @@ export class App {
   private ambientFrame = 0;
   overlays: Overlay[] = [];
   fresh = new Set<string>();
+  /** Arcana just arrived: its spell buttons pulse until first used. */
+  private spellsNew = false;
+  private hadArcana: boolean | null = null;
   private lastKey = 0;
   private resizeObs: ResizeObserver | null = null;
   private deathTimer = 0;
@@ -192,6 +196,8 @@ export class App {
     this.game = game;
     this.overlays = [];
     this.fresh.clear();
+    this.hadArcana = null;
+    this.spellsNew = false;
     this.look = null;
     this.hover = null;
     game.autoPickup = this.options.autoPickup;
@@ -203,6 +209,7 @@ export class App {
         <div class="toasts" aria-hidden="true"></div>
         <button data-cmd="fire" class="fire-fab" hidden></button>
         <button data-cmd="stairs" class="stairs-fab" hidden></button>
+        <div class="spells"></div>
         <div class="lookslot"></div></main>
       <section class="log" aria-live="polite"></section>
       <nav class="pad" aria-label="Controls">
@@ -551,6 +558,17 @@ export class App {
     }
     this.renderLook();
     q('.side-body')!.innerHTML = sidebarHTML(game, this.fresh);
+    const arcana = game.has('arcana');
+    if (this.hadArcana === false && arcana) this.spellsNew = true;
+    this.hadArcana = arcana;
+    const spells = q('.spells');
+    if (spells) {
+      const html = spellsHTML(game, this.spellsNew, !matchMedia('(pointer: coarse)').matches);
+      if (spells.dataset.html !== html) {
+        spells.innerHTML = html;
+        spells.dataset.html = html;
+      }
+    }
     q('.log')!.innerHTML = logHTML(game);
     const screen = q('.play-screen')!;
     screen.classList.toggle('has-arcana', game.has('arcana'));
@@ -867,9 +885,11 @@ export class App {
         this.fire();
         break;
       case 'z':
+        this.spellsNew = false;
         this.act({ type: 'ability', ability: 'cleave' });
         break;
       case 'x':
+        this.spellsNew = false;
         this.act({ type: 'ability', ability: 'mend' });
         break;
       case 'c':
@@ -1198,6 +1218,7 @@ export class App {
         this.act({ type: 'drop', id: Number(d.id) });
         break;
       case 'ability':
+        this.spellsNew = false;
         this.act({ type: 'ability', ability: d.ability as 'cleave' | 'mend' });
         break;
       case 'shrine':

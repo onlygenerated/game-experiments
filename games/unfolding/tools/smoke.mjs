@@ -363,6 +363,24 @@ try {
       ok('phone: the Pack tab switches the open sheet to the pack', (await page.isVisible('.side .panel[data-group="pack"]')) && !(await page.isVisible('.side .panel[data-group="stats"]')));
       await page.click('.sheet-close');
       await page.waitForTimeout(300);
+      // Arcana's spells sit on the map as buttons, not only in the Stats sheet.
+      ok('phone: no spell buttons before Arcana', !(await page.isVisible('.spell')));
+      await page.evaluate(() => {
+        const a = window.unfolding, g = a.game;
+        if (!g.world.rules.includes('arcana')) g.adopt('arcana', 'shrine');
+        g.events.splice(0);
+        a.overlays = [];
+        g.run.player.mana = 9;
+        g.run.player.hp = 1;
+        a.refresh();
+      });
+      ok('phone: Arcana puts its spells on the map', (await page.isVisible('.spell-cleave')) && (await page.isVisible('.spell-mend')));
+      ok('phone: the top bar shows mana', await page.isVisible('.tb-mana'));
+      ok('phone: Mend glows when you are hurt', await page.isVisible('.spell-mend.ready'));
+      await shot(page, 'phone-2h-spells');
+      await page.click('.spell-mend', { force: true });
+      const mended = await page.evaluate(() => [window.unfolding.game.run.player.hp, window.unfolding.game.run.player.mana]);
+      ok(`phone: tapping Mend casts it (hp ${mended[0]}, mana ${mended[1]})`, mended[0] > 1 && mended[1] < 9);
     }
 
     // Look mode.

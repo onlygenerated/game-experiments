@@ -212,6 +212,31 @@ export function sidebarHTML(game: Game, fresh: ReadonlySet<string>): string {
   return out.join('');
 }
 
+const SPELL_ICON = {
+  cleave: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19C7 9 14 4 21 3"/><path d="M5 21c4-7 9-10 16-11"/><path d="M3 15c3-6 7-9 11-11"/></svg>',
+  mend: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/><circle cx="12" cy="12" r="9.5"/></svg>',
+};
+
+/**
+ * Arcana's abilities as big round buttons on the map, where a thumb finds
+ * them. Each shows its mana cost, dims when you can't afford it, and glows
+ * when it would help right now: Cleave with a foe next to you, Mend when hurt.
+ */
+export function spellsHTML(game: Game, isNew: boolean, keys: boolean): string {
+  if (!game.has('arcana') || !game.has('peril')) return '';
+  const p = game.run.player;
+  const L = game.lex;
+  const adjacent = game.run.monsters.some((m) => Math.max(Math.abs(m.x - p.x), Math.abs(m.y - p.y)) === 1);
+  const hurt = p.hp <= game.stats.maxHp * 0.6;
+  const spell = (id: 'cleave' | 'mend', cost: number, ready: boolean, key: string) => {
+    const afford = p.mana >= cost;
+    const name = L.t(id === 'cleave' ? 'ability.cleave' : 'ability.mend');
+    return `<button data-cmd="ability" data-ability="${id}" class="spell spell-${id}${afford && ready ? ' ready' : ''}${isNew ? ' new' : ''}"${afford ? '' : ' aria-disabled="true"'} title="${esc(`${name} · ${L.t('hud.manaCost', { n: cost })}`)}">
+      <span class="spell-orb">${SPELL_ICON[id]}<span class="spell-cost">${cost}</span></span><span class="spell-name">${esc(name)}${keys ? ` <kbd>${key}</kbd>` : ''}</span></button>`;
+  };
+  return spell('cleave', CLEAVE_COST, adjacent, 'Z') + spell('mend', MEND_COST, hurt, 'X');
+}
+
 export function topbarHTML(game: Game, look: boolean): string {
   const run = game.run;
   const L = game.lex;
@@ -220,6 +245,7 @@ export function topbarHTML(game: Game, look: boolean): string {
     <span class="tb-heir">${esc(run.player.name)} · ${esc(L.t('hud.heir', { n: run.gen }))}</span>
     <span class="tb-depth">${esc(L.t('hud.depth', { n: run.depth }))}${floorNameHTML(game)}</span>${game.testing ? '<span class="tb-testing" title="Testing mode is on (Options)">Testing</span>' : ''}
     ${game.has('peril') ? `<span data-cmd="stats" role="button" tabindex="0" class="tb-hp${run.player.hp <= game.stats.maxHp / 3 ? ' low' : ''}">${esc(L.t('hud.hpOf', { n: Math.max(0, run.player.hp), max: game.stats.maxHp }))}</span>` : ''}
+    ${game.stats.maxMana > 0 ? `<span data-cmd="stats" role="button" tabindex="0" class="tb-mana" title="${esc(L.t('hud.mana'))}" aria-label="${esc(L.t('hud.mana'))}">${game.run.player.mana}/${game.stats.maxMana}</span>` : ''}
     <span class="spacer"></span>
     <button data-cmd="look" class="ghost tb-look${look ? ' on' : ''}" aria-pressed="${look}">Look <kbd>;</kbd></button>
     ${game.world.rules.length ? '<button data-cmd="codex" class="ghost tb-codex">Codex <kbd>C</kbd></button>' : ''}
