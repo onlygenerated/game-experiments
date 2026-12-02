@@ -145,14 +145,17 @@ try {
         cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
       const cam = () => page.evaluate(() => [window.unfolding.renderer.view.camX, window.unfolding.game.run.turn]);
       const [camBefore, turnBefore] = await cam();
-      // Drag toward whichever side has more map to reveal.
-      const dir = camBefore > 200 ? 1 : -1;
       const cx = box.x + box.width / 2;
       const cy = box.y + box.height / 2;
-      await touch('touchStart', cx, cy);
-      for (let i = 1; i <= 10; i++) await touch('touchMove', cx + dir * i * 18, cy);
-      await touch('touchEnd');
-      await page.waitForTimeout(100);
+      const drag = async (dir) => {
+        await touch('touchStart', cx, cy);
+        for (let i = 1; i <= 10; i++) await touch('touchMove', cx + dir * i * 18, cy);
+        await touch('touchEnd');
+        await page.waitForTimeout(100);
+      };
+      // Drag one way; if the camera already sat at that edge of the map, drag the other.
+      await drag(1);
+      if ((await cam())[0] === camBefore) await drag(-1);
       const [camAfter, turnAfter] = await cam();
       ok(`phone: dragging pans the map (camX ${camBefore} → ${camAfter})`, camAfter !== camBefore);
       ok('phone: a drag is not a move', turnAfter === turnBefore);
