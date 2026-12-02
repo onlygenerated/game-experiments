@@ -306,6 +306,7 @@ export const BASE_TEXT = {
   'hud.heir': '{heir} {n}',
   'hud.shrineDepth': '{shrineName} · {depth} {n}',
   'hud.pack': '{Pack}',
+  'hud.packEmpty': 'You carry nothing yet.',
   'hud.ammo': '{Ammos}',
   'hud.harm': 'How harm works',
   'hud.harm.open': 'Unsettled: a {schism} will decide. Until then you strike.',

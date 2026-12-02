@@ -746,10 +746,11 @@ p.gloss {
   background: #241c38;
 }
 
-/* The Pack sheet and its button only exist on narrow screens. */
+/* The Pack and Stats sheets and their buttons only exist on narrow screens. */
 .pad-sheet,
 .sheet-scrim,
-.sheet-head {
+.sheet-head,
+.panel.sheet-only {
   display: none;
 }
 .tb-short {
@@ -874,10 +875,42 @@ p.gloss {
     visibility: visible;
     transition: transform 0.2s ease;
   }
+  /* Each sheet shows only its own panels: Pack is what you carry, Stats is
+     you. Rules are in the Codex, so they stay off both. */
+  .panel.sheet-only {
+    display: block;
+  }
+  .play-screen[data-sheet='pack'] .side-body > .panel:not([data-group='pack']),
+  .play-screen[data-sheet='stats'] .side-body > .panel:not([data-group='stats']),
+  .side-body > .panel[data-group='rules'] {
+    display: none;
+  }
+  .sheet-tabs {
+    display: flex;
+    gap: 4px;
+  }
+  .sheet-tab {
+    background: none;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    padding: 6px 12px;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--muted);
+  }
+  .sheet-tab[aria-selected='true'] {
+    color: var(--text);
+    border-bottom-color: var(--accent);
+  }
+  .topbar .tb-hp {
+    cursor: pointer;
+  }
   .sheet-head {
     display: flex;
     align-items: center;
-    justify-content: flex-end;
+    justify-content: space-between;
     position: sticky;
     top: 0;
     z-index: 1;

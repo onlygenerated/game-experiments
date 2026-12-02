@@ -211,6 +211,7 @@ const TEXT: Record<MessageKey, string> = {
   'hud.heir': 'heir {n}',
   'hud.shrineDepth': 'Rule Shrine · depth {n}',
   'hud.pack': 'Pack',
+  'hud.packEmpty': 'You carry nothing yet.',
   'fact.heals': 'Heals {n}',
   'fact.nourish': 'Satiety +{n}',
   'fact.attack': 'Attack +{n}',

@@ -343,6 +343,7 @@ try {
       await page.click('.pad-sheet');
       await page.waitForTimeout(300);
       ok('phone: Pack opens the sheet', await page.isVisible('.side .sheet-head'));
+      ok('phone: the Pack sheet shows only what you carry', !(await page.isVisible('.side .panel[data-group="stats"]')) && !(await page.isVisible('.side .panel[data-group="rules"]')));
     }
     ok(`${vp.name}: the Here panel offers it`, await page.isVisible('[data-cmd="pickup"][data-id="8800"]'));
     await shot(page, `${vp.name}-2f-here`);
@@ -350,9 +351,18 @@ try {
     const packed = await page.evaluate(() => window.unfolding.game.run.player.inventory.some((i) => i.id === 8800));
     ok(`${vp.name}: Pick up puts it in the pack`, packed);
     if (vp.isMobile) {
-      await page.click('.sheet-head [data-cmd="sheet"]');
+      await page.click('.sheet-close');
       await page.waitForTimeout(300);
       ok('phone: Close hides the sheet', !(await page.isVisible('.side .sheet-head')));
+      await page.click('.pad-stats');
+      await page.waitForTimeout(300);
+      ok('phone: Stats opens a sheet about you, without the pack', (await page.isVisible('.side .panel[data-group="stats"]')) && !(await page.isVisible('.side .panel[data-group="pack"]')));
+      await shot(page, 'phone-2g-stats');
+      await page.click('.sheet-tab[data-sheet="pack"]');
+      await page.waitForTimeout(300);
+      ok('phone: the Pack tab switches the open sheet to the pack', (await page.isVisible('.side .panel[data-group="pack"]')) && !(await page.isVisible('.side .panel[data-group="stats"]')));
+      await page.click('.sheet-close');
+      await page.waitForTimeout(300);
     }
 
     // Look mode.

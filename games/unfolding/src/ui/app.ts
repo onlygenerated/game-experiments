@@ -212,7 +212,8 @@ export class App {
             .join('')}
         </div>
         <div class="pad-actions">
-          <button data-cmd="sheet" class="pad-sheet" aria-expanded="false">Pack</button>
+          <button data-cmd="sheet" data-sheet="pack" class="pad-sheet" aria-expanded="false">Pack</button>
+          <button data-cmd="sheet" data-sheet="stats" class="pad-sheet pad-stats" aria-expanded="false">Stats</button>
           <button data-cmd="stairs" class="pad-stairs" disabled>Stairs</button>
           <button data-cmd="wait" class="pad-wait">Wait</button>
           <button data-cmd="pickup" class="pad-pickup" disabled>Pick up</button>
@@ -221,7 +222,7 @@ export class App {
         </div>
       </nav>
       <div class="sheet-scrim" data-cmd="sheet"></div>
-      <aside class="side"><div class="sheet-head"><span class="grip"></span><button class="ghost" data-cmd="sheet">Close</button></div><div class="side-body"></div></aside>
+      <aside class="side"><div class="sheet-head"><span class="grip"></span><span class="sheet-tabs" role="tablist"><button class="sheet-tab" role="tab" data-cmd="sheet" data-sheet="pack" data-tab="1">Pack</button><button class="sheet-tab" role="tab" data-cmd="sheet" data-sheet="stats" data-tab="1">Stats</button></span><button class="ghost sheet-close" data-cmd="sheet">Close</button></div><div class="side-body"></div></aside>
       <div class="overlay" hidden></div>
     </div>`;
     const board = this.root.querySelector<HTMLElement>('.board')!;
@@ -421,13 +422,23 @@ export class App {
     this.act(at ? { type: 'fire', x: at.x, y: at.y } : { type: 'fire' });
   }
 
-  /** Phones: open or close the Pack sheet (stats, pack, rules) over the map. */
-  private toggleSheet(open?: boolean) {
+  /**
+   * Phones: open or close a sheet over the map. Pack shows only what you
+   * carry (equipped, underfoot, pack); Stats shows you (vitals, character,
+   * abilities). Rules live in the Codex. Tapping the open sheet's button
+   * again closes it; the other button switches sheets.
+   */
+  private toggleSheet(open?: boolean, which?: 'pack' | 'stats') {
     const screen = this.root.querySelector<HTMLElement>('.play-screen');
     if (!screen) return;
-    const on = open ?? !screen.classList.contains('sheet-open');
+    const isOpen = screen.classList.contains('sheet-open');
+    const current = screen.dataset.sheet;
+    const on = open ?? (which && isOpen && which !== current ? true : !isOpen);
+    if (which) screen.dataset.sheet = which;
+    else if (!screen.dataset.sheet) screen.dataset.sheet = 'pack';
     screen.classList.toggle('sheet-open', on);
-    this.root.querySelector('.pad-sheet')?.setAttribute('aria-expanded', String(on));
+    for (const b of screen.querySelectorAll<HTMLElement>('.pad-sheet')) b.setAttribute('aria-expanded', String(on && b.dataset.sheet === screen.dataset.sheet));
+    for (const b of screen.querySelectorAll<HTMLElement>('.sheet-tab')) b.setAttribute('aria-selected', String(b.dataset.sheet === screen.dataset.sheet));
     if (on) this.stopTravel(null);
   }
 
@@ -1209,7 +1220,12 @@ export class App {
         this.draw();
         break;
       case 'sheet':
-        this.toggleSheet();
+        // A tab inside the open sheet only switches; the bar's buttons toggle.
+        this.toggleSheet(d.tab ? true : undefined, d.sheet as 'pack' | 'stats' | undefined);
+        break;
+      case 'stats':
+        // The HP readout in the top bar: Stats on a phone, nothing to open on a wide screen.
+        if (this.root.querySelector('.pad-stats') && getComputedStyle(this.root.querySelector('.pad-stats')!).display !== 'none') this.toggleSheet(true, 'stats');
         break;
     }
   }
