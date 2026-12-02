@@ -58,7 +58,7 @@ export interface FoePose {
 
 /** Radius of a foe's body for a tile size. */
 export function foeRadius(tr: FoeTraits, c: number): number {
-  return c * (0.2 + 0.13 * tr.mass);
+  return c * (0.25 + 0.12 * tr.mass);
 }
 
 /** Where a foe's body centre sits this frame (bob, hover, jitter). */
@@ -230,16 +230,16 @@ function eyes(ctx: Ctx, tr: FoeTraits, cx: number, cy: number, r: number, color:
   const lx = p.look.x / len;
   const ly = p.look.y / len;
   let ex = cx;
-  let ey = cy - r * 0.12;
+  let ey = cy - r * 0.24;
   if (tr.pace === 'swift') {
     ex = cx + p.facing.x * r * 0.35;
-    ey = cy + p.facing.y * r * 0.35 - r * 0.1;
-  } else if (tr.pace === 'sluggish') ey = cy;
+    ey = cy + p.facing.y * r * 0.35 - r * 0.22;
+  } else if (tr.pace === 'sluggish') ey = cy - r * 0.1;
   const dark = darken(color, 0.8);
   ctx.lineWidth = Math.max(1, r * 0.1);
   ctx.lineCap = 'round';
   const one = tr.ranged;
-  const er = r * (one ? 0.42 : 0.24);
+  const er = r * (one ? 0.36 : 0.24);
   const spots = one ? [0] : [-1, 1];
   for (const s of spots) {
     const x = ex + s * r * 0.36;
@@ -280,6 +280,45 @@ function eyes(ctx: Ctx, tr: FoeTraits, cx: number, cy: number, r: number, color:
       ctx.fill();
     }
   }
+  // Every foe has a mouth full of fangs and, once it knows you're there,
+  // angry brows: nothing else on the map has a face like that.
+  const my = ey + (one ? er + r * 0.2 : r * 0.42);
+  const mw = r * (one ? 0.42 : 0.5);
+  ctx.strokeStyle = dark;
+  ctx.lineWidth = Math.max(1, r * 0.09);
+  if (p.aware && !p.stunned) {
+    ctx.fillStyle = '#2a0a0e';
+    ctx.beginPath();
+    ctx.moveTo(ex - mw, my - r * 0.05);
+    ctx.quadraticCurveTo(ex, my + r * 0.42, ex + mw, my - r * 0.05);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fbf6ea';
+    for (const s of [-1, 1]) {
+      const fx = ex + s * mw * 0.45;
+      ctx.beginPath();
+      ctx.moveTo(fx - r * 0.09, my - r * 0.03);
+      ctx.lineTo(fx, my + r * 0.17);
+      ctx.lineTo(fx + r * 0.09, my - r * 0.03);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.lineWidth = Math.max(1.2, r * 0.11);
+    ctx.beginPath();
+    for (const s of one ? [-1, 1] : [-1, 1]) {
+      const bx = one ? ex + s * er * 0.55 : ex + s * r * 0.36;
+      const top = ey - er - r * (one ? 0.06 : 0.1);
+      ctx.moveTo(bx - s * r * 0.2, top - r * 0.1);
+      ctx.lineTo(bx + s * r * 0.12, top + r * 0.04);
+    }
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(ex - mw * 0.6, my);
+    ctx.quadraticCurveTo(ex, my + r * (p.stunned ? -0.08 : 0.06), ex + mw * 0.6, my);
+    ctx.stroke();
+  }
   ctx.lineCap = 'butt';
 }
 
@@ -288,7 +327,14 @@ export function drawFoe(ctx: Ctx, cx: number, cy: number, c: number, tr: FoeTrai
   const r = foeRadius(tr, c);
   const o = foeOffset(tr, c, p);
   const groundY = cy + c * 0.3;
-  shadow(ctx, cx + o.dx * 0.5, groundY, r * (tr.pace === 'swift' ? 1.3 : 1.05) * (o.lift ? 0.75 : 1), undefined, o.lift ? 0.25 : 0.4);
+  const sr = r * (tr.pace === 'swift' ? 1.3 : 1.05) * (o.lift ? 0.8 : 1);
+  shadow(ctx, cx + o.dx * 0.5, groundY, sr, undefined, o.lift ? 0.25 : 0.4);
+  // A red ring on the ground marks every foe as hostile at a glance.
+  ctx.strokeStyle = p.aware ? 'rgba(255,80,80,0.85)' : 'rgba(255,110,110,0.5)';
+  ctx.lineWidth = Math.max(1.5, c * 0.045);
+  ctx.beginPath();
+  ctx.ellipse(cx, groundY, Math.min(c * 0.46, sr * 1.12), Math.min(c * 0.17, sr * 0.45), 0, 0, TAU);
+  ctx.stroke();
   const bx = cx + o.dx;
   const by = cy + o.dy - o.lift + (tr.pace === 'sluggish' ? c * 0.02 : 0);
 
@@ -540,7 +586,7 @@ export function playerGlow(ctx: Ctx, cx: number, cy: number, c: number, look: Pl
   const l = lanternAt(c, look);
   const flick = look.still ? 1 : 0.9 + 0.1 * Math.sin(look.t * 13) * Math.sin(look.t * 7.3);
   glow(ctx, cx + l.x, cy + l.y, c * 0.55, LANTERN, 0.55 * flick);
-  glow(ctx, cx, cy, c * 2.2, '#ffb45a', 0.12 * flick);
+  glow(ctx, cx, cy, c * 2.2, '#ffb45a', 0.06 * flick);
 }
 
 // ---------------------------------------------------------------------------

@@ -462,9 +462,9 @@ export class Renderer {
           let bright: number;
           if (game.visible.has(i)) {
             const d = Math.hypot(tx - pp.x, ty - pp.y);
-            bright = dark ? 1 - 0.8 * smooth(0.8, R, d) : 1 - 0.42 * smooth(2.5, R, d);
-          } else if (dark) bright = f.explored[i] ? 0.26 : 0;
-          else bright = 0.36;
+            bright = dark ? 1 - 0.55 * smooth(1.5, R, d) : 1 - 0.18 * smooth(4, R, d);
+          } else if (dark) bright = f.explored[i] ? 0.42 : 0;
+          else bright = 0.55;
           const o = (y * lw + x) * 4;
           img.data[o] = NIGHT[0];
           img.data[o + 1] = NIGHT[1];
@@ -506,7 +506,7 @@ export class Renderer {
     // A soft vignette pulls the eye to the middle.
     const vg = ctx.createRadialGradient(v.w / 2, v.h / 2, Math.min(v.w, v.h) * 0.35, v.w / 2, v.h / 2, Math.max(v.w, v.h) * 0.75);
     vg.addColorStop(0, 'rgba(0,0,0,0)');
-    vg.addColorStop(1, 'rgba(0,0,0,0.45)');
+    vg.addColorStop(1, 'rgba(0,0,0,0.22)');
     ctx.fillStyle = vg;
     ctx.fillRect(0, 0, v.w, v.h);
 
