@@ -33,6 +33,34 @@ or locked, and a legend fixes one icon, colour and plain name per kind of thing 
 Means of Harm, foes, floor shapes, time, hazards). Code: `src/sim/`; tests:
 `src/__tests__/sim.test.ts`.
 
+### Rule dials and the world almanac
+
+Every dialled rule has a level, 0 (dormant) to 4 (absolute); **level 2 is the game as it
+was**, so golden tests and probes still describe it. Numbers per level: `src/rules/dials.ts`;
+words: `src/theme/dials-text.ts`. Monsters obey the same dials (Peril hits them and you
+alike, Darkness shrinks how far they see, Things lets them carry and drink potions).
+
+The **almanac** (`src/engine/almanac.ts`) is what a world is made of: item mix, items per
+floor, foe mix and density, hazard stones, ember share, gold, and the starting rulebook.
+Rule levels multiply it. A world with no almanac uses today's odds.
+
+A **dials world** (`world.dials`, on by default in the simulator, off in the game until it
+has UI for it) rolls an almanac and a starting rulebook from its seed; its rules arrive at
+level 1 or their starting level (the starting rules wake by themselves after floor 1);
+shrines add raise and lower cards (raising heals, lowering doesn't); Peril and Bestiary
+creep up with depth.
+
+In the simulator: **Rule dials** (− / + set any level as a step in the tree),
+**World almanac** (sliders; change from here or restart the seed), **Autopilot to the
+next shrine decision**, and the **Low / high probe**. URLs pin a world:
+`sim.html?seed=123&almanac=food:40,goblin:2,hunger:3` (rule names set starting levels;
+`&dials=0` turns dials worlds off). The game takes `?seed=` and `?almanac=` too.
+`npx vite-node tools/dial-probe.ts 12` runs the probe for every dial and almanac line.
+
+New worlds are the classic dungeon (The Old Stone, Strike, rooms and corridors, plain
+turns) while `BALANCE.world.classic` is on; the other premises and axioms stay in the
+code and in old saves.
+
 ## Controls and options
 
 Arrows / vi keys / numpad move; tap the map to step, hold a spot to walk there, drag to

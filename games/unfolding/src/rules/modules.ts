@@ -21,6 +21,7 @@ import type { Item, ItemKind, Player, RuleId, RunState, Tone } from '../engine/t
 import type { Lexicon } from '../theme/lexicon.ts';
 import { alt, has, weightOf, type Derived, type RuleCtx } from './ctx.ts';
 import { MEANS } from './harm.ts';
+import { dial } from './dials.ts';
 
 export const BASE_HP = B.player.hp;
 export const BASE_STAT = 3;
@@ -162,9 +163,10 @@ export const MODULES: Record<RuleId, RuleModule> = {
     id: 'durability',
     tier: 3,
     prereqs: ['arms'],
-    derive: (d, p) => {
-      if (p.weapon) d.attack += 2;
-      if (p.armor) d.defense += 1;
+    derive: (d, p, ctx) => {
+      const D = dial(ctx, 'durability');
+      if (p.weapon) d.attack += D.forge;
+      if (p.armor) d.defense += D.armorForge;
     },
     notes: ({ lex, arms }) => [
       ...(arms.length ? [] : [lex.t('note.carry.none')]),
@@ -176,19 +178,22 @@ export const MODULES: Record<RuleId, RuleModule> = {
     tier: 3,
     prereqs: ['arms'],
     derive: (d, p, ctx) => {
+      const W = dial(ctx, 'weight');
       if (p.weapon) {
         const w = weightOf(p.weapon, ctx);
-        if (w > p.str) d.attackCost = 2;
+        if (w > p.str && W.unusable) d.attack -= p.weapon.atk ?? 0;
+        else if (w > p.str + W.slack) d.attackCost = 2;
         else {
-          d.stagger = Math.min(0.6, w * 0.08);
+          d.stagger = Math.min(0.6, w * W.stagger);
           // Volley: a heavy launcher hits as hard but doesn't carry as far.
           if (ctx.harm === 'volley') d.range = Math.max(B.harm.minRange, d.range - Math.floor(w / 3));
         }
       }
       if (p.armor) {
         const w = weightOf(p.armor, ctx);
-        if (w > p.str) d.moveCost = 2;
-        else d.defense += Math.floor(w / 3);
+        if (w > p.str && W.unusable) d.defense -= p.armor.def ?? 0;
+        else if (w > p.str + W.slack) d.moveCost = 2;
+        else d.defense += Math.floor(w / W.absorbDiv);
       }
     },
     notes: ({ lex, arms, p, ctx }) => [
@@ -228,8 +233,10 @@ export const MODULES: Record<RuleId, RuleModule> = {
     tier: 3,
     prereqs: ['peril'],
     derive: (d, _p, ctx) => {
-      d.sight = alt(ctx, 'darkness') ? 3 : 5;
-      d.sneak = 2;
+      const D = dial(ctx, 'darkness');
+      // The Deep Dark variant sees two less at every level.
+      d.sight = alt(ctx, 'darkness') ? Math.max(1, D.sight - 2) : D.sight;
+      d.sneak = D.sneak;
     },
     reinterpretFloor: (h) => {
       for (const m of h.run.monsters) m.aware = false;
@@ -260,9 +267,10 @@ export const MODULES: Record<RuleId, RuleModule> = {
     id: 'arcana',
     tier: 4,
     prereqs: ['growth'],
-    derive: (d, p) => {
-      d.maxMana += 3 + p.level;
-      d.maxHp -= 4;
+    derive: (d, p, ctx) => {
+      const A = dial(ctx, 'arcana');
+      d.maxMana += Math.round((3 + p.level) * A.mana);
+      d.maxHp -= A.hpCost;
     },
     onAdopt: (h) => {
       h.run.player.mana = h.stats.maxMana;

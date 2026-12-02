@@ -1,3 +1,4 @@
+import { almanacFloor, type Almanac } from './almanac.ts';
 import { hashSeed, Rng } from './rng.ts';
 import { BALANCE as B } from './balance.ts';
 import { T_FLOOR, T_HEART, T_STAIRS, T_UP, T_WALL, type Element, type Floor, type Pos, type Rect } from './types.ts';
@@ -83,6 +84,8 @@ export interface LayoutOpts {
   caverns?: boolean;
   /** The deepest floor of this Age: the way down is the Heart. */
   heart?: boolean;
+  /** The world almanac: its hazard lines thin out, add or recolour stones. */
+  almanac?: Almanac;
 }
 
 /**
@@ -93,6 +96,7 @@ export interface LayoutOpts {
  */
 export function generateLayout(worldSeed: number, depth: number, opts: LayoutOpts = { halls: true, sprawl: false }): Floor {
   const full = opts.caverns ? caveLayout(worldSeed, depth, opts.sprawl) : fullLayout(worldSeed, depth, opts.sprawl);
+  almanacFloor(full, worldSeed, depth, opts.almanac);
   const floor = opts.halls ? full : opts.caverns ? soloCave(full) : soloLayout(full);
   if (opts.caverns) floor.caverns = true;
   if (opts.heart) markHeart(floor);

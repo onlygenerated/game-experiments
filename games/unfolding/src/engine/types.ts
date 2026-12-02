@@ -1,5 +1,6 @@
 import type { HarmId } from '../rules/harm.ts';
 import type { PremiseId } from '../theme/premise.ts';
+import type { Almanac } from './almanac.ts';
 
 export type RuleId =
   | 'halls'
@@ -38,10 +39,18 @@ export const T_UP = 3;
 /** The Heart (M-55): on the deepest floor of an Age, in place of the stairs down. */
 export const T_HEART = 4;
 
+/** A tuning card at a shrine (dials worlds): raise or lower an active rule by one level. */
+export interface Tune {
+  rule: RuleId;
+  dir: 1 | -1;
+}
+
 export interface Shrine {
   pos: Pos;
   /** Filled in the first time the player steps on it, from the frontier at that moment. */
   offers: RuleId[] | null;
+  /** Dials worlds: raise and lower cards offered alongside the frontier. */
+  tunes?: Tune[];
   used: boolean;
   /** Left unanswered when its floor was left behind; it offers nothing now. */
   dark?: boolean;
@@ -146,6 +155,8 @@ export interface Monster {
   element: Element | null;
   /** The turn you last harmed it (Discourse: composure returns to the unaddressed). */
   heard?: number;
+  /** Things at level 3+: an item it carries (and uses: a potion when hurt). Drops when it dies. */
+  carry?: Item | null;
 }
 
 export interface Player {
@@ -259,6 +270,21 @@ export interface World {
   heart?: number;
   /** Ages that have ended, oldest first. */
   ages?: AgeRecord[];
+  /**
+   * Rules with dials: each active rule's level, 1–4 (missing = 2, today's game).
+   * See rules/dials.ts.
+   */
+  levels?: Partial<Record<RuleId, number>>;
+  /**
+   * A dials world: rules arrive at level 1 (or at the starting rulebook's
+   * level), shrines also offer raise/lower cards, and Peril and Bestiary
+   * creep up with depth. Off: every rule sits at level 2, as before dials.
+   */
+  dials?: boolean;
+  /** What the world is made of (engine/almanac.ts). Missing: today's odds. */
+  almanac?: Almanac;
+  /** The depth each rule last changed level on (one move per floor). */
+  tunedAt?: Partial<Record<RuleId, number>>;
 }
 
 export type Tone = 'info' | 'good' | 'bad' | 'rule' | 'dim';

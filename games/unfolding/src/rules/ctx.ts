@@ -1,6 +1,7 @@
 /** The small shared vocabulary every rule module and the engine use to ask "which rules are on?". */
 import type { Item, Player, RuleId, SpaceId, TimeId, World } from '../engine/types.ts';
 import type { HarmId } from './harm.ts';
+import type { Almanac } from '../engine/almanac.ts';
 
 export interface RuleCtx {
   rules: ReadonlySet<RuleId>;
@@ -10,11 +11,23 @@ export interface RuleCtx {
   /** Shape of Space and Flow of Time (Phase 3). Missing means rooms and turns. */
   space?: SpaceId;
   time?: TimeId;
+  /** Rule levels (rules/dials.ts): missing means 2. */
+  levels?: Partial<Record<RuleId, number>>;
+  /** The world almanac (engine/almanac.ts): missing means today's odds. */
+  almanac?: Almanac;
 }
 
-export function ctxOf(world: Pick<World, 'rules' | 'variants'> & { genome?: World['genome'] }): RuleCtx {
+export function ctxOf(world: Pick<World, 'rules' | 'variants'> & Partial<Pick<World, 'genome' | 'levels' | 'almanac'>>): RuleCtx {
   const ax = world.genome?.axioms;
-  return { rules: new Set(world.rules), variants: world.variants, harm: ax?.harm ?? 'strike', space: ax?.space ?? 'rooms', time: ax?.time ?? 'turns' };
+  return {
+    rules: new Set(world.rules),
+    variants: world.variants,
+    harm: ax?.harm ?? 'strike',
+    space: ax?.space ?? 'rooms',
+    time: ax?.time ?? 'turns',
+    levels: world.levels,
+    almanac: world.almanac,
+  };
 }
 
 export function has(ctx: RuleCtx, id: RuleId): boolean {

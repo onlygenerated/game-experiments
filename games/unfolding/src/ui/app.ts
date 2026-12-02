@@ -2,7 +2,7 @@ import { article, Game, type Action, type GameEvent } from '../engine/game.ts';
 import { canTravelTo, nearbyThreats, travelStep } from '../engine/travel.ts';
 import { T_UP, type Pos } from '../engine/types.ts';
 import type { RuleId, World } from '../engine/types.ts';
-import { defaultKV, heirName, newWorld, randomSeed, Store } from '../engine/world.ts';
+import { createWorld, defaultKV, heirName, randomSeed, Store, worldOptsFromUrl } from '../engine/world.ts';
 import { BALANCE } from '../engine/balance.ts';
 import { repealable, RULE_ORDER } from '../rules/rules.ts';
 import { lexiconFor } from '../theme/lexicon.ts';
@@ -1055,7 +1055,9 @@ export class App {
     const world = d.world ? this.store.world(d.world) : null;
     switch (d.cmd) {
       case 'new-world': {
-        const w = newWorld(randomSeed());
+        // Classic worlds; ?seed= and ?almanac= pin them for testing (dials need the simulator for now).
+        const url = worldOptsFromUrl(location.search);
+        const w = createWorld(url.seed ?? randomSeed(), { almanac: url.opts.almanac });
         this.store.saveWorld(w);
         this.begin(w, null);
         break;
