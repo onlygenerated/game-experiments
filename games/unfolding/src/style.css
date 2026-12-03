@@ -2188,3 +2188,25 @@ button.primary:hover:not(:disabled) {
   border-bottom-color: var(--brass);
   color: var(--brass-hi);
 }
+/* Watch mode: the hero plays itself; Stop and the speed take Wait and Look's places. */
+.pad-actions .pad-speed[hidden] { display: none; }
+.watching .pad-actions .pad-wait,
+.watching .pad-actions .pad-look { display: none; }
+.pad-actions button.pad-watch.on { background: var(--accent); border-color: var(--accent); color: #1a1030; font-weight: 700; }
+.watch-ask {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 auto 8px;
+  max-width: 720px;
+  padding: 10px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: #1d1530;
+  color: #ecdfff;
+}

@@ -8,4 +8,6 @@ export const ICON = {
   wait: svg('<path d="M7 3h10M7 21h10"/><path d="M8 3v2.5c0 2 4 4.5 4 6.5s-4 4.5-4 6.5V21M16 3v2.5c0 2-4 4.5-4 6.5s4 4.5 4 6.5V21"/>'),
   pickup: svg('<path d="M12 3v11M7.5 9.5 12 14l4.5-4.5"/><path d="M4 17v3h16v-3"/>'),
   look: svg('<path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+  watch: svg('<path d="M8 5.5v13l10-6.5z"/>'),
+  stop: svg('<rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/>'),
 };
