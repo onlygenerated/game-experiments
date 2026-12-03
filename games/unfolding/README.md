@@ -50,6 +50,12 @@ eat, arms, shrines, level-ups, merchants, dive from depth); with the defaults it
 exactly as before. Logic: `src/sim/batch.ts` (tested in `batch.test.ts`); page:
 `src/sim/batch-main.ts`.
 
+**Watch mode** (in the game itself): the Watch button in the action row hands the hero to the
+bot, playing under the Orders saved on the Run batches page (same browser) at 1×–10×.
+It pauses for rule shrines, schism shrines and level-ups so you choose; "Let the hero
+decide … from now on" hands that kind of decision over for the session. Moving, waiting,
+firing, taking the stairs or tapping the map takes the wheel back.
+
 Open: is it fun to tune Orders and climb? Which Orders and Boons are missing? Measured
 2026-12-03 with default Orders: one world passes "5 of 10 past depth 10" about 93% of
 batches, ten fresh worlds about 43%.
