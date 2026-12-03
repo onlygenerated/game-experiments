@@ -72,3 +72,18 @@ button.sm { padding: 3px 8px; font-size: 12px; }
 .history th, .history td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .history th { color: var(--muted); font-weight: 600; }
 @media (max-width: 600px) { .plot { height: 260px; } .lab { font-size: 10px; } .habits li { grid-template-columns: 8em minmax(0, 1fr) 3em; } }
+
+/* Expedition, locked Orders, Boons */
+.ord.locked .ol { color: var(--muted); }
+.ord.won { background: color-mix(in srgb, var(--k-dial) 7%, transparent); }
+.expedition p { margin: 0; }
+.boons { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+.boons li { border-left: 3px solid var(--k-dial); padding-left: 8px; }
+.offer { border: 1px solid var(--k-dial); border-radius: 8px; padding: 12px; display: grid; gap: 10px; background: color-mix(in srgb, var(--k-dial) 6%, var(--panel)); }
+.offer h3 { color: var(--k-dial); }
+.cards { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.card { display: grid; gap: 4px; text-align: left; padding: 12px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--panel-2); }
+.card b { font-family: var(--display); font-size: 16px; color: var(--k-dial); }
+.card span { font-size: 13px; color: var(--muted); }
+.card:hover { border-color: var(--k-dial); }
+.how ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; }

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { Game } from '../engine/game.ts';
 import { Rng } from '../engine/rng.ts';
-import { DEFAULT_BATCH, DEFAULT_ORDERS, findPatterns, makeWorld, playHeir, score, toExplorer, type HeirResult } from '../sim/batch.ts';
+import { boonOffer, DEFAULT_BATCH, equipHeir, DEFAULT_ORDERS, effects, findPatterns, makeWorld, playHeir, quotaFor, RUNGS, runBatch, score, toExplorer, withUnlocks, type HeirResult } from '../sim/batch.ts';
 import { explorerAction } from './bot.ts';
 
 const heir = (index: number, depth: number, extra: Partial<HeirResult> = {}): HeirResult => ({
-  index, seed: index, depth, won: false, cause: 'slain by a rat', foe: 'rat', level: 1, kills: 0, turns: 0, potions: 1, rules: 0, lastHabit: 'fight', habits: {}, ...extra,
+  index, seed: index, depth, won: false, cause: 'slain by a rat', foe: 'rat', level: 1, kills: 0, turns: 0, potions: 1, rules: 0, rulesAtStart: 0, lastHabit: 'fight', habits: {}, ...extra,
 });
 
 describe('batch scoring', () => {
@@ -57,5 +57,52 @@ describe('orders', () => {
     const fast = playHeir(makeWorld(5, o), 0, 5, { ...DEFAULT_ORDERS, diveFrom: 1 }, o);
     expect(fast.habits.dive ?? 0).toBeGreaterThan(0);
     if (!slow.won && !fast.won && slow.depth === fast.depth) expect(fast.turns).toBeLessThan(slow.turns);
+  });
+});
+
+describe('expeditions and Boons', () => {
+  it('quotas climb rung by rung and keep climbing past the table', () => {
+    expect(quotaFor(1)).toEqual({ count: 3, depth: 6 });
+    const last = quotaFor(RUNGS.length);
+    expect(quotaFor(RUNGS.length + 2).depth).toBe(last.depth + 2);
+  });
+
+  it('locked Orders play the explorer way until a Boon unlocks them', () => {
+    const mine = { ...DEFAULT_ORDERS, fleeBelow: 0.3, diveFrom: 4, levelStat: 'vit' as const, healBelow: 0.6 };
+    const locked = withUnlocks(mine, effects([]).unlocked);
+    expect(locked).toMatchObject({ fleeBelow: 0, diveFrom: 99, levelStat: 'random', healBelow: 0.6 });
+    expect(withUnlocks(mine, effects(['retreat']).unlocked).fleeBelow).toBe(0.3);
+  });
+
+  it('Boons stack into the world and the heirs', () => {
+    const fx = effects(['heirloom', 'heirloom', 'extra', 'stocked', 'thinned', 'hardy']);
+    expect(fx).toMatchObject({ heirs: 1, potions: 2, vit: 2, almanac: { potion: 30, density: 0.85 } });
+    const o = { ...DEFAULT_BATCH, maxDepth: 2 };
+    const world = makeWorld(9, o, fx.almanac);
+    expect(world.almanac?.potion).toBe(30);
+    const g = Game.start(world);
+    expect(g.run.player.inventory.length).toBe(0);
+  });
+
+  it('offers three different Boons, never a one-off already taken', () => {
+    const offer = boonOffer(['retreat', 'dive'], 4);
+    expect(offer).toHaveLength(3);
+    expect(new Set(offer).size).toBe(3);
+    expect(offer).not.toContain('retreat');
+    expect(offer).not.toContain('dive');
+  });
+
+  it('heirloom potions are in the pack and hardy blood raises VIT when the heir sets out', () => {
+    const g = Game.start(makeWorld(2, DEFAULT_BATCH));
+    const vit = g.run.player.vit;
+    equipHeir(g, effects(['heirloom', 'heirloom', 'hardy']));
+    expect(g.run.player.inventory.filter((i) => i.kind === 'potion')).toHaveLength(2);
+    expect(g.run.player.vit).toBe(vit + 2);
+  });
+
+  it('an eleventh heir joins the batch', async () => {
+    const rs = await runBatch(2, DEFAULT_ORDERS, { ...DEFAULT_BATCH, heirs: 1, maxDepth: 1 }, undefined, undefined, ['extra']);
+    expect(rs).toHaveLength(2);
+    expect(rs[0].rulesAtStart).toBe(0);
   });
 });

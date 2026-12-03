@@ -37,17 +37,22 @@ Means of Harm, foes, floor shapes, time, hazards). Code: `src/sim/`; tests:
 ## Run batches (experiment)
 
 `batch.html` (on the site: `unfolding/batch.html`) tests the idea of watching the bot play
-the hero: you set the hero's **Orders** (the explorer bot's habits with their numbers
-exposed: heal below, flee, eat, arms, shrines, level-ups, merchants, dive from depth), send
-ten heirs down one world (or ten fresh worlds), and see how many beat a depth quota. Patterns
-across the ten (Triplets, Nemesis, Staircase, Abstainer, Hearthbound, Full house) score
-Renown. "Same seeds, new Orders" replays a batch to compare Orders on the same dungeons.
-Logic: `src/sim/batch.ts` (tested in `batch.test.ts`); page: `src/sim/batch-main.ts`. The
-Orders are options on `explorerAction`; with the defaults it plays exactly as before.
+the hero, as an **expedition**. Each batch is a new dungeon; ten heirs go down it in turn,
+each inheriting the rules earlier heirs drafted. Beat the rung's quota (rung 1: 3 of 10
+past depth 6, rising each rung) to climb and pick one of three **Boons**, which last for
+the rest of the expedition: unlock a locked Order (Retreat, Dive, Train), heirloom
+potions, more potions per dungeon, +2 VIT, fewer foes, an eleventh heir. A Full house
+earns a second pick. Miss the quota and the expedition ends. Patterns across the batch
+(Triplets, Nemesis, Staircase, Abstainer, Hearthbound, Full house) score Renown.
 
-Open: is tuning Orders and re-running a batch fun on its own? Which Orders are missing?
-Measured 2026-12-03 with default Orders: one world passes "5 of 10 past depth 10" about
-93% of batches, ten fresh worlds about 43%.
+The **Orders** are the explorer bot's habits with their numbers exposed (heal below, flee,
+eat, arms, shrines, level-ups, merchants, dive from depth); with the defaults it plays
+exactly as before. Logic: `src/sim/batch.ts` (tested in `batch.test.ts`); page:
+`src/sim/batch-main.ts`.
+
+Open: is it fun to tune Orders and climb? Which Orders and Boons are missing? Measured
+2026-12-03 with default Orders: one world passes "5 of 10 past depth 10" about 93% of
+batches, ten fresh worlds about 43%.
 
 ### Rule dials and the world almanac
 
