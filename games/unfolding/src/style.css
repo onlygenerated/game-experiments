@@ -1693,13 +1693,13 @@ button.linkish:hover:not(:disabled) {
   border-radius: 8px;
   padding: 6px 14px;
   text-shadow: 0 0 14px color-mix(in srgb, currentColor 45%, transparent);
-  animation: toast 2.1s ease forwards;
+  animation: toast 3.8s ease forwards;
 }
 .toast.big {
   font-size: 26px;
   letter-spacing: 0.05em;
   padding: 8px 18px;
-  animation-duration: 2.6s;
+  animation-duration: 4.4s;
 }
 .toast.tone-bad {
   color: var(--bad);
@@ -1722,7 +1722,7 @@ button.linkish:hover:not(:disabled) {
   16% {
     transform: scale(1);
   }
-  78% {
+  86% {
     opacity: 1;
   }
   100% {
@@ -2083,69 +2083,93 @@ button.primary:hover:not(:disabled) {
   color: var(--brass-hi);
 }
 
-/* Shrine offers and rule announcements: parchment cards in ink. */
+/* Shrine offers and rule announcements: parchment cards in dark ink. The
+   paper is kept light and even so every line reads, small print included. */
 .rule-card,
 .banner {
-  background:
-    radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.35), transparent 60%),
-    radial-gradient(140% 120% at 50% 110%, rgba(120, 80, 30, 0.25), transparent 60%),
-    linear-gradient(180deg, var(--parchment), var(--parchment-2));
-  border: 1px solid #8a6a3a;
-  box-shadow: inset 0 0 0 2px rgba(255, 250, 235, 0.35), inset 0 0 24px rgba(110, 70, 20, 0.3), 0 6px 18px rgba(0, 0, 0, 0.5);
-  color: var(--ink);
+  background: linear-gradient(180deg, #f6eed9, #ece0c2);
+  border: 1px solid #7a5a2a;
+  box-shadow: inset 0 0 0 2px rgba(255, 252, 240, 0.6), inset 0 0 18px rgba(120, 80, 30, 0.16), 0 6px 18px rgba(0, 0, 0, 0.5);
+  color: #1c140c;
+  font-size: 15px;
+}
+.rule-card :is(p, li, span, div, small, h4, dt, dd),
+.banner :is(p, li, span, div, small, h4) {
+  color: inherit;
+}
+.rule-card .summary,
+.rule-card .up,
+.rule-card .down,
+.banner .up,
+.banner .down,
+.banner .summary {
+  font-size: 15px;
+  line-height: 1.45;
 }
 .rule-card h2,
 .banner h1 {
-  color: #4a2410;
+  color: #3e1a08;
   text-shadow: none;
 }
 .rule-card .tier,
-.banner .new-rule {
-  color: #7a5a2a;
+.banner .new-rule,
+.banner .eyebrow {
+  color: #5a3c12;
+  font-weight: 700;
 }
 .rule-card .tagline,
 .banner .tagline {
-  color: #5c4632;
+  color: #3a2a1a;
 }
 .rule-card .gloss,
 .banner .gloss,
 .rule-card .muted,
 .banner .muted {
-  color: #7a6a55;
+  color: #4d3d2a;
 }
 .rule-card .up b,
 .banner .up b,
 .rule-card .diff li.good b {
-  color: #2e7a34;
+  color: #1d6224;
 }
 .rule-card .down b,
 .banner .down b,
 .rule-card .diff li.bad b {
-  color: #a3342b;
+  color: #8f2219;
 }
 .rule-card .variant,
 .banner .variant {
-  color: #8a5a10;
+  color: #6a3f00;
 }
 .rule-card .foryou {
-  background: rgba(90, 60, 20, 0.1);
-  border-color: rgba(110, 80, 40, 0.35);
+  background: rgba(255, 255, 255, 0.45);
+  border-color: rgba(110, 80, 40, 0.45);
 }
 .rule-card .foryou h4 {
-  color: #6a5338;
+  color: #4d3d2a;
+  font-weight: 700;
 }
-.rule-card .notes {
-  color: #4a3a28;
+.rule-card .diff li {
+  font-size: 14px;
+}
+.rule-card .notes,
+.rule-card .diff,
+.banner .notes {
+  color: #2e2114;
 }
 .rule-card .notes li::before {
-  color: #8a5a10;
+  color: #6a3f00;
 }
 .rule-card button:not(.primary),
 .banner button:not(.primary) {
-  background: rgba(255, 250, 235, 0.5);
-  border-color: #8a6a3a;
-  color: var(--ink);
+  background: #fffaf0;
+  border-color: #7a5a2a;
+  color: #1c140c;
   box-shadow: none;
+}
+.rule-card button.primary,
+.banner button.primary {
+  color: #1c1204;
 }
 .spell,
 .spell:hover:not(:disabled) {
