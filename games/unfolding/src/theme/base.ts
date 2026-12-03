@@ -246,7 +246,7 @@ export const BASE_TEXT = {
   'travel.inway': 'Something is in the way. You stop.',
   'travel.hurt': 'You’re hurt! You stop.',
   'travel.upon': '{A} {foe} is upon you! You stop.',
-  'travel.spot': 'You spot {a} {foe} ({glyph}). You stop.',
+  'travel.spot': 'You spot {a} {foe}. You stop.',
   'travel.stop': 'You stop.',
 
   // --- Shrine preview ------------------------------------------------------
@@ -306,6 +306,7 @@ export const BASE_TEXT = {
   'hud.heir': '{heir} {n}',
   'hud.shrineDepth': '{shrineName} · {depth} {n}',
   'hud.pack': '{Pack}',
+  'hud.packEmpty': 'You carry nothing yet.',
   'hud.ammo': '{Ammos}',
   'hud.harm': 'How harm works',
   'hud.harm.open': 'Unsettled: a {schism} will decide. Until then you strike.',

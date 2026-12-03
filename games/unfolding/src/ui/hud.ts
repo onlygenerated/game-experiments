@@ -41,9 +41,12 @@ function bar(label: string, cur: number, max: number, cls: string, text = `${Mat
 }
 
 /** A sidebar panel. It plays its reveal animation on the render right after any of `rules` arrives. */
-function section(rules: RuleId | 'core' | RuleId[], title: string, body: string, fresh: ReadonlySet<string>) {
+/** Which phone sheet a sidebar panel belongs to: Pack (what you carry) or Stats (everything about you). */
+type SheetGroup = 'pack' | 'stats' | 'rules';
+
+function section(rules: RuleId | 'core' | RuleId[], title: string, body: string, fresh: ReadonlySet<string>, group: SheetGroup, extra = '') {
   const list = Array.isArray(rules) ? rules : [rules];
-  return `<section class="panel${list.some((r) => fresh.has(r)) ? ' reveal' : ''}" data-rule="${list.join(' ')}">
+  return `<section class="panel${list.some((r) => fresh.has(r)) ? ' reveal' : ''}${extra ? ` ${extra}` : ''}" data-rule="${list.join(' ')}" data-group="${group}">
     <h3>${title}</h3>${body}</section>`;
 }
 
@@ -109,7 +112,7 @@ export function sidebarHTML(game: Game, fresh: ReadonlySet<string>): string {
     vitals += bar(L.t('hud.satiety'), p.satiety, MAX_SATIETY, p.satiety < 100 ? 'food low' : 'food', L.t(p.satiety <= 0 ? 'hud.starving' : p.satiety < MAX_SATIETY / 2 ? 'hud.hungry' : 'hud.fed'), L.roleGloss('satiety'));
   if (game.has('growth')) vitals += bar(L.t('hud.level', { n: p.level }), p.xp, xpNeeded(p.level, game.ctx), 'xp', L.t('hud.xp', { n: p.xp, max: xpNeeded(p.level, game.ctx) }), L.roleGloss('xp'));
   if (game.has('peril')) vitals += meansHTML(game);
-  out.push(section('core', esc(p.name), vitals, fresh));
+  out.push(section('core', esc(p.name), vitals, fresh, 'stats'));
 
   if (game.has('growth') || game.has('arms')) {
     const rows: [string, string][] = [
@@ -132,6 +135,7 @@ export function sidebarHTML(game: Game, fresh: ReadonlySet<string>): string {
         'Character',
         `<dl class="stats">${rows.map(([k, v]) => `<div class="${s.attackCost > 1 && k === 'Atk cost' ? 'warn' : s.moveCost > 1 && k === 'Move cost' ? 'warn' : ''}"><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`,
         fresh,
+        'stats',
       ),
     );
   }
@@ -141,7 +145,7 @@ export function sidebarHTML(game: Game, fresh: ReadonlySet<string>): string {
       p.weapon ? itemRow(p.weapon, game, 'weapon') : `<li class="item empty">${esc(L.t('hud.fists'))}</li>`,
       p.armor ? itemRow(p.armor, game, 'armor') : `<li class="item empty">${esc(L.t('hud.noArmor'))}</li>`,
     ];
-    out.push(section('arms', 'Equipped', `<ul class="items">${eq.join('')}</ul>`, fresh));
+    out.push(section('arms', 'Equipped', `<ul class="items">${eq.join('')}</ul>`, fresh, 'pack'));
   }
 
   if (game.has('arcana')) {
@@ -154,6 +158,7 @@ export function sidebarHTML(game: Game, fresh: ReadonlySet<string>): string {
           <button data-cmd="ability" data-ability="mend" ${p.mana < MEND_COST ? 'disabled' : ''}><kbd>X</kbd> ${esc(L.t('ability.mend'))} <small>${esc(L.t('hud.manaCost', { n: MEND_COST }))}</small></button>
         </div>`,
         fresh,
+        'stats',
       ),
     );
   }
@@ -175,6 +180,7 @@ export function sidebarHTML(game: Game, fresh: ReadonlySet<string>): string {
         `Here <small>${here.length > 1 ? '<button class="linkish" data-cmd="pickup">Pick up all <kbd>G</kbd></button>' : 'press <kbd>G</kbd>'}</small>`,
         `<ul class="items">${rows}</ul>`,
         fresh,
+        'pack',
       ),
     );
   }
@@ -183,7 +189,10 @@ export function sidebarHTML(game: Game, fresh: ReadonlySet<string>): string {
     const items = p.inventory.length
       ? `<ul class="items">${p.inventory.map((i) => itemRow(i, game)).join('')}</ul>`
       : '<p class="muted">Empty.</p>';
-    out.push(section('things', `${esc(L.t('hud.pack'))} <small>${p.inventory.length}/12 · ${esc(L.t('item.currency', { n: p.gold }))}</small>`, items, fresh));
+    out.push(section('things', `${esc(L.t('hud.pack'))} <small>${p.inventory.length}/12 · ${esc(L.t('item.currency', { n: p.gold }))}</small>`, items, fresh, 'pack'));
+  } else if (!game.has('arms') && !here.length) {
+    // Phones only: the Pack sheet says why it's empty instead of opening blank.
+    out.push(section('core', esc(L.t('hud.pack')), `<p class="muted">${esc(L.t('hud.packEmpty'))}</p>`, fresh, 'pack', 'sheet-only'));
   }
 
   const rules = game.world.rules;
@@ -197,9 +206,35 @@ export function sidebarHTML(game: Game, fresh: ReadonlySet<string>): string {
             .join('')}</div>`
         : `<p class="muted">${esc(L.t('hud.noRules'))}</p>`,
       fresh,
+      'rules',
     ),
   );
   return out.join('');
+}
+
+const SPELL_ICON = {
+  cleave: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19C7 9 14 4 21 3"/><path d="M5 21c4-7 9-10 16-11"/><path d="M3 15c3-6 7-9 11-11"/></svg>',
+  mend: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/><circle cx="12" cy="12" r="9.5"/></svg>',
+};
+
+/**
+ * Arcana's abilities as big round buttons on the map, where a thumb finds
+ * them. Each shows its mana cost, dims when you can't afford it, and glows
+ * when it would help right now: Cleave with a foe next to you, Mend when hurt.
+ */
+export function spellsHTML(game: Game, isNew: boolean, keys: boolean): string {
+  if (!game.has('arcana') || !game.has('peril')) return '';
+  const p = game.run.player;
+  const L = game.lex;
+  const adjacent = game.run.monsters.some((m) => Math.max(Math.abs(m.x - p.x), Math.abs(m.y - p.y)) === 1);
+  const hurt = p.hp <= game.stats.maxHp * 0.6;
+  const spell = (id: 'cleave' | 'mend', cost: number, ready: boolean, key: string) => {
+    const afford = p.mana >= cost;
+    const name = L.t(id === 'cleave' ? 'ability.cleave' : 'ability.mend');
+    return `<button data-cmd="ability" data-ability="${id}" class="spell spell-${id}${afford && ready ? ' ready' : ''}${isNew ? ' new' : ''}"${afford ? '' : ' aria-disabled="true"'} title="${esc(`${name} · ${L.t('hud.manaCost', { n: cost })}`)}">
+      <span class="spell-orb">${SPELL_ICON[id]}<span class="spell-cost">${cost}</span></span><span class="spell-name">${esc(name)}${keys ? ` <kbd>${key}</kbd>` : ''}</span></button>`;
+  };
+  return spell('cleave', CLEAVE_COST, adjacent, 'Z') + spell('mend', MEND_COST, hurt, 'X');
 }
 
 export function topbarHTML(game: Game, look: boolean): string {
@@ -209,7 +244,8 @@ export function topbarHTML(game: Game, look: boolean): string {
     <span class="tb-world">${esc(game.world.name)}</span>
     <span class="tb-heir">${esc(run.player.name)} · ${esc(L.t('hud.heir', { n: run.gen }))}</span>
     <span class="tb-depth">${esc(L.t('hud.depth', { n: run.depth }))}${floorNameHTML(game)}</span>${game.testing ? '<span class="tb-testing" title="Testing mode is on (Options)">Testing</span>' : ''}
-    ${game.has('peril') ? `<span class="tb-hp${run.player.hp <= game.stats.maxHp / 3 ? ' low' : ''}">${esc(L.t('hud.hpOf', { n: Math.max(0, run.player.hp), max: game.stats.maxHp }))}</span>` : ''}
+    ${game.has('peril') ? `<span data-cmd="stats" role="button" tabindex="0" class="tb-hp${run.player.hp <= game.stats.maxHp / 3 ? ' low' : ''}">${esc(L.t('hud.hpOf', { n: Math.max(0, run.player.hp), max: game.stats.maxHp }))}</span>` : ''}
+    ${game.stats.maxMana > 0 ? `<span data-cmd="stats" role="button" tabindex="0" class="tb-mana" title="${esc(L.t('hud.mana'))}" aria-label="${esc(L.t('hud.mana'))}">${game.run.player.mana}/${game.stats.maxMana}</span>` : ''}
     <span class="spacer"></span>
     <button data-cmd="look" class="ghost tb-look${look ? ' on' : ''}" aria-pressed="${look}">Look <kbd>;</kbd></button>
     ${game.world.rules.length ? '<button data-cmd="codex" class="ghost tb-codex">Codex <kbd>C</kbd></button>' : ''}

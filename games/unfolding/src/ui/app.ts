@@ -24,6 +24,7 @@ import {
   schismHTML,
   shopHTML,
   shrineHTML,
+  spellsHTML,
   storyHTML,
   sidebarHTML,
   topbarHTML,
@@ -52,8 +53,12 @@ export class App {
   store = new Store(defaultKV());
   game: Game | null = null;
   renderer: Renderer | null = null;
+  private ambientFrame = 0;
   overlays: Overlay[] = [];
   fresh = new Set<string>();
+  /** Arcana just arrived: its spell buttons pulse until first used. */
+  private spellsNew = false;
+  private hadArcana: boolean | null = null;
   private lastKey = 0;
   private resizeObs: ResizeObserver | null = null;
   private deathTimer = 0;
@@ -191,6 +196,8 @@ export class App {
     this.game = game;
     this.overlays = [];
     this.fresh.clear();
+    this.hadArcana = null;
+    this.spellsNew = false;
     this.look = null;
     this.hover = null;
     game.autoPickup = this.options.autoPickup;
@@ -202,6 +209,7 @@ export class App {
         <div class="toasts" aria-hidden="true"></div>
         <button data-cmd="fire" class="fire-fab" hidden></button>
         <button data-cmd="stairs" class="stairs-fab" hidden></button>
+        <div class="spells"></div>
         <div class="lookslot"></div></main>
       <section class="log" aria-live="polite"></section>
       <nav class="pad" aria-label="Controls">
@@ -211,7 +219,8 @@ export class App {
             .join('')}
         </div>
         <div class="pad-actions">
-          <button data-cmd="sheet" class="pad-sheet" aria-expanded="false">Pack</button>
+          <button data-cmd="sheet" data-sheet="pack" class="pad-sheet" aria-expanded="false">Pack</button>
+          <button data-cmd="sheet" data-sheet="stats" class="pad-sheet pad-stats" aria-expanded="false">Stats</button>
           <button data-cmd="stairs" class="pad-stairs" disabled>Stairs</button>
           <button data-cmd="wait" class="pad-wait">Wait</button>
           <button data-cmd="pickup" class="pad-pickup" disabled>Pick up</button>
@@ -220,7 +229,7 @@ export class App {
         </div>
       </nav>
       <div class="sheet-scrim" data-cmd="sheet"></div>
-      <aside class="side"><div class="sheet-head"><span class="grip"></span><button class="ghost" data-cmd="sheet">Close</button></div><div class="side-body"></div></aside>
+      <aside class="side"><div class="sheet-head"><span class="grip"></span><span class="sheet-tabs" role="tablist"><button class="sheet-tab" role="tab" data-cmd="sheet" data-sheet="pack" data-tab="1">Pack</button><button class="sheet-tab" role="tab" data-cmd="sheet" data-sheet="stats" data-tab="1">Stats</button></span><button class="ghost sheet-close" data-cmd="sheet">Close</button></div><div class="side-body"></div></aside>
       <div class="overlay" hidden></div>
     </div>`;
     const board = this.root.querySelector<HTMLElement>('.board')!;
@@ -231,6 +240,7 @@ export class App {
     this.resizeObs.observe(board);
     this.applyOptions();
     this.layout();
+    this.startAmbient();
     // A new run opens with its story; a resumed one has nothing waiting.
     this.consumeEvents(game.events.splice(0));
     this.refresh();
@@ -310,6 +320,7 @@ export class App {
   }
 
   private teardownPlay() {
+    cancelAnimationFrame(this.ambientFrame);
     this.resizeObs?.disconnect();
     this.resizeObs = null;
     this.renderer = null;
@@ -418,13 +429,23 @@ export class App {
     this.act(at ? { type: 'fire', x: at.x, y: at.y } : { type: 'fire' });
   }
 
-  /** Phones: open or close the Pack sheet (stats, pack, rules) over the map. */
-  private toggleSheet(open?: boolean) {
+  /**
+   * Phones: open or close a sheet over the map. Pack shows only what you
+   * carry (equipped, underfoot, pack); Stats shows you (vitals, character,
+   * abilities). Rules live in the Codex. Tapping the open sheet's button
+   * again closes it; the other button switches sheets.
+   */
+  private toggleSheet(open?: boolean, which?: 'pack' | 'stats') {
     const screen = this.root.querySelector<HTMLElement>('.play-screen');
     if (!screen) return;
-    const on = open ?? !screen.classList.contains('sheet-open');
+    const isOpen = screen.classList.contains('sheet-open');
+    const current = screen.dataset.sheet;
+    const on = open ?? (which && isOpen && which !== current ? true : !isOpen);
+    if (which) screen.dataset.sheet = which;
+    else if (!screen.dataset.sheet) screen.dataset.sheet = 'pack';
     screen.classList.toggle('sheet-open', on);
-    this.root.querySelector('.pad-sheet')?.setAttribute('aria-expanded', String(on));
+    for (const b of screen.querySelectorAll<HTMLElement>('.pad-sheet')) b.setAttribute('aria-expanded', String(on && b.dataset.sheet === screen.dataset.sheet));
+    for (const b of screen.querySelectorAll<HTMLElement>('.sheet-tab')) b.setAttribute('aria-selected', String(b.dataset.sheet === screen.dataset.sheet));
     if (on) this.stopTravel(null);
   }
 
@@ -537,6 +558,17 @@ export class App {
     }
     this.renderLook();
     q('.side-body')!.innerHTML = sidebarHTML(game, this.fresh);
+    const arcana = game.has('arcana');
+    if (this.hadArcana === false && arcana) this.spellsNew = true;
+    this.hadArcana = arcana;
+    const spells = q('.spells');
+    if (spells) {
+      const html = spellsHTML(game, this.spellsNew, !matchMedia('(pointer: coarse)').matches);
+      if (spells.dataset.html !== html) {
+        spells.innerHTML = html;
+        spells.dataset.html = html;
+      }
+    }
     q('.log')!.innerHTML = logHTML(game);
     const screen = q('.play-screen')!;
     screen.classList.toggle('has-arcana', game.has('arcana'));
@@ -600,7 +632,10 @@ export class App {
     }
     game.autoPickup = this.options.autoPickup;
     game.act(a);
-    if (target && this.renderer) this.renderer.flash(target.x, target.y, COLORS.player);
+    if (target && this.renderer) {
+      this.renderer.flash(target.x, target.y, COLORS.player);
+      this.renderer.lunge(target.x - before.x, target.y - before.y);
+    }
     if (p.hp < before.hp && this.renderer) this.renderer.flash(p.x, p.y, COLORS.bad);
     this.consumeEvents(game.events.splice(0));
     this.save();
@@ -609,6 +644,24 @@ export class App {
     if (game.run.over) {
       this.deathTimer = window.setTimeout(() => this.death(), 900);
     }
+  }
+
+  /**
+   * Idle life on the map (creatures breathing, the lantern flickering): a
+   * redraw about 24 times a second while nothing else is animating. Browsers
+   * pause it in background tabs; Reduce motion turns it off.
+   */
+  private startAmbient() {
+    cancelAnimationFrame(this.ambientFrame);
+    let last = 0;
+    const tick = (now: number) => {
+      if (!this.renderer) return;
+      this.ambientFrame = requestAnimationFrame(tick);
+      if (!this.renderer.ambient || this.renderer.animating || now - last < 40) return;
+      last = now;
+      this.draw();
+    };
+    this.ambientFrame = requestAnimationFrame(tick);
   }
 
   private animate() {
@@ -832,9 +885,11 @@ export class App {
         this.fire();
         break;
       case 'z':
+        this.spellsNew = false;
         this.act({ type: 'ability', ability: 'cleave' });
         break;
       case 'x':
+        this.spellsNew = false;
         this.act({ type: 'ability', ability: 'mend' });
         break;
       case 'c':
@@ -1163,6 +1218,7 @@ export class App {
         this.act({ type: 'drop', id: Number(d.id) });
         break;
       case 'ability':
+        this.spellsNew = false;
         this.act({ type: 'ability', ability: d.ability as 'cleave' | 'mend' });
         break;
       case 'shrine':
@@ -1185,7 +1241,12 @@ export class App {
         this.draw();
         break;
       case 'sheet':
-        this.toggleSheet();
+        // A tab inside the open sheet only switches; the bar's buttons toggle.
+        this.toggleSheet(d.tab ? true : undefined, d.sheet as 'pack' | 'stats' | undefined);
+        break;
+      case 'stats':
+        // The HP readout in the top bar: Stats on a phone, nothing to open on a wide screen.
+        if (this.root.querySelector('.pad-stats') && getComputedStyle(this.root.querySelector('.pad-stats')!).display !== 'none') this.toggleSheet(true, 'stats');
         break;
     }
   }

@@ -69,8 +69,37 @@ the cursor. **Options** (`o`) is saved per browser:
 | `src/engine/content.ts` | Item and monster catalogues, floor population |
 | `src/engine/world.ts` | World creation, heir names, persistence |
 | `src/ui/` | Canvas renderer, sidebar/modals, app controller and input |
+| `src/ui/art/` | The illustrated map: procedural sprites, tiles, and foe traits |
 | `src/ui/describe.ts` | What Look mode / hover says about a tile |
 | `src/ui/options.ts` | Play options: definitions, defaults, storage |
+
+## How the map looks
+
+The map is drawn, not typed: three-quarter-view walls with brick faces,
+flagstone floors in the premise's palette, soft lighting from the player's
+lantern (tight pools under Darkness), and glowing shrines, Hearts and hazards.
+Everything is procedural shapes, so there are no image files and it stays crisp
+at any zoom. Reduce motion turns off the idle bobbing, sliding and flicker.
+
+Foes stay abstract, and their shape *is* their stat block, the same in every
+premise (`src/ui/art/traits.ts`):
+
+| Shape | Means |
+|---|---|
+| Bigger body | More HP |
+| More, longer spines | Hits harder in melee |
+| Fewer sides, plated rim, rivets (round = soft) | Higher defence |
+| Sleek teardrop with speed streaks | Fast (acts more than once a turn) |
+| Melting, dripping dome | Slow |
+| Wings, hovering, jitter | Moves erratically |
+| One big tracking lens, orbiting shards | Attacks from range (only once a rule enables it) |
+| Glowing ring with motes | Casts magic (no foe yet) |
+| Flames / ice crystals and glow | Ember / frost (once Elements is adopted) |
+| Closed eyes, X eyes | Unaware (under Darkness), stunned |
+
+A new ability is a field on `FoeStats`, a trait in `foeTraits`, and a few lines
+in `drawFoe`. Items work the same way: longer blades for stronger weapons,
+bigger shields for more defence.
 
 ## How rules hook in
 

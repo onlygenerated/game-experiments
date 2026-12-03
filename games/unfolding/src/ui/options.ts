@@ -37,9 +37,9 @@ export const DEFAULT_OPTIONS: Options = {
 export const TRAVEL_STEP_MS = { slow: 140, normal: 70, fast: 25 } as const;
 export const HOLD_MS = { short: 250, normal: 380, long: 600 } as const;
 /** Smallest and largest map tile, in CSS pixels. */
-export const TILE_PX = { small: [12, 24], normal: [16, 32], large: [22, 44] } as const;
+export const TILE_PX = { small: [14, 28], normal: [20, 38], large: [26, 50] } as const;
 /** On a narrow (phone) screen the map zooms in and follows you: this many tiles across. */
-export const PHONE_TILES_ACROSS = { small: 13, normal: 11, large: 9 } as const;
+export const PHONE_TILES_ACROSS = { small: 11, normal: 9.5, large: 8 } as const;
 /** Below this board width the map uses the phone camera. */
 export const PHONE_BOARD_PX = 640;
 
