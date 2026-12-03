@@ -31,6 +31,7 @@ import {
 } from './hud.ts';
 import { HOLD_MS, loadOptions, PHONE_BOARD_PX, PHONE_TILES_ACROSS, parseOption, saveOptions, TILE_PX, TRAVEL_STEP_MS, type Options } from './options.ts';
 import { COLORS, Renderer } from './render.ts';
+import { Fx, type MissileKind } from './fx.ts';
 import { ICON } from './icons.ts';
 import { explorerAction } from '../__tests__/bot.ts';
 import { Rng } from '../engine/rng.ts';
@@ -227,6 +228,7 @@ export class App {
         <button data-cmd="fire" class="fire-fab" hidden></button>
         <button data-cmd="stairs" class="stairs-fab" hidden></button>
         <div class="spells"></div>
+        <div class="depth-gauge" hidden aria-hidden="true"></div>
         <div class="lookslot"></div></main>
       <section class="log" aria-live="polite"></section>
       <nav class="pad" aria-label="Controls">
@@ -287,11 +289,13 @@ export class App {
     const run = game.run;
     const p = run.player;
     const w = game.world;
+    const frames = this.renderer?.replayFrames() ?? [];
     this.teardownPlay();
     this.root.innerHTML = `<div class="screen death-screen">
       <span class="eyebrow">${esc(w.name)} · ${esc(game.lex.role('heir'))} ${run.gen}</span>
       <h1>${esc(p.name)} is dead</h1>
       <p class="lede">${esc(run.cause ?? 'lost')}.</p>
+      ${frames.length > 1 ? `<figure class="replay"><canvas></canvas><figcaption><span>Last moments · depth ${run.depth}</span><button class="ghost" data-cmd="replay">↺ Replay</button></figcaption></figure>` : ''}
       <dl class="stats wide">
         <div><dt>Depth</dt><dd>${run.depth}</dd></div>
         <div><dt>Turns</dt><dd>${run.turn}</dd></div>
@@ -306,6 +310,33 @@ export class App {
         <button class="ghost" data-cmd="title">Title</button>
       </div></div>`;
     this.game = null;
+    this.replay = frames;
+    this.playReplay();
+  }
+
+  /** The death replay's frames, and its timer. */
+  private replay: HTMLCanvasElement[] = [];
+  private replayTimer = 0;
+
+  /** Flip through the last few seconds before the heir fell, then hold on the end. */
+  private playReplay() {
+    window.clearTimeout(this.replayTimer);
+    const cv = this.root.querySelector<HTMLCanvasElement>('.replay canvas');
+    const frames = this.replay;
+    if (!cv || !frames.length) return;
+    cv.width = frames[0].width;
+    cv.height = frames[0].height;
+    const g = cv.getContext('2d')!;
+    let n = 0;
+    const step = () => {
+      if (!cv.isConnected) return;
+      const f = frames[n];
+      g.clearRect(0, 0, cv.width, cv.height);
+      g.drawImage(f, 0, 0, cv.width, cv.height);
+      n++;
+      if (n < frames.length) this.replayTimer = window.setTimeout(step, this.options.reduceMotion ? 300 : 110);
+    };
+    step();
   }
 
   /** The heir reached the Heart: the Age is over. */
@@ -590,6 +621,12 @@ export class App {
       speedBtn.textContent = WATCH_LABEL[this.watchSpeed];
     }
     q('.play-screen')?.classList.toggle('watching', !!this.watch);
+    if (this.renderer) this.renderer.watching = !!this.watch;
+    const gauge = q('.depth-gauge');
+    if (gauge) {
+      gauge.hidden = !this.watch;
+      if (this.watch) this.renderGauge(gauge, game);
+    }
     const lookBtn = q('.pad-look');
     if (lookBtn) {
       lookBtn.classList.toggle('on', !!this.look);
@@ -663,7 +700,7 @@ export class App {
     if (!fromTravel && this.watch && TAKES_WHEEL.has(a.type)) this.stopWatch('You take the wheel. Tap Watch to hand it back.');
     if (!game || game.run.over) return;
     const p = game.run.player;
-    const before = { hp: p.hp, x: p.x, y: p.y, depth: game.run.depth };
+    const before = { hp: p.hp, x: p.x, y: p.y, depth: game.run.depth, level: p.level };
     const foesBefore = new Map(game.run.monsters.map((m) => [m.id, { hp: m.hp, x: m.x, y: m.y }]));
     const target = a.type === 'move' ? game.monsterAt(p.x + a.dx, p.y + a.dy) : undefined;
     // Acting snaps the camera back to the player after a look around, and ends Look mode.
@@ -680,8 +717,13 @@ export class App {
       this.renderer.lunge(target.x - before.x, target.y - before.y);
     }
     if (p.hp < before.hp && this.renderer) this.renderer.flash(p.x, p.y, COLORS.bad);
+    // A missile in the air: the hits it causes land when it does.
+    const shot = game.events.find((e) => e.type === 'shot');
+    if (this.renderer) this.renderer.hitDelay = shot?.type === 'shot' && this.missileKind() ? Fx.flight(this.missileKind()!, Math.hypot(shot.path[shot.path.length - 1].x - before.x, shot.path[shot.path.length - 1].y - before.y)) : 0;
     this.feedback(game, before, foesBefore);
-    this.consumeEvents(game.events.splice(0));
+    this.consumeEvents(game.events.splice(0), before);
+    if (p.level > before.level) this.renderer?.sparkle(p.x, p.y, '#ffe7a3');
+    if (this.renderer) this.renderer.hitDelay = 0;
     this.save();
     this.refresh();
     if (this.renderer?.animating) this.animate();
@@ -720,13 +762,19 @@ export class App {
     const alive = new Map(game.run.monsters.map((m) => [m.id, m]));
     for (const [id, was] of foesBefore) {
       const m = alive.get(id);
-      if (!m) r.float(was.x, was.y, `-${was.hp}`, '#ffd36b');
-      else if (m.hp < was.hp) r.float(m.x, m.y, `-${was.hp - m.hp}`, '#fff1d6');
+      if (!m) {
+        r.float(was.x, was.y, `-${was.hp}`, '#ffd36b');
+        r.slay(id);
+      } else if (m.hp < was.hp) {
+        r.float(m.x, m.y, `-${was.hp - m.hp}`, '#fff1d6');
+        r.hurt(id, m.x, m.y, '#fff1d6');
+      }
       else if (m.hp > was.hp) r.float(m.x, m.y, `+${m.hp - was.hp}`, '#8fd694');
     }
     const d = p.hp - before.hp;
     if (d < 0) {
       r.float(p.x, p.y, `${d}`, '#ff8a7a');
+      r.hurt('p', p.x, p.y, '#ff8a7a');
       const bite = -d / Math.max(1, game.stats.maxHp);
       if (bite >= 0.15) r.shake(Math.min(1, bite * 2.5));
     } else if (d > 1) r.float(p.x, p.y, `+${d}`, '#8fd694'); // Healing worth noticing; the trickle of regeneration stays quiet.
@@ -740,7 +788,13 @@ export class App {
     requestAnimationFrame(step);
   }
 
-  private consumeEvents(events: GameEvent[]) {
+  /** What the hero's aimed harm looks like in flight, or null when it isn't a missile. */
+  private missileKind(): MissileKind | null {
+    const h = this.game?.ctx.harm;
+    return h === 'volley' ? 'arrow' : h === 'arcanum' ? 'bolt' : null;
+  }
+
+  private consumeEvents(events: GameEvent[], from?: Pos) {
     for (const e of events) {
       if (e.type === 'rule') {
         this.overlays.push({ kind: 'banner', rule: e.rule, how: e.how });
@@ -758,7 +812,22 @@ export class App {
       if (e.type === 'say') this.toast(e.text, e.tone);
       if (e.type === 'story') this.overlays.push({ kind: 'story', title: e.title, eyebrow: e.eyebrow, lines: e.lines, hint: e.hint });
       if (e.type === 'axiom') this.overlays.push({ kind: 'axiom', harm: e.harm, how: e.how });
-      if (e.type === 'shot') this.renderer?.shot(e.path);
+      const r = this.renderer;
+      const g = this.game;
+      if (!r || !g) continue;
+      if (e.type === 'shot') {
+        const kind = this.missileKind();
+        const start = from ?? g.run.player;
+        if (kind) r.missile(start, e.path, kind, kind === 'bolt' ? '#b49bff' : '#f1e2bf');
+        else if (e.path.length) r.voice(e.path[0].x, e.path[0].y, '#ffd36b');
+      }
+      if (e.type === 'foeAttack') {
+        const p = g.run.player;
+        if (!g.isVisible(e.from.x, e.from.y)) continue;
+        if (e.ranged) r.missile(e.from, [{ x: p.x, y: p.y }], 'foe', '#ff7a5a');
+        else r.lunge(p.x - e.from.x, p.y - e.from.y, e.id);
+      }
+      if (e.type === 'cast') r.cast(e.ability, g.run.player.x, g.run.player.y);
     }
   }
 
@@ -1047,6 +1116,39 @@ export class App {
     w.waiting = false;
     this.act(explorerAction(game, w.rng, toExplorer(this.orders())), 'watch');
     later(WATCH_MS[this.watchSpeed]);
+  }
+
+  /**
+   * Watch mode's depth marker: a shaft down the map's right edge with the hero's
+   * lantern at the current depth, the world's record, and a mark where each
+   * earlier heir fell. The lantern slides down as the run goes deeper.
+   */
+  private renderGauge(el: HTMLElement, game: Game) {
+    const w = game.world;
+    const depth = game.run.depth;
+    const graves = w.graves.map((g) => g.depth);
+    const bottom = Math.max(10, depth + 2, w.deepest + 1, ...graves.map((d) => d + 1));
+    const at = (d: number) => `${(((d - 1) / Math.max(1, bottom - 1)) * 100).toFixed(1)}%`;
+    const key = `${bottom}|${w.deepest}|${depth === w.deepest}|${graves.join(',')}`;
+    if (el.dataset.key !== key) {
+      el.dataset.key = key;
+      const ticks: string[] = [];
+      const every = bottom > 30 ? 10 : 5;
+      for (let d = every; d < bottom; d += every) ticks.push(`<i class="tick" style="top:${at(d)}"><b>${d}</b></i>`);
+      // One mark per depth that took heirs, darker for more.
+      const fell = new Map<number, number>();
+      for (const d of graves) fell.set(d, (fell.get(d) ?? 0) + 1);
+      const marks = [...fell].map(([d, n]) => `<i class="fell${n > 1 ? ' many' : ''}" style="top:${at(d)}" title="${n} fell at depth ${d}"></i>`).join('');
+      const best = w.deepest > 1 && w.deepest !== depth ? `<i class="best" style="top:${at(w.deepest)}"><b>best ${w.deepest}</b></i>` : '';
+      el.innerHTML = `<div class="shaft">${ticks.join('')}${marks}${best}<i class="here"><b></b></i></div>`;
+    }
+    const here = el.querySelector<HTMLElement>('.here');
+    if (here) {
+      here.style.top = at(depth);
+      const b = here.querySelector('b')!;
+      const label = String(depth);
+      if (b.textContent !== label) b.textContent = label;
+    }
   }
 
   /** A bar over a decision while watching: the hero is waiting, or you can hand these over for good. */
@@ -1392,6 +1494,9 @@ export class App {
       case 'watch':
         if (this.watch) this.stopWatch(null);
         else this.startWatch();
+        break;
+      case 'replay':
+        this.playReplay();
         break;
       case 'watch-speed':
         this.watchSpeed = (this.watchSpeed + 1) % WATCH_MS.length;
