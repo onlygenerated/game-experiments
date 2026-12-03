@@ -31,6 +31,7 @@ import {
 } from './hud.ts';
 import { HOLD_MS, loadOptions, PHONE_BOARD_PX, PHONE_TILES_ACROSS, parseOption, saveOptions, TILE_PX, TRAVEL_STEP_MS, type Options } from './options.ts';
 import { COLORS, Renderer } from './render.ts';
+import { ICON } from './icons.ts';
 
 type Overlay =
   | { kind: 'banner'; rule: RuleId; how: 'shrine' | 'mastery' | 'milestone' }
@@ -219,12 +220,12 @@ export class App {
             .join('')}
         </div>
         <div class="pad-actions">
-          <button data-cmd="sheet" data-sheet="pack" class="pad-sheet" aria-expanded="false">Pack</button>
-          <button data-cmd="sheet" data-sheet="stats" class="pad-sheet pad-stats" aria-expanded="false">Stats</button>
-          <button data-cmd="stairs" class="pad-stairs" disabled>Stairs</button>
-          <button data-cmd="wait" class="pad-wait">Wait</button>
-          <button data-cmd="pickup" class="pad-pickup" disabled>Pick up</button>
-          <button data-cmd="look" class="pad-look" aria-pressed="false">Look</button>
+          <button data-cmd="sheet" data-sheet="pack" class="pad-sheet" aria-expanded="false">${ICON.pack}<span class="lbl">Pack</span></button>
+          <button data-cmd="sheet" data-sheet="stats" class="pad-sheet pad-stats" aria-expanded="false">${ICON.stats}<span class="lbl">Stats</span></button>
+          <button data-cmd="stairs" class="pad-stairs" disabled>${ICON.stairs}<span class="lbl">Stairs</span></button>
+          <button data-cmd="wait" class="pad-wait">${ICON.wait}<span class="lbl">Wait</span></button>
+          <button data-cmd="pickup" class="pad-pickup" disabled>${ICON.pickup}<span class="lbl">Pick up</span></button>
+          <button data-cmd="look" class="pad-look" aria-pressed="false">${ICON.look}<span class="lbl">Look</span></button>
           <button data-cmd="fire" class="pad-fire" hidden></button>
         </div>
       </nav>
@@ -518,7 +519,8 @@ export class App {
       // Dim until you stand on stairs, then lit and named for the way they go.
       const here = this.stairsHere();
       const label = here === 'up' ? 'Ascend' : here === 'down' ? 'Descend' : 'Stairs';
-      if (stairsBtn.textContent !== label) stairsBtn.textContent = label;
+      const lbl = stairsBtn.querySelector('.lbl');
+      if (lbl && lbl.textContent !== label) lbl.textContent = label;
       (stairsBtn as HTMLButtonElement).disabled = !here;
       stairsBtn.classList.toggle('here', !!here);
     }
