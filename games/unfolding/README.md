@@ -54,7 +54,10 @@ exactly as before. Logic: `src/sim/batch.ts` (tested in `batch.test.ts`); page:
 bot, playing under the Orders saved on the Run batches page (same browser) at 1×–10×.
 It pauses for rule shrines, schism shrines and level-ups so you choose; "Let the hero
 decide … from now on" hands that kind of decision over for the session. Moving, waiting,
-firing, taking the stairs or tapping the map takes the wheel back.
+firing, taking the stairs or tapping the map takes the wheel back. While watching, the
+camera zooms in and glides after the hero, and a depth marker down the map's right edge
+shows the current depth, the world's record and where earlier heirs fell. Every death
+screen replays the last few seconds before the heir fell.
 
 Open: is it fun to tune Orders and climb? Which Orders and Boons are missing? Measured
 2026-12-03 with default Orders: one world passes "5 of 10 past depth 10" about 93% of
@@ -124,7 +127,8 @@ the cursor. **Options** (`o`) is saved per browser:
 | `src/engine/content.ts` | Item and monster catalogues, floor population |
 | `src/engine/world.ts` | World creation, heir names, persistence |
 | `src/ui/` | Canvas renderer, sidebar/modals, app controller and input |
-| `src/ui/art/` | The illustrated map: procedural sprites, tiles, and foe traits |
+| `src/ui/art/` | The illustrated map: procedural sprites, tiles, foe traits, and depth strata (stone colour and props every 3 depths) |
+| `src/ui/fx.ts` | Spell and hit effects: missiles, rings, particles |
 | `src/ui/describe.ts` | What Look mode / hover says about a tile |
 | `src/ui/options.ts` | Play options: definitions, defaults, storage |
 
