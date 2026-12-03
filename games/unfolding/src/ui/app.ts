@@ -31,6 +31,17 @@ import {
 } from './hud.ts';
 import { HOLD_MS, loadOptions, PHONE_BOARD_PX, PHONE_TILES_ACROSS, parseOption, saveOptions, TILE_PX, TRAVEL_STEP_MS, type Options } from './options.ts';
 import { COLORS, Renderer } from './render.ts';
+import { explorerAction } from '../__tests__/bot.ts';
+import { Rng } from '../engine/rng.ts';
+import { DEFAULT_ORDERS, toExplorer, type Orders } from '../sim/batch.ts';
+
+/** Watch mode: how long between the hero's moves at each speed. */
+const WATCH_MS = [450, 220, 110, 40];
+const WATCH_LABEL = ['1×', '2×', '4×', '10×'];
+/** Decisions the hero leaves to you while you watch, until you hand them over. */
+type AskKind = 'shrine' | 'schism' | 'levelup';
+/** Player actions that take the wheel back from the hero. */
+const TAKES_WHEEL = new Set(['move', 'wait', 'fire', 'descend', 'ascend', 'pickup', 'ability']);
 
 type Overlay =
   | { kind: 'banner'; rule: RuleId; how: 'shrine' | 'mastery' | 'milestone' }
@@ -78,6 +89,11 @@ export class App {
   } | null = null;
   /** Auto-travel in progress: where to, and which nearby foes we've already accounted for. */
   private travel: { target: Pos; timer: number; known: Set<number> } | null = null;
+  /** Watch mode: the hero plays itself under your Orders (from the Run batches page). */
+  private watch: { timer: number; rng: Rng; waiting: boolean } | null = null;
+  private watchSpeed = 1;
+  /** Which decisions pause the hero for you while watching. */
+  private watchAsk: Record<AskKind, boolean> = { shrine: true, schism: true, levelup: true };
   options: Options;
   /** Look mode: the tile under the inspection cursor. */
   look: Pos | null = null;
@@ -225,6 +241,8 @@ export class App {
           <button data-cmd="wait" class="pad-wait">Wait</button>
           <button data-cmd="pickup" class="pad-pickup" disabled>Pick up</button>
           <button data-cmd="look" class="pad-look" aria-pressed="false">Look</button>
+          <button data-cmd="watch" class="pad-watch" aria-pressed="false">Watch</button>
+          <button data-cmd="watch-speed" class="pad-speed" hidden>2×</button>
           <button data-cmd="fire" class="pad-fire" hidden></button>
         </div>
       </nav>
@@ -326,6 +344,7 @@ export class App {
     this.renderer = null;
     window.clearTimeout(this.deathTimer);
     this.stopTravel(null);
+    this.stopWatch(null);
     this.look = null;
     this.hover = null;
   }
@@ -551,6 +570,19 @@ export class App {
       if (btn.innerHTML !== html) btn.innerHTML = html;
     }
     if (this.renderer) this.renderer.target = target;
+    const watchBtn = q('.pad-watch');
+    if (watchBtn) {
+      watchBtn.classList.toggle('on', !!this.watch);
+      watchBtn.setAttribute('aria-pressed', String(!!this.watch));
+      const label = this.watch ? 'Stop' : 'Watch';
+      if (watchBtn.textContent !== label) watchBtn.textContent = label;
+    }
+    const speedBtn = q('.pad-speed');
+    if (speedBtn) {
+      speedBtn.hidden = !this.watch;
+      speedBtn.textContent = WATCH_LABEL[this.watchSpeed];
+    }
+    q('.play-screen')?.classList.toggle('watching', !!this.watch);
     const lookBtn = q('.pad-look');
     if (lookBtn) {
       lookBtn.classList.toggle('on', !!this.look);
@@ -599,6 +631,8 @@ export class App {
     else if (game.run.pending?.kind === 'levelup') html = levelupHTML(game);
     else if (game.run.pending?.kind === 'schism') html = schismHTML(game);
     else if (game.run.pending?.kind === 'shop') html = shopHTML(game);
+    const pk = game?.run.pending?.kind;
+    if (html && !top && this.watch && (pk === 'shrine' || pk === 'schism' || pk === 'levelup')) html = this.watchAskHTML(pk) + html;
     el.hidden = !html;
     if (el.dataset.html !== html) {
       el.innerHTML = html;
@@ -616,9 +650,10 @@ export class App {
   }
 
   /** Apply a player action. Anything the player does directly cancels auto-travel. */
-  private act(a: Action, fromTravel = false) {
+  private act(a: Action, fromTravel: boolean | 'watch' = false) {
     const game = this.game;
     if (!fromTravel) this.stopTravel(null);
+    if (!fromTravel && this.watch && TAKES_WHEEL.has(a.type)) this.stopWatch('You take the wheel. Tap Watch to hand it back.');
     if (!game || game.run.over) return;
     const p = game.run.player;
     const before = { hp: p.hp, x: p.x, y: p.y };
@@ -906,12 +941,94 @@ export class App {
   }
 
   // -------------------------------------------------------------------------
+  // Watch mode: the hero plays itself under your Orders
+  // -------------------------------------------------------------------------
+
+  /** Your Orders, as set on the Run batches page (same browser), or the explorer's habits. */
+  private orders(): Orders {
+    try {
+      const v = localStorage.getItem('unfolding.batch.orders');
+      return v ? { ...DEFAULT_ORDERS, ...JSON.parse(v) } : { ...DEFAULT_ORDERS };
+    } catch {
+      return { ...DEFAULT_ORDERS };
+    }
+  }
+
+  private startWatch() {
+    const game = this.game;
+    if (!game || game.run.over) return;
+    this.stopTravel(null);
+    this.look = null;
+    this.watch = { timer: 0, rng: new Rng((Date.now() ^ game.run.turn) >>> 0), waiting: false };
+    this.toast('The hero plays on under your Orders.', 'info');
+    this.refresh();
+    this.watchTick();
+  }
+
+  private stopWatch(why: string | null) {
+    if (!this.watch) return;
+    window.clearTimeout(this.watch.timer);
+    this.watch = null;
+    if (why && this.game) {
+      this.game.log(why, 'info');
+    }
+    if (this.game) {
+      this.refresh();
+      this.renderOverlay();
+    }
+  }
+
+  private watchTick() {
+    const game = this.game;
+    const w = this.watch;
+    if (!game || !w) return;
+    const later = (ms: number) => {
+      if (this.watch === w) w.timer = window.setTimeout(() => this.watchTick(), ms);
+    };
+    if (game.run.over) return this.stopWatch(null);
+    const top = this.overlays[0];
+    if (top) {
+      // News of a new rule or a story: let it show for a moment, then carry on.
+      if (top.kind === 'banner' || top.kind === 'axiom' || top.kind === 'story') {
+        w.timer = window.setTimeout(() => {
+          if (this.watch !== w) return;
+          this.dismissOverlay();
+          this.watchTick();
+        }, 1800);
+        return;
+      }
+      return later(300); // Options, help or the codex are open: wait.
+    }
+    const pending = game.run.pending?.kind;
+    if (pending === 'shrine' || pending === 'schism' || pending === 'levelup') {
+      if (this.watchAsk[pending]) {
+        if (!w.waiting) {
+          w.waiting = true;
+          this.toast('Your call.', 'rule');
+          this.renderOverlay();
+        }
+        return later(250);
+      }
+    }
+    w.waiting = false;
+    this.act(explorerAction(game, w.rng, toExplorer(this.orders())), 'watch');
+    later(WATCH_MS[this.watchSpeed]);
+  }
+
+  /** A bar over a decision while watching: the hero is waiting, or you can hand these over for good. */
+  private watchAskHTML(kind: AskKind): string {
+    const what = { shrine: 'rule shrines', schism: 'schism shrines', levelup: 'level-ups' }[kind];
+    return `<div class="watch-ask"><span>The hero is waiting for your call.</span><button class="ghost" data-cmd="watch-handover" data-kind="${kind}">Let the hero decide ${what} from now on</button></div>`;
+  }
+
+  // -------------------------------------------------------------------------
   // Auto-travel (tap a spot on the map)
   // -------------------------------------------------------------------------
 
   private startTravel(target: Pos) {
     const game = this.game;
     if (!game || game.run.over || game.run.pending || this.overlays.length) return;
+    if (this.watch) this.stopWatch('You take the wheel. Tap Watch to hand it back.');
     this.stopTravel(null);
     const p = game.run.player;
     if (target.x === p.x && target.y === p.y) return;
@@ -1237,6 +1354,18 @@ export class App {
         break;
       case 'dismiss':
         this.dismissOverlay();
+        break;
+      case 'watch':
+        if (this.watch) this.stopWatch(null);
+        else this.startWatch();
+        break;
+      case 'watch-speed':
+        this.watchSpeed = (this.watchSpeed + 1) % WATCH_MS.length;
+        this.refresh();
+        break;
+      case 'watch-handover':
+        this.watchAsk[d.kind as AskKind] = false;
+        this.renderOverlay();
         break;
       case 'recenter':
         this.renderer?.recenter();
