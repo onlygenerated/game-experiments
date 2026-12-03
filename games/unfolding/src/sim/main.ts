@@ -585,6 +585,7 @@ document.getElementById('app')!.innerHTML = `
       <label class="toggle" title="Rule levels, a rolled almanac and starting rulebook, raise/lower cards at shrines"><input type="checkbox" id="dials"> Dials world</label>
       <label class="toggle"><input type="checkbox" id="plain"> Plain labels</label>
       <a href="#legend">Legend</a>
+      <a href="https://onlygenerated.github.io/game-experiments/unfolding/batch.html">Run batches</a>
       <a href="https://onlygenerated.github.io/game-experiments/unfolding/">Play the game</a>
     </form>
   </header>

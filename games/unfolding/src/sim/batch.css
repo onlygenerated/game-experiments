@@ -1,0 +1,74 @@
+/* Run batches page: Orders on the left, the batch's shafts on the right. Same dark look as the simulator. */
+.blayout { display: grid; grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.blayout > * { min-width: 0; display: grid; gap: 12px; }
+@media (max-width: 820px) { .blayout { grid-template-columns: minmax(0, 1fr); } #right { order: -1; } }
+.mono { font-family: var(--mono); }
+.gold { color: var(--k-dial); }
+.pass { color: var(--good); }
+.fail { color: var(--bad); }
+
+.olist { list-style: none; margin: 0; padding: 0; display: grid; }
+.ord { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; padding: 9px 0; border-top: 1px solid var(--line); }
+.ord .n { font: 700 12px/1.6 var(--mono); color: var(--muted); }
+.ord .ol { margin-bottom: 4px; }
+.ord.fallback .ol { color: var(--muted); }
+.rng { display: grid; grid-template-columns: minmax(0, 1fr) 4.5em; gap: 10px; align-items: center; }
+.rng input { width: 100%; accent-color: var(--accent); }
+.rng output { font-family: var(--mono); text-align: right; }
+select { background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 6px; padding: 5px 8px; }
+button { background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 6px; padding: 7px 12px; cursor: pointer; color: var(--text); font: inherit; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .55; cursor: default; }
+button.primary { background: var(--accent); color: #1a1030; border-color: var(--accent); font-weight: 700; }
+button.ghost { background: transparent; }
+button.sm { padding: 3px 8px; font-size: 12px; }
+.qrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.go { display: flex; flex-wrap: wrap; gap: 8px; }
+.controls a { padding: 6px 4px; }
+
+.rhead { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; align-items: start; }
+.rhead p { margin: 0; }
+.big { font: 700 26px/1.15 var(--display); }
+.big.pass { color: var(--good); }
+.big.fail { color: var(--bad); }
+.pats { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; max-width: 460px; }
+.badge { border: 1px solid var(--k-dial); border-radius: 6px; padding: 3px 8px; font-size: 13px; }
+
+.shafts { display: grid; gap: 4px; padding-left: 30px; }
+.plot { position: relative; height: 320px; }
+.axis { position: absolute; left: -30px; top: 0; bottom: 0; width: 26px; font: 11px var(--mono); color: var(--muted); }
+.axis span { position: absolute; right: 0; transform: translateY(-50%); }
+.wells, .labs { display: grid; gap: clamp(3px, 1vw, 10px); }
+.wells { height: 100%; }
+.well { position: relative; display: block; padding: 0; border: 0; border-radius: 3px 3px 0 0; background: var(--panel-2); cursor: pointer; overflow: visible; min-width: 0; }
+.well.empty { cursor: default; }
+.well .fill { position: absolute; left: 0; right: 0; top: 0; background: #4b5066; border-radius: 0 0 3px 3px; transform-origin: top; }
+.well .fill.new { animation: dig .6s ease-out both; }
+.well.pass .fill { background: var(--ember); }
+.well.heart .fill { background: linear-gradient(var(--ember), var(--k-heart)); }
+.well.focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+.well .end { position: absolute; left: 50%; transform: translate(-50%, 2px); font: 700 13px var(--mono); color: var(--text); }
+.dig { position: absolute; top: 6px; left: 0; right: 0; text-align: center; color: var(--muted); animation: blink 1s infinite; }
+@keyframes dig { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes blink { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .well .fill.new, .dig { animation: none; } }
+.quota { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--ember); pointer-events: none; }
+.quota em { position: absolute; right: 0; top: -20px; font: 600 12px var(--body); font-style: normal; color: var(--ember); background: var(--panel); padding: 0 4px; }
+.lab { text-align: center; font: 11px/1.25 var(--mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lab b { display: block; font-size: 14px; color: var(--text); }
+.lab.pass b { color: var(--ember); }
+
+.detail { border-top: 1px solid var(--line); padding-top: 10px; }
+.detail h4 { font-size: 15px; margin-bottom: 4px; }
+.detail p { margin: 0 0 8px; }
+.habits { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-width: 520px; }
+.habits li { display: grid; grid-template-columns: 11em minmax(0, 1fr) 3em; gap: 8px; align-items: center; font-size: 13px; }
+.habits .hb { height: 8px; background: var(--panel-2); border-radius: 4px; overflow: hidden; }
+.habits .hb i { display: block; height: 100%; background: var(--accent); }
+.habits .mono { text-align: right; color: var(--muted); }
+
+.scroll { overflow-x: auto; }
+.history table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.history th, .history td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.history th { color: var(--muted); font-weight: 600; }
+@media (max-width: 600px) { .plot { height: 260px; } .lab { font-size: 10px; } .habits li { grid-template-columns: 8em minmax(0, 1fr) 3em; } }

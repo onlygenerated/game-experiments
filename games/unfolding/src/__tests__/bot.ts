@@ -54,7 +54,29 @@ const visitedShop = new WeakSet<object>();
  * drinks below 40% HP, fights what comes to it. Closer to how a person plays
  * than the greedy bot, so it's what the balance probe uses.
  */
-export function explorerAction(g: Game, rng: Rng, opts: { shrines?: boolean } = {}): Action {
+export interface ExplorerOpts {
+  /** false: refuse every rule shrine. */
+  shrines?: boolean;
+  /** Drink (or Mend) below this share of max HP. Default 0.4. */
+  healBelow?: number;
+  /** Eat below this satiety. Default 250. */
+  eatBelow?: number;
+  /** Which stat to raise at a level-up. Default random. */
+  levelStat?: 'str' | 'agi' | 'vit' | 'random';
+  /** From this depth on, skip unexplored rooms and head for the stairs. Default never. */
+  diveFrom?: number;
+  /** Hurt below this share of HP with nothing to heal: make for the stairs. Default never (0). */
+  fleeBelow?: number;
+  /** Equip better arms. Default true. */
+  equip?: boolean;
+  /** Visit merchants. Default true. */
+  shop?: boolean;
+  /** Told which habit chose each action, for a run's story. */
+  why?: (habit: string) => void;
+}
+
+export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Action {
+  const why = opts.why ?? (() => {});
   const run = g.run;
   const p = run.player;
   const f = run.floor;
@@ -69,18 +91,30 @@ export function explorerAction(g: Game, rng: Rng, opts: { shrines?: boolean } = 
     }
     return { type: 'shrine', rule: offers.length ? rng.pick(offers) : null };
   }
-  if (run.pending?.kind === 'levelup') return { type: 'levelup', stat: rng.pick(['str', 'agi', 'vit'] as const) };
+  if (run.pending?.kind === 'levelup') {
+    const st = opts.levelStat && opts.levelStat !== 'random' ? opts.levelStat : rng.pick(['str', 'agi', 'vit'] as const);
+    return { type: 'levelup', stat: st };
+  }
   const s = g.stats;
-  if (g.has('peril') && p.hp < s.maxHp * 0.4) {
+  if (g.has('peril') && p.hp < s.maxHp * (opts.healBelow ?? 0.4)) {
     const potion = p.inventory.find((i) => i.kind === 'potion');
+    why('heal');
     if (potion) return { type: 'use', id: potion.id };
     if (g.has('arcana') && p.mana >= 3) return { type: 'ability', ability: 'mend' };
   }
-  if (g.has('hunger') && p.satiety < 250) {
+  if (g.has('hunger') && p.satiety < (opts.eatBelow ?? 250)) {
     const food = p.inventory.find((i) => i.kind === 'food');
+    why('eat');
     if (food) return { type: 'use', id: food.id };
   }
-  if (g.has('arms')) {
+  // Badly hurt with nothing to heal: make for the stairs and take them.
+  if (opts.fleeBelow && g.has('peril') && p.hp < s.maxHp * opts.fleeBelow && !p.inventory.some((i) => i.kind === 'potion')) {
+    why('flee');
+    if (p.x === f.stairs.x && p.y === f.stairs.y) return { type: 'descend' };
+    return stepToward(g, f.stairs, rng);
+  }
+  if (g.has('arms') && opts.equip !== false) {
+    why('equip');
     // Judge gear by what it actually does under the current rules, as a person would.
     const better = (kind: 'weapon' | 'armor') => {
       const score = (it: Item | null) => gearScore(g, kind, it);
@@ -92,8 +126,10 @@ export function explorerAction(g: Game, rng: Rng, opts: { shrines?: boolean } = 
     const a = better('armor');
     if (a) return { type: 'equip', id: a.id };
   }
+  why('fight');
   const fight = fightAction(g);
   if (fight) return fight;
+  why(run.depth >= (opts.diveFrom ?? Infinity) ? 'dive' : 'explore');
   // Like a person, drop spare arms (keeping one spare weapon) rather than walk past food with a full pack.
   const spares = p.inventory.filter((i) => i.kind === 'weapon' || i.kind === 'armor');
   const junk = spares.find((i) => i.kind === 'armor') ?? (spares.length > 1 ? spares[0] : undefined);
@@ -123,7 +159,8 @@ export function explorerAction(g: Game, rng: Rng, opts: { shrines?: boolean } = 
     return best;
   };
   // Once a floor has drifted, its rooms will only move again: head for the stairs, which stay put.
-  const unseen = f.shifts ? [] : f.rooms.map((_, i) => i).filter((i) => !mem!.rooms.has(i));
+  const diving = run.depth >= (opts.diveFrom ?? Infinity);
+  const unseen = f.shifts || diving ? [] : f.rooms.map((_, i) => i).filter((i) => !mem!.rooms.has(i));
   const near = (ts: { x: number; y: number }[]) => {
     const dist = distanceMap(f, p);
     return ts.filter((t) => dist[idx(f, t.x, t.y)] > 0).sort((a, b) => dist[idx(f, a.x, a.y)] - dist[idx(f, b.x, b.y)])[0];
@@ -142,9 +179,10 @@ export function explorerAction(g: Game, rng: Rng, opts: { shrines?: boolean } = 
   const shrine = f.shrine && !f.shrine.used ? [f.shrine.pos] : [];
   if (f.schism && g.schismOpen(f.schism)) shrine.push(f.schism.pos);
   // Visit a merchant once per floor, with something to spend.
-  const shop = f.merchant && g.has('commerce') && p.gold >= 15 && !visitedShop.has(f) ? [f.merchant.pos] : [];
+  const shop = opts.shop !== false && f.merchant && g.has('commerce') && p.gold >= 15 && !visitedShop.has(f) ? [f.merchant.pos] : [];
   if (f.merchant && p.x === f.merchant.pos.x && p.y === f.merchant.pos.y) visitedShop.add(f);
-  const target = near(loot) ?? near(shrine) ?? near(shop) ?? (unseen.length ? near(unseen.map(centre)) : undefined);
+  // Diving: straight for the stairs, past loot, shrines and merchants.
+  const target = diving ? undefined : (near(loot) ?? near(shrine) ?? near(shop) ?? (unseen.length ? near(unseen.map(centre)) : undefined));
   if (!target) {
     if (p.x === f.stairs.x && p.y === f.stairs.y) return { type: 'descend' };
     return stepToward(g, f.stairs, rng);
