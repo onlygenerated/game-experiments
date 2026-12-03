@@ -245,7 +245,7 @@ export class App {
           <button data-cmd="pickup" class="pad-pickup" disabled>${ICON.pickup}<span class="lbl">Pick up</span></button>
           <button data-cmd="look" class="pad-look" aria-pressed="false">${ICON.look}<span class="lbl">Look</span></button>
           <button data-cmd="watch" class="pad-watch" aria-pressed="false">${ICON.watch}<span class="lbl">Watch</span></button>
-          <button data-cmd="watch-speed" class="pad-speed" hidden>2×</button>
+          <button data-cmd="watch-speed" class="pad-speed" hidden><span class="lbl">2×</span></button>
           <button data-cmd="fire" class="pad-fire" hidden></button>
         </div>
       </nav>
@@ -618,7 +618,7 @@ export class App {
     const speedBtn = q('.pad-speed');
     if (speedBtn) {
       speedBtn.hidden = !this.watch;
-      speedBtn.textContent = WATCH_LABEL[this.watchSpeed];
+      (speedBtn.querySelector('.lbl') ?? speedBtn).textContent = WATCH_LABEL[this.watchSpeed];
     }
     q('.play-screen')?.classList.toggle('watching', !!this.watch);
     if (this.renderer) this.renderer.watching = !!this.watch;
