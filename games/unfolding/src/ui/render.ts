@@ -40,6 +40,9 @@ export const COLORS = {
 /** How long a step slides between tiles, and an attack lunges. */
 const STEP_MS = 120;
 const LUNGE_MS = 170;
+const FLOAT_MS = 1100;
+const SHAKE_MS = 320;
+const ARRIVE_MS = 750;
 
 const smooth = (a: number, b: number, v: number) => {
   const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
@@ -100,6 +103,10 @@ export class Renderer {
   private facings = new Map<string | number, { x: number; y: number }>();
   private lunges = new Map<string | number, { dx: number; dy: number; t0: number }>();
   private slidesFloor: Floor | null = null;
+  private floats: { x: number; y: number; text: string; color: string; t0: number; lift: number }[] = [];
+  private shakeT0 = -1e9;
+  private shakeStrength = 0;
+  private arriveT0 = -1e9;
   /** One pixel per tile, scaled up smoothly: the lighting. */
   private light = document.createElement('canvas');
 
@@ -112,6 +119,27 @@ export class Renderer {
   shot(path: { x: number; y: number }[]) {
     if (this.reduceMotion || !path.length) return;
     this.trails.push({ path, until: performance.now() + 260 });
+  }
+
+  /** A number or word that rises off a tile and fades: damage, healing. */
+  float(x: number, y: number, text: string, color: string) {
+    // Two numbers on one tile in one turn stack instead of overprinting.
+    const now = performance.now();
+    const same = this.floats.filter((f) => f.x === x && f.y === y && now - f.t0 < 300).length;
+    this.floats.push({ x, y, text, color, t0: now + same * 120, lift: same });
+  }
+
+  /** Shake the view: a heavy hit. Strength 0..1. */
+  shake(strength: number) {
+    if (this.reduceMotion) return;
+    this.shakeT0 = performance.now();
+    this.shakeStrength = Math.min(1, Math.max(this.shakeStrength * 0.5, strength));
+  }
+
+  /** Arriving on a floor: the view opens out of the dark around a burst of lantern light. */
+  arrive() {
+    if (this.reduceMotion) return;
+    this.arriveT0 = performance.now();
   }
 
   flash(x: number, y: number, color: string) {
@@ -248,6 +276,7 @@ export class Renderer {
     if (this.slidesFloor !== f) {
       this.slides.clear();
       this.lunges.clear();
+      this.floats = [];
       this.slidesFloor = f;
     }
     const pp = this.place('p', p.x, p.y, now);
@@ -260,6 +289,17 @@ export class Renderer {
 
     [v.camX, this.panX] = this.axis(v.w, b.x0 * c, b.x1 * c, pp.x * c + c / 2, this.panX);
     [v.camY, this.panY] = this.axis(v.h, b.y0 * c, b.y1 * c, pp.y * c + c / 2, this.panY);
+    // Shake: a quick decaying jitter on top of the camera, removed again at the end of the frame.
+    let shX = 0;
+    let shY = 0;
+    const sk = (now - this.shakeT0) / SHAKE_MS;
+    if (sk < 1 && !still) {
+      const amp = c * 0.22 * this.shakeStrength * (1 - sk) ** 2;
+      shX = Math.round(Math.sin(now * 0.09) * amp);
+      shY = Math.round(Math.cos(now * 0.113) * amp);
+      v.camX += shX;
+      v.camY += shY;
+    }
 
     const T = game.lex.premise.tiles;
     const P = palette(T);
@@ -510,6 +550,24 @@ export class Renderer {
     ctx.fillStyle = vg;
     ctx.fillRect(0, 0, v.w, v.h);
 
+    // Arrival: the floor fades up from black while the lantern flares gold.
+    const ak = (now - this.arriveT0) / ARRIVE_MS;
+    if (ak < 1) {
+      ctx.fillStyle = `rgba(0,0,0,${((1 - ak) ** 2).toFixed(3)})`;
+      ctx.fillRect(0, 0, v.w, v.h);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const PX0 = sxOf(pp.x) + c / 2;
+      const PY0 = syOf(pp.y) + c / 2;
+      glow(ctx, PX0, PY0, c * (1.2 + ak * 4), '#ffc65a', 0.75 * (1 - ak));
+      ctx.strokeStyle = alpha('#ffe7a3', 0.7 * (1 - ak));
+      ctx.lineWidth = Math.max(2, c * 0.08);
+      ctx.beginPath();
+      ctx.arc(PX0, PY0, c * (0.4 + ak * 3), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // --- Markers: drawn over the light so they always read ------------------
     for (const a of actors) a.bar?.();
     if (this.travelTarget) {
@@ -594,6 +652,33 @@ export class Renderer {
       ctx.lineCap = 'butt';
     }
     ctx.globalAlpha = 1;
+
+    // Damage and healing numbers rise off their tiles.
+    this.floats = this.floats.filter((fl) => now - fl.t0 < FLOAT_MS);
+    if (this.floats.length) {
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      for (const fl of this.floats) {
+        const k = (now - fl.t0) / FLOAT_MS;
+        if (k < 0) continue;
+        const pop = k < 0.12 ? 0.7 + (k / 0.12) * 0.45 : 1.15 - Math.min(0.15, (k - 0.12) * 0.6);
+        const size = Math.round(Math.max(13, c * 0.5) * pop);
+        ctx.font = `800 ${size}px 'Alegreya Sans', system-ui, sans-serif`;
+        ctx.globalAlpha = k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1;
+        const X = sxOf(fl.x) + c / 2;
+        const Y = syOf(fl.y) + c * 0.2 - fl.lift * size * 0.9 - (still ? 0 : k * c * 0.7);
+        ctx.strokeStyle = 'rgba(10,6,4,0.9)';
+        ctx.lineWidth = Math.max(3, size * 0.2);
+        ctx.strokeText(fl.text, X, Y);
+        ctx.fillStyle = fl.color;
+        ctx.fillText(fl.text, X, Y);
+      }
+      ctx.restore();
+    }
+    v.camX -= shX;
+    v.camY -= shY;
   }
 
   private bordersFloor(tiles: number[], w: number, h: number, x: number, y: number): boolean {
@@ -610,8 +695,9 @@ export class Renderer {
 
   /** Something is mid-motion: keep drawing every frame until it settles. */
   get animating(): boolean {
-    if (this.flashes.size > 0 || this.trails.length > 0 || this.lunges.size > 0) return true;
+    if (this.flashes.size > 0 || this.trails.length > 0 || this.lunges.size > 0 || this.floats.length > 0) return true;
     const now = performance.now();
+    if (now - this.shakeT0 < SHAKE_MS || now - this.arriveT0 < ARRIVE_MS) return true;
     for (const s of this.slides.values()) if (now - s.t0 < STEP_MS) return true;
     return false;
   }

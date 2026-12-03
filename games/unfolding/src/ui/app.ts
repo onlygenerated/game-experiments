@@ -31,6 +31,7 @@ import {
 } from './hud.ts';
 import { HOLD_MS, loadOptions, PHONE_BOARD_PX, PHONE_TILES_ACROSS, parseOption, saveOptions, TILE_PX, TRAVEL_STEP_MS, type Options } from './options.ts';
 import { COLORS, Renderer } from './render.ts';
+import { ICON } from './icons.ts';
 
 type Overlay =
   | { kind: 'banner'; rule: RuleId; how: 'shrine' | 'mastery' | 'milestone' }
@@ -219,12 +220,12 @@ export class App {
             .join('')}
         </div>
         <div class="pad-actions">
-          <button data-cmd="sheet" data-sheet="pack" class="pad-sheet" aria-expanded="false">Pack</button>
-          <button data-cmd="sheet" data-sheet="stats" class="pad-sheet pad-stats" aria-expanded="false">Stats</button>
-          <button data-cmd="stairs" class="pad-stairs" disabled>Stairs</button>
-          <button data-cmd="wait" class="pad-wait">Wait</button>
-          <button data-cmd="pickup" class="pad-pickup" disabled>Pick up</button>
-          <button data-cmd="look" class="pad-look" aria-pressed="false">Look</button>
+          <button data-cmd="sheet" data-sheet="pack" class="pad-sheet" aria-expanded="false">${ICON.pack}<span class="lbl">Pack</span></button>
+          <button data-cmd="sheet" data-sheet="stats" class="pad-sheet pad-stats" aria-expanded="false">${ICON.stats}<span class="lbl">Stats</span></button>
+          <button data-cmd="stairs" class="pad-stairs" disabled>${ICON.stairs}<span class="lbl">Stairs</span></button>
+          <button data-cmd="wait" class="pad-wait">${ICON.wait}<span class="lbl">Wait</span></button>
+          <button data-cmd="pickup" class="pad-pickup" disabled>${ICON.pickup}<span class="lbl">Pick up</span></button>
+          <button data-cmd="look" class="pad-look" aria-pressed="false">${ICON.look}<span class="lbl">Look</span></button>
           <button data-cmd="fire" class="pad-fire" hidden></button>
         </div>
       </nav>
@@ -258,7 +259,7 @@ export class App {
     el.textContent = text;
     layer.appendChild(el);
     while (layer.children.length > 3) layer.firstElementChild!.remove();
-    window.setTimeout(() => el.remove(), big ? 2600 : 2100);
+    window.setTimeout(() => el.remove(), big ? 4400 : 3800);
   }
 
   death() {
@@ -518,7 +519,8 @@ export class App {
       // Dim until you stand on stairs, then lit and named for the way they go.
       const here = this.stairsHere();
       const label = here === 'up' ? 'Ascend' : here === 'down' ? 'Descend' : 'Stairs';
-      if (stairsBtn.textContent !== label) stairsBtn.textContent = label;
+      const lbl = stairsBtn.querySelector('.lbl');
+      if (lbl && lbl.textContent !== label) lbl.textContent = label;
       (stairsBtn as HTMLButtonElement).disabled = !here;
       stairsBtn.classList.toggle('here', !!here);
     }
@@ -621,7 +623,8 @@ export class App {
     if (!fromTravel) this.stopTravel(null);
     if (!game || game.run.over) return;
     const p = game.run.player;
-    const before = { hp: p.hp, x: p.x, y: p.y };
+    const before = { hp: p.hp, x: p.x, y: p.y, depth: game.run.depth };
+    const foesBefore = new Map(game.run.monsters.map((m) => [m.id, { hp: m.hp, x: m.x, y: m.y }]));
     const target = a.type === 'move' ? game.monsterAt(p.x + a.dx, p.y + a.dy) : undefined;
     // Acting snaps the camera back to the player after a look around, and ends Look mode.
     this.renderer?.recenter();
@@ -637,6 +640,7 @@ export class App {
       this.renderer.lunge(target.x - before.x, target.y - before.y);
     }
     if (p.hp < before.hp && this.renderer) this.renderer.flash(p.x, p.y, COLORS.bad);
+    this.feedback(game, before, foesBefore);
     this.consumeEvents(game.events.splice(0));
     this.save();
     this.refresh();
@@ -664,6 +668,30 @@ export class App {
     this.ambientFrame = requestAnimationFrame(tick);
   }
 
+  /**
+   * Numbers that rise off whoever was hurt or healed by the last action, and a
+   * shake when a hit takes a big bite out of you. Worked out by comparing HP
+   * before and after, so every source of harm shows without hooks in the engine.
+   */
+  private feedback(game: Game, before: { hp: number; depth: number }, foesBefore: Map<number, { hp: number; x: number; y: number }>) {
+    const r = this.renderer;
+    if (!r || game.run.depth !== before.depth) return;
+    const p = game.run.player;
+    const alive = new Map(game.run.monsters.map((m) => [m.id, m]));
+    for (const [id, was] of foesBefore) {
+      const m = alive.get(id);
+      if (!m) r.float(was.x, was.y, `-${was.hp}`, '#ffd36b');
+      else if (m.hp < was.hp) r.float(m.x, m.y, `-${was.hp - m.hp}`, '#fff1d6');
+      else if (m.hp > was.hp) r.float(m.x, m.y, `+${m.hp - was.hp}`, '#8fd694');
+    }
+    const d = p.hp - before.hp;
+    if (d < 0) {
+      r.float(p.x, p.y, `${d}`, '#ff8a7a');
+      const bite = -d / Math.max(1, game.stats.maxHp);
+      if (bite >= 0.15) r.shake(Math.min(1, bite * 2.5));
+    } else if (d > 1) r.float(p.x, p.y, `+${d}`, '#8fd694'); // Healing worth noticing; the trickle of regeneration stays quiet.
+  }
+
   private animate() {
     const step = () => {
       this.draw();
@@ -679,6 +707,7 @@ export class App {
         this.fresh.add(e.rule);
       }
       if (e.type === 'floor') {
+        this.renderer?.arrive();
         this.layout();
         const g = this.game;
         if (g) {
