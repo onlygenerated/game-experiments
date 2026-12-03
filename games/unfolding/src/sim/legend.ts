@@ -24,6 +24,8 @@ export const KIND: Record<ChoiceKind, { icon: string; name: string; color: strin
   heart: { icon: '♥', name: 'The Heart', color: 'var(--k-heart)', text: 'The deepest floor of an Age has the Heart instead of stairs. Reaching it ends the Age.' },
   death: { icon: '✝', name: 'Death', color: 'var(--k-death)', text: 'The run ends and leaves a grave. A new heir starts at depth 1 with the world’s rules.' },
   start: { icon: '●', name: 'Start', color: 'var(--k-start)', text: 'A new heir begins.' },
+  dial: { icon: '◐', name: 'Dial', color: 'var(--k-dial)', text: 'A rule level or the almanac changed: a raise or lower card at a shrine, or your own override from the dials and almanac panels.' },
+  auto: { icon: '»', name: 'Autopilot', color: 'var(--k-auto)', text: 'Plays on by itself (clear, collect, heal, descend) until the next shrine decision.' },
 };
 
 export const ARRIVAL: Record<'shrine' | 'milestone' | 'mastery', { name: string; text: string }> = {

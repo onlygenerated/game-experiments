@@ -291,6 +291,14 @@ when foes arrive, and both are in the Codex.
 (M-32 to M-36, M-38 to M-40). These deepen every axiom rather than adding a new one.
 **Exit:** each has adapters for all four Means of Harm built so far.
 
+**Rules with dials (2026-12-02):** Phase 4 is reshaped by the dials design (claude.ai
+artifact XxpVEEkmGwTuG7MC4Bx71s). Done in the engine and simulator: **4a levels** for the
+eleven existing rules, the **world almanac**, raise/lower shrine cards and pressure
+(part of **4b**; resonance and codex pips are not built), a first **4c** symmetry pass
+(Peril, Darkness, Things act on foes), and the sleeping-world **4d** starting rulebook.
+Next: **4e**, the nine new rules as dials (Momentum, Afflictions, Morale, Noise, Traps,
+Chemistry, Fatigue, Encumbrance, Tempo), then dials in the game's own shrine UI.
+
 ### Phase 5 — The rest of the atlas
 
 The remaining premises: **The Last Buffet, The Lost & Found, The Mycelial Commune, The

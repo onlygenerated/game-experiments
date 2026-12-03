@@ -12,8 +12,11 @@ import { Game, type GameEvent } from '../engine/game.ts';
 import { distanceMap, DIRS, idx, inBounds } from '../engine/dungeon.ts';
 import { MONSTERS } from '../engine/content.ts';
 import { T_WALL, type Item, type Monster, type MonsterKind, type Pos, type RuleId, type RunState, type World } from '../engine/types.ts';
-import { derive, frontier, eligible, emergenceOf, previewRule, RULES, RULE_ORDER, type Preview } from '../rules/rules.ts';
-import { newWorld } from '../engine/world.ts';
+import { derive, frontier, eligible, emergenceOf, previewLevel, previewRule, RULES, RULE_ORDER, type Preview } from '../rules/rules.ts';
+import { createWorld, type WorldOpts } from '../engine/world.ts';
+import { NEUTRAL, withOverrides, type Almanac } from '../engine/almanac.ts';
+import { isDialled } from '../rules/dials.ts';
+import { DIAL_WORDS } from '../theme/dials-text.ts';
 import { lexiconFor } from '../theme/lexicon.ts';
 
 // ---------------------------------------------------------------------------
@@ -37,10 +40,18 @@ export type Intent =
   | { kind: 'levelup'; stat: 'str' | 'agi' | 'vit' }
   | { kind: 'buy'; id: number }
   | { kind: 'leaveShop' }
-  | { kind: 'heir' };
+  | { kind: 'heir' }
+  /** A raise or lower card at the shrine. */
+  | { kind: 'tune'; rule: RuleId; dir: 1 | -1 }
+  /** The simulator's override: set a rule's level from here on (0 takes it out). */
+  | { kind: 'setLevel'; rule: RuleId; level: number }
+  /** The simulator's override: change the almanac from here on (floors not yet made). */
+  | { kind: 'almanac'; patch: Partial<Almanac> }
+  /** Play on by itself (clear, collect, heal, descend) until the next shrine decision, death or the Heart. */
+  | { kind: 'auto' };
 
 /** The legend's categories. Every choice, tree node and chip uses one of these. */
-export type ChoiceKind = 'shrine' | 'schism' | 'levelup' | 'fight' | 'items' | 'merchant' | 'stairs' | 'heart' | 'care' | 'death' | 'start';
+export type ChoiceKind = 'shrine' | 'schism' | 'levelup' | 'fight' | 'items' | 'merchant' | 'stairs' | 'heart' | 'care' | 'death' | 'start' | 'dial' | 'auto';
 
 export interface Choice {
   intent: Intent;
@@ -51,6 +62,8 @@ export interface Choice {
   preview?: Preview;
   unlocks?: RuleId[];
   disabled?: boolean;
+  /** Rule offers and tuning cards: the rule's level now and after, and its two edges in short words. */
+  dial?: { rule: RuleId; from: number; to: number; up: string; down: string; level?: string };
 }
 
 export interface Settings {
@@ -68,6 +81,8 @@ export const DEFAULT_SETTINGS: Settings = { defend: true, healBelow: 0.35, pause
 export interface Outcome {
   lines: { text: string; tone: string }[];
   arrivals: { rule: RuleId; how: 'shrine' | 'mastery' | 'milestone' }[];
+  /** Rule levels that moved. */
+  levels: { rule: RuleId; from: number; to: number; how: string }[];
   axioms: string[];
   turns: number;
   hpFrom: number;
@@ -100,8 +115,8 @@ export function restore(json: string, plain: boolean): Game {
   return g;
 }
 
-export function startWorld(seed: number, plain: boolean): Game {
-  const world = newWorld(seed);
+export function startWorld(seed: number, plain: boolean, opts: WorldOpts = {}): Game {
+  const world = createWorld(seed, opts);
   const g = Game.start(world, plain);
   g.autoPickup = 'all';
   return g;
@@ -193,13 +208,36 @@ export function choices(g: Game): Choice[] {
       const info = { glimmers: Object.keys(f.glimmer).length, monsters: run.monsters.length };
       for (const id of f.shrine?.offers ?? []) {
         const r = L.rule(id);
+        const lv = g.world.dials && isDialled(id) ? (g.world.almanac?.start[id] ?? 1) : undefined;
+        const words = DIAL_WORDS[id];
+        const to = isDialled(id) ? (lv ?? 2) : 0;
         out.push({
           intent: { kind: 'draft', rule: id },
           kind: 'shrine',
           label: `Draft ${r.name}`,
           detail: r.tagline,
-          preview: previewRule(p, g.ctx, id, info, L),
+          dial: {
+            rule: id,
+            from: 0,
+            to,
+            up: words?.up ?? r.upside,
+            down: words?.down ?? r.downside,
+            level: to && to !== 2 ? words?.levels?.[to - 1] : undefined,
+          },
+          preview: previewRule(p, g.ctx, id, info, L, lv),
           unlocks: unlocksOf(g, id),
+        });
+      }
+      for (const t of f.shrine?.tunes ?? []) {
+        const now = g.level(t.rule);
+        const to = now + t.dir;
+        out.push({
+          intent: { kind: 'tune', rule: t.rule, dir: t.dir },
+          kind: 'dial',
+          label: `${t.dir > 0 ? 'Raise' : 'Lower'} ${L.rule(t.rule).name}`,
+          detail: t.dir > 0 ? 'Raising heals you fully.' : 'Lowering gives no boon.',
+          dial: { rule: t.rule, from: now, to, up: DIAL_WORDS[t.rule]?.up ?? '', down: DIAL_WORDS[t.rule]?.down ?? '', level: DIAL_WORDS[t.rule]?.levels?.[to - 1] },
+          preview: previewLevel(p, g.ctx, t.rule, to, info, L),
         });
       }
       const cost = g.rerollCost();
@@ -264,6 +302,7 @@ export function choices(g: Game): Choice[] {
   const food = p.inventory.find((i) => i.kind === 'food');
   if (food && g.has('hunger') && p.satiety < 400) out.push({ intent: { kind: 'eat' }, kind: 'care', label: `Eat (satiety ${p.satiety})`, detail: itemText(g, food) });
   if (g.has('arms') && bestGear(g).length) out.push({ intent: { kind: 'gear' }, kind: 'care', label: 'Equip the best arms you carry', detail: bestGear(g).map((i) => itemText(g, i)).join(', ') });
+  out.push({ intent: { kind: 'auto' }, kind: 'auto', label: 'Autopilot to the next shrine decision', detail: 'Clears each floor, collects, heals, eats, equips and descends until a shrine has something to offer.' });
   out.push({
     intent: { kind: 'descend' },
     kind: f.heart ? 'heart' : 'stairs',
@@ -329,6 +368,8 @@ const MAX_STEPS = 1500;
 
 class Runner {
   steps = 0;
+  /** Step budget for this intent (autopilot gets more). */
+  budget = MAX_STEPS;
   paused = false;
   private readonly startHp: number;
   constructor(
@@ -339,7 +380,7 @@ class Runner {
   }
 
   get busy(): boolean {
-    if (this.g.run.over || this.g.run.pending || this.steps >= MAX_STEPS || this.paused) return false;
+    if (this.g.run.over || this.g.run.pending || this.steps >= this.budget || this.paused) return false;
     // Running low: hand the decision back (heal, flee, or press on), once per intent.
     const low = this.g.stats.maxHp * this.s.pauseBelow;
     if (this.g.run.player.hp < low && this.startHp >= low) {
@@ -465,6 +506,55 @@ class Runner {
     }
   }
 
+  /** Play on until the next shrine decision: the same policy as the choices, without asking. */
+  auto() {
+    const g = this.g;
+    this.budget = MAX_STEPS * 8;
+    for (let rounds = 0; rounds < 80 && !g.run.over && this.steps < this.budget; rounds++) {
+      const run = g.run;
+      const pend = run.pending?.kind;
+      if (pend === 'shrine') return;
+      if (pend === 'levelup') {
+        const p = run.player;
+        // Keep the three stats even, VIT first on ties.
+        const stat = (['vit', 'str', 'agi'] as const).reduce((a, b) => (p[b] < p[a] ? b : a));
+        this.act({ type: 'levelup', stat });
+        continue;
+      }
+      if (pend === 'shop') {
+        this.act({ type: 'leaveShop' });
+        continue;
+      }
+      if (pend === 'schism') {
+        this.act({ type: 'schism', harm: run.floor.schism?.offers[0] ?? null });
+        continue;
+      }
+      this.paused = false;
+      if (shrineState(g) === 'open' && run.floor.shrine) {
+        this.walkTo(run.floor.shrine.pos);
+        continue;
+      }
+      this.clear();
+      if (g.run.pending || g.run.over) continue;
+      this.items();
+      if (g.run.pending || g.run.over) continue;
+      for (const it of bestGear(g)) this.act({ type: 'equip', id: it.id });
+      const p = g.run.player;
+      if (g.has('hunger') && p.satiety < 250) {
+        const food = p.inventory.find((i) => i.kind === 'food');
+        if (food) this.act({ type: 'use', id: food.id });
+      }
+      if (p.hp < g.stats.maxHp * 0.6) {
+        const potion = p.inventory.find((i) => i.kind === 'potion');
+        if (potion) this.act({ type: 'use', id: potion.id });
+      }
+      if (g.run.floor.heart) return;
+      const depth = g.run.depth;
+      if (this.walkTo(g.run.floor.stairs) && !g.run.pending) this.act({ type: 'descend' });
+      if (g.run.depth === depth && !g.run.pending && !g.run.over) return;
+    }
+  }
+
   items() {
     const g = this.g;
     const tried = new Set<string>();
@@ -530,7 +620,8 @@ export function perform(g: Game, intent: Intent, s: Settings = DEFAULT_SETTINGS)
     origLog(text, tone, show);
   };
   g.events = [];
-  const r = new Runner(g, s);
+  // Autopilot never pauses for low HP: it heals itself and plays on.
+  const r = new Runner(g, intent.kind === 'auto' ? { ...s, pauseBelow: 0 } : s);
   const f = () => g.run.floor;
   try {
     switch (intent.kind) {
@@ -586,15 +677,29 @@ export function perform(g: Game, intent: Intent, s: Settings = DEFAULT_SETTINGS)
       case 'leaveShop':
         r.act({ type: 'leaveShop' });
         break;
+      case 'tune':
+        r.act({ type: 'tune', rule: intent.rule, dir: intent.dir });
+        break;
+      case 'setLevel':
+        g.setLevel(intent.rule, intent.level, 'set');
+        break;
+      case 'almanac':
+        g.world.almanac = withOverrides(g.world.almanac ?? NEUTRAL, intent.patch);
+        g.log(`Almanac changed: ${Object.entries(intent.patch).filter(([k]) => k !== 'start').map(([k, v]) => `${k} ${v}`).join(', ')}. Floors not yet made follow it.`, 'rule');
+        break;
+      case 'auto':
+        r.auto();
+        break;
     }
   } finally {
     // Back to the class method: snapshots must not carry the wrapper.
     delete (g as unknown as { log?: unknown }).log;
   }
-  if (r.steps >= MAX_STEPS) outcome.lines.push({ text: 'Stopped: that went on too long.', tone: 'dim' });
+  if (r.steps >= r.budget) outcome.lines.push({ text: 'Stopped: that went on too long.', tone: 'dim' });
   for (const e of g.events as GameEvent[]) {
     if (e.type === 'rule') outcome.arrivals.push({ rule: e.rule, how: e.how });
     if (e.type === 'axiom') outcome.axioms.push(e.harm);
+    if (e.type === 'level') outcome.levels.push({ rule: e.rule, from: e.from, to: e.to, how: e.how });
   }
   outcome.turns = g.run.turn - turn0;
   outcome.kills = g.run.player.kills - kills0;
@@ -603,12 +708,12 @@ export function perform(g: Game, intent: Intent, s: Settings = DEFAULT_SETTINGS)
   // Stopped short: paused on low HP, or something other than what it went for wants an answer.
   const aim = { shrine: 'shrine', schism: 'schism', merchant: 'shop', buy: 'shop', reroll: 'shrine' } as Record<string, string>;
   const pend = g.run.pending?.kind;
-  outcome.interrupted = r.paused || (!!pend && aim[intent.kind] !== pend && !['draft', 'axiom', 'levelup'].includes(intent.kind));
+  outcome.interrupted = r.paused || (!!pend && aim[intent.kind] !== pend && !['draft', 'axiom', 'levelup', 'setLevel', 'almanac'].includes(intent.kind));
   return { game: g, outcome };
 }
 
 function blankOutcome(g: Game): Outcome {
-  return { lines: [], arrivals: [], axioms: [], turns: 0, hpFrom: g.run.player.hp, hpTo: g.run.player.hp, depthFrom: g.run.depth, depthTo: g.run.depth, kills: 0, interrupted: false };
+  return { lines: [], arrivals: [], levels: [], axioms: [], turns: 0, hpFrom: g.run.player.hp, hpTo: g.run.player.hp, depthFrom: g.run.depth, depthTo: g.run.depth, kills: 0, interrupted: false };
 }
 
 /** A short line for the branch tree. */
@@ -657,6 +762,14 @@ export function intentLabel(g: Game, intent: Intent): string {
       return 'Equipped better arms';
     case 'heir':
       return 'New heir';
+    case 'tune':
+      return `${intent.dir > 0 ? 'Raised' : 'Lowered'} ${L.rule(intent.rule).name} to ${g.level(intent.rule) + intent.dir}`;
+    case 'setLevel':
+      return intent.level ? `Set ${L.rule(intent.rule).name} to ${intent.level}` : `Removed ${L.rule(intent.rule).name}`;
+    case 'almanac':
+      return `Almanac: ${Object.entries(intent.patch).filter(([k]) => k !== 'start').map(([k, v]) => `${k} ${v}`).join(', ')}`;
+    case 'auto':
+      return 'Autopilot';
   }
 }
 
@@ -688,6 +801,12 @@ export function kindOfIntent(g: Game, intent: Intent): ChoiceKind {
       return 'care';
     case 'heir':
       return 'start';
+    case 'tune':
+    case 'setLevel':
+    case 'almanac':
+      return 'dial';
+    case 'auto':
+      return 'auto';
   }
 }
 

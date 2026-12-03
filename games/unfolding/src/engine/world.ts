@@ -6,6 +6,7 @@ import { BUNDLES, type BundleId } from '../theme/base.ts';
 import { DEFAULT_PREMISE, fill, PREMISES, ROLLABLE, type Intrusion } from '../theme/lexicon.ts';
 import type { PremiseId } from '../theme/premise.ts';
 import type { Genome, RuleId, RunState, SpaceId, TimeId, World } from './types.ts';
+import { NEUTRAL, parseAlmanac, rollAlmanac, withOverrides, type Almanac } from './almanac.ts';
 
 export const WORLD_VERSION = 4;
 
@@ -95,11 +96,37 @@ export function rollHeart(seed: number, age: number): number {
   return new Rng(hashSeed(seed, 'heart', age)).int(...B.heart.depth);
 }
 
+export type Look = { premise?: PremiseId; intrusions?: Intrusion[]; harm?: HarmId | null; space?: SpaceId | null; time?: TimeId | null };
+
+/** The classic dungeon: The Old Stone's words, swords and fists, rooms and corridors, plain turns. */
+export const CLASSIC_LOOK: Look = { premise: 'old-stone', intrusions: [], harm: 'strike', space: 'rooms', time: 'turns' };
+
+export interface WorldOpts {
+  /** A dials world: rolled almanac and starting rulebook, rules enter at level 1, shrines tune. */
+  dials?: boolean;
+  /** Almanac overrides (`food:40,goblin:2`), as parsed or as a string. */
+  almanac?: Partial<Almanac> | string | null;
+}
+
+/**
+ * A new world the way the game and the simulator make one: classic while
+ * BALANCE.world.classic is on (Phil, 2026-12-02: alternate world types off).
+ */
+export function createWorld(seed: number, opts: WorldOpts = {}): World {
+  return newWorld(seed, B.world.classic ? CLASSIC_LOOK : undefined, { ...opts, dials: opts.dials ?? B.world.dials });
+}
+
+/** URL options for a new world: `?seed=123&almanac=food:40&dials=1`. */
+export function worldOptsFromUrl(search: string): { seed: number | null; opts: WorldOpts } {
+  const q = new URLSearchParams(search);
+  const seed = q.has('seed') ? Number(q.get('seed')) >>> 0 : null;
+  const almanac = q.get('almanac');
+  const dials = q.get('dials');
+  return { seed, opts: { dials: dials === null ? undefined : dials !== '0', almanac } };
+}
+
 /** Create a world. Its look is rolled unless `look` pins it (tests, migrations). */
-export function newWorld(
-  seed: number,
-  look?: { premise?: PremiseId; intrusions?: Intrusion[]; harm?: HarmId | null; space?: SpaceId | null; time?: TimeId | null },
-): World {
+export function newWorld(seed: number, look?: Look, opts: WorldOpts = {}): World {
   const rng = new Rng(hashSeed(seed, 'world'));
   const variants: World['variants'] = {};
   // The first twelve rules roll on the world's own stream (as they always have);
@@ -141,7 +168,17 @@ export function newWorld(
     age: 1,
     heart: rollHeart(seed, 1),
     ages: [],
+    ...almanacFor(seed, opts),
   };
+}
+
+/** A dials world rolls its almanac; any world takes overrides (on today's odds if it rolled none). */
+function almanacFor(seed: number, opts: WorldOpts): Partial<World> {
+  const o = typeof opts.almanac === 'string' || !opts.almanac ? parseAlmanac(opts.almanac as string | null) : opts.almanac;
+  const any = Object.keys(o).length > 0;
+  if (opts.dials) return { dials: true, almanac: withOverrides(rollAlmanac(seed), o), levels: {} };
+  if (any) return { almanac: withOverrides(NEUTRAL, o) };
+  return {};
 }
 
 export function heirName(world: World, gen: number): string {

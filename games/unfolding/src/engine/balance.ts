@@ -6,6 +6,16 @@
  * Rule texts in rules.ts quote some of these; keep them in step.
  */
 export const BALANCE = {
+  world: {
+    /**
+     * New worlds are the classic dungeon: The Old Stone, Strike, rooms, turns.
+     * The alternate premises and axioms stay in the code (and in old saves)
+     * but aren't rolled. Phil, 2026-12-02.
+     */
+    classic: true,
+    /** New worlds are dials worlds (rule levels, almanac, tuning shrines). The simulator can turn it on for itself. */
+    dials: false,
+  },
   player: {
     hp: 20,
     /** The Frail variant of Peril. */

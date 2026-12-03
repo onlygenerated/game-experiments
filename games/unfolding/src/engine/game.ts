@@ -38,6 +38,8 @@ import { hashSeed, Rng } from './rng.ts';
 import { T_FLOOR, T_UP, type FloorItem, type MonsterKind, type Rect, type Schism, type SpaceId, type TimeId, type Grave, type Item, type Monster, type Player, type Pos, type RuleId, type RunState, type Tone, type World } from './types.ts';
 import { heirName, rollHeart } from './world.ts';
 import { SPACE, SPACES, TIME, TIMES } from '../rules/axioms.ts';
+import { dial, isDialled, LEVEL_NAME, levelOf, type Level } from '../rules/dials.ts';
+import { dialMessage } from '../theme/dials-text.ts';
 
 export type Action =
   | { type: 'move'; dx: number; dy: number }
@@ -52,6 +54,8 @@ export type Action =
   | { type: 'pickup'; id?: number }
   | { type: 'ability'; ability: 'cleave' | 'mend' }
   | { type: 'shrine'; rule: RuleId | null }
+  /** Dials worlds: take a raise or lower card at the shrine you're answering. */
+  | { type: 'tune'; rule: RuleId; dir: 1 | -1 }
   | { type: 'levelup'; stat: 'str' | 'agi' | 'vit' }
   /** Aimed harm: at a tile, or (without one) at the nearest foe in reach. */
   | { type: 'fire'; x?: number; y?: number }
@@ -69,6 +73,8 @@ export type Action =
 
 export type GameEvent =
   | { type: 'rule'; rule: RuleId; how: 'shrine' | 'mastery' | 'milestone' }
+  /** A rule's level changed: at a shrine (tune), by pressure with depth, or set from outside (the simulator). */
+  | { type: 'level'; rule: RuleId; from: number; to: number; how: 'tune' | 'pressure' | 'set' }
   /** The world's Means of Harm became known: rolled at its creation, or chosen at a schism shrine. */
   | { type: 'axiom'; harm: HarmId; how: 'rolled' | 'schism' }
   /** A line worth putting in front of the player for a moment, not just in the log. */
@@ -115,7 +121,9 @@ export function newPlayer(name: string): Player {
 }
 
 export function xpNeeded(level: number, ctx: RuleCtx): number {
-  return Math.round(B.growth.xpBase * level ** B.growth.xpExp * (alt(ctx, 'growth') ? B.growth.quickMult : 1));
+  const xp = levelOf(ctx, 'growth') ? dial(ctx, 'growth').xp : 1;
+  const need = B.growth.xpBase * level ** B.growth.xpExp * (alt(ctx, 'growth') ? B.growth.quickMult : 1);
+  return Math.round(xp === 1 ? need : need / xp);
 }
 
 export { article };
@@ -374,6 +382,7 @@ export class Game implements RuleHost {
     const sh = this.run.floor.shrine;
     if (!sh || sh.used) return false;
     if (sh.offers?.length) return true;
+    if (this.world.dials && (sh.tunes ?? this.tuneCards()).length) return true;
     return frontier(new Set(this.world.rules), { depth: this.run.depth, emergence: this.world.emergence ?? {}, pool: this.world.genome?.pool }).length > 0;
   }
 
@@ -401,6 +410,7 @@ export class Game implements RuleHost {
     if (run.pending) {
       if (run.pending.kind === 'shrine' && a.type === 'shrine') return this.resolveShrine(a.rule);
       if (run.pending.kind === 'shrine' && a.type === 'reroll') return this.reroll();
+      if (run.pending.kind === 'shrine' && a.type === 'tune') return this.resolveTune(a.rule, a.dir);
       if (run.pending.kind === 'shop') {
         if (a.type === 'buy') return this.buy(a.id);
         if (a.type === 'sell') return this.sell(a.id);
@@ -541,6 +551,8 @@ export class Game implements RuleHost {
     this.enterFloor(depth, 'down');
     this.events.push({ type: 'floor', depth });
     this.log(this.lex.t('stairs.descend', { n: depth }), 'info');
+    this.wakeStartingRules();
+    this.pressure(depth);
     return true;
   }
 
@@ -580,6 +592,13 @@ export class Game implements RuleHost {
       this.count('satietyWasted', (item.nourish ?? 0) - (p.satiety - before));
       this.count('foodEaten');
       this.log(this.lex.t('eat', { item: this.lex.itemName(item) }), 'good');
+      // Hunger at level 4: a meal heals at once.
+      const meal = dial(this.ctx, 'hunger').mealHeal;
+      if (meal) {
+        const hp = p.hp;
+        p.hp = Math.min(this.stats.maxHp, p.hp + Math.ceil(this.stats.maxHp * meal));
+        if (p.hp > hp) this.log(dialMessage('meal', { n: p.hp - hp }), 'good');
+      }
     } else {
       return this.equip(id);
     }
@@ -687,7 +706,7 @@ export class Game implements RuleHost {
     }
     p.mana -= costMana;
     const before = p.hp;
-    p.hp = Math.min(this.stats.maxHp, p.hp + Math.ceil(this.stats.maxHp * B.arcana.mendFraction));
+    p.hp = Math.min(this.stats.maxHp, p.hp + Math.ceil(this.stats.maxHp * B.arcana.mendFraction * dial(this.ctx, 'arcana').power));
     this.count('healMend', p.hp - before);
     this.log(this.lex.t('mend', { n: p.hp - before }), 'good');
     return 1;
@@ -705,7 +724,8 @@ export class Game implements RuleHost {
       const rng = new Rng(hashSeed(this.world.seed, this.run.gen, this.run.depth, 'shrine', this.world.rules.length));
       sh.offers = rng.shuffle([...front]).slice(0, 3);
     }
-    if (sh.offers.length === 0) {
+    if (this.world.dials && !sh.tunes) sh.tunes = this.tuneCards();
+    if (sh.offers.length === 0 && !sh.tunes?.length) {
       this.log(this.lex.t('shrine.silent'), 'dim');
       sh.used = true;
       return;
@@ -735,6 +755,11 @@ export class Game implements RuleHost {
   /** Bring a rule into the world and let it reinterpret the current floor. */
   adopt(rule: RuleId, how: 'shrine' | 'mastery' | 'milestone') {
     if (this.has(rule)) return;
+    // Dials worlds: a rule enters at its starting-rulebook level, else at level 1.
+    if (this.world.dials && isDialled(rule)) {
+      const lv = this.world.almanac?.start[rule] ?? 1;
+      this.world.levels = { ...(this.world.levels ?? {}), [rule]: lv };
+    }
     this.world.rules.push(rule);
     this.events.push({ type: 'rule', rule, how });
     const text = this.lex.rule(rule);
@@ -750,6 +775,106 @@ export class Game implements RuleHost {
     }
     p.hp = Math.min(p.hp, this.stats.maxHp);
     this.refreshVision();
+    this.wakeStartingRules();
+  }
+
+  // -------------------------------------------------------------------------
+  // Dials: levels, tuning cards, the starting rulebook, pressure
+  // -------------------------------------------------------------------------
+
+  level(rule: RuleId): Level {
+    return levelOf(this.ctx, rule);
+  }
+
+  /**
+   * Set a rule's level. 0 takes it out of the world (when nothing depends on
+   * it); a level above 0 brings it in if it isn't yet. `how` = 'set' is the
+   * simulator's override, which ignores the once-per-floor limit.
+   */
+  setLevel(rule: RuleId, to: number, how: 'tune' | 'pressure' | 'set' = 'set') {
+    const from = this.level(rule);
+    const lv = Math.max(0, Math.min(4, Math.round(to))) as Level;
+    if (lv === from) return;
+    const w = this.world;
+    if (lv === 0) {
+      if ([...w.rules].some((o) => o !== rule && RULES[o].prereqs.includes(rule))) return;
+      w.rules = w.rules.filter((r) => r !== rule);
+      if (w.levels) delete w.levels[rule];
+    } else {
+      w.levels = { ...(w.levels ?? {}), [rule]: lv };
+      if (!this.has(rule)) {
+        const keep = w.dials;
+        // Bring it in the ordinary way, then pin the level asked for.
+        this.adopt(rule, 'milestone');
+        w.dials = keep;
+        w.levels = { ...(w.levels ?? {}), [rule]: lv };
+      }
+    }
+    w.tunedAt = { ...(w.tunedAt ?? {}), [rule]: this.run.depth };
+    this.events.push({ type: 'level', rule, from, to: lv, how });
+    const name = this.lex.rule(rule).name;
+    if (lv === 0) this.log(dialMessage('leave', { rule: name }), 'rule', true);
+    else this.log(dialMessage(lv > from ? 'rise' : 'fall', { rule: name, name: LEVEL_NAME[lv], n: lv }), 'rule', true);
+    const p = this.run.player;
+    p.hp = Math.min(p.hp, this.stats.maxHp);
+    this.refreshVision();
+  }
+
+  /**
+   * A shrine's raise and lower cards: up to two of each, from active dialled
+   * rules that haven't moved on this floor. Level 4 needs an Amendment to
+   * lower (not built yet), so it is never offered; a rule at 1 can't be
+   * lowered further at a shrine.
+   */
+  tuneCards(): { rule: RuleId; dir: 1 | -1 }[] {
+    const w = this.world;
+    const moved = (r: RuleId) => w.tunedAt?.[r] === this.run.depth;
+    const live = w.rules.filter((r) => isDialled(r) && !moved(r));
+    const rng = new Rng(hashSeed(w.seed, this.run.gen, this.run.depth, 'tune', w.rules.length));
+    const ups = rng.shuffle(live.filter((r) => this.level(r) < 4)).slice(0, 2);
+    const downs = rng.shuffle(live.filter((r) => this.level(r) > 1 && this.level(r) < 4 && !ups.includes(r))).slice(0, 2);
+    return [...ups.map((rule) => ({ rule, dir: 1 as const })), ...downs.map((rule) => ({ rule, dir: -1 as const }))];
+  }
+
+  /** Raising grants the shrine's boon (a full heal); lowering does not, so cutting a rule always costs something. */
+  private resolveTune(rule: RuleId, dir: 1 | -1): boolean {
+    const sh = this.run.floor.shrine;
+    if (!sh?.tunes?.some((t) => t.rule === rule && t.dir === dir)) return false;
+    this.run.pending = null;
+    sh.used = true;
+    this.setLevel(rule, this.level(rule) + dir, 'tune');
+    if (dir > 0) {
+      const p = this.run.player;
+      this.count('healShrine', this.stats.maxHp - p.hp);
+      p.hp = this.stats.maxHp;
+      this.log(this.lex.t('shrine.heal'), 'good', true);
+    }
+    this.settlePending();
+    return true;
+  }
+
+  /**
+   * The sleeping world: rules in the starting rulebook arrive by themselves,
+   * already at their rolled level, once they've emerged here and their
+   * prerequisites stand. No shrine needed.
+   */
+  private wakeStartingRules() {
+    const w = this.world;
+    // The first floor stays the quiet room it always was.
+    if (!w.dials || !w.almanac || this.run.depth < 2) return;
+    for (const id of RULE_ORDER) {
+      if (this.has(id) || !w.almanac.start[id] || emergenceOf(w, id) > this.run.depth) continue;
+      if (eligible(id, new Set(w.rules), w.genome?.pool)) this.adopt(id, 'milestone');
+    }
+  }
+
+  /** Pressure: Peril +1 every 6 floors past depth 6; Bestiary +1 every 5 floors after it emerges. */
+  private pressure(depth: number) {
+    const w = this.world;
+    if (!w.dials) return;
+    if (this.has('peril') && depth > 6 && (depth - 6) % 6 === 0 && this.level('peril') < 4) this.setLevel('peril', this.level('peril') + 1, 'pressure');
+    const be = emergenceOf(w, 'bestiary');
+    if (this.has('bestiary') && depth > be && (depth - be) % 5 === 0 && this.level('bestiary') < 4) this.setLevel('bestiary', this.level('bestiary') + 1, 'pressure');
   }
 
   // -------------------------------------------------------------------------
@@ -767,12 +892,12 @@ export class Game implements RuleHost {
       : item.kind === 'armor' ? C.armor[0] + C.armor[1] * (item.def ?? 0) + C.armor[2] * d
       : item.kind === 'ammo' ? C.ammoEach * (item.amount ?? 0)
       : 0;
-    return Math.max(1, Math.round(base * (alt(this.ctx, 'commerce') ? C.discount : 1)));
+    return Math.max(1, Math.round(base * (alt(this.ctx, 'commerce') ? C.discount : 1) * dial(this.ctx, 'commerce').prices));
   }
 
-  /** What a merchant pays for it: half. */
+  /** What a merchant pays for it: half (three quarters with Commerce at 3+). */
   sellPriceOf(item: Item): number {
-    return Math.floor(this.priceOf(item) / 2);
+    return Math.floor(this.priceOf(item) * dial(this.ctx, 'commerce').sell);
   }
 
   /** What a shrine asks to show other offers, or null if it can't (or already has). */
@@ -1339,7 +1464,11 @@ export class Game implements RuleHost {
     w.heart = rollHeart(w.seed, w.age);
     // What a new Age keeps (BALANCE.heart.newAge). Graves, chronicle and look always stay.
     const reset = B.heart.newAge;
-    if (reset === 'rules' || reset === 'all') w.rules = [];
+    if (reset === 'rules' || reset === 'all') {
+      w.rules = [];
+      w.levels = {};
+      w.tunedAt = {};
+    }
     if (reset === 'all') {
       delete w.genome.axioms.harm;
     }
@@ -1386,6 +1515,54 @@ export class Game implements RuleHost {
     return alt(this.ctx, 'durability') ? 2 : 1;
   }
 
+  /** Wear on one use of this item at Durability's level (level 2: 1, or 2 under Brittle). */
+  private wearOf(it: Item): number {
+    const D = dial(this.ctx, 'durability');
+    if (D.shatterIn) return Math.max(this.wear(), Math.ceil(it.maxDur / D.shatterIn));
+    const v = this.wear() * D.wear;
+    const whole = Math.floor(v);
+    return whole + (v > whole && this.rng.chance(v - whole) ? 1 : 0);
+  }
+
+  /** Peril scales every blow, yours and theirs. Level 2 changes nothing and draws nothing. */
+  private perilScale(n: number): number {
+    const f = dial(this.ctx, 'peril').dmg;
+    return f === 1 || !this.has('peril') ? n : Math.max(1, Math.round(n * f));
+  }
+
+  /** A blow under Peril's level: scaled, maybe a critical (3+), doubled on an unhurt target (4). */
+  private perilBlow(n: number, unhurt: boolean, notes: string[]): number {
+    if (!this.has('peril')) return n;
+    const P = dial(this.ctx, 'peril');
+    let d = this.perilScale(n);
+    if (P.crit && this.rng.chance(P.crit)) {
+      d *= 2;
+      notes.push('critical');
+    }
+    if (P.firstBlow > 1 && unhurt) {
+      d *= P.firstBlow;
+      notes.push('first');
+    }
+    return d;
+  }
+
+  /** Elements at 3+: one ember stone spreads to a neighbouring open tile. */
+  private spreadEmbers() {
+    const f = this.run.floor;
+    const embers = Object.entries(f.glimmer).filter(([, e]) => e === 'ember').map(([k]) => Number(k));
+    if (!embers.length) return;
+    const from = this.rng.pick(embers);
+    const x = from % f.w;
+    const y = (from - x) / f.w;
+    const opts = DIRS.map((d) => ({ x: x + d.x, y: y + d.y })).filter(
+      (q) => passable(f, q.x, q.y) && f.glimmer[idx(f, q.x, q.y)] === undefined && !(q.x === f.stairs.x && q.y === f.stairs.y) && !(f.shrine && q.x === f.shrine.pos.x && q.y === f.shrine.pos.y),
+    );
+    if (opts.length) {
+      const q = this.rng.pick(opts);
+      f.glimmer[idx(f, q.x, q.y)] = 'ember';
+    }
+  }
+
   /**
    * Harm one foe with the world's means. Every channel shares this: hit
    * chance, the implement's element, sneak attacks, armour, wear, stagger.
@@ -1411,23 +1588,27 @@ export class Game implements RuleHost {
         dmg = Math.ceil(dmg / 2);
         notes.push(this.lex.t('attack.note.resist'));
       } else {
-        dmg *= 2;
+        const weak = dial(this.ctx, 'elements').weak;
+        dmg = weak === 2 ? dmg * 2 : Math.ceil(dmg * weak);
         notes.push(this.lex.t('attack.note.weak'));
       }
     }
     if (sneak) {
-      dmg *= s.sneak;
+      dmg = s.sneak === 2 ? dmg * 2 : Math.ceil(dmg * s.sneak);
       notes.push(this.lex.t('attack.note.sneak'));
     }
     dmg = Math.max(1, dmg - m.def);
     if (w && this.has('durability') && this.has('arms')) {
-      w.dur -= this.wear();
+      w.dur -= this.wearOf(w);
       if (w.dur <= 0) {
-        dmg *= 3;
+        dmg *= dial(this.ctx, 'durability').finalBlow;
         p.weapon = null;
         notes.push(this.lex.t('attack.note.shatter', { item: this.lex.itemName(w) }));
       }
     }
+    dmg = this.perilBlow(dmg, m.hp === m.maxHp, notes);
+    // Darkness at level 4: a sneak attack kills any unaware foe outright.
+    if (sneak && dial(this.ctx, 'darkness').assassinate && this.has('darkness')) dmg = Math.max(dmg, m.hp);
     m.hp -= dmg;
     const noteText = notes.length ? this.lex.t('attack.notes', { list: notes.join(this.lex.t('list.sep')) }) : '';
     this.log(this.lex.t('attack.hit', { foe: name, n: dmg, notes: noteText }), 'info');
@@ -1436,7 +1617,9 @@ export class Game implements RuleHost {
       return;
     }
     if (s.stagger > 0 && this.rng.chance(s.stagger)) {
-      m.stun = Math.max(m.stun, 1);
+      // Weight at level 4: a heavy enough blow knocks the foe down for longer.
+      const kd = dial(this.ctx, 'weight').knockdown;
+      m.stun = Math.max(m.stun, kd && w && weightOf(w, this.ctx) >= kd ? 2 : 1);
       this.log(this.lex.t('attack.stagger', { foe: name }), 'good');
     }
   }
@@ -1466,10 +1649,12 @@ export class Game implements RuleHost {
       return;
     }
     const guard = !ranged && this.ctx.harm === 'strike' ? B.harm.strikeGuard : 0;
-    const dmg = Math.max(1, m.atk - s.defense - guard);
+    const notes: string[] = [];
+    const dmg = this.perilBlow(Math.max(1, m.atk - s.defense - guard), p.hp >= s.maxHp, notes);
+    if (notes.length && this.isVisible(m.x, m.y)) this.log(dialMessage('heavyBlow', { foe: name }), 'bad');
     const a = p.armor;
     if (a && this.has('durability') && this.has('arms')) {
-      a.dur -= this.wear();
+      a.dur -= this.wearOf(a);
       if (a.dur <= 0) {
         p.armor = null;
         this.log(this.lex.t('armor.breaks', { item: this.lex.itemName(a) }), 'bad', true);
@@ -1494,24 +1679,36 @@ export class Game implements RuleHost {
     p.kills += 1;
     this.log(this.lex.t('foe.dies', { foe: this.monsterName(m) }), 'good', true);
     if (this.has('growth')) {
-      p.xp += m.xp;
+      const xp = dial(this.ctx, 'peril').xp;
+      p.xp += xp === 1 ? m.xp : Math.max(1, Math.round(m.xp * xp));
+      // Growth at level 4: every third kill also offers a stat point.
+      const every = dial(this.ctx, 'growth').bonusEvery;
+      if (every && (p.kills % every) === 0) {
+        run.pendingLevelUps += 1;
+        this.log(dialMessage('lesson'), 'rule');
+      }
       while (p.xp >= xpNeeded(p.level, this.ctx)) {
         p.xp -= xpNeeded(p.level, this.ctx);
         p.level += 1;
         p.hp += 2;
-        run.pendingLevelUps += 1;
+        run.pendingLevelUps += dial(this.ctx, 'growth').points;
         this.log(this.lex.t('levelup.reached', { n: p.level }), 'rule', true);
       }
     }
     const drops: Item[] = [];
     const g: GenCtx = { rng: this.rng, ctx: this.ctx, lex: this.lex, nextId: () => run.nextId++ };
     const D = B.drops;
-    const bonus = this.has('bestiary') ? D.bestiaryMult : 1;
+    // Bestiary's drop bonus (level 2: BALANCE.drops.bestiaryMult).
+    const bonus = this.has('bestiary') ? dial(this.ctx, 'bestiary').drops : 1;
     if (this.has('things') && this.rng.chance(D.gold * bonus)) drops.push(makeItem('gold', run.depth, g));
     if (this.has('things') && this.rng.chance(D.potion * bonus)) drops.push(makeItem('potion', run.depth, g));
     if (this.has('hunger') && this.rng.chance(D.food * bonus)) drops.push(makeItem('food', run.depth, g));
     if (this.has('arms') && this.rng.chance(D.arms * bonus)) drops.push(makeItem(this.rng.chance(0.6) ? 'weapon' : 'armor', run.depth, g));
     if (this.ctx.harm === 'volley' && this.rng.chance(B.harm.ammoDrop)) drops.push(makeItem('ammo', run.depth, g));
+    // What it carried drops; under high Hunger the body is a meal.
+    if (m.carry) drops.push(m.carry);
+    const corpse = this.has('hunger') ? dial(this.ctx, 'hunger').corpse : 0;
+    if (corpse && this.rng.chance(corpse)) drops.push(makeItem('food', run.depth, g));
     for (const item of drops) run.items.push({ item, x: m.x, y: m.y });
     this.countSpawned(drops);
     this.count('kills');
@@ -1578,12 +1775,13 @@ export class Game implements RuleHost {
     if (this.ctx.harm === 'discourse') this.composure();
     if (this.has('hunger')) {
       const H = B.hunger;
-      p.satiety = Math.max(0, p.satiety - H.drainPerTurn * (alt(this.ctx, 'hunger') ? H.leanMult : 1));
+      const Hd = dial(this.ctx, 'hunger');
+      p.satiety = Math.max(0, p.satiety - H.drainPerTurn * (alt(this.ctx, 'hunger') ? H.leanMult : 1) * Hd.drain);
       this.count('hungerTurns');
       if (p.satiety <= 0) {
         p.starveClock += 1;
         this.count('starvingTurns');
-        if (p.starveClock % H.starveEvery === 0) {
+        if (p.starveClock % Hd.starveEvery === 0) {
           p.hp -= 1;
           this.count('damageStarving');
           this.log(this.lex.t('starving'), 'bad');
@@ -1592,7 +1790,7 @@ export class Game implements RuleHost {
       } else if (p.satiety >= MAX_SATIETY * H.regenAbove) {
         p.regenClock += 1;
         this.count('regenTurns');
-        if (p.regenClock >= H.regenEvery) {
+        if (p.regenClock >= Hd.regenEvery) {
           p.regenClock = 0;
           const before = p.hp;
           p.hp = Math.min(this.stats.maxHp, p.hp + 1);
@@ -1605,7 +1803,7 @@ export class Game implements RuleHost {
       p.manaClock += 1;
       const every = arcanum
         ? Math.ceil(B.harm.arcanumManaEvery / (this.has('arcana') ? 2 : 1))
-        : alt(this.ctx, 'arcana') ? B.arcana.leyManaEvery : B.arcana.manaEvery;
+        : Math.max(1, Math.round((alt(this.ctx, 'arcana') ? B.arcana.leyManaEvery : B.arcana.manaEvery) / dial(this.ctx, 'arcana').manaRate));
       if (p.manaClock >= every) {
         p.manaClock = 0;
         p.mana = Math.min(this.stats.maxMana, p.mana + 1);
@@ -1632,7 +1830,11 @@ export class Game implements RuleHost {
     if (!this.has('elements')) return;
     const run = this.run;
     const f = run.floor;
-    const burn = alt(this.ctx, 'elements') ? B.elements.wildfireBurn : B.elements.emberBurn;
+    const E = dial(this.ctx, 'elements');
+    const burn0 = alt(this.ctx, 'elements') ? B.elements.wildfireBurn : B.elements.emberBurn;
+    const burn = this.perilScale(E.burn === 2 ? burn0 : Math.max(1, Math.round((burn0 * E.burn) / 2)));
+    // Strong and Absolute: embers creep across the floor.
+    if (E.spreadEvery && run.turn % E.spreadEvery === 0) this.spreadEmbers();
     const p = run.player;
     if (f.glimmer[idx(f, p.x, p.y)] === 'ember') {
       p.hp -= burn;
@@ -1641,6 +1843,7 @@ export class Game implements RuleHost {
       if (p.hp <= 0) return this.die(this.lex.t('cause.burned', { a: article(this.lex.element('ember').adj), n: run.depth }));
     }
     for (const m of [...run.monsters]) {
+      if (f.glimmer[idx(f, m.x, m.y)] === 'ember' && m.element === 'ember' && E.foeHeal && m.hp < m.maxHp) m.hp += 1;
       if (f.glimmer[idx(f, m.x, m.y)] !== 'ember' || m.element === 'ember') continue;
       m.hp -= burn;
       if (this.isVisible(m.x, m.y)) this.log(this.lex.t('ember.foe', { foe: this.monsterName(m) }), 'good');
@@ -1658,11 +1861,20 @@ export class Game implements RuleHost {
       return false;
     }
     const dark = this.has('darkness');
-    const notice = dark ? 4 : 8;
+    // Foes obey Darkness too: they see as far as its level lets them.
+    const Dk = dial(this.ctx, 'darkness');
+    const notice = dark ? Dk.notice : 8;
     const d2 = (m.x - p.x) ** 2 + (m.y - p.y) ** 2;
     const sees = d2 <= notice * notice && lineOfSight(f, m, p);
     if (!m.aware && sees) m.aware = true;
-    else if (m.aware && dark && !sees && this.rng.chance(0.15)) m.aware = false;
+    else if (m.aware && dark && !sees && this.rng.chance(Dk.lose)) m.aware = false;
+    // Things at 3+: a hurt foe drinks the potion it carries.
+    if (m.carry?.kind === 'potion' && m.hp <= m.maxHp / 2) {
+      m.hp = Math.min(m.maxHp, m.hp + (m.carry.heal ?? 0));
+      m.carry = null;
+      if (this.isVisible(m.x, m.y)) this.log(dialMessage('foeDrinks', { foe: this.monsterName(m) }), 'bad');
+      return true;
+    }
 
     if (m.aware && this.ctx.harm === 'volley' && MONSTERS[m.kind].skirmish) {
       const d = cheb(m, p);
@@ -1728,6 +1940,7 @@ export class Game implements RuleHost {
 
 function layoutOpts(world: World, depth: number): LayoutOpts {
   return {
+    almanac: world.almanac,
     halls: world.rules.includes('halls'),
     sprawl: world.rules.includes('halls') && world.variants.halls === 'alt',
     caverns: world.genome?.axioms.space === 'caverns',

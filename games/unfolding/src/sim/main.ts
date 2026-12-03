@@ -1,6 +1,10 @@
 import './sim.css';
 import type { Game } from '../engine/game.ts';
-import { randomSeed } from '../engine/world.ts';
+import { randomSeed, worldOptsFromUrl } from '../engine/world.ts';
+import { BALANCE as B } from '../engine/balance.ts';
+import { parseAlmanac, type Almanac, type AlmanacKey } from '../engine/almanac.ts';
+import { levelOf, LEVEL_NAME } from '../rules/dials.ts';
+import { almanacPanel, dialsPanel, probePanel, runProbe, type ProbeResult, type ProbeTarget } from './dials-ui.ts';
 import { RULES, RULE_ORDER, emergenceOf } from '../rules/rules.ts';
 import { xpNeeded } from '../engine/game.ts';
 import { PREMISES } from '../theme/lexicon.ts';
@@ -22,6 +26,7 @@ import {
 } from './driver.ts';
 import { ARRIVAL, foeFacts, harmFacts, HAZARDS, KIND, PLAIN, RULE_STATE, SHAPES, TIMES } from './legend.ts';
 
+const pips = (lv: number) => `<span class="pips" aria-label="level ${lv} of 4">${[1, 2, 3, 4].map((n) => `<i class="${n <= lv ? 'on' : ''}"></i>`).join('')}</span>`;
 const esc = (s: string | number) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
 
@@ -41,9 +46,19 @@ function save(key: string, v: unknown) {
   }
 }
 
+const url = worldOptsFromUrl(location.search);
+
 const state = {
   seed: 0,
-  plain: true,
+  /** Classic dungeon words (The Old Stone) by default; the toggle shows the plain mechanical words. */
+  plain: false,
+  /** Dials worlds by default in the simulator (?dials=0 turns them off). */
+  dials: url.opts.dials ?? true,
+  /** Almanac overrides every new world takes (from ?almanac= or "Restart with these"). */
+  overrides: parseAlmanac(url.opts.almanac as string | null) as Partial<Almanac>,
+  /** What the almanac sliders hold, not yet applied. */
+  draft: {} as Partial<Almanac>,
+  probe: { target: 'dial:peril', seeds: 12, result: null as ProbeResult | null, running: null as string | null },
   settings: load<Settings>('unfolding.sim.settings', DEFAULT_SETTINGS),
   game: null as unknown as Game,
   tree: null as unknown as Tree,
@@ -53,10 +68,28 @@ const state = {
 
 function newWorld(seed: number) {
   state.seed = seed >>> 0;
-  state.game = startWorld(state.seed, state.plain);
+  state.game = startWorld(state.seed, state.plain, { dials: state.dials, almanac: state.overrides });
   state.tree = new Tree(state.game);
   state.focus = null;
+  state.draft = {};
+  syncUrl();
   render();
+}
+
+/** Keep the address bar a shareable link to this exact world. */
+function syncUrl() {
+  const q = new URLSearchParams();
+  q.set('seed', String(state.seed));
+  if (!state.dials) q.set('dials', '0');
+  const o = state.overrides;
+  const parts = Object.entries(o).filter(([k]) => k !== 'start').map(([k, v]) => `${k}:${v}`);
+  for (const [k, v] of Object.entries(o.start ?? {})) parts.push(`${k}:${v}`);
+  if (parts.length) q.set('almanac', parts.join(','));
+  try {
+    history.replaceState(null, '', `${location.pathname}?${q.toString().replace(/%3A/g, ':').replace(/%2C/g, ',')}`);
+  } catch {
+    /* sandboxed previews may refuse; the seed box still works */
+  }
 }
 
 function chip(kind: keyof typeof KIND, text?: string) {
@@ -95,13 +128,13 @@ function worldPanel(g: Game): string {
       <p class="eyebrow">${esc(premise.name)} · seed ${state.seed}</p>
       <h2>${esc(w.name)}</h2>
       <dl class="axioms">
-        <dt>Means of Harm</dt>${axiom('harm')}
+        ${B.world.classic ? '' : `<dt>Means of Harm</dt>${axiom('harm')}
         <dt>Shape of Space</dt>${axiom('space')}
-        <dt>Flow of Time</dt>${axiom('time')}
+        <dt>Flow of Time</dt>${axiom('time')}`}
         <dt>The Heart</dt><dd>Depth ${w.heart ?? '?'}${(w.age ?? 1) > 1 ? ` <span class="muted">(Age ${w.age})</span>` : ''}</dd>
       </dl>
       <h3>Rules, in the order they came</h3>
-      ${w.rules.length ? `<ol class="rulelist">${w.rules.map((r) => `<li><b>${esc(L.rule(r).name)}</b>${w.variants[r] === 'alt' ? ` <span class="alt">${esc(L.rule(r).variant.name)}</span>` : ''} <span class="muted">${esc(ARRIVAL[how.get(r) ?? 'shrine'].name)}</span></li>`).join('')}</ol>` : '<p class="muted">None yet. The first shrine is on depth 1.</p>'}
+      ${w.rules.length ? `<ol class="rulelist">${w.rules.map((r) => `<li><b>${esc(L.rule(r).name)}</b>${levelOf(g.ctx, r) !== 2 || w.dials ? ` <span class="lv">${levelOf(g.ctx, r)} ${LEVEL_NAME[levelOf(g.ctx, r)]}</span>` : ''}${w.variants[r] === 'alt' ? ` <span class="alt">${esc(L.rule(r).variant.name)}</span>` : ''} <span class="muted">${esc(ARRIVAL[how.get(r) ?? 'shrine'].name)}</span></li>`).join('')}</ol>` : '<p class="muted">None yet. The first shrine is on depth 1.</p>'}
     </section>
     <section class="panel hero">
       <p class="eyebrow">Heir ${g.run.gen} · depth ${g.run.depth} · turn ${g.run.turn}</p>
@@ -149,7 +182,7 @@ function floorPanel(g: Game): string {
 
   const rows: string[] = [];
   for (const grp of foeGroups(g)) {
-    const look = PLAIN.foe(grp.kind);
+    const look = state.plain ? PLAIN.foe(grp.kind) : L.foe(grp.kind);
     const m = grp.foes[0];
     rows.push(`<li>${chip('fight', `${grp.foes.length} ${grp.foes.length === 1 ? look.name : look.plural}`)}<span class="muted">${m.maxHp} HP, atk ${m.atk}, def ${m.def}, ${m.xp} XP${grp.foes.some((x) => x.aware) ? ' · some have noticed you' : ''}</span>${state.plain ? '' : `<span class="themed">${esc(L.foe(grp.kind).plural)}</span>`}</li>`);
   }
@@ -214,9 +247,18 @@ function choiceCard(c: Choice, i: number, g: Game): string {
   const notes = pv?.notes.length ? `<ul class="notes">${pv.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : '';
   const unlocks = c.unlocks?.length ? `<p class="unlocks">Opens the way to ${c.unlocks.map((r) => `<span>${esc(g.lex.rule(r).name)}</span>`).join(' ')}</p>` : '';
   const variant = c.intent.kind === 'draft' && c.intent.rule && g.world.variants[c.intent.rule] === 'alt' ? `<p class="unlocks">This world rolls it as <span class="alt">${esc(g.lex.rule(c.intent.rule).variant.name)}</span></p>` : '';
+  const dl = c.dial;
+  // Rule offers and tuning cards read like the dials panel: level circles, then + and − in short words.
+  const dialHTML = dl
+    ? `<span class="cdial">
+        ${dl.to || dl.from ? `<span class="clevel">${pips(dl.from)}<span class="arrow">→</span>${pips(dl.to)}<span class="lvname">${dl.to} ${LEVEL_NAME[dl.to]}</span></span>` : ''}
+        <span class="edges"><span class="good">+ ${esc(dl.up)}</span><span class="bad">− ${esc(dl.down)}</span></span>
+        ${dl.level ? `<span class="detail">${esc(dl.level)}</span>` : ''}
+      </span>`
+    : '';
   return `<button class="choice" data-choice="${i}" style="--c:${k.color}" ${c.disabled ? 'disabled' : ''}>
     <span class="icon">${k.icon}</span>
-    <span class="body"><b>${esc(c.label)}</b>${c.detail ? `<span class="detail">${esc(c.detail)}</span>` : ''}${diff}${notes}${variant}${unlocks}</span>
+    <span class="body"><b>${esc(c.label)}</b>${dialHTML}${c.detail ? `<span class="detail">${esc(c.detail)}</span>` : ''}${diff}${notes}${variant}${unlocks}</span>
   </button>`;
 }
 
@@ -228,6 +270,7 @@ function outcomePanel(n: BranchNode, g: Game): string {
   if (o.hpTo !== o.hpFrom) bits.push(`<span class="${o.hpTo < o.hpFrom ? 'bad' : 'good'}">HP ${o.hpFrom} → ${o.hpTo}</span>`);
   if (o.kills) bits.push(`${o.kills} defeated`);
   for (const a of o.arrivals) bits.push(`<span class="arrive">${esc(ARRIVAL[a.how].name)}: ${esc(g.lex.rule(a.rule).name)}</span>`);
+  for (const l of o.levels ?? []) bits.push(`<span class="arrive">${esc(g.lex.rule(l.rule).name)} ${l.from} → ${l.to}${l.how === 'pressure' ? ' (pressure)' : ''}</span>`);
   if (o.interrupted) bits.push('<span class="warn">Stopped for a decision</span>');
   const lines = o.lines.filter((l) => !/^Press /.test(l.text));
   return `<section class="panel outcome">
@@ -358,23 +401,23 @@ function legend(): string {
   const kinds = (Object.keys(KIND) as (keyof typeof KIND)[]).filter((k) => k !== 'start');
   return `<section class="legend" id="legend">
     <h2>Legend</h2>
-    <p class="muted">Every icon and colour means the same thing everywhere on this page. Names are the plain words (the game's Plain labels option), so they say what a thing does; turn on <b>World's own words</b> to see this world's costume.</p>
+    <p class="muted">Every icon and colour means the same thing everywhere on this page. Worlds use classic dungeon words; turn on <b>Plain labels</b> to see what each thing is mechanically.</p>
     <div class="lgrid">
       <div class="lcard"><h3>Choices and moments</h3><dl>${kinds.map((k) => `<div><dt>${chip(k)}</dt><dd>${esc(KIND[k].text)}</dd></div>`).join('')}</dl></div>
-      <div class="lcard wide"><h3>Battle types (Means of Harm)</h3><p class="muted small">Each world fights one way, rolled at creation or settled at a schism shrine. Until then you strike.</p>
+      ${B.world.classic ? '' : `<div class="lcard wide"><h3>Battle types (Means of Harm)</h3><p class="muted small">Each world fights one way, rolled at creation or settled at a schism shrine. Until then you strike.</p>
         <table><thead><tr><th>Means</th><th>Reach</th><th>Cost</th><th>Bump</th><th>Power</th></tr></thead><tbody>
         ${harmFacts().map((h) => `<tr><th><b>${esc(h.name)}</b><br><span class="muted">${esc(h.tagline)}</span></th><td>${esc(h.reach)}</td><td>${esc(h.cost)}</td><td>${esc(h.bump)}</td><td>${esc(h.power)}</td></tr>`).join('')}
-        </tbody></table></div>
+        </tbody></table></div>`}
       <div class="lcard"><h3>Foe types</h3><p class="muted small">Base numbers at depth 1. Deeper foes gain HP and attack.</p>
         <table><thead><tr><th>Foe</th><th>HP</th><th>Atk</th><th>Def</th><th>XP</th><th>Appears</th></tr></thead><tbody>
         ${foeFacts().map((f) => `<tr><th><span class="glyph" style="color:${f.color}">${esc(f.glyph)}</span> ${esc(f.name)}<br><span class="muted">${esc(f.trait)}</span></th><td>${f.hp}</td><td>${f.atk}</td><td>${f.def}</td><td>${f.xp}</td><td>${esc(f.from)}</td></tr>`).join('')}
         </tbody></table></div>
       <div class="lcard"><h3>How rules arrive</h3><dl>${(Object.keys(ARRIVAL) as (keyof typeof ARRIVAL)[]).map((k) => `<div><dt><span class="arrive">${esc(ARRIVAL[k].name)}</span></dt><dd>${esc(ARRIVAL[k].text)}</dd></div>`).join('')}</dl>
         <h3>Rule states in the graph</h3><dl>${(Object.keys(RULE_STATE) as (keyof typeof RULE_STATE)[]).map((k) => `<div><dt><span class="sk ${k}"><i></i>${esc(RULE_STATE[k].name)}</span></dt><dd>${esc(RULE_STATE[k].text)}</dd></div>`).join('')}</dl></div>
-      <div class="lcard"><h3>Floors and time</h3><dl>
+      <div class="lcard">${B.world.classic ? '' : `<h3>Floors and time</h3><dl>
         ${Object.values(SHAPES).map((s) => `<div><dt><span class="tag">${s.icon} ${esc(s.name)}</span></dt><dd>${esc(s.text)}</dd></div>`).join('')}
         ${Object.values(TIMES).map((s) => `<div><dt><span class="tag">${s.icon} ${esc(s.name)}</span></dt><dd>${esc(s.text)}</dd></div>`).join('')}
-      </dl><h3>Hazards</h3><dl>${HAZARDS.map((h) => `<div><dt><span class="chip" style="--c:${h.color}"><b>${h.icon}</b>${esc(h.name)}</span></dt><dd>${esc(h.text)}</dd></div>`).join('')}</dl></div>
+      </dl>`}<h3>Hazards</h3><dl>${HAZARDS.map((h) => `<div><dt><span class="chip" style="--c:${h.color}"><b>${h.icon}</b>${esc(h.name)}</span></dt><dd>${esc(h.text)}</dd></div>`).join('')}</dl></div>
     </div>
   </section>`;
 }
@@ -387,7 +430,7 @@ function render() {
   const g = state.game;
   const node = state.tree.node();
   current = choices(g);
-  $('#world').innerHTML = worldPanel(g);
+  $('#world').innerHTML = worldPanel(g) + dialsPanel(g) + almanacPanel(g, state.draft);
   $('#now').innerHTML = `
     <section class="panel floor">${floorPanel(g)}</section>
     <section class="panel choices">
@@ -395,9 +438,10 @@ function render() {
       <div class="clist">${current.map((c, i) => choiceCard(c, i, g)).join('')}</div>
     </section>
     ${outcomePanel(node, g)}`;
-  $('#branches').innerHTML = ruleGraph(g) + treePanel();
+  $('#branches').innerHTML = ruleGraph(g) + treePanel() + probeHTML();
   $<HTMLInputElement>('#seed').value = String(state.seed);
-  $<HTMLInputElement>('#plain').checked = !state.plain;
+  $<HTMLInputElement>('#plain').checked = state.plain;
+  $<HTMLInputElement>('#dials').checked = state.dials;
   // Keep the current step in view inside the tree's own scroller, without moving the page.
   const root = document.querySelector<HTMLElement>('.treeroot');
   const cur = document.querySelector<HTMLElement>('.tnode.current');
@@ -411,9 +455,38 @@ function render() {
 function choose(i: number) {
   const c = current[i];
   if (!c || c.disabled) return;
-  const { game } = state.tree.choose(c.intent, state.plain, state.settings);
+  take(c.intent);
+}
+
+function take(intent: Choice['intent']) {
+  const { game } = state.tree.choose(intent, state.plain, state.settings);
   state.game = game;
   render();
+}
+
+function probeHTML(): string {
+  const p = state.probe;
+  return probePanel(p.result, p.running, p.target, p.seeds);
+}
+
+async function probe() {
+  const p = state.probe;
+  if (p.running) return;
+  const [kind, key] = p.target.split(':');
+  const t: ProbeTarget = kind === 'dial' ? { kind: 'dial', rule: key as RuleId } : { kind: 'alm', key: key as AlmanacKey };
+  p.running = 'Starting…';
+  render();
+  const btn = () => document.querySelector<HTMLButtonElement>('[data-cmd="probe"]');
+  try {
+    p.result = await runProbe(t, p.seeds, (done, total) => {
+      p.running = `Playing ${done}/${total}…`;
+      const b = btn();
+      if (b) b.textContent = p.running;
+    });
+  } finally {
+    p.running = null;
+    render();
+  }
 }
 
 function wire() {
@@ -421,6 +494,26 @@ function wire() {
     const t = e.target as HTMLElement;
     const ch = t.closest<HTMLElement>('[data-choice]');
     if (ch) return choose(Number(ch.dataset.choice));
+    const sl = t.closest<HTMLElement>('[data-setlevel]');
+    if (sl) {
+      const [rule, lv] = sl.dataset.setlevel!.split(':');
+      return take({ kind: 'setLevel', rule: rule as RuleId, level: Number(lv) });
+    }
+    const cmd = t.closest<HTMLElement>('[data-cmd]')?.dataset.cmd;
+    if (cmd === 'alm-here' && Object.keys(state.draft).length) {
+      const patch = state.draft;
+      state.draft = {};
+      return take({ kind: 'almanac', patch });
+    }
+    if (cmd === 'alm-new') {
+      state.overrides = { ...state.overrides, ...state.draft };
+      return newWorld(state.seed);
+    }
+    if (cmd === 'alm-reset') {
+      state.draft = {};
+      return render();
+    }
+    if (cmd === 'probe') return void probe();
     const nd = t.closest<HTMLElement>('[data-node]');
     if (nd) {
       state.game = state.tree.goto(Number(nd.dataset.node), state.plain);
@@ -451,11 +544,27 @@ function wire() {
     if (t.id === 'set-heal') state.settings.healBelow = Number(t.value);
     if (t.id === 'set-pause') state.settings.pauseBelow = Number(t.value);
     if (t.id.startsWith('set-')) save('unfolding.sim.settings', state.settings);
+    if (t.dataset.alm) return render();
+    if (t.id === 'probe-target') state.probe.target = t.value;
+    if (t.id === 'probe-seeds') state.probe.seeds = Number(t.value);
+    if (t.id === 'dials') {
+      state.dials = t.checked;
+      return newWorld(state.seed);
+    }
     if (t.id === 'plain') {
-      state.plain = !t.checked;
+      state.plain = t.checked;
       state.game = state.tree.goto(state.tree.current, state.plain);
       render();
     }
+  });
+  // Almanac sliders: update the number as you drag; the panel redraws on release.
+  document.addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement;
+    const key = t.dataset.alm as AlmanacKey | undefined;
+    if (!key) return;
+    (state.draft as Record<string, number>)[key] = Number(t.value);
+    const out = t.parentElement?.querySelector('output');
+    if (out) out.textContent = key === 'ember' ? `${Math.round(Number(t.value) * 100)}% ember` : ['weapon', 'armor', 'potion', 'food'].includes(key) ? t.value : `×${t.value}`;
   });
   $('#seedform').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -473,7 +582,8 @@ document.getElementById('app')!.innerHTML = `
       <input id="seed" inputmode="numeric" autocomplete="off">
       <button type="submit">Open world</button>
       <button type="button" id="random">Random world</button>
-      <label class="toggle"><input type="checkbox" id="plain"> World's own words</label>
+      <label class="toggle" title="Rule levels, a rolled almanac and starting rulebook, raise/lower cards at shrines"><input type="checkbox" id="dials"> Dials world</label>
+      <label class="toggle"><input type="checkbox" id="plain"> Plain labels</label>
       <a href="#legend">Legend</a>
       <a href="https://onlygenerated.github.io/game-experiments/unfolding/">Play the game</a>
     </form>
@@ -485,7 +595,7 @@ document.getElementById('app')!.innerHTML = `
   </main>
   ${legend()}`;
 wire();
-newWorld(randomSeed());
+newWorld(url.seed ?? randomSeed());
 
 // For poking at from the console and for the smoke test.
 (window as unknown as { sim: typeof state }).sim = state;

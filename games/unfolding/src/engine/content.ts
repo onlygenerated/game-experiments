@@ -3,6 +3,8 @@ import type { Lexicon } from '../theme/lexicon.ts';
 import { BALANCE as B } from './balance.ts';
 import { idx, randomFloorTile } from './dungeon.ts';
 import type { Rng } from './rng.ts';
+import { dial, levelOf, scaleCount } from '../rules/dials.ts';
+import { foeWeight, itemFactor, pickElement } from './almanac.ts';
 import type { Element, Floor, FloorItem, Item, ItemKind, Monster, MonsterKind } from './types.ts';
 
 /** Arms genotypes. Their names come from the premise, index for index. */
@@ -72,7 +74,12 @@ export function makeItem(kind: ItemKind, depth: number, g: GenCtx): Item {
     case 'potion':
       return { ...base, key: 'potion', name: g.lex.premise.items.restorative, heal: B.potion.heal };
     case 'gold':
-      return { ...base, key: 'gold', name: g.lex.premise.items.currency, amount: rng.int(B.loot.goldPile[0], B.loot.goldPile[1]) + depth * B.loot.goldPerDepth };
+    {
+      const amount = rng.int(B.loot.goldPile[0], B.loot.goldPile[1]) + depth * B.loot.goldPerDepth;
+      // The almanac's gold, times the Commerce level.
+      const f = (g.ctx.almanac?.gold ?? 1) * (has(g.ctx, 'commerce') ? dial(g.ctx, 'commerce').gold : 1);
+      return { ...base, key: 'gold', name: g.lex.premise.items.currency, amount: f === 1 ? amount : Math.max(1, Math.round(amount * f)) };
+    }
     case 'ammo':
       return { ...base, key: 'ammo', name: g.lex.role('ammos'), amount: rng.int(B.harm.ammoPile[0], B.harm.ammoPile[1]) };
     case 'food': {
@@ -84,7 +91,7 @@ export function makeItem(kind: ItemKind, depth: number, g: GenCtx): Item {
       const table = kind === 'weapon' ? WEAPONS : ARMORS;
       const i = pickArms(table, depth, rng);
       const def = table[i];
-      const element = kind === 'weapon' && rng.chance(B.loot.elementalWeaponChance) ? rng.pick<Element>(['ember', 'frost']) : null;
+      const element = kind === 'weapon' && rng.chance(B.loot.elementalWeaponChance) ? pickElement(g.ctx.almanac, rng) : null;
       return {
         ...base,
         key: `${kind}:${i}`,
@@ -102,9 +109,11 @@ export function makeItem(kind: ItemKind, depth: number, g: GenCtx): Item {
 export function makeMonster(kind: MonsterKind, depth: number, g: GenCtx, x: number, y: number): Monster {
   const def = MONSTERS[kind];
   const growth = has(g.ctx, 'growth');
-  const hp = def.hp + Math.floor((depth - 1) * B.monsters.hpPerDepth[growth ? 0 : 1]);
-  const atk = def.atk + Math.floor((depth - 1) / B.monsters.atkEveryDepths[growth ? 0 : 1]);
-  return {
+  // Growth's level scales how fast foes outgrow the shallows.
+  const scale = growth ? dial(g.ctx, 'growth').foeScale : 1;
+  const hp = def.hp + Math.floor((depth - 1) * B.monsters.hpPerDepth[growth ? 0 : 1] * scale);
+  const atk = def.atk + Math.floor(((depth - 1) * scale) / B.monsters.atkEveryDepths[growth ? 0 : 1]);
+  const m: Monster = {
     id: g.nextId(),
     kind,
     x,
@@ -116,19 +125,26 @@ export function makeMonster(kind: MonsterKind, depth: number, g: GenCtx, x: numb
     xp: def.xp + depth,
     aware: false,
     stun: 0,
-    element: g.rng.chance(B.monsters.elementalChance) ? g.rng.pick<Element>(['ember', 'frost']) : null,
+    element: g.rng.chance(B.monsters.elementalChance) ? pickElement(g.ctx.almanac, g.rng) : null,
   };
+  // Things at level 3+: foes pick things up too, and some arrive holding a potion.
+  const carry = has(g.ctx, 'things') ? dial(g.ctx, 'things').carry : 0;
+  if (carry && g.rng.chance(carry)) m.carry = makeItem('potion', depth, g);
+  return m;
 }
 
 export function monsterKindFor(depth: number, g: GenCtx): MonsterKind {
   if (!has(g.ctx, 'bestiary')) return 'rat';
-  const table: [MonsterKind, number][] = [
-    ['rat', 3],
-    ['bat', 2],
-  ];
-  if (depth >= 4) table.push(['goblin', 2]);
-  if (depth >= 5) table.push(['slime', 1]);
-  return g.rng.weighted(table);
+  // Bestiary's level brings bigger foes sooner (deep) and in greater variety; the almanac sets the mix.
+  const B2 = dial(g.ctx, 'bestiary');
+  const d = depth + B2.deep;
+  const a = g.ctx.almanac;
+  const w = (k: MonsterKind, n: number) => [k, (k === 'rat' ? n : n * B2.variety) * foeWeight(a, k)] as [MonsterKind, number];
+  const table: [MonsterKind, number][] = [w('rat', 3), w('bat', 2)];
+  if (d >= 4) table.push(w('goblin', 2));
+  if (d >= 5) table.push(w('slime', 1));
+  const live = table.filter(([, n]) => n > 0);
+  return live.length ? g.rng.weighted(live) : 'rat';
 }
 
 /** Items a rule contributes to one floor. Used at generation and when a rule arrives mid-floor. */
@@ -150,6 +166,10 @@ export function monsterCount(floor: Floor, ctx: RuleCtx): number {
   const M = B.monsters;
   let count = Math.min(M.countCap, M.countBase + Math.ceil(floor.depth * M.countPerDepth));
   if (alt(ctx, 'bestiary')) count += M.swarmExtra;
+  // Peril's level and the almanac's density multiply; Bestiary's level adds.
+  const f = (has(ctx, 'peril') ? dial(ctx, 'peril').foes : 1) * (ctx.almanac?.density ?? 1);
+  if (f !== 1) count = Math.min(M.countCap, Math.round(count * f));
+  if (has(ctx, 'bestiary')) count += dial(ctx, 'bestiary').extra;
   if (ctx.space === 'caverns') count = Math.ceil(count * B.space.caveFoes);
   if (floor.solo) {
     const r = floor.rooms[0];
@@ -177,7 +197,27 @@ export function lootFor(floor: Floor, g: GenCtx): Item[] {
   for (const rule of RULE_ORDER) {
     if (has(g.ctx, rule) && RULES[rule].loot) loot.push(...itemsForRule(rule, floor, g));
   }
-  return loot;
+  return scaleLoot(loot, floor.depth, g);
+}
+
+/**
+ * Things' level and the almanac's item lines resize a floor's loot, kind by
+ * kind: fewer means some are left out, more means extra ones of that kind.
+ * At level 2 with today's almanac it draws nothing and changes nothing.
+ */
+export function scaleLoot(loot: Item[], depth: number, g: GenCtx): Item[] {
+  const things = levelOf(g.ctx, 'things') ? dial(g.ctx, 'things').items : 1;
+  const out: Item[] = [];
+  const kinds = [...new Set(loot.map((i) => i.kind))];
+  for (const kind of kinds) {
+    const of = loot.filter((i) => i.kind === kind);
+    const f = kind === 'ammo' ? 1 : things * itemFactor(g.ctx.almanac, kind);
+    const n = scaleCount(of.length, f, () => g.rng.next());
+    out.push(...of.slice(0, n));
+    for (let k = of.length; k < n; k++) out.push(makeItem(kind, depth, g));
+  }
+  // Keep the original order for what stays, so an unchanged floor scatters the same way.
+  return loot.filter((i) => out.includes(i)).concat(out.filter((i) => !loot.includes(i)));
 }
 
 export function populate(floor: Floor, g: GenCtx): { monsters: Monster[]; items: FloorItem[] } {

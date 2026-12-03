@@ -133,9 +133,22 @@ export interface PreviewInfo {
   monsters: number;
 }
 
-export function previewRule(p: Player, ctx: RuleCtx, id: RuleId, info: PreviewInfo, lex: Lexicon): Preview {
+/** `level`: the level it would arrive at (dials worlds); default 2. */
+export function previewRule(p: Player, ctx: RuleCtx, id: RuleId, info: PreviewInfo, lex: Lexicon, level?: number): Preview {
+  const base = withRule(ctx, id);
+  const nextCtx = level === undefined ? base : { ...base, levels: { ...(ctx.levels ?? {}), [id]: level } };
+  return previewBetween(p, ctx, nextCtx, id, info, lex);
+}
+
+/** What moving a rule to `level` would change for this character (the tuning cards' preview). */
+export function previewLevel(p: Player, ctx: RuleCtx, id: RuleId, level: number, info: PreviewInfo, lex: Lexicon): Preview {
+  const nextCtx = { ...ctx, levels: { ...(ctx.levels ?? {}), [id]: level } };
+  const { changes } = previewBetween(p, ctx, nextCtx, id, info, lex);
+  return { changes, notes: [] };
+}
+
+function previewBetween(p: Player, ctx: RuleCtx, nextCtx: RuleCtx, id: RuleId, info: PreviewInfo, lex: Lexicon): Preview {
   const before = derive(p, ctx);
-  const nextCtx = withRule(ctx, id);
   const after = derive(p, nextCtx);
   const changes: PreviewChange[] = [];
   for (const f of FIELDS) {
