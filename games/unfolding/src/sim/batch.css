@@ -1,7 +1,12 @@
 /* Run batches page: Orders on the left, the batch's shafts on the right. Same dark look as the simulator. */
 .blayout { display: grid; grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); gap: 16px; align-items: start; }
 .blayout > * { min-width: 0; display: grid; gap: 12px; }
-@media (max-width: 820px) { .blayout { grid-template-columns: minmax(0, 1fr); } #right { order: -1; } }
+@media (max-width: 820px) {
+  .blayout { grid-template-columns: minmax(0, 1fr); }
+  /* Phones: one column of panels, Orders first, then the batch, then the expedition. */
+  #left, #right { display: contents; }
+  .orders { order: 1; } .results { order: 2; } .expedition { order: 3; } .history { order: 4; } .how { order: 5; }
+}
 .mono { font-family: var(--mono); }
 .gold { color: var(--k-dial); }
 .pass { color: var(--good); }
