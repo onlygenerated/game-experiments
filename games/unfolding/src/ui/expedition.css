@@ -1,0 +1,51 @@
+/* The expedition screen: tally of this rung's heirs, Boon cards, Orders. Uses the game's own tokens. */
+.expedition-screen { max-width: 980px; margin: 0 auto; display: grid; gap: 14px; }
+.expedition-screen h1 { font-family: var(--display); font-size: clamp(26px, 5vw, 38px); line-height: 1.1; margin: 0; }
+.expedition-screen .lede { margin: 0; }
+.exp-last { margin: 0; color: var(--muted); }
+.exp-shafts { display: grid; gap: 4px; }
+.exp-plot { position: relative; height: 200px; }
+.exp-wells, .exp-labs { display: grid; gap: clamp(3px, 1vw, 8px); }
+.exp-wells { height: 100%; }
+.exp-well { position: relative; background: var(--panel-2); border-radius: 3px 3px 0 0; min-width: 0; }
+.exp-well i { position: absolute; left: 0; right: 0; top: 0; background: #4b5066; border-radius: 0 0 3px 3px; }
+.exp-well.pass i { background: var(--ember); }
+.exp-well.heart i { background: linear-gradient(var(--ember), #ff6f91); }
+.exp-well span { position: absolute; left: 50%; transform: translate(-50%, 2px); font: 700 12px var(--mono); }
+.exp-quota { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--ember); pointer-events: none; }
+.exp-quota em { position: absolute; right: 0; top: -19px; font: 600 12px var(--body); font-style: normal; color: var(--ember); background: var(--bg); padding: 0 4px; }
+.exp-lab { text-align: center; font: 11px/1.2 var(--mono); color: var(--muted); overflow: hidden; }
+.exp-lab b { display: block; font-size: 13px; color: var(--text); }
+.exp-lab.pass b { color: var(--ember); }
+.exp-pats { display: flex; flex-wrap: wrap; gap: 6px; }
+.exp-pats .badge { border: 1px solid var(--gold); border-radius: 6px; padding: 3px 8px; font-size: 13px; }
+.expedition-screen .gold { color: var(--gold); }
+.exp-offer { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.exp-card { display: grid; gap: 6px; text-align: left; padding: 14px; border: 1px solid var(--gold); border-radius: var(--radius); background: var(--panel-2); color: var(--text); cursor: pointer; }
+.exp-card b { font-family: var(--display); font-size: 18px; color: var(--gold); }
+.exp-card span { font-size: 14px; color: var(--muted); }
+.exp-card:hover { background: #221d12; }
+.exp-cols { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+@media (max-width: 720px) { .exp-cols { grid-template-columns: minmax(0, 1fr); } }
+.exp-panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; display: grid; gap: 8px; }
+.exp-panel h2 { font-size: 15px; margin: 0; }
+.exp-boons { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.exp-boons li { border-left: 3px solid var(--gold); padding-left: 8px; }
+.exp-ladder { border-collapse: collapse; width: 100%; font-size: 13px; }
+.exp-ladder th, .exp-ladder td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); }
+.exp-ladder th { color: var(--muted); font-weight: 600; }
+.expedition-screen .olist { list-style: none; margin: 0; padding: 0; display: grid; }
+.expedition-screen .ord { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.expedition-screen .ord .n { font: 700 12px/1.6 var(--mono); color: var(--muted); }
+.expedition-screen .ord .ol { margin-bottom: 4px; }
+.expedition-screen .ord.locked .ol, .expedition-screen .ord.fallback .ol { color: var(--muted); }
+.expedition-screen .ord.won { background: rgba(242, 196, 109, 0.06); }
+.expedition-screen .rng { display: grid; grid-template-columns: minmax(0, 1fr) 4.5em; gap: 10px; align-items: center; }
+.expedition-screen .rng input { width: 100%; accent-color: var(--accent); }
+.expedition-screen .rng output { font-family: var(--mono); text-align: right; }
+.expedition-screen select { background: var(--panel-2); color: var(--text); border: 1px solid var(--line-2); border-radius: 6px; padding: 5px 8px; font: inherit; }
+.expedition-screen .toggle { display: inline-flex; gap: 6px; align-items: center; }
+.start-expedition { display: grid; gap: 10px; align-content: start; }
+.title-screen .start-expedition { background: var(--panel); border: 1px solid var(--gold); border-radius: var(--radius); padding: 18px; margin-bottom: 20px; }
+.title-screen .start-expedition h2 { margin: 0; }
+.title-screen .start-expedition p { margin: 0; }
