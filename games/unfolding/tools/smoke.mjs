@@ -4,6 +4,7 @@
  * Exits non-zero on any failed check or console error.
  */
 import { spawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 // The image ships Playwright globally with its matching Chromium; require() finds it from anywhere.
@@ -12,6 +13,8 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const PORT = Number(process.env.SMOKE_PORT || 4179);
 const ORIGIN = `http://localhost:${PORT}`;
 const OUT = process.env.SMOKE_OUT || null;
+/** BALANCE.world.classic, read from the source so this stays in step with it. */
+const CLASSIC = /world:\s*\{[^}]*?classic:\s*true/.test(readFileSync(new URL('../src/engine/balance.ts', import.meta.url), 'utf8'));
 
 async function serve() {
   const proc = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' });
@@ -733,8 +736,10 @@ try {
 
     // ---- Every premise speaks its own words -----------------------------
     // New worlds roll their premise; keep making them until each one has shown up.
+    // While BALANCE.world.classic is on (Phil, 2026-12-02) every new world is The
+    // Old Stone instead: make a few and check none comes up as anything else.
     const seen = new Set();
-    for (let i = 0; i < 80 && seen.size < 7; i++) {
+    for (let i = 0; i < (CLASSIC ? 4 : 80) && seen.size < 7; i++) {
       await page.click('[data-cmd="leave"]');
       await page.click('text=Begin a new world');
       const info = await page.evaluate(() => {
@@ -754,7 +759,8 @@ try {
       ok(`${vp.name}: ${info.premise} names its floors in the top bar`, vp.isMobile || info.floor === (info.premise !== 'old-stone'));
       await shot(page, `${vp.name}-8-premise-${info.premise}`);
     }
-    ok(`${vp.name}: new worlds rolled several premises (${[...seen].join(', ')})`, seen.size >= 5);
+    if (CLASSIC) ok(`${vp.name}: new worlds are classic (${[...seen].join(', ')})`, seen.size === 1 && seen.has('old-stone'));
+    else ok(`${vp.name}: new worlds rolled several premises (${[...seen].join(', ')})`, seen.size >= 5);
 
     ok(`${vp.name}: no page overflow`, await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
     ok(`${vp.name}: no console errors${errs.length ? ': ' + errs.join(' | ') : ''}`, errs.length === 0);
