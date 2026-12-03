@@ -5,8 +5,9 @@
  */
 import './sim.css';
 import './batch.css';
+import { applyOrderInput, loadOrders, orderOutputText, ordersListHTML, saveOrders } from './orders-ui.ts';
 import { randomSeed } from '../engine/world.ts';
-import { boon, boonOffer, DEFAULT_BATCH, DEFAULT_ORDERS, effects, PATTERN_RULES, passes, quotaFor, runBatch, score, type BoonId, type HeirResult, type LockedOrder, type Orders, type Quota } from './batch.ts';
+import { boon, boonOffer, DEFAULT_BATCH, DEFAULT_ORDERS, effects, PATTERN_RULES, passes, quotaFor, runBatch, score, type BoonId, type HeirResult, type Quota } from './batch.ts';
 
 const esc = (s: string | number) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
@@ -52,7 +53,7 @@ interface Expedition {
 const fresh = (): Expedition => ({ rung: 1, boons: [], renown: 0, log: [], over: false, offer: null, picks: 0 });
 
 const state = {
-  orders: load<Orders>('unfolding.batch.orders', DEFAULT_ORDERS),
+  orders: loadOrders(),
   exp: load<Expedition>('unfolding.batch.expedition', fresh()),
   best: load<{ rung: number; renown: number }>('unfolding.batch.best', { rung: 0, renown: 0 }),
   seed: 0,
@@ -67,37 +68,13 @@ const HABIT: Record<string, string> = { heal: 'healing', eat: 'eating', flee: 'f
 // Orders
 // ---------------------------------------------------------------------------
 
-const pct = (x: number) => `${Math.round(x * 100)}%`;
-
-const UNLOCK_BOON: Record<LockedOrder, BoonId> = { fleeBelow: 'retreat', diveFrom: 'dive', levelStat: 'train' };
 
 function ordersPanel(): string {
-  const o = state.orders;
-  const dis = state.running ? 'disabled' : '';
-  const open = effects(state.exp.boons).unlocked;
-  const row = (n: number, label: string, ctl: string, note = '', lock?: LockedOrder) => {
-    if (lock && !open.has(lock)) return `<li class="ord locked"><span class="n">–</span><div><div class="ol">${label}</div><div class="muted small">Locked. Earn the <b>${esc(boon(UNLOCK_BOON[lock]).name)}</b> Boon to set this. Until then the hero plays it the explorer's way.</div></div></li>`;
-    return `<li class="ord${lock ? ' won' : ''}"><span class="n">${n}</span><div><div class="ol">${label}${lock ? ' <span class="gold small">Boon</span>' : ''}</div>${ctl}${note ? `<div class="muted small">${note}</div>` : ''}</div></li>`;
-  };
-  const range = (id: string, min: number, max: number, step: number, v: number, out: string) =>
-    `<div class="rng"><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${v}" ${dis}><output for="${id}">${out}</output></div>`;
-  const sel = (id: string, opts: [string, string][], v: string) => `<select id="${id}" ${dis}>${opts.map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
-  const check = (id: string, v: boolean, label: string) => `<label class="toggle"><input type="checkbox" id="${id}" ${v ? 'checked' : ''} ${dis}> ${label}</label>`;
   return `<section class="panel orders">
     <h3>The hero's Orders</h3>
-    <p class="muted small">Every heir follows these. Checked top to bottom every turn; the first that applies is what the hero does. You can change them between batches.</p>
-    <ol class="olist">
-      ${row(1, 'Drink a healing potion when HP is below', range('o-heal', 0, 0.8, 0.05, o.healBelow, pct(o.healBelow)), 'Uses Mend instead once Arcana arrives and there is no potion.')}
-      ${row(2, 'Out of potions and HP below this: run for the stairs', range('o-flee', 0, 0.5, 0.05, o.fleeBelow, o.fleeBelow ? pct(o.fleeBelow) : 'never'), '', 'fleeBelow')}
-      ${row(3, 'Eat when satiety is below', range('o-eat', 0, 500, 25, o.eatBelow, String(o.eatBelow)), 'Only matters once Hunger arrives.')}
-      ${row(4, 'Arms', check('o-equip', o.equip, 'Equip better arms as they turn up'))}
-      ${row(5, 'At a rule shrine', sel('o-shrines', [['take', 'take a random offer'], ['refuse', 'refuse every offer']], o.shrines))}
-      ${row(6, 'At a level-up, raise', sel('o-level', [['random', 'a random stat'], ['str', 'STR'], ['agi', 'AGI'], ['vit', 'VIT']], o.levelStat), '', 'levelStat')}
-      ${row(7, 'Merchants', check('o-shop', o.shop, 'Visit once per floor to buy potions and food'))}
-      ${row(8, 'Explore every room until depth', range('o-dive', 1, 21, 1, Math.min(o.diveFrom, 21), o.diveFrom >= 21 ? 'always' : String(o.diveFrom)), 'From that depth on, head straight for the stairs, past loot, shrines and merchants.', 'diveFrom')}
-      <li class="ord fallback"><span class="n">·</span><div class="ol">Otherwise fight what comes, collect loot, then take the stairs.</div></li>
-    </ol>
-    <button class="ghost" data-cmd="reset-orders" ${dis}>Reset to the explorer's habits</button>
+    <p class="muted small">Every heir follows these, here and in the game's expedition. Checked top to bottom every turn; the first that applies is what the hero does. You can change them between batches.</p>
+    ${ordersListHTML(state.orders, effects(state.exp.boons).unlocked, state.running)}
+    <button class="ghost" data-cmd="reset-orders" ${state.running ? 'disabled' : ''}>Reset to the explorer's habits</button>
   </section>`;
 }
 
@@ -310,7 +287,7 @@ function pick(id: BoonId) {
 }
 
 function persist() {
-  save('unfolding.batch.orders', state.orders);
+  saveOrders(state.orders);
   save('unfolding.batch.expedition', state.exp);
   save('unfolding.batch.best', state.best);
 }
@@ -343,25 +320,12 @@ function wire() {
   // Ranges: update the number while dragging; store on release.
   document.addEventListener('input', (e) => {
     const t = e.target as HTMLInputElement;
-    if (t.type !== 'range') return;
-    const v = Number(t.value);
+    const text = orderOutputText(t);
     const out = t.parentElement?.querySelector('output');
-    const text = t.id === 'o-eat' ? String(v) : t.id === 'o-dive' ? (v >= 21 ? 'always' : String(v)) : t.id === 'o-flee' && !v ? 'never' : pct(v);
-    if (out) out.textContent = text;
+    if (text !== null && out) out.textContent = text;
   });
   document.addEventListener('change', (e) => {
-    const t = e.target as HTMLInputElement;
-    const o = state.orders;
-    switch (t.id) {
-      case 'o-heal': o.healBelow = Number(t.value); break;
-      case 'o-flee': o.fleeBelow = Number(t.value); break;
-      case 'o-eat': o.eatBelow = Number(t.value); break;
-      case 'o-dive': o.diveFrom = Number(t.value) >= 21 ? 99 : Number(t.value); break;
-      case 'o-equip': o.equip = t.checked; break;
-      case 'o-shop': o.shop = t.checked; break;
-      case 'o-shrines': o.shrines = t.value as Orders['shrines']; break;
-      case 'o-level': o.levelStat = t.value as Orders['levelStat']; break;
-    }
+    if (!applyOrderInput(state.orders, e.target as HTMLInputElement)) return;
     persist();
     render();
   });

@@ -34,7 +34,8 @@ import { COLORS, Renderer } from './render.ts';
 import { ICON } from './icons.ts';
 import { explorerAction } from '../__tests__/bot.ts';
 import { Rng } from '../engine/rng.ts';
-import { DEFAULT_ORDERS, toExplorer, type Orders } from '../sim/batch.ts';
+import { toExplorer, type Orders } from '../sim/batch.ts';
+import { Expedition } from './expedition.ts';
 
 /** Watch mode: how long between the hero's moves at each speed. */
 const WATCH_MS = [450, 220, 110, 40];
@@ -96,6 +97,8 @@ export class App {
   /** Which decisions pause the hero for you while watching. */
   private watchAsk: Record<AskKind, boolean> = { shrine: true, schism: true, levelup: true };
   options: Options;
+  /** Expeditions: rungs of ten heirs, quotas and Boons (src/ui/expedition.ts). */
+  exp!: Expedition;
   /** Look mode: the tile under the inspection cursor. */
   look: Pos | null = null;
   /** Mouse hover inspection (when Look mode is off). */
@@ -111,7 +114,22 @@ export class App {
     root.addEventListener('click', (e) => this.onClick(e));
     root.addEventListener('change', (e) => this.onOptionChange(e));
     document.fonts?.ready.then(() => this.draw());
-    this.title();
+    this.exp = new Expedition({
+      root,
+      store: this.store,
+      plain: () => this.options.plainLabels,
+      playWatched: (game) => {
+        this.play(game);
+        this.save();
+        this.startWatch();
+      },
+      title: () => this.title(),
+    });
+    // The expedition is the front door: with no worlds of your own, you land in it
+    // (a first visit begins one). Anyone who has made a world sees the title.
+    const own = this.store.worlds().some((w) => !this.exp.owns(w.id));
+    if (!own && (this.exp.fresh() || this.exp.live())) this.exp.onCmd(this.exp.fresh() ? 'exp-new' : 'exp-open', {});
+    else this.title();
   }
 
   // -------------------------------------------------------------------------
@@ -120,7 +138,7 @@ export class App {
 
   title() {
     this.teardownPlay();
-    const worlds = this.store.worlds();
+    const worlds = this.store.worlds().filter((w) => !this.exp.owns(w.id));
     const cards = worlds
       .map((w) => {
         const run = this.store.run(w.id);
@@ -145,9 +163,11 @@ export class App {
       <header class="hero">
         <h1 class="logo">Unfolding</h1>
         <p class="lede">A dungeon that starts almost too simple, and writes its own rules as you go.
-          You choose which rules each world adopts. Every rule cuts both ways.</p>
-        ${cont}
+          Every rule cuts both ways.</p>
       </header>
+      ${this.exp.titleCardHTML()}
+      <h2 class="free-play-head">Or play a hero yourself</h2>
+      ${cont}
       <div class="title-cols">
         <section class="start-new">
           <h2>New world</h2>
@@ -282,6 +302,13 @@ export class App {
 
   death() {
     const game = this.game!;
+    if (this.exp.owns(game.world.id)) {
+      // An expedition heir: back to the expedition's tally instead of the usual screens.
+      this.save();
+      this.teardownPlay();
+      this.game = null;
+      return this.exp.heirEnded(game);
+    }
     if (game.run.won) return this.victory();
     this.save();
     const run = game.run;
@@ -976,12 +1003,7 @@ export class App {
 
   /** Your Orders, as set on the Run batches page (same browser), or the explorer's habits. */
   private orders(): Orders {
-    try {
-      const v = localStorage.getItem('unfolding.batch.orders');
-      return v ? { ...DEFAULT_ORDERS, ...JSON.parse(v) } : { ...DEFAULT_ORDERS };
-    } catch {
-      return { ...DEFAULT_ORDERS };
-    }
+    return this.exp.ordersFor(this.game?.world.id);
   }
 
   private startWatch() {
@@ -1255,6 +1277,7 @@ export class App {
     if (!btn || (btn as HTMLButtonElement).disabled) return;
     const d = btn.dataset;
     const world = d.world ? this.store.world(d.world) : null;
+    if (d.cmd?.startsWith('exp-')) return this.exp.onCmd(d.cmd, d);
     switch (d.cmd) {
       case 'new-world': {
         // Classic worlds; ?seed= and ?almanac= pin them for testing (dials need the simulator for now).
