@@ -45,6 +45,13 @@ function write(key: string, v: unknown) {
   }
 }
 
+/** Shown before the first heir of a new expedition. */
+const INTRO = `<ol class="exp-intro">
+  <li><b>You don't steer the hero.</b> You write their Orders: when to drink a potion, when to eat, what to do at a shrine. Every heir follows them.</li>
+  <li><b>Ten heirs go down this dungeon, one after another.</b> Each inherits the rules the last one chose. Watch them at any speed, or play the rest instantly.</li>
+  <li><b>Beat the quota to climb a rung.</b> Pick a Boon that helps every heir after. The next rung is a new dungeon with a deeper quota. Miss one and the expedition ends.</li>
+</ol>`;
+
 export class Expedition {
   private host: ExpeditionHost;
   x: ExpeditionState | null;
@@ -76,6 +83,16 @@ export class Expedition {
     write(BEST, this.best);
   }
 
+  /** Nobody has started an expedition in this browser yet. */
+  fresh(): boolean {
+    return !this.x && !this.best.rung;
+  }
+
+  /** An expedition is under way. */
+  live(): boolean {
+    return !!this.x && !this.x.over;
+  }
+
   /** Is this world the current rung's dungeon? */
   owns(worldId: string | undefined): boolean {
     return !!worldId && !!this.x && !this.x.over && this.x.worldId === worldId;
@@ -93,8 +110,8 @@ export class Expedition {
     const live = x && !x.over;
     const where = live ? (x.offer ? `Rung ${x.rung} cleared, a Boon to pick` : `Rung ${x.rung} · heir ${x.results.length + 1} of ${heirsPerRung(x)}`) : '';
     return `<section class="start-expedition">
-      <h2>Expedition</h2>
-      <p class="muted">Watch heirs go down for you under your Orders, ten to a dungeon. Beat each rung's quota to earn Boons that help every heir after; miss one and the expedition ends.</p>
+      <h2>${live ? 'Your expedition' : 'Send heirs down for you'}</h2>
+      <p class="muted">You write the Orders; ten heirs go down each dungeon and follow them while you watch. Beat each rung's quota to earn Boons that help every heir after. Miss one and the expedition ends.</p>
       <button class="primary big" data-cmd="${live ? 'exp-open' : 'exp-new'}">${live ? 'Continue the expedition' : 'Begin an expedition'}</button>
       ${live ? `<span class="muted small">${esc(where)}</span>` : this.best.rung ? `<span class="muted small">Best: rung ${this.best.rung}, ${this.best.renown} Renown</span>` : ''}
     </section>`;
@@ -250,7 +267,7 @@ export class Expedition {
             ? ''
             : `<button class="primary big" data-cmd="exp-watch">Watch heir ${x.results.length + 1}</button>
                <button class="ghost" data-cmd="exp-skip">Play the remaining ${n - x.results.length} instantly</button>
-               <button class="ghost" data-cmd="title">Title (saved)</button>`;
+               <button class="ghost" data-cmd="title">Main menu</button>`;
     const offer = x.offer
       ? `<div class="exp-offer">${x.offer.map((id) => `<button class="exp-card" data-cmd="exp-boon" data-boon="${id}"><b>${esc(boon(id).name)}</b><span>${esc(boon(id).text)}</span></button>`).join('')}</div>`
       : '';
@@ -268,6 +285,7 @@ export class Expedition {
       <span class="eyebrow">Expedition · Rung ${x.rung} · ${x.renown} Renown${this.best.rung ? ` · best rung ${this.best.rung}` : ''}</span>
       <h1>${esc(head)}</h1>
       <p class="lede">${esc(lede)}</p>
+      ${x.rung === 1 && !x.results.length && !x.log.length && !x.over ? INTRO : ''}
       ${lastLine}
       ${offer}
       <div class="heir-btns">${buttons}</div>

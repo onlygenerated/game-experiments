@@ -125,7 +125,11 @@ export class App {
       },
       title: () => this.title(),
     });
-    this.title();
+    // The expedition is the front door: with no worlds of your own, you land in it
+    // (a first visit begins one). Anyone who has made a world sees the title.
+    const own = this.store.worlds().some((w) => !this.exp.owns(w.id));
+    if (!own && (this.exp.fresh() || this.exp.live())) this.exp.onCmd(this.exp.fresh() ? 'exp-new' : 'exp-open', {});
+    else this.title();
   }
 
   // -------------------------------------------------------------------------
@@ -159,10 +163,11 @@ export class App {
       <header class="hero">
         <h1 class="logo">Unfolding</h1>
         <p class="lede">A dungeon that starts almost too simple, and writes its own rules as you go.
-          You choose which rules each world adopts. Every rule cuts both ways.</p>
-        ${cont}
+          Every rule cuts both ways.</p>
       </header>
       ${this.exp.titleCardHTML()}
+      <h2 class="free-play-head">Or play a hero yourself</h2>
+      ${cont}
       <div class="title-cols">
         <section class="start-new">
           <h2>New world</h2>

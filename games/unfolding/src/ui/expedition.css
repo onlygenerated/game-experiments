@@ -49,3 +49,8 @@
 .title-screen .start-expedition { background: var(--panel); border: 1px solid var(--gold); border-radius: var(--radius); padding: 18px; margin-bottom: 20px; }
 .title-screen .start-expedition h2 { margin: 0; }
 .title-screen .start-expedition p { margin: 0; }
+
+/* Front door: first-expedition intro and the free-play divider on the title. */
+.exp-intro { margin: 0 0 14px; padding: 14px 16px 14px 34px; background: var(--panel); border: 1px solid var(--gold); border-radius: var(--radius); display: grid; gap: 8px; line-height: 1.45; }
+.exp-intro b { color: var(--gold); }
+.title-screen .free-play-head { margin: 8px 0 10px; font-size: 1rem; color: var(--muted, #999); text-transform: uppercase; letter-spacing: 0.08em; }

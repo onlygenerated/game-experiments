@@ -48,6 +48,10 @@ try {
     page.on('pageerror', (e) => errs.push('PAGEERROR ' + e.message));
     await page.goto(ORIGIN);
     await page.waitForTimeout(300);
+    ok(`${vp.name}: a first visit lands in an expedition`, await page.isVisible('.expedition-screen .exp-intro'));
+    await shot(page, `${vp.name}-0-expedition`);
+    await page.click('.expedition-screen [data-cmd="title"]');
+    await page.waitForTimeout(200);
     await shot(page, `${vp.name}-1-title`);
     ok(`${vp.name}: title renders`, await page.isVisible('text=Begin a new world'));
 
