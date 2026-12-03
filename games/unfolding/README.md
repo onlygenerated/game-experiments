@@ -15,6 +15,7 @@ npm test         # engine tests, including bot-driven fuzz runs under every rule
 npm run smoke    # build, serve, and play it in headless Chromium (desktop + phone)
 npm run single   # dist/unfolding.html — the whole game in one file (+ dist/artifact.html)
 npm run single:sim   # dist-sim/sim.html — the branch simulator in one file (+ sim-artifact.html)
+npm run single:batch # dist-batch/batch.html — the run-batch page in one file (+ batch-artifact.html)
 npx vite-node tools/probe.ts 60   # balance probe: per-floor economy + rule-by-rule comparison
 PROBE_DEPTH=25 npx vite-node tools/probe.ts 60 full   # how deep the late game goes
 ```
@@ -32,6 +33,26 @@ differently. A rule graph shows which rules are in, on offer, draftable, waiting
 or locked, and a legend fixes one icon, colour and plain name per kind of thing (choices,
 Means of Harm, foes, floor shapes, time, hazards). Code: `src/sim/`; tests:
 `src/__tests__/sim.test.ts`.
+
+## Run batches (experiment)
+
+`batch.html` (on the site: `unfolding/batch.html`) tests the idea of watching the bot play
+the hero, as an **expedition**. Each batch is a new dungeon; ten heirs go down it in turn,
+each inheriting the rules earlier heirs drafted. Beat the rung's quota (rung 1: 3 of 10
+past depth 6, rising each rung) to climb and pick one of three **Boons**, which last for
+the rest of the expedition: unlock a locked Order (Retreat, Dive, Train), heirloom
+potions, more potions per dungeon, +2 VIT, fewer foes, an eleventh heir. A Full house
+earns a second pick. Miss the quota and the expedition ends. Patterns across the batch
+(Triplets, Nemesis, Staircase, Abstainer, Hearthbound, Full house) score Renown.
+
+The **Orders** are the explorer bot's habits with their numbers exposed (heal below, flee,
+eat, arms, shrines, level-ups, merchants, dive from depth); with the defaults it plays
+exactly as before. Logic: `src/sim/batch.ts` (tested in `batch.test.ts`); page:
+`src/sim/batch-main.ts`.
+
+Open: is it fun to tune Orders and climb? Which Orders and Boons are missing? Measured
+2026-12-03 with default Orders: one world passes "5 of 10 past depth 10" about 93% of
+batches, ten fresh worlds about 43%.
 
 ### Rule dials and the world almanac
 

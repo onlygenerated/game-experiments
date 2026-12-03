@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "smoke": "vite build && node tools/smoke.mjs",
     "single": "vite build --mode single && node tools/inline.mjs",
-    "single:sim": "vite build --mode sim && node tools/inline.mjs dist-sim sim.html sim"
+    "single:sim": "vite build --mode sim && node tools/inline.mjs dist-sim sim.html sim",
+    "single:batch": "vite build --mode batch && node tools/inline.mjs dist-batch batch.html batch"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
