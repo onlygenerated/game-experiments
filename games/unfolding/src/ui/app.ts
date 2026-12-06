@@ -950,6 +950,10 @@ export class App {
         handled();
         this.fire();
         break;
+      case 'm':
+        handled();
+        this.toggleZoom();
+        break;
       case 'z':
         this.spellsNew = false;
         this.act({ type: 'ability', ability: 'cleave' });
@@ -1130,8 +1134,9 @@ export class App {
   /**
    * Drag the map to look around; a press that barely moves is a tap, which
    * walks to the tapped spot (one step if it's next to you); press and hold to
-   * describe the tile. Two fingers pinch to zoom (and pan with their midpoint);
-   * on a computer the mouse wheel or a trackpad pinch zooms.
+   * describe the tile. Two fingers pinch to zoom (and pan with their midpoint),
+   * and a quick two-finger tap switches between the whole floor and a close-up;
+   * on a computer the mouse wheel or a trackpad pinch zooms, and M switches.
    */
   private bindMapGestures(canvas: HTMLCanvasElement, board: HTMLElement) {
     const SLOP = 8;
@@ -1141,7 +1146,7 @@ export class App {
     };
     // Fingers on the map, and the pinch they make when there are two.
     const fingers = new Map<number, { x: number; y: number }>();
-    let pinch: { d0: number; z0: number; w: { x: number; y: number } } | null = null;
+    let pinch: { d0: number; z0: number; w: { x: number; y: number }; t0: number; moved: boolean; m0: { x: number; y: number } } | null = null;
     /** After a pinch, ignore the map until every finger is up (no stray tap or drag). */
     let settling = false;
     const pinchState = () => {
@@ -1164,7 +1169,7 @@ export class App {
         board.classList.remove('dragging');
       }
       const { d: d0, m } = pinchState();
-      pinch = { d0, z0: this.renderer.zoom, w: this.renderer.worldAt(m.x, m.y) };
+      pinch = { d0, z0: this.renderer.zoom, w: this.renderer.worldAt(m.x, m.y), t0: performance.now(), moved: false, m0: m };
       settling = true;
     });
     canvas.addEventListener('pointermove', (e) => {
@@ -1172,14 +1177,22 @@ export class App {
       fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (!pinch || fingers.size < 2 || !this.renderer) return;
       const { d, m } = pinchState();
+      // Until the fingers really move, this may still be a two-finger tap.
+      if (!pinch.moved) {
+        if (Math.abs(d - pinch.d0) < SLOP * 2 && Math.hypot(m.x - pinch.m0.x, m.y - pinch.m0.y) < SLOP * 2) return;
+        pinch.moved = true;
+      }
       this.renderer.zoomTo((pinch.z0 * d) / pinch.d0, m.x, m.y, pinch.w);
       this.scheduleDraw();
     });
     const lift = (e: PointerEvent) => {
       if (!fingers.delete(e.pointerId)) return;
       if (pinch && fingers.size < 2) {
+        // Two fingers down and up again without moving: switch whole floor / close-up.
+        const tapped = !pinch.moved && performance.now() - pinch.t0 < TWO_FINGER_TAP_MS;
         pinch = null;
-        zoomed();
+        if (tapped) this.toggleZoom();
+        else zoomed();
       }
       if (fingers.size === 0) settling = false;
     };
@@ -1277,6 +1290,13 @@ export class App {
       this.renderLook();
       this.scheduleDraw();
     });
+  }
+
+  /** Switch the map between the whole floor and a close-up on the hero. */
+  private toggleZoom() {
+    if (!this.renderer) return;
+    saveZoom(this.renderer.toggleZoom());
+    this.animate();
   }
 
   private onTap(e: PointerEvent, canvas: HTMLCanvasElement) {
@@ -1489,6 +1509,8 @@ export class App {
 
 /** Map zoom from pinch or wheel, remembered between visits. */
 const ZOOM_KEY = 'unfolding.zoom';
+/** Two fingers that land and lift within this long, without moving, toggle the zoom. */
+const TWO_FINGER_TAP_MS = 350;
 function loadZoom(): number {
   try {
     const z = Number(localStorage.getItem(ZOOM_KEY));

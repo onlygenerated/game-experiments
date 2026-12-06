@@ -44,6 +44,7 @@ const FLOAT_MS = 1100;
 const SHAKE_MS = 320;
 /** Smallest and largest tile size, in CSS pixels, that pinch or wheel zoom can reach. */
 export const ZOOM_CELL = [12, 88] as const;
+const ZOOM_GLIDE_MS = 220;
 const ARRIVE_MS = 750;
 
 const smooth = (a: number, b: number, v: number) => {
@@ -98,6 +99,9 @@ export class Renderer {
   zoom = 1;
   /** Keep this screen point over the same spot of the floor on the next frame (zoom focus). */
   private baseCell = 20;
+  /** The close-up that toggleZoom() returns to, and its glide in progress. */
+  private closeZoom = 1;
+  private zoomAnim: { from: number; to: number; t0: number } | null = null;
   /** Zooming out stops once the whole floor fits (or tiles reach ZOOM_CELL[0]). */
   private minCell: number = ZOOM_CELL[0];
   private anchor: { sx: number; sy: number; wx: number; wy: number } | null = null;
@@ -227,6 +231,7 @@ export class Renderer {
    * the zoom changed.
    */
   zoomTo(zoom: number, sx: number, sy: number, w?: { x: number; y: number }): boolean {
+    this.zoomAnim = null;
     const base = this.baseCell;
     const z = Math.max(Math.min(this.minCell / base, 1), Math.min(Math.max(ZOOM_CELL[1] / base, 1), zoom));
     const at = w ?? (this.anchor ? { x: this.anchor.wx, y: this.anchor.wy } : this.worldAt(sx, sy));
@@ -234,6 +239,27 @@ export class Renderer {
     const changed = Math.abs(z - this.zoom) > 1e-4;
     this.zoom = z;
     return changed;
+  }
+
+  /**
+   * Switch between the whole floor and a close-up on the hero, gliding there.
+   * The close-up is the last zoom you used that wasn't the whole floor.
+   */
+  toggleZoom() {
+    const base = this.baseCell;
+    const fitZ = Math.min(this.minCell / base, 1);
+    const maxZ = Math.max(ZOOM_CELL[1] / base, 1);
+    const from = this.zoom;
+    const out = from <= fitZ * 1.04;
+    if (!out) this.closeZoom = from;
+    // A close-up worth the name: at least 1.6× the whole-floor view.
+    const close = Math.min(maxZ, Math.max(this.closeZoom, 1, fitZ * 1.6));
+    const to = out ? close : fitZ;
+    this.anchor = null;
+    this.recenter();
+    if (this.reduceMotion) this.zoom = to;
+    else this.zoomAnim = { from, to, t0: performance.now() };
+    return to;
   }
 
   /** True when the view is zoomed noticeably away from the default. */
@@ -327,6 +353,12 @@ export class Renderer {
     const fit = Math.floor(Math.min(v.w / (b.x1 - b.x0), v.h / (b.y1 - b.y0)));
     const base = this.followCell ?? Math.max(this.tileRange[0], Math.min(this.tileRange[1], fit));
     this.baseCell = base;
+    if (this.zoomAnim) {
+      const k = Math.min(1, (now - this.zoomAnim.t0) / ZOOM_GLIDE_MS);
+      const e = k * k * (3 - 2 * k);
+      this.zoom = this.zoomAnim.from + (this.zoomAnim.to - this.zoomAnim.from) * e;
+      if (k >= 1) this.zoomAnim = null;
+    }
     this.minCell = Math.max(ZOOM_CELL[0], fit);
     // Zoom never shrinks past the whole floor or the smallest legible tile, nor grows past a handful of tiles across.
     v.cell = Math.round(Math.max(Math.min(base, this.minCell), Math.min(Math.max(base, ZOOM_CELL[1]), base * this.zoom)));
@@ -742,7 +774,7 @@ export class Renderer {
 
   /** Something is mid-motion: keep drawing every frame until it settles. */
   get animating(): boolean {
-    if (this.flashes.size > 0 || this.trails.length > 0 || this.lunges.size > 0 || this.floats.length > 0) return true;
+    if (this.zoomAnim || this.flashes.size > 0 || this.trails.length > 0 || this.lunges.size > 0 || this.floats.length > 0) return true;
     const now = performance.now();
     if (now - this.shakeT0 < SHAKE_MS || now - this.arriveT0 < ARRIVE_MS) return true;
     for (const s of this.slides.values()) if (now - s.t0 < STEP_MS) return true;
