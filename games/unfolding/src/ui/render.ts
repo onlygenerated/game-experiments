@@ -42,6 +42,8 @@ const STEP_MS = 120;
 const LUNGE_MS = 170;
 const FLOAT_MS = 1100;
 const SHAKE_MS = 320;
+/** Smallest and largest tile size, in CSS pixels, that pinch or wheel zoom can reach. */
+export const ZOOM_CELL = [12, 88] as const;
 const ARRIVE_MS = 750;
 
 const smooth = (a: number, b: number, v: number) => {
@@ -89,6 +91,16 @@ export class Renderer {
    * shrinking to fit the floor. Null on wide screens.
    */
   followCell: number | null = null;
+  /**
+   * Pinch / wheel zoom on top of the usual tile size: 1 is the default view.
+   * The tile size it gives is kept between ZOOM_CELL[0] and ZOOM_CELL[1] pixels.
+   */
+  zoom = 1;
+  /** Keep this screen point over the same spot of the floor on the next frame (zoom focus). */
+  private baseCell = 20;
+  /** Zooming out stops once the whole floor fits (or tiles reach ZOOM_CELL[0]). */
+  private minCell: number = ZOOM_CELL[0];
+  private anchor: { sx: number; sy: number; wx: number; wy: number } | null = null;
   /** No sliding, lunging, bobbing or flicker. */
   reduceMotion = false;
   /** Who "fire" would hit right now (the nearest foe in reach), marked on the map. */
@@ -202,6 +214,33 @@ export class Renderer {
     else if (top + 2 * c > v.h) this.panY += top + 2 * c - v.h;
   }
 
+  /** The floor position (in fractional tiles) under a canvas-relative point. */
+  worldAt(sx: number, sy: number): { x: number; y: number } {
+    const v = this.view;
+    return { x: (sx + v.camX) / v.cell, y: (sy + v.camY) / v.cell };
+  }
+
+  /**
+   * Set the zoom, keeping the floor spot `w` (default: whatever is under the
+   * point now) under the canvas-relative point (sx, sy). A pinch passes the
+   * spot it started on, so moving the fingers pans as well. Returns true if
+   * the zoom changed.
+   */
+  zoomTo(zoom: number, sx: number, sy: number, w?: { x: number; y: number }): boolean {
+    const base = this.baseCell;
+    const z = Math.max(Math.min(this.minCell / base, 1), Math.min(Math.max(ZOOM_CELL[1] / base, 1), zoom));
+    const at = w ?? (this.anchor ? { x: this.anchor.wx, y: this.anchor.wy } : this.worldAt(sx, sy));
+    this.anchor = { sx, sy, wx: at.x, wy: at.y };
+    const changed = Math.abs(z - this.zoom) > 1e-4;
+    this.zoom = z;
+    return changed;
+  }
+
+  /** True when the view is zoomed noticeably away from the default. */
+  get zoomed(): boolean {
+    return Math.abs(this.zoom - 1) > 0.03;
+  }
+
   recenter() {
     this.panX = 0;
     this.panY = 0;
@@ -225,10 +264,12 @@ export class Renderer {
    * One axis of the camera: centre the map if it fits, otherwise follow the
    * player plus the drag offset, clamped to the map. Returns [cam, clampedPan].
    */
-  private axis(size: number, lo: number, hi: number, focus: number, pan: number): [number, number] {
+  private axis(size: number, lo: number, hi: number, focus: number, pan: number, want?: number): [number, number] {
     const span = hi - lo;
     if (span <= size) return [lo - Math.floor((size - span) / 2), 0];
     const clamp = (v: number) => Math.max(lo, Math.min(hi - size, v));
+    // A zoom focus asks for an exact camera; the pan becomes whatever gets there.
+    if (want !== undefined) pan = want - clamp(focus - size / 2);
     // Pan is measured from where the camera would rest, so a player near an
     // edge doesn't count as "panned", and over-dragging past an edge doesn't
     // build up slack that has to be dragged back first.
@@ -284,11 +325,17 @@ export class Renderer {
     // Fit what exists of the floor when it can be shown legibly; otherwise follow the player.
     const b = this.bounds(f);
     const fit = Math.floor(Math.min(v.w / (b.x1 - b.x0), v.h / (b.y1 - b.y0)));
-    v.cell = this.followCell ?? Math.max(this.tileRange[0], Math.min(this.tileRange[1], fit));
+    const base = this.followCell ?? Math.max(this.tileRange[0], Math.min(this.tileRange[1], fit));
+    this.baseCell = base;
+    this.minCell = Math.max(ZOOM_CELL[0], fit);
+    // Zoom never shrinks past the whole floor or the smallest legible tile, nor grows past a handful of tiles across.
+    v.cell = Math.round(Math.max(Math.min(base, this.minCell), Math.min(Math.max(base, ZOOM_CELL[1]), base * this.zoom)));
     const c = v.cell;
 
-    [v.camX, this.panX] = this.axis(v.w, b.x0 * c, b.x1 * c, pp.x * c + c / 2, this.panX);
-    [v.camY, this.panY] = this.axis(v.h, b.y0 * c, b.y1 * c, pp.y * c + c / 2, this.panY);
+    const an = this.anchor;
+    this.anchor = null;
+    [v.camX, this.panX] = this.axis(v.w, b.x0 * c, b.x1 * c, pp.x * c + c / 2, this.panX, an ? an.wx * c - an.sx : undefined);
+    [v.camY, this.panY] = this.axis(v.h, b.y0 * c, b.y1 * c, pp.y * c + c / 2, this.panY, an ? an.wy * c - an.sy : undefined);
     // Shake: a quick decaying jitter on top of the camera, removed again at the end of the frame.
     let shX = 0;
     let shY = 0;
