@@ -791,6 +791,18 @@ p.gloss {
    of log, and a single row of thumb-sized actions at the bottom. Stats, pack
    and rules open as a sheet from the Pack button. */
 @media (max-width: 860px) {
+  /* On a phone the history takes the whole screen. */
+  .overlay:has(.modal.history) {
+    padding: 0;
+  }
+  .modal.history {
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    border: 0;
+    padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(12px, env(safe-area-inset-bottom, 0px));
+  }
   .play-screen {
     height: 100dvh;
     grid-template-columns: minmax(0, 1fr);
@@ -1000,6 +1012,36 @@ p.gloss {
 }
 .modal-head p {
   margin: 0;
+}
+.modal.history {
+  width: min(100%, 720px);
+  height: calc(100dvh - 32px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.history-list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  line-height: 1.5;
+  padding-right: 4px;
+}
+.history-list p {
+  margin: 0;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--line);
+}
+.history-list p:first-child {
+  margin-top: auto;
+}
+.log[data-cmd] {
+  cursor: pointer;
 }
 .modal footer {
   margin-top: 16px;

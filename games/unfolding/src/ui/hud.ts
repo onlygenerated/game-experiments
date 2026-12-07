@@ -270,6 +270,19 @@ export function logHTML(game: Game): string {
     .join('');
 }
 
+/** Full-screen message history: every kept line, oldest first, newest at the bottom. */
+export function historyHTML(game: Game): string {
+  const lines = game.run.log;
+  const body = lines.length
+    ? lines.map((l) => `<p class="tone-${l.tone}">${esc(l.text)}</p>`).join('')
+    : '<p class="tone-dim">Nothing has happened yet.</p>';
+  return `<div class="modal history" role="dialog" aria-label="Message history">
+    <header class="modal-head"><h1>Messages</h1><p class="tone-dim">Newest at the bottom · drag to scroll</p></header>
+    <div class="history-list">${body}</div>
+    <footer><button data-cmd="dismiss" class="primary"><kbd>Esc</kbd> Close</button></footer>
+  </div>`;
+}
+
 // ---------------------------------------------------------------------------
 // Modals
 // ---------------------------------------------------------------------------
