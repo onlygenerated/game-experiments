@@ -36,10 +36,10 @@ import type { RuleHost } from '../rules/modules.ts';
 import { computeVisible, lineOfSight } from './fov.ts';
 import { hashSeed, Rng } from './rng.ts';
 import { T_FLOOR, T_UP, type FloorItem, type MonsterKind, type Rect, type Schism, type SpaceId, type TimeId, type Grave, type Item, type Monster, type Player, type Pos, type RuleId, type RunState, type Tone, type World } from './types.ts';
-import { heirName, rollHeart } from './world.ts';
+import { heirName, openRulebook, rollHeart } from './world.ts';
 import { SPACE, SPACES, TIME, TIMES } from '../rules/axioms.ts';
-import { dial, isDialled, LEVEL_NAME, levelOf, type Level } from '../rules/dials.ts';
-import { dialMessage } from '../theme/dials-text.ts';
+import { dial, DIALLED, isDialled, LEVEL_NAME, levelOf, type Level } from '../rules/dials.ts';
+import { dialMessage, levelWhat } from '../theme/dials-text.ts';
 
 export type Action =
   | { type: 'move'; dx: number; dy: number }
@@ -219,7 +219,11 @@ export class Game implements RuleHost {
         game.log(more, 'dim');
       }
     }
-    if (world.rules.length === 0) {
+    if (world.rulebook && gen === 1) {
+      // Bet 003: the world opens with its whole rulebook, read out once.
+      story.push(L.premise.pitch, ...game.rulebookLines());
+      for (const line of game.rulebookLines()) game.log(line, 'rule');
+    } else if (world.rules.length === 0) {
       story.push(L.premise.pitch, L.t('start.fresh'));
       game.log(L.t('start.fresh'), 'info');
       game.log(L.t('start.hint'), 'dim');
@@ -342,6 +346,8 @@ export class Game implements RuleHost {
       if (missed.length) this.log(this.lex.t('floor.changed'), 'dim');
     } else {
       run.floor = generateLayout(this.world.seed, depth, layoutOpts(this.world, depth));
+      // A full-rulebook world has no shrines for now (Phil, 2026-12-07): the book is whole from the start.
+      if (this.world.rulebook) run.floor.shrine = null;
       const { monsters, items } = populate(run.floor, this.genCtx('populate'));
       run.monsters = monsters;
       run.items = items;
@@ -728,7 +734,8 @@ export class Game implements RuleHost {
     if (sh.offers) sh.offers = sh.offers.filter((r) => front.includes(r));
     if (!sh.offers || sh.offers.length === 0) {
       const rng = new Rng(hashSeed(this.world.seed, this.run.gen, this.run.depth, 'shrine', this.world.rules.length));
-      sh.offers = rng.shuffle([...front]).slice(0, 3);
+      // A full-rulebook world is born whole: no new rules to offer (and no shrines are placed).
+      sh.offers = this.world.rulebook ? [] : rng.shuffle([...front]).slice(0, 3);
     }
     if (this.world.dials && !sh.tunes) sh.tunes = this.tuneCards();
     if (sh.offers.length === 0 && !sh.tunes?.length) {
@@ -787,6 +794,25 @@ export class Game implements RuleHost {
   // -------------------------------------------------------------------------
   // Dials: levels, tuning cards, the starting rulebook, pressure
   // -------------------------------------------------------------------------
+
+  /**
+   * The world's rules and levels, one line each, strongest first, for the
+   * opening story (a stand-in until the UI's opening card, bet 003).
+   */
+  rulebookLines(): string[] {
+    const on = this.world.rules.filter((r) => !RULES[r].group);
+    const lv = (r: RuleId) => (isDialled(r) ? this.level(r) : 0);
+    const sorted = [...on].sort((a, b) => lv(b) - lv(a) || RULE_ORDER.indexOf(a) - RULE_ORDER.indexOf(b));
+    const lines = sorted.map((r) => {
+      const t = this.lex.rule(r);
+      return isDialled(r)
+        ? dialMessage('book', { rule: t.name, name: LEVEL_NAME[lv(r)], what: levelWhat(r, lv(r), t.tagline) })
+        : dialMessage('bookPlain', { rule: t.name, what: t.tagline });
+    });
+    const absent = DIALLED.filter((r) => !this.has(r)).map((r) => this.lex.rule(r).name);
+    if (absent.length) lines.push(dialMessage('absent', { rules: absent.join(', ') }));
+    return lines;
+  }
 
   level(rule: RuleId): Level {
     return levelOf(this.ctx, rule);
@@ -1471,9 +1497,8 @@ export class Game implements RuleHost {
     // What a new Age keeps (BALANCE.heart.newAge). Graves, chronicle and look always stay.
     const reset = B.heart.newAge;
     if (reset === 'rules' || reset === 'all') {
-      w.rules = [];
-      w.levels = {};
-      w.tunedAt = {};
+      // A rulebook world opens its book again, as it was born; others start bare.
+      Object.assign(w, w.rulebook && w.almanac ? openRulebook(w.almanac.start) : { rules: [], levels: {}, tunedAt: {} });
     }
     if (reset === 'all') {
       delete w.genome.axioms.harm;

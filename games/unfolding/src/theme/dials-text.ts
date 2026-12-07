@@ -199,7 +199,17 @@ export const DIAL_MESSAGES = {
   lesson: 'A kill worth learning from: one stat point.',
   foeDrinks: 'The {foe} drinks a potion.',
   heavyBlow: 'The {foe} lands a heavy blow.',
+  /** The opening rulebook (bet 003), one rule per line. */
+  book: '{rule} · {name}: {what}',
+  bookPlain: '{rule}: {what}',
+  absent: 'Absent here: {rules}.',
 } as const;
+
+/** What a rule does at this level, for the opening rulebook: the level's line, or the rule's own tagline at Firm (today's game). */
+export function levelWhat(rule: string, lv: number, tagline: string): string {
+  const l = DIAL_WORDS[rule]?.levels?.[lv - 1];
+  return !l || lv === 2 ? tagline : l;
+}
 
 export function dialMessage(key: keyof typeof DIAL_MESSAGES, vars: Record<string, string | number> = {}): string {
   return DIAL_MESSAGES[key].replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));

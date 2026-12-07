@@ -17,9 +17,9 @@ export function onClick(app: App, e: MouseEvent) {
   if (d.cmd?.startsWith('exp-')) return app.exp.onCmd(d.cmd, d);
   switch (d.cmd) {
     case 'new-world': {
-      // Classic worlds; ?seed= and ?almanac= pin them for testing (dials need the simulator for now).
+      // Classic worlds with their full rulebook; ?seed= and ?almanac= pin them, ?rulebook=0 gives the old bare start.
       const url = worldOptsFromUrl(location.search);
-      const w = createWorld(url.seed ?? randomSeed(), { almanac: url.opts.almanac });
+      const w = createWorld(url.seed ?? randomSeed(), { almanac: url.opts.almanac, rulebook: url.opts.rulebook });
       app.store.saveWorld(w);
       app.begin(w, null);
       break;

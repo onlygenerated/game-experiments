@@ -8,6 +8,16 @@ entry names the principle.
 
 ---
 
+**2026-12-07 — No shrines in full-rulebook worlds, for now.** Floors place no Rule Shrine;
+levels change only with depth (Peril and Bestiary pressure). *Why:* Phil: with every rule
+on from the start, shrines seem unnecessary (and Watch kept walking back to a refused one).
+*Overrides:* "shrines only tune" in the entry below. The old start (`?rulebook=0`) keeps them.
+
+**2026-12-07 — New worlds are born with their full rulebook (bet 003).** Two rules Strong,
+the rest Faint or Firm, at most one seeded rule absent; shrines only tune. `?rulebook=0`
+keeps the old start. *Why:* starting with nothing isn't fun; jump into the fun fast
+(roguelike-design). *Overrides:* new worlds starting with an empty rulebook.
+
 **2026-12-07 — Every idea gets a prior-art check.** Each bet lists games that already have the
 mechanic, how it works there, and a link. Neutral on originality: it is a record, and a place to
 look when a bet runs into a problem.

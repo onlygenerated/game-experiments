@@ -1,4 +1,4 @@
-import { EMERGENT, RULE_ORDER } from '../rules/rules.ts';
+import { EMERGENT, RULE_ORDER, RULES } from '../rules/rules.ts';
 import { hashSeed, Rng } from './rng.ts';
 import { BALANCE as B } from './balance.ts';
 import { HARMS, type HarmId } from '../rules/harm.ts';
@@ -6,7 +6,8 @@ import { BUNDLES, type BundleId } from '../theme/base.ts';
 import { DEFAULT_PREMISE, fill, PREMISES, ROLLABLE, type Intrusion } from '../theme/lexicon.ts';
 import type { PremiseId } from '../theme/premise.ts';
 import type { Genome, RuleId, RunState, SpaceId, TimeId, World } from './types.ts';
-import { NEUTRAL, parseAlmanac, rollAlmanac, withOverrides, type Almanac } from './almanac.ts';
+import { NEUTRAL, parseAlmanac, rollAlmanac, rollRulebook, withOverrides, type Almanac } from './almanac.ts';
+import { isDialled } from '../rules/dials.ts';
 
 export const WORLD_VERSION = 4;
 
@@ -106,6 +107,8 @@ export interface WorldOpts {
   dials?: boolean;
   /** Almanac overrides (`food:40,goblin:2`), as parsed or as a string. */
   almanac?: Partial<Almanac> | string | null;
+  /** A full-rulebook world (bet 003): every rule on from floor 1 at a seeded level. Implies dials. */
+  rulebook?: boolean;
 }
 
 /**
@@ -113,16 +116,17 @@ export interface WorldOpts {
  * BALANCE.world.classic is on (Phil, 2026-12-02: alternate world types off).
  */
 export function createWorld(seed: number, opts: WorldOpts = {}): World {
-  return newWorld(seed, B.world.classic ? CLASSIC_LOOK : undefined, { ...opts, dials: opts.dials ?? B.world.dials });
+  return newWorld(seed, B.world.classic ? CLASSIC_LOOK : undefined, { ...opts, dials: opts.dials ?? B.world.dials, rulebook: opts.rulebook ?? B.world.rulebook });
 }
 
-/** URL options for a new world: `?seed=123&almanac=food:40&dials=1`. */
+/** URL options for a new world: `?seed=123&almanac=food:40&dials=1&rulebook=0`. */
 export function worldOptsFromUrl(search: string): { seed: number | null; opts: WorldOpts } {
   const q = new URLSearchParams(search);
   const seed = q.has('seed') ? Number(q.get('seed')) >>> 0 : null;
   const almanac = q.get('almanac');
   const dials = q.get('dials');
-  return { seed, opts: { dials: dials === null ? undefined : dials !== '0', almanac } };
+  const rulebook = q.get('rulebook');
+  return { seed, opts: { dials: dials === null ? undefined : dials !== '0', almanac, rulebook: rulebook === null ? undefined : rulebook !== '0' } };
 }
 
 /** Create a world. Its look is rolled unless `look` pins it (tests, migrations). */
@@ -176,9 +180,31 @@ export function newWorld(seed: number, look?: Look, opts: WorldOpts = {}): World
 function almanacFor(seed: number, opts: WorldOpts): Partial<World> {
   const o = typeof opts.almanac === 'string' || !opts.almanac ? parseAlmanac(opts.almanac as string | null) : opts.almanac;
   const any = Object.keys(o).length > 0;
+  if (opts.rulebook) {
+    // Rule names in the overrides (`hunger:3`) pin that rule's level in the book.
+    const almanac = withOverrides({ ...rollAlmanac(seed), start: rollRulebook(seed) }, o);
+    return { dials: true, rulebook: true, almanac, ...openRulebook(almanac.start) };
+  }
   if (opts.dials) return { dials: true, almanac: withOverrides(rollAlmanac(seed), o), levels: {} };
   if (any) return { almanac: withOverrides(NEUTRAL, o) };
   return {};
+}
+
+/**
+ * A rulebook opened: every rule whose level is above 0 and whose prerequisites
+ * stand, in canonical order. Halls and Arms have no dial and are always on.
+ * Also how a new Age restores a rulebook world.
+ */
+export function openRulebook(book: Partial<Record<RuleId, number>>): Pick<World, 'rules' | 'levels' | 'tunedAt'> {
+  const rules: RuleId[] = [];
+  const levels: Partial<Record<RuleId, number>> = {};
+  for (const id of RULE_ORDER) {
+    const lv = isDialled(id) ? (book[id] ?? 2) : 2;
+    if (lv <= 0 || !RULES[id].prereqs.every((p) => rules.includes(p))) continue;
+    rules.push(id);
+    if (isDialled(id)) levels[id] = lv;
+  }
+  return { rules, levels, tunedAt: {} };
 }
 
 export function heirName(world: World, gen: number): string {

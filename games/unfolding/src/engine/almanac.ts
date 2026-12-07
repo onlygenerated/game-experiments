@@ -104,6 +104,34 @@ export function rollStartingRules(rng: Rng): Partial<Record<RuleId, Level>> {
   return out;
 }
 
+/**
+ * The full rulebook (bet 003): every dialled rule at its own level from floor 1.
+ * Two signature rules are Strong (3); the rest are Faint (1) or Firm (2).
+ * Seeded rules (Weight, Durability, Arcana, Commerce) may be absent (0).
+ * Peril never is, and the Bestiary is never Strong at the start: depth raises it.
+ * Rolled on its own stream, so it never disturbs the almanac's odds.
+ */
+export function rollRulebook(seed: number): Partial<Record<RuleId, Level>> {
+  const rng = new Rng(hashSeed(seed, 'rulebook'));
+  const out: Partial<Record<RuleId, Level>> = {};
+  const canSign = DIALLED.filter((id) => DIAL_CATALOGUE[id].start !== 'never');
+  const signature = rng.shuffle([...canSign]).slice(0, 2);
+  let absent = 0;
+  for (const id of DIALLED) {
+    if (signature.includes(id)) {
+      out[id] = 3;
+      continue;
+    }
+    const cls = DIAL_CATALOGUE[id].start;
+    // At most one seeded rule sits a world out, so a world never feels thin.
+    const off = cls === 'seeded' && absent === 0 ? 20 : 0;
+    const lv = rng.weighted<Level>([[0, off], [1, 45], [2, 35]]);
+    if (lv === 0) absent++;
+    out[id] = lv;
+  }
+  return out;
+}
+
 /** A new world's almanac, from its seed alone. */
 export function rollAlmanac(seed: number): Almanac {
   const rng = new Rng(hashSeed(seed, 'almanac'));

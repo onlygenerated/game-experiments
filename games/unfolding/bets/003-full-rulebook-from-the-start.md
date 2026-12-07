@@ -1,5 +1,5 @@
 # 003 Full rulebook from the start
-Status: Proposed · Stream: mechanics first, then a small UI PR · Opened 2026-12-07
+Status: Built (mechanics), ready to play; UI card next · Stream: mechanics first, then a small UI PR · Opened 2026-12-07
 Draws on: roguelike-design, "Make the first 5 minutes fast and varied", "Input randomness over
 output randomness". Reshapes [002](002-rule-dials-in-game.md).
 
@@ -14,6 +14,22 @@ games by floor 2. This is the foundation for the galaxy: each world is one ruleb
   raise or lower a level. Behind a flag so the old start still exists.
 - UI: an opening card that lists the world's rules and levels in one glance, and the game opens
   on it instead of the expedition.
+
+## What was built (mechanics, 2026-12-07)
+- `BALANCE.world.rulebook` (on): every new world in the game and the simulator is born with
+  its full rulebook. `?rulebook=0` gives the old bare start.
+- `rollRulebook(seed)` (engine/almanac.ts): two signature rules at Strong (3); the rest Faint
+  (1, 45%) or Firm (2, 35%); at most one seeded rule (Weight, Durability, Arcana, Commerce)
+  absent (0). Peril is never absent; Bestiary never starts Strong (depth still raises it).
+  Halls and Arms are always on. The book lives in `almanac.start`, per world, so a galaxy of
+  worlds is just many of these.
+- Floor 1 is a full floor with foes. A new Age reopens the same book.
+- No shrines (Phil, 2026-12-07, first play: redundant with a full book). Levels move only
+  with depth pressure. The old start keeps its shrines.
+- Stand-in for the UI card: the opening story lists every rule, strongest first, with what
+  its level does, plus "Absent here".
+- Explorer bot (also drives Watch): mean depth 10.0 over 30 seeds vs 9.4 with the old start;
+  2 of 30 died on floors 1–2 (both to ember stones, in Strong Elements worlds).
 
 ## Fun test (three seeds, about ten minutes)
 - Did something interesting happen on floor 1?
@@ -32,5 +48,6 @@ games by floor 2. This is the foundation for the galaxy: each world is one ruleb
   https://en.wikipedia.org/wiki/Planechase
 
 ## Results
+- 2026-12-07, Phil, first try: with every rule on from the start, shrines feel unnecessary; removed for now.
 
 ## Verdict
