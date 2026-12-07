@@ -4,7 +4,8 @@ Candidate bets, captured as Phil suggests them. Not active: an idea becomes a be
 says so (see [bets/README.md](bets/README.md)), and [PLAN.md](PLAN.md) holds at most three
 active bets. Newest at the bottom.
 
-Each entry: Phil's words, a short read of the idea, prior art (game, how it works there, link),
+Each entry: Phil's words, a short read of the idea, prior art (game, how it works there, link;
+every game also gets an entry in [docs/game-library.md](../../docs/game-library.md)),
 the stream(s) it would touch, and how it fits the galaxy/portals north star and existing bets.
 
 <!-- Template
@@ -41,8 +42,6 @@ running at any time."
     ([site](https://www.footballmanager.com/)).
   - Cultist Simulator — many "verb" timers run in parallel on one table; each stops and waits
     when it needs your input ([site](https://www.weatherfactory.biz/cultist-simulator)).
-  - Parallel Dungeons — runs several dungeon crawls side by side as an idle game
-    ([page](https://thinkygames.com/games/parallel-dungeons/)).
 - **Streams:** UI (dashboard, notifications, peer-in view, start/stop) and mechanics (stepping
   several engines at once; decision points as pauses). Builds on Watch mode (`src/ui/autoplay.ts`,
   which already pauses for a decision and hands over) and the headless runner the batch page uses.

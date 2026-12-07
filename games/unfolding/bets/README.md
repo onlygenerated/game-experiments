@@ -11,6 +11,8 @@ three) and every closed one with its verdict.
 2. **Prior art.** Look for games that already have the mechanic or something close. For each:
    the game, how it works there, and a link. This is a record, not a judgement: originality is
    neither a goal nor a problem. When a bet runs into trouble, check how those games solved it.
+   Each game also gets an entry (or a new "Cited in" link) in
+   [docs/game-library.md](../../../docs/game-library.md).
 3. **Open.** The thread copies the template below, fills in the hypothesis, the smallest
    playable build and two or three fun-test questions, and adds a line to *Active* in PLAN.md.
 4. **Build.** In its stream's files. The PR links the bet. If the bet may be thrown away, build
