@@ -26,6 +26,8 @@ three) and every closed one with its verdict.
 
 ## House rules
 
+- Bugs and minor fixes that don't need a bet go in [BACKLOG.md](../BACKLOG.md) (id, what,
+  stream, status, the PR that fixed it).
 - Doc edits ride in the same PR as the code they describe.
 - Any stream edits its own bet file and its own lines in PLAN.md and DECISIONS.md. Restructuring
   these files is the Other stream's job. PLAN.md conflicts: keep both lines.
