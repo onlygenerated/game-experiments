@@ -1,5 +1,5 @@
 # 003 Full rulebook from the start
-Status: Built (mechanics and opening card), ready to play · Stream: mechanics first, then a small UI PR · Opened 2026-12-07
+Status: Kept 2026-12-07 · Stream: mechanics first, then a small UI PR · Opened 2026-12-07
 Draws on: roguelike-design, "Make the first 5 minutes fast and varied", "Input randomness over
 output randomness". Reshapes [002](002-rule-dials-in-game.md).
 
@@ -65,5 +65,15 @@ games by floor 2. This is the foundation for the galaxy: each world is one ruleb
   colour on rules that are absent or off their normal level. Every world should miss some
   rules. Mechanics done (optional rules, fixed order, rows for the card); the card is the UI
   stream's next PR.
+- 2026-12-07, Phil, with the opening card: (1) could tell the worlds apart from the card: yes.
+  (2) Did a rule's level change how you played? "A little; would have to play longer to see.
+  Mostly I was watching the computer play." Two ideas came out of it, filed elsewhere: tune
+  the AI's play style for this character after seeing the world (bet
+  [004](004-characters-that-fit-worlds.md)) and a live status display while the AI plays
+  ([IDEAS.md](../IDEAS.md) I-04).
 
 ## Verdict
+**Keep** (Phil, 2026-12-07). Every world is born with its full rulebook, missing a few rules,
+shown on the opening card. Learned: worlds read as different at a glance; whether levels change
+play is still open, partly because Phil mostly watched the bot, so the player needs a way to act
+on what the card shows (see 004).

@@ -22,21 +22,20 @@ and [phil-taste](../../docs/reference/phil-taste.md). Mobile first. Last scored 
 
 | # | Bet | Stream | Status |
 |---|---|---|---|
-| 003 | [Full rulebook from the start](bets/003-full-rulebook-from-the-start.md) | mechanics, then UI | Phil: a step in the right direction. Mechanics and opening card built: play three worlds |
-| 004 | [Characters that fit worlds](bets/004-characters-that-fit-worlds.md) | mechanics, then UI | Proposed, after 003 |
+| 004 | [Characters that fit worlds](bets/004-characters-that-fit-worlds.md) | mechanics, then UI | Next to build; now includes tuning the AI's play style per character after seeing the world |
 
 ## Next up (ranked; Phil reorders)
 
 Unranked candidates live in [IDEAS.md](IDEAS.md).
 
-1. [005 Two worlds and a portal](bets/005-two-worlds-and-a-portal.md): the first slice of the galaxy. Opens when 003 or 004 closes.
+1. [005 Two worlds and a portal](bets/005-two-worlds-and-a-portal.md): the first slice of the galaxy. Can open now that 003 is closed.
 2. Run stories: every run shows what happened along the way and ends in a varied outcome, not pass/fail.
 3. Goals that need portals (a key, an ally or a relic found in another world).
 4. A galaxy screen for more than two characters.
 
 ## Parked
 
-- Rules that arrive one by one (the original "unfolding" rulebook), expeditions, Orders and Boons. Code stays; not the direction.
+- Rules that arrive one by one (the original "unfolding" rulebook), expeditions, Orders and Boons. Code stays; not the direction (Orders may return as a character's play style, see 004).
 - New rules as dials (Momentum, Afflictions, Morale, Noise, Traps, Chemistry, Fatigue, Encumbrance, Tempo) — after 003 shows which rules carry a world.
 - Themed premises and axioms — switched off 2026-12-01; ideas in [archive/ROADMAP-2026-12.md](archive/ROADMAP-2026-12.md).
 
@@ -46,6 +45,7 @@ Unranked candidates live in [IDEAS.md](IDEAS.md).
 |---|---|---|
 | 001 | [Expedition as the front door](bets/001-expedition-front-door.md) | Kill: too little player choice and learning, Boons are raw power, a progress bar hides the run's story |
 | 002 | [Rule dials in the game](bets/002-rule-dials-in-game.md) | Reshape into 003: starting with nothing isn't fun |
+| 003 | [Full rulebook from the start](bets/003-full-rulebook-from-the-start.md) | Keep: worlds read as different on the opening card; whether levels change play needs longer play |
 
 Before bets: Phases 0–3 of the [old roadmap](archive/ROADMAP-2026-12.md), the branch
 simulator, run batches and expeditions, phone UI, illustrated map, Watch mode.

@@ -8,6 +8,10 @@ entry names the principle.
 
 ---
 
+**2026-12-07 — Keep the full rulebook from the start (bet 003).** Every new world is born with
+all its rules at seeded levels, missing a few, and opens on the rulebook card. *Why:* Phil could
+tell worlds apart from the card. *Overrides:* rules arriving one by one (already parked).
+
 **2026-12-07 — Every world misses some rules; one reading order.** Each full-rulebook world
 leaves out 2–3 of the optional rules (Hunger, Durability, Weight, Elements, Arcana,
 Commerce); Peril, Things, Growth, Darkness and Bestiary are always in. Rules are always

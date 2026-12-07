@@ -66,6 +66,13 @@ episode bends the dice rules differently.
 **Defining:** Built for a portrait phone screen; three-button controls.
 **Cited in:** [roguelike-design](reference/roguelike-design.md).
 
+### Dragon Age: Origins
+**Genres:** RPG, party tactics.
+**How it works:** Lead a party of four in real-time-with-pause fights; companions you aren't
+controlling follow their tactics.
+**Defining:** Per-companion tactic slots (condition → action) and behaviour presets.
+**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md).
+
 ### Dungeon Crawl Stone Soup (DCSS)
 **Genres:** classic roguelike.
 **How it works:** Pick a species and background, dive a turn-based dungeon with many branches,
@@ -93,13 +100,13 @@ on their own in real time.
 **How it works:** Real-time-with-pause party combat; you lead one character while the others
 follow "gambits".
 **Defining:** Gambits, player-written if/then rules for each ally; switch the leader any time.
-**Cited in:** U I-02.
+**Cited in:** U I-02, bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md).
 
 ### Football Manager
 **Genres:** sports management sim.
 **How it works:** Manage a club's tactics, squad and transfers; watch matches play out.
-**Defining:** Watch your match while other results tick in live; deep simulation.
-**Cited in:** U I-01.
+**Defining:** Watch your match while other results tick in live; live match stats; tactics set per opponent.
+**Cited in:** U I-01, I-04, bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md).
 
 ### Hades
 **Genres:** roguelite, action.
@@ -185,8 +192,16 @@ decide.
 ### Vampire Survivors
 **Genres:** roguelite, auto-attacker ("bullet heaven").
 **How it works:** Walk only; weapons fire on their own as hordes grow; pick upgrades on level up.
-**Defining:** One-thumb play; evolutions from weapon + item pairs.
-**Cited in:** [roguelike-design](reference/roguelike-design.md).
+**Defining:** One-thumb play; evolutions from weapon + item pairs; per-weapon damage table after a run.
+**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-04.
+
+### World of Warcraft damage meters (Details!, Recount)
+**Genres:** MMORPG add-ons (UI).
+**How it works:** Player-made add-ons that track every hit in a fight and show live damage,
+healing and damage taken per player.
+**Defining:** Rolling per-second numbers that tell you at a glance whether your play is working.
+**Cited in:** U I-04.
+
 
 ---
 
