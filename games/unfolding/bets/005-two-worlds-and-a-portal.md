@@ -21,6 +21,25 @@ other's world, creates big, memorable choices: stay and struggle, or cross to wh
 - Did playing two characters side by side add something, or just split attention?
 - After a run, could you tell its story from the card?
 
+## Prior art
+- **Noita, parallel worlds.** Past the edges of the map lie near-copies of the world with
+  different items, missing landmarks and nastier surfaces. Reaching them is costly; most of
+  their portals lead back to the main world, so they double as shortcuts.
+  https://noita.wiki.gg/wiki/Parallel_Worlds
+- **Magic: The Gathering, Planechase.** Rolling the planar die can planeswalk everyone to the
+  next plane, which swaps the rule in force. Rolling again costs more each time, so moving is a
+  priced choice. https://en.wikipedia.org/wiki/Planechase
+- **Into the Breach, pilots across timelines.** When a timeline is won or lost, one pilot jumps to
+  a new timeline and keeps their skills and experience; the rest stay behind.
+  https://www.ludo.guide/guide/into-the-breach/pilots
+- **Darkest Dungeon, the roster.** You keep a roster of many heroes and send small parties on
+  separate expeditions into different regions, between which they recover in town. The closest
+  match to raising several characters in parallel.
+  https://tvtropes.org/pmwiki/pmwiki.php/VideoGame/DarkestDungeon
+- **Factorio: Space Age, planets.** Each planet has its own resources, hazards and production
+  rules (Vulcanus is volcanic, Fulgora runs on scrap and lightning), and you ship between them.
+  https://wiki.factorio.com/Planets
+
 ## Results
 
 ## Verdict

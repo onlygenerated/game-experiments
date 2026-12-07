@@ -20,6 +20,17 @@ games by floor 2. This is the foundation for the galaxy: each world is one ruleb
 - Did the three worlds feel different, and could you say how?
 - Did you play differently because of a rule's level?
 
+## Prior art
+- **Slay the Spire, Daily Climb and Custom Mode.** A run starts with a few modifiers already on
+  (for example every card upgraded, or more elites), so the whole run plays under rules you see
+  before the first fight. https://slaythespire.wiki.gg/wiki/Custom_Mode
+- **Dicey Dungeons, episodes.** Each character's episodes change the rules from the first fight:
+  the Thief's dice all roll the same value each turn; a bonus rule swaps every fire item for ice.
+  https://tvtropes.org/pmwiki/pmwiki.php/VideoGame/DiceyDungeons
+- **Magic: The Gathering, Planechase.** Each plane card has one rule that is always on while you
+  are there, plus a chaos effect. Close to "a world is its rulebook".
+  https://en.wikipedia.org/wiki/Planechase
+
 ## Results
 
 ## Verdict
