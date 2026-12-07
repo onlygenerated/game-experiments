@@ -38,8 +38,8 @@ import { hashSeed, Rng } from './rng.ts';
 import { T_FLOOR, T_UP, type FloorItem, type MonsterKind, type Rect, type Schism, type SpaceId, type TimeId, type Grave, type Item, type Monster, type Player, type Pos, type RuleId, type RunState, type Tone, type World } from './types.ts';
 import { heirName, openRulebook, rollHeart } from './world.ts';
 import { SPACE, SPACES, TIME, TIMES } from '../rules/axioms.ts';
-import { dial, DIALLED, isDialled, LEVEL_NAME, levelOf, type Level } from '../rules/dials.ts';
-import { dialMessage, levelWhat } from '../theme/dials-text.ts';
+import { dial, isDialled, LEVEL_NAME, levelOf, rulebookRows, type Level } from '../rules/dials.ts';
+import { dialMessage, gauge } from '../theme/dials-text.ts';
 
 export type Action =
   | { type: 'move'; dx: number; dy: number }
@@ -796,22 +796,14 @@ export class Game implements RuleHost {
   // -------------------------------------------------------------------------
 
   /**
-   * The world's rules and levels, one line each, strongest first, for the
-   * opening story (a stand-in until the UI's opening card, bet 003).
+   * The world's rulebook, one short line per rule in the fixed order, with a
+   * four-notch gauge: a stand-in until the UI's opening card (bet 003), which
+   * reads `rulebookRows` directly.
    */
   rulebookLines(): string[] {
-    const on = this.world.rules.filter((r) => !RULES[r].group);
-    const lv = (r: RuleId) => (isDialled(r) ? this.level(r) : 0);
-    const sorted = [...on].sort((a, b) => lv(b) - lv(a) || RULE_ORDER.indexOf(a) - RULE_ORDER.indexOf(b));
-    const lines = sorted.map((r) => {
-      const t = this.lex.rule(r);
-      return isDialled(r)
-        ? dialMessage('book', { rule: t.name, name: LEVEL_NAME[lv(r)], what: levelWhat(r, lv(r), t.tagline) })
-        : dialMessage('bookPlain', { rule: t.name, what: t.tagline });
-    });
-    const absent = DIALLED.filter((r) => !this.has(r)).map((r) => this.lex.rule(r).name);
-    if (absent.length) lines.push(dialMessage('absent', { rules: absent.join(', ') }));
-    return lines;
+    return rulebookRows(this.ctx).map((r) =>
+      dialMessage(r.absent ? 'bookAbsent' : 'book', { rule: this.lex.rule(r.rule).name, gauge: gauge(r.level), name: LEVEL_NAME[r.level] }),
+    );
   }
 
   level(rule: RuleId): Level {
