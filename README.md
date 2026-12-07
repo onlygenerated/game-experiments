@@ -33,6 +33,9 @@ and publishes it with GitHub Pages (Settings → Pages → Source: GitHub Action
 When you add a game, give it a `build` script that writes `dist/index.html`
 with a relative base (`base: './'` in Vite), and add a card to `site/index.html`.
 
+`docs/reference/` holds reference guides (genre principles, Phil's taste) that games can
+follow; each game's own plan says which.
+
 `CLAUDE.md` has the guidelines that apply across all of them. The short version:
 each game is genuinely its own game, ship something playable before you write
 much down, and measure only when playing it can't settle a question.

@@ -278,9 +278,8 @@ explore floor → fight, loot, find shrine → draft a rule (or refuse)
 
 ### What's next
 
-See [ROADMAP.md](ROADMAP.md): the genotype/phenotype split, axioms and schisms that make
-worlds play differently, a 60-mechanic catalogue, the premise atlas, and the phased plan.
-Graves and Ghosts are there as low-priority Remembrance rules.
+See [PLAN.md](PLAN.md) for the bets in flight and [DECISIONS.md](DECISIONS.md) for what has
+been settled. The old phased roadmap is in [archive/ROADMAP-2026-12.md](archive/ROADMAP-2026-12.md).
 
 ## 8. Balance
 
