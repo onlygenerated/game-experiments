@@ -161,7 +161,7 @@ export class App {
       ${cont}
       <section class="start-new front-door">
         <button class="primary big" data-cmd="new-world">Begin a new world</button>
-        <p class="muted">Every rule is on from the first room. Two signature rules hit hard, the rest lighter, and a world may lack one entirely. No two worlds play alike.</p>
+        <p class="muted">Every rule is on from the first room. Some rules hit hard, some go easy, and a few are missing. No two worlds play alike.</p>
         <button class="ghost" data-cmd="options">Options</button>
       </section>
       ${worlds.length ? `<section class="continue">

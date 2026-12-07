@@ -1,5 +1,5 @@
 # 003 Full rulebook from the start
-Status: Built (mechanics), ready to play; UI card next · Stream: mechanics first, then a small UI PR · Opened 2026-12-07
+Status: Built (mechanics and opening card), ready to play · Stream: mechanics first, then a small UI PR · Opened 2026-12-07
 Draws on: roguelike-design, "Make the first 5 minutes fast and varied", "Input randomness over
 output randomness". Reshapes [002](002-rule-dials-in-game.md).
 
@@ -34,6 +34,13 @@ games by floor 2. This is the foundation for the galaxy: each world is one ruleb
   one short line per rule in that order with a four-notch gauge (`Peril  ■■■□  Strong`).
 - Explorer bot (also drives Watch): mean depth 10.7 over 30 seeds (9.4 with the old start);
   1 of 30 died on floors 1–2.
+
+## What was built (UI, 2026-12-07)
+- "Begin a new world" is the front door; the expedition no longer opens first (a live one
+  is linked from the title).
+- Opening card (`src/ui/opening.ts`): every rule in `RULEBOOK_ORDER`, a notched slider per
+  level (tick at the usual level 2), coloured blue when weaker, orange when stronger, grey and
+  struck through when absent. Tap a rule for what its level does.
 
 ## Fun test (three seeds, about ten minutes)
 - Did something interesting happen on floor 1?
