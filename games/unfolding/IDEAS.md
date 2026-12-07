@@ -52,5 +52,5 @@ running at any time."
   a progress bar per run is what 001's verdict criticised ("too little player choice", "a
   progress bar hides the run's story"). To avoid repeating it, the decisions should be the
   play, and the dashboard should show each run's story beats rather than a depth bar.
-- **Open question:** when you peer into a world, can you take over the hero, or only watch and
-  answer its decisions?
+- **Settled:** when you peer into a world you can still take over the hero (Phil, 2026-12-07),
+  like Watch mode's hand-over today.
