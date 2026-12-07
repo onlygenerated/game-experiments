@@ -59,7 +59,7 @@ export function watchTick(app: App) {
   const top = app.overlays[0];
   if (top) {
     // News of a new rule or a story: let it show for a moment, then carry on.
-    if (top.kind === 'banner' || top.kind === 'axiom' || top.kind === 'story') {
+    if (top.kind === 'banner' || top.kind === 'axiom' || top.kind === 'story' || top.kind === 'opening') {
       w.timer = window.setTimeout(() => {
         if (app.watch !== w) return;
         app.dismissOverlay();

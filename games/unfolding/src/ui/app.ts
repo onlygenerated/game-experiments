@@ -35,6 +35,7 @@ import { Fx, type MissileKind } from './fx.ts';
 import { ICON } from './icons.ts';
 import { Rng } from '../engine/rng.ts';
 import { Expedition } from './expedition.ts';
+import { openingHTML } from './opening.ts';
 import * as autoplay from './autoplay.ts';
 import { TAKES_WHEEL, WATCH_LABEL, type AskKind } from './autoplay.ts';
 import * as clicks from './input/clicks.ts';
@@ -46,6 +47,7 @@ export type Overlay =
   | { kind: 'banner'; rule: RuleId; how: 'shrine' | 'mastery' | 'milestone' }
   | { kind: 'axiom'; harm: HarmId; how: 'rolled' | 'schism' }
   | { kind: 'story'; title: string; eyebrow: string; lines: string[]; hint?: string }
+  | { kind: 'opening' }
   | { kind: 'codex' }
   | { kind: 'help' }
   | { kind: 'history' }
@@ -116,11 +118,9 @@ export class App {
       },
       title: () => this.title(),
     });
-    // The expedition is the front door: with no worlds of your own, you land in it
-    // (a first visit begins one). Anyone who has made a world sees the title.
-    const own = this.store.worlds().some((w) => !this.exp.owns(w.id));
-    if (!own && (this.exp.fresh() || this.exp.live())) this.exp.onCmd(this.exp.fresh() ? 'exp-new' : 'exp-open', {});
-    else this.title();
+    // A new world is the front door (bet 003). Expeditions are parked: the title
+    // only links one that is still going.
+    this.title();
   }
 
   // -------------------------------------------------------------------------
@@ -150,27 +150,25 @@ export class App {
       ? `<div class="continue-hero"><button class="primary big" data-cmd="resume" data-world="${live.w.id}">Continue</button>
           <span class="muted small">${esc(live.run!.player.name)} · ${esc(lexiconFor(live.w, this.options.plainLabels).t('hud.depth', { n: live.run!.depth }))} · ${esc(live.w.name)}</span></div>`
       : '';
+    const exp = this.exp.live()
+      ? `<p class="muted small old-exp">An old expedition is still going. <button class="ghost" data-cmd="exp-open">Open it</button></p>`
+      : '';
     this.root.innerHTML = `<div class="screen title-screen">
       <header class="hero">
         <h1 class="logo">Unfolding</h1>
-        <p class="lede">A dungeon that starts almost too simple, and writes its own rules as you go.
-          Every rule cuts both ways.</p>
+        <p class="lede">Every world is born with its own rulebook. Read it, then go down.</p>
       </header>
-      ${this.exp.titleCardHTML()}
-      <h2 class="free-play-head">Or play a hero yourself</h2>
       ${cont}
-      <div class="title-cols">
-        <section class="start-new">
-          <h2>New world</h2>
-          <p class="muted">Start from nothing: one quiet room, a shrine, stairs down. The world rolls its own variants of every rule, and when each one first shows itself.</p>
-          <button class="primary big" data-cmd="new-world">Begin a new world</button>
-          <button class="ghost" data-cmd="options">Options</button>
-        </section>
-        <section class="continue">
+      <section class="start-new front-door">
+        <button class="primary big" data-cmd="new-world">Begin a new world</button>
+        <p class="muted">Every rule is on from the first room. Two signature rules hit hard, the rest lighter, and a world may lack one entirely. No two worlds play alike.</p>
+        <button class="ghost" data-cmd="options">Options</button>
+      </section>
+      ${worlds.length ? `<section class="continue">
           <h2>Your worlds</h2>
-          ${worlds.length ? `<p class="muted">Send a new heir into a world you’ve shaped. They inherit every rule, may repeal one, and can find the graves of those before them.</p><ul class="worlds">${cards}</ul>` : '<p class="muted">None yet. Worlds you create are saved in this browser.</p>'}
-        </section>
-      </div>
+          <p class="muted">Send a new heir into a world you’ve played. They inherit its rules and can find the graves of those before them.</p><ul class="worlds">${cards}</ul>
+        </section>` : ''}
+      ${exp}
       <div class="overlay" hidden></div></div>`;
   }
 
@@ -695,6 +693,7 @@ export class App {
     else if (top?.kind === 'banner') html = bannerHTML(top.rule, top.how, game.world, game.lex);
     else if (top?.kind === 'axiom') html = axiomBannerHTML(top.harm, top.how, game.lex);
     else if (top?.kind === 'story') html = storyHTML(top);
+    else if (top?.kind === 'opening') html = openingHTML(game);
     else if (top?.kind === 'codex') html = codexHTML(game.world, game.lex);
     else if (top?.kind === 'history') html = historyHTML(game);
     else if (top?.kind === 'confirm-stairs') html = confirmDescendHTML(game, top.dir);
@@ -840,7 +839,12 @@ export class App {
         }
       }
       if (e.type === 'say') this.toast(e.text, e.tone);
-      if (e.type === 'story') this.overlays.push({ kind: 'story', title: e.title, eyebrow: e.eyebrow, lines: e.lines, hint: e.hint });
+      if (e.type === 'story') {
+        // Bet 003: a newborn world opens on its rulebook card instead of the plain story.
+        const g = this.game;
+        const born = g && g.world.rulebook && g.run.gen === 1 && g.run.turn === 0;
+        this.overlays.push(born ? { kind: 'opening' } : { kind: 'story', title: e.title, eyebrow: e.eyebrow, lines: e.lines, hint: e.hint });
+      }
       if (e.type === 'axiom') this.overlays.push({ kind: 'axiom', harm: e.harm, how: e.how });
       const r = this.renderer;
       const g = this.game;

@@ -48,20 +48,33 @@ try {
     page.on('pageerror', (e) => errs.push('PAGEERROR ' + e.message));
     await page.goto(ORIGIN);
     await page.waitForTimeout(300);
-    ok(`${vp.name}: a first visit lands in an expedition`, await page.isVisible('.expedition-screen .exp-intro'));
-    await shot(page, `${vp.name}-0-expedition`);
-    await page.click('.expedition-screen [data-cmd="title"]');
-    await page.waitForTimeout(200);
     await shot(page, `${vp.name}-1-title`);
-    ok(`${vp.name}: title renders`, await page.isVisible('text=Begin a new world'));
+    ok(`${vp.name}: a first visit lands on the title, new world first`, await page.isVisible('.front-door [data-cmd="new-world"]'));
+    ok(`${vp.name}: no expedition card on the title`, !(await page.isVisible('.start-expedition')));
 
     await page.click('text=Begin a new world');
     await page.waitForTimeout(200);
-    ok(`${vp.name}: a new world opens with its story`, await page.isVisible('.modal.story'));
-    await shot(page, `${vp.name}-1b-story`);
-    if (vp.isMobile) await page.click('.modal.story [data-cmd="dismiss"]');
+    ok(`${vp.name}: a new world opens on its rulebook card`, await page.isVisible('.modal.opening'));
+    const book = await page.evaluate(() => {
+      const rows = [...document.querySelectorAll('.modal.opening .book-rule')];
+      const g = window.unfolding.game;
+      const off = rows.filter((r) => !r.classList.contains('usual')).length;
+      const absent = rows.filter((r) => r.classList.contains('absent')).length;
+      const missing = ['peril', 'hunger', 'weight', 'durability', 'darkness', 'growth', 'things', 'elements', 'arcana', 'bestiary', 'commerce'].filter((r) => !g.world.rules.includes(r) || g.level(r) === 0).length;
+      return { n: rows.length, off, absent, missing };
+    });
+    ok(`${vp.name}: the card shows all 11 dialled rules (${book.n}), ${book.off} off the usual level, ${book.absent} absent of ${book.missing}`, book.n === 11 && book.off >= 2 && book.absent === book.missing);
+    await shot(page, `${vp.name}-1b-opening`);
+    if (vp.isMobile) await page.click('.modal.opening [data-cmd="dismiss"]');
     else await page.keyboard.press('Enter');
-    ok(`${vp.name}: the story card closes`, !(await page.isVisible('.modal.story')));
+    ok(`${vp.name}: the opening card closes`, !(await page.isVisible('.modal.opening')));
+    // The walk-through below grows a world rule by rule, so it uses the old bare start.
+    await page.goto(`${ORIGIN}/?rulebook=0`);
+    await page.waitForTimeout(300);
+    await page.click('text=Begin a new world');
+    await page.waitForTimeout(200);
+    ok(`${vp.name}: ?rulebook=0 opens with the old story`, await page.isVisible('.modal.story'));
+    await page.click('.modal.story [data-cmd="dismiss"]');
     // The main walk-through strikes; each other means gets its own section below.
     await page.evaluate(() => { const a = window.unfolding; a.game.world.genome.axioms.harm = 'strike'; a.applyOptions(); a.refresh(); });
     ok(`${vp.name}: play screen with canvas`, await page.isVisible('.board canvas'));
