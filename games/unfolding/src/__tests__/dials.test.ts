@@ -104,7 +104,7 @@ describe('rule dials', () => {
 
 describe('dials worlds', () => {
   it('rules arrive at level 1, or at the starting rulebook level', () => {
-    const w = createWorld(77, { dials: true });
+    const w = createWorld(77, { dials: true, rulebook: false });
     expect(w.dials).toBe(true);
     expect(w.almanac!.start.peril).toBeGreaterThanOrEqual(1);
     w.almanac!.start = { peril: 3 };
@@ -118,7 +118,7 @@ describe('dials worlds', () => {
   });
 
   it('the sleeping world: starting rules arrive by themselves after the first floor', () => {
-    const w = createWorld(78, { dials: true });
+    const w = createWorld(78, { dials: true, rulebook: false });
     w.almanac!.start = { peril: 2, darkness: 3 };
     w.emergence = { ...w.emergence, peril: 1, darkness: 1 };
     const g = Game.start(w);
@@ -130,7 +130,7 @@ describe('dials worlds', () => {
   });
 
   it('shrines in a dials world offer raise and lower cards', () => {
-    const w = createWorld(79, { dials: true });
+    const w = createWorld(79, { dials: true, rulebook: false });
     w.rules = ['halls', 'peril', 'things'];
     w.levels = { peril: 2, things: 1 };
     const g = Game.start(w);
@@ -140,7 +140,7 @@ describe('dials worlds', () => {
   });
 
   it('pressure raises Peril every 6 floors past depth 6', () => {
-    const w = createWorld(80, { dials: true });
+    const w = createWorld(80, { dials: true, rulebook: false });
     w.rules = ['halls', 'peril'];
     w.levels = { peril: 1 };
     w.heart = 40;

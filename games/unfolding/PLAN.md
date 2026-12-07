@@ -22,7 +22,7 @@ and [phil-taste](../../docs/reference/phil-taste.md). Mobile first. Last scored 
 
 | # | Bet | Stream | Status |
 |---|---|---|---|
-| 003 | [Full rulebook from the start](bets/003-full-rulebook-from-the-start.md) | mechanics, then UI | Proposed, build first |
+| 003 | [Full rulebook from the start](bets/003-full-rulebook-from-the-start.md) | mechanics, then UI | Phil: a step in the right direction. Mechanics built; next: UI opening card (sliders, fixed order, colour) |
 | 004 | [Characters that fit worlds](bets/004-characters-that-fit-worlds.md) | mechanics, then UI | Proposed, after 003 |
 
 ## Next up (ranked; Phil reorders)

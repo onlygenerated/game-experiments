@@ -37,7 +37,7 @@ describe('branch simulator', () => {
   });
 
   it('going back and choosing differently forks the tree; choosing the same again reuses the branch', () => {
-    let g = startWorld(3, true);
+    let g = startWorld(3, true, { rulebook: false });
     const tree = new Tree(g);
     g = tree.choose({ kind: 'shrine' }, true, DEFAULT_SETTINGS).game;
     expect(g.run.pending?.kind).toBe('shrine');
@@ -58,7 +58,7 @@ describe('branch simulator', () => {
   });
 
   it('the shrine offers shown are what the engine offers, and the graph marks them', () => {
-    let g = startWorld(42, true);
+    let g = startWorld(42, true, { rulebook: false });
     const tree = new Tree(g);
     g = tree.choose({ kind: 'shrine' }, true, DEFAULT_SETTINGS).game;
     const shown = choices(g).flatMap((c) => (c.intent.kind === 'draft' && c.intent.rule ? [c.intent.rule] : []));
@@ -78,7 +78,7 @@ describe('branch simulator', () => {
 
 describe('simulator dials', () => {
   it('autopilot plays on to the next shrine decision in a dials world, and tune cards show at shrines', () => {
-    let g = startWorld(4242, false, { dials: true });
+    let g = startWorld(4242, false, { dials: true, rulebook: false });
     const tree = new Tree(g);
     let tunes = 0;
     for (let i = 0; i < 40 && !g.run.over; i++) {
@@ -92,7 +92,7 @@ describe('simulator dials', () => {
   });
 
   it('setting a level and changing the almanac are steps in the tree', () => {
-    const g = startWorld(9, false, { dials: true });
+    const g = startWorld(9, false, { dials: true, rulebook: false });
     const tree = new Tree(g);
     const a = tree.choose({ kind: 'setLevel', rule: 'peril', level: 3 }, false, DEFAULT_SETTINGS);
     expect(a.game.level('peril')).toBe(3);

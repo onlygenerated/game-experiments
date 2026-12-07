@@ -12,7 +12,7 @@
 import { BALANCE as B } from './balance.ts';
 import { hashSeed, Rng } from './rng.ts';
 import type { Element, Floor, ItemKind, MonsterKind, RuleId } from './types.ts';
-import { DIAL_CATALOGUE, DIALLED, type Level } from '../rules/dials.ts';
+import { DIAL_CATALOGUE, DIALLED, OPTIONAL_RULES, type Level } from '../rules/dials.ts';
 
 export interface Almanac {
   /** Item mix, as weights (today's: weapons 20, armour 15, potions 20, food 25). */
@@ -100,6 +100,25 @@ export function rollStartingRules(rng: Rng): Partial<Record<RuleId, Level>> {
     let lv = rng.weighted<Level>([[1, 60], [2, 30], [3, 10]]);
     if (lv === 3 && threes++ > 0) lv = 2;
     out[id] = lv;
+  }
+  return out;
+}
+
+/**
+ * The full rulebook (bet 003): every dialled rule at its own level from floor 1.
+ * Two or three optional rules sit the world out (0), so every world misses
+ * something. Two of the rest are Strong (3); the others Faint (1) or Firm (2).
+ * The Bestiary is never Strong at the start: depth raises it.
+ * Rolled on its own stream, so it never disturbs the almanac's odds.
+ */
+export function rollRulebook(seed: number): Partial<Record<RuleId, Level>> {
+  const rng = new Rng(hashSeed(seed, 'rulebook'));
+  const out: Partial<Record<RuleId, Level>> = {};
+  const absent = rng.shuffle([...OPTIONAL_RULES]).slice(0, rng.chance(0.35) ? 3 : 2);
+  const canSign = DIALLED.filter((id) => DIAL_CATALOGUE[id].start !== 'never' && !absent.includes(id));
+  const signature = rng.shuffle([...canSign]).slice(0, 2);
+  for (const id of DIALLED) {
+    out[id] = absent.includes(id) ? 0 : signature.includes(id) ? 3 : rng.weighted<Level>([[1, 50], [2, 50]]);
   }
   return out;
 }

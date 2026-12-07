@@ -8,16 +8,19 @@ three) and every closed one with its verdict.
 
 1. **Idea.** Phil says "what if…". It goes in [IDEAS.md](../IDEAS.md) (unranked, with prior art
    and fit). When Phil promotes it, it moves to PLAN.md's *Next up*, or straight to a bet.
-2. **Open.** The thread copies the template below, fills in the hypothesis, the smallest
+2. **Prior art.** Look for games that already have the mechanic or something close. For each:
+   the game, how it works there, and a link. This is a record, not a judgement: originality is
+   neither a goal nor a problem. When a bet runs into trouble, check how those games solved it.
+3. **Open.** The thread copies the template below, fills in the hypothesis, the smallest
    playable build and two or three fun-test questions, and adds a line to *Active* in PLAN.md.
-3. **Build.** In its stream's files. The PR links the bet. If the bet may be thrown away, build
+4. **Build.** In its stream's files. The PR links the bet. If the bet may be thrown away, build
    it behind a flag or on its own page so a Kill is cheap.
-4. **Play.** Phil gets a link and the fun-test questions. His answers go in *Results*, first;
+5. **Play.** Phil gets a link and the fun-test questions. Phil's answers go in *Results*, first;
    bot numbers are optional and come second.
-5. **Verdict** (Phil's call): **Keep** (fold it in, update DESIGN.md), **Reshape** (open a
+6. **Verdict** (Phil's call): **Keep** (fold it in, update DESIGN.md), **Reshape** (open a
    follow-up bet that links this one) or **Kill** (remove it or leave it off, and write what we
    learned). A change of direction also gets a [DECISIONS.md](../DECISIONS.md) entry.
-6. **Close.** The PLAN.md line moves to *Done* with the verdict.
+7. **Close.** The PLAN.md line moves to *Done* with the verdict.
 
 ## House rules
 
@@ -46,6 +49,9 @@ Draws on: (a principle from docs/reference, if any)
 
 ## Hypothesis
 (What we think will be more fun, and why.)
+
+## Prior art
+- **Game, feature.** How it works there. Link.
 
 ## Built
 (PRs, and a link to play it.)

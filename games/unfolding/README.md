@@ -91,6 +91,14 @@ level 1 or their starting level (the starting rules wake by themselves after flo
 shrines add raise and lower cards (raising heals, lowering doesn't); Peril and Bestiary
 creep up with depth.
 
+A **full-rulebook world** (bet 003; `world.rulebook`, on by default in the game and the
+simulator via `BALANCE.world.rulebook`) is a dials world born whole: every dialled rule has
+a level rolled from the seed (`rollRulebook`: two or three of the optional rules absent, two
+Strong, the rest Faint or Firm; `OPTIONAL_RULES` and the fixed reading order `RULEBOOK_ORDER`
+live in `src/rules/dials.ts`, and `rulebookRows` gives the opening card its rows), and every rule is on from floor 1. The opening story reads the book out.
+There are no shrines (removed for now, 2026-12-07). A new Age opens the same book again. `?rulebook=0` on the game or the
+simulator gives the old bare start; `?almanac=hunger:4,weight:0` pins levels in the book.
+
 In the simulator: **Rule dials** (− / + set any level as a step in the tree),
 **World almanac** (sliders; change from here or restart the seed), **Autopilot to the
 next shrine decision**, and the **Low / high probe**. URLs pin a world:

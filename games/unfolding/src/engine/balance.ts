@@ -15,6 +15,12 @@ export const BALANCE = {
     classic: true,
     /** New worlds are dials worlds (rule levels, almanac, tuning shrines). The simulator can turn it on for itself. */
     dials: false,
+    /**
+     * New worlds are born with their full rulebook (bet 003): every rule on from
+     * floor 1, each at a level rolled from the seed. `?rulebook=0` (or false
+     * here) gives the old start, where rules arrive one by one.
+     */
+    rulebook: true,
   },
   player: {
     hp: 20,

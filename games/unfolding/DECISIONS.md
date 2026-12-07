@@ -8,6 +8,26 @@ entry names the principle.
 
 ---
 
+**2026-12-07 — Every world misses some rules; one reading order.** Each full-rulebook world
+leaves out 2–3 of the optional rules (Hunger, Durability, Weight, Elements, Arcana,
+Commerce); Peril, Things, Growth, Darkness and Bestiary are always in. Rules are always
+listed in one fixed order. *Why:* Phil, after three worlds: a world should be missing
+something, and worlds should compare at a glance.
+
+**2026-12-07 — No shrines in full-rulebook worlds, for now.** Floors place no Rule Shrine;
+levels change only with depth (Peril and Bestiary pressure). *Why:* Phil: with every rule
+on from the start, shrines seem unnecessary (and Watch kept walking back to a refused one).
+*Overrides:* "shrines only tune" in the entry below. The old start (`?rulebook=0`) keeps them.
+
+**2026-12-07 — New worlds are born with their full rulebook (bet 003).** Two rules Strong,
+the rest Faint or Firm, at most one seeded rule absent; shrines only tune. `?rulebook=0`
+keeps the old start. *Why:* starting with nothing isn't fun; jump into the fun fast
+(roguelike-design). *Overrides:* new worlds starting with an empty rulebook.
+
+**2026-12-07 — Every idea gets a prior-art check.** Each bet lists games that already have the
+mechanic, how it works there, and a link. Neutral on originality: it is a record, and a place to
+look when a bet runs into a problem.
+
 **2026-12-07 — Pivot: a galaxy of worlds, each with its full rulebook; the character changes,
 not the rules.** Every world starts with all its rules on, at its own levels. Players raise
 several characters in parallel, each born into its own world, and portals link worlds. *Why:*
@@ -36,7 +56,7 @@ tested here, not assumed.
 
 **2026-12-03 — Expeditions: one new dungeon per batch, ten heirs in turn, Boons last the whole
 expedition.** *Why:* Phil found the first batch page unclear (same level? per run or per
-series?) and wanted to use what he earned.
+series?) and wanted to use what was earned.
 
 **2026-12-03 — Graphical look, original procedural art.** Abstract monsters whose shape shows
 their stats; no image files, nothing borrowed. *Why:* it should look like a graphical adventure,
