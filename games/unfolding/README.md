@@ -56,6 +56,17 @@ It pauses for rule shrines, schism shrines and level-ups so you choose; "Let the
 decide … from now on" hands that kind of decision over for the session. Moving, waiting,
 firing, taking the stairs or tapping the map takes the wheel back.
 
+**Expeditions in the game**: "Begin an expedition" on the title screen. Each rung is a new
+dungeon (saved like any world); you watch each heir with Watch mode, or play the rest
+instantly. Clear the quota, pick a Boon, and it applies to every later heir in the game.
+The expedition screen holds the Orders editor, the shaft chart and the ladder. Logic:
+`src/sim/expedition.ts` (tested in `expedition.test.ts`); screen: `src/ui/expedition.ts`.
+Orders are shared with the batch page through `src/sim/orders-ui.ts`.
+
+The expedition is the front door: a first visit (no worlds of your own) opens straight into
+one, with a three-line intro before heir 1. Once you have made a world yourself, the title
+screen comes first, with the expedition on top and "Or play a hero yourself" below.
+
 Open: is it fun to tune Orders and climb? Which Orders and Boons are missing? Measured
 2026-12-03 with default Orders: one world passes "5 of 10 past depth 10" about 93% of
 batches, ten fresh worlds about 43%.
