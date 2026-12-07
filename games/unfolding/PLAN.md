@@ -26,7 +26,7 @@ and [phil-taste](../../docs/reference/phil-taste.md). Mobile first. Last scored 
 
 ## Next up (ranked; Phil reorders)
 
-Unranked candidates live in [IDEAS.md](IDEAS.md).
+Unranked candidates live in [IDEAS.md](IDEAS.md); bugs and minor fixes in [BACKLOG.md](BACKLOG.md).
 
 1. [005 Two worlds and a portal](bets/005-two-worlds-and-a-portal.md): the first slice of the galaxy. Can open now that 003 is closed.
 2. Run stories: every run shows what happened along the way and ends in a varied outcome, not pass/fail.
