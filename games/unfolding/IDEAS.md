@@ -78,4 +78,5 @@ character from that world, and any other characters are controlled by the AI."
   what a world's own character can't cope with. Ally AI could reuse the parked Orders /
   explorer bot as "how this ally behaves". Interacts with I-01: when you peer into a world you
   can take over, but under this idea only that world's own character, not visitors.
-- **Open question:** does a visitor's home world pause while it's away?
+- **Settled (Phil, 2026-12-07):** a world whose home character is away can't be played; it
+  waits until that character returns. Later, maybe some way to engineer a world swap.
