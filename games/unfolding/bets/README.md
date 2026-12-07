@@ -6,7 +6,8 @@ three) and every closed one with its verdict.
 
 ## Lifecycle
 
-1. **Idea.** Phil says "what if…". It goes in PLAN.md's *Next up*, or straight to a bet.
+1. **Idea.** Phil says "what if…". It goes in [IDEAS.md](../IDEAS.md) (unranked, with prior art
+   and fit). When Phil promotes it, it moves to PLAN.md's *Next up*, or straight to a bet.
 2. **Open.** The thread copies the template below, fills in the hypothesis, the smallest
    playable build and two or three fun-test questions, and adds a line to *Active* in PLAN.md.
 3. **Build.** In its stream's files. The PR links the bet. If the bet may be thrown away, build
