@@ -346,6 +346,8 @@ export class Game implements RuleHost {
       if (missed.length) this.log(this.lex.t('floor.changed'), 'dim');
     } else {
       run.floor = generateLayout(this.world.seed, depth, layoutOpts(this.world, depth));
+      // A full-rulebook world has no shrines for now (Phil, 2026-12-07): the book is whole from the start.
+      if (this.world.rulebook) run.floor.shrine = null;
       const { monsters, items } = populate(run.floor, this.genCtx('populate'));
       run.monsters = monsters;
       run.items = items;
@@ -732,7 +734,7 @@ export class Game implements RuleHost {
     if (sh.offers) sh.offers = sh.offers.filter((r) => front.includes(r));
     if (!sh.offers || sh.offers.length === 0) {
       const rng = new Rng(hashSeed(this.world.seed, this.run.gen, this.run.depth, 'shrine', this.world.rules.length));
-      // A full-rulebook world is born whole: its shrines only tune.
+      // A full-rulebook world is born whole: no new rules to offer (and no shrines are placed).
       sh.offers = this.world.rulebook ? [] : rng.shuffle([...front]).slice(0, 3);
     }
     if (this.world.dials && !sh.tunes) sh.tunes = this.tuneCards();

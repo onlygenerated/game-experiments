@@ -163,7 +163,7 @@ arrives, a banner announces it and its panel fades in.
 ### 4.1 New World
 
 - Fresh seed. With the full rulebook (bet 003, the default) every rule is on from floor 1 at
-  a level rolled from the seed, and shrines only tune levels. With `?rulebook=0` the old start
+  a level rolled from the seed, and there are no shrines for now. With `?rulebook=0` the old start
   below still exists: the rulebook starts empty: one room, a shrine, the stairs.
 - The seed rolls when each basic rule **emerges** (§2.4) and a **variant** for each rule (e.g. *Iron World: all weights +1*,
   *Moonless: sight radius 3*). Variants are shown at the shrine, so they feed the draft.

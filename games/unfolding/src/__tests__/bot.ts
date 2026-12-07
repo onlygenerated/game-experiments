@@ -95,6 +95,8 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
       const t = rng.pick(raise);
       return { type: 'tune', rule: t.rule, dir: t.dir };
     }
+    // Nothing worth taking: leave it for good, so Watch doesn't walk back to it forever.
+    if (!offers.length && f.shrine) f.shrine.used = true;
     return { type: 'shrine', rule: offers.length ? rng.pick(offers) : null };
   }
   if (run.pending?.kind === 'levelup') {

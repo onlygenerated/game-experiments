@@ -283,7 +283,7 @@ export interface World {
   dials?: boolean;
   /**
    * A full-rulebook world (bet 003): born with every rule on, each at its own
-   * level from `almanac.start`. Shrines only tune; a new Age restores the book.
+   * level from `almanac.start`. No shrines for now; a new Age restores the book.
    */
   rulebook?: boolean;
   /** What the world is made of (engine/almanac.ts). Missing: today's odds. */

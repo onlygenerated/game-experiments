@@ -23,8 +23,9 @@ games by floor 2. This is the foundation for the galaxy: each world is one ruleb
   absent (0). Peril is never absent; Bestiary never starts Strong (depth still raises it).
   Halls and Arms are always on. The book lives in `almanac.start`, per world, so a galaxy of
   worlds is just many of these.
-- Floor 1 is a full floor with foes. Shrines offer only raise/lower cards. A new Age reopens
-  the same book.
+- Floor 1 is a full floor with foes. A new Age reopens the same book.
+- No shrines (Phil, 2026-12-07, first play: redundant with a full book). Levels move only
+  with depth pressure. The old start keeps its shrines.
 - Stand-in for the UI card: the opening story lists every rule, strongest first, with what
   its level does, plus "Absent here".
 - Explorer bot (also drives Watch): mean depth 10.0 over 30 seeds vs 9.4 with the old start;
@@ -36,5 +37,6 @@ games by floor 2. This is the foundation for the galaxy: each world is one ruleb
 - Did you play differently because of a rule's level?
 
 ## Results
+- 2026-12-07, Phil, first try: with every rule on from the start, shrines feel unnecessary; removed for now.
 
 ## Verdict

@@ -66,15 +66,14 @@ describe('full rulebook from the start (bet 003)', () => {
     for (const l of lines) expect(story!.lines).toContain(l);
   });
 
-  it('shrines in a rulebook world only tune', () => {
-    const w = createWorld(33);
-    const g = Game.start(w, true);
-    const sh = g.run.floor.shrine;
-    if (!sh) return;
-    g.run.player.x = sh.pos.x;
-    g.run.player.y = sh.pos.y;
-    (g as unknown as { openShrine(): void }).openShrine();
-    expect(sh.offers).toEqual([]);
-    expect(sh.tunes!.length).toBeGreaterThan(0);
+  it('a rulebook world has no shrines; the old start keeps them', () => {
+    for (const s of [33, 34, 35]) {
+      const g = Game.start(createWorld(s), true);
+      for (let d = 1; d <= 4; d++) {
+        expect(g.run.floor.shrine).toBeNull();
+        (g as unknown as { enterFloor(d: number): void }).enterFloor(d + 1);
+      }
+    }
+    expect(Game.start(createWorld(33, { rulebook: false }), true).run.floor.shrine).not.toBeNull();
   });
 });
