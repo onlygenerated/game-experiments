@@ -1,0 +1,79 @@
+/* The direction pad option and Look mode / hover card. */
+
+/* ------------------------------------------------- d-pad option overrides */
+
+/* The direction pad: off by default, since tapping the map walks you there. */
+.play-screen.pad-always .pad {
+  display: flex;
+}
+.play-screen.pad-always .dpad {
+  display: grid;
+}
+@media (min-width: 861px) {
+  .play-screen.pad-never .pad {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------- look & hover card */
+
+.lookslot {
+  position: absolute;
+  left: max(12px, env(safe-area-inset-left, 0px));
+  bottom: 12px;
+  max-width: min(420px, calc(100% - 24px));
+  pointer-events: none;
+}
+.lookcard {
+  pointer-events: auto;
+  background: rgba(19, 23, 34, 0.94);
+  border: 1px solid var(--accent-2);
+  border-radius: 10px;
+  padding: 10px 12px;
+  box-shadow: 0 8px 28px #000a;
+  display: grid;
+  gap: 3px;
+}
+.lookcard.hover {
+  pointer-events: none;
+  border-color: var(--line-2);
+}
+.lc-title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 16px;
+  color: #ecdfff;
+}
+.lc-line {
+  margin: 0;
+  font-size: 13px;
+  color: #cfcabd;
+}
+.lc-btns {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.lc-btns button {
+  padding: 5px 10px;
+  font-size: 13px;
+}
+/* The recenter button moves up when a card is showing. */
+.board:has(.lookcard) .recenter {
+  bottom: auto;
+  top: 12px;
+}
+
+button.linkish {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+button.linkish:hover:not(:disabled) {
+  background: none;
+  text-decoration: underline;
+}
