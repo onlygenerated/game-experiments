@@ -4,7 +4,8 @@ Candidate bets, captured as Phil suggests them. Not active: an idea becomes a be
 says so (see [bets/README.md](bets/README.md)), and [PLAN.md](PLAN.md) holds at most three
 active bets. Newest at the bottom.
 
-Each entry: Phil's words, a short read of the idea, prior art (game, how it works there, link),
+Each entry: Phil's words, a short read of the idea, prior art (game, how it works there, link;
+every game also gets an entry in [docs/game-library.md](../../docs/game-library.md)),
 the stream(s) it would touch, and how it fits the galaxy/portals north star and existing bets.
 
 <!-- Template
@@ -41,8 +42,6 @@ running at any time."
     ([site](https://www.footballmanager.com/)).
   - Cultist Simulator — many "verb" timers run in parallel on one table; each stops and waits
     when it needs your input ([site](https://www.weatherfactory.biz/cultist-simulator)).
-  - Parallel Dungeons — runs several dungeon crawls side by side as an idle game
-    ([page](https://thinkygames.com/games/parallel-dungeons/)).
 - **Streams:** UI (dashboard, notifications, peer-in view, start/stop) and mechanics (stepping
   several engines at once; decision points as pauses). Builds on Watch mode (`src/ui/autoplay.ts`,
   which already pauses for a decision and hands over) and the headless runner the batch page uses.
@@ -54,3 +53,51 @@ running at any time."
   play, and the dashboard should show each run's story beats rather than a depth bar.
 - **Settled:** when you peer into a world you can still take over the hero (Phil, 2026-12-07),
   like Watch mode's hand-over today.
+
+## I-02 Parties across worlds
+*Added 2026-12-07.* Phil: "If a character is able to move from one world to another, we may want
+to allow more than one character to play together as a party. If this is the case I'm less sure
+of whether the player would be allowed to take control. Maybe they can only play as the original
+character from that world, and any other characters are controlled by the AI."
+
+- **Idea:** Characters who travel through portals can join up as a party in one world. In each
+  world you control only that world's own character; visitors fight alongside as AI allies.
+- **Prior art:**
+  - Pokémon Mystery Dungeon — a roguelike where you control the leader and partners follow on
+    AI, steered by simple tactics settings ([wiki](https://en.wikipedia.org/wiki/Pok%C3%A9mon_Mystery_Dungeon)).
+  - Persona 3 — you control only the protagonist in battle; other party members act on AI with
+    a chosen tactic ([wiki](https://en.wikipedia.org/wiki/Persona_3)).
+  - Final Fantasy XII — party members run on "gambits", player-written if/then rules, and you
+    can switch which one you lead ([wiki](https://en.wikipedia.org/wiki/Final_Fantasy_XII)).
+  - Dungeon Crawl Stone Soup — followers of the god Beogh (orc allies) travel with you and act
+    on their own ([wiki](http://crawl.chaosforge.org/Beogh)).
+- **Streams:** mechanics (allies in the engine, ally AI, moving a character between worlds) and
+  UI (party on screen, ally status).
+- **Fits:** Builds on 005 (portals) and 004 (characters that fit worlds): a visitor could cover
+  what a world's own character can't cope with. Ally AI could reuse the parked Orders /
+  explorer bot as "how this ally behaves". Interacts with I-01: when you peer into a world you
+  can take over, but under this idea only that world's own character, not visitors.
+- **Settled (Phil, 2026-12-07):** a world whose home character is away can't be played; it
+  waits until that character returns. Later, maybe some way to engineer a world swap.
+
+## I-03 Map shape as a world variable
+*Added 2026-12-07.* Phil: "There could be more initial world variables that relate to the
+morphology of the map — rooms/corridors/mazes/caverns, etc."
+
+- **Idea:** Each world rolls its map shape at birth (rooms and corridors, mazes, caverns, and
+  more), so worlds feel different to walk through and suit different characters.
+- **Already in the code:** rooms-and-corridors and cellular-automaton caverns
+  (`src/engine/dungeon.ts`, `LayoutOpts.caverns`), plus a "sprawl" variant and "drift" (floors
+  that rearrange). They were rolled per world under the old Shape of Space premise
+  (`BALANCE.space.rollWeights`), which is off since classic worlds (2026-12-01). Mazes are new.
+- **Prior art:**
+  - Dungeon Crawl Stone Soup — each branch has its own layout style: open caves in the Lair and
+    Orcish Mines, a maze in the Labyrinth ([Labyrinth](http://crawl.chaosforge.org/Labyrinth)).
+  - Shattered Pixel Dungeon — each five-floor region (Sewers, Prison, Caves, City, Halls) has
+    its own room shapes and terrain ([Caves](https://shatteredpixeldungeon.fandom.com/wiki/Caves)).
+  - NetHack — the deepest region, Gehennom, is mostly mazes ([wiki](https://nethackwiki.com/wiki/Gehennom)).
+  - Brogue — mixes rooms, caves, cross rooms and lakes within one floor ([RogueBasin](https://www.roguebasin.com/index.php/Brogue)).
+- **Streams:** mechanics (generation, a world variable); a little UI for maze/cavern art.
+- **Fits:** A world "rule" that isn't a dial, which suits 003 (each world born whole) and 004
+  (map shape is something a character can fit or not: caverns punish a weak fighter, mazes
+  reward a ranged one). Cheap to try: switching caverns back on per world is mostly a flag.

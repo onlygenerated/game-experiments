@@ -1,0 +1,194 @@
+# Game library
+
+Every game we've named as prior art or as an influence, in one place. Claude keeps it current:
+when a bet, an idea or a reference doc names a game, it gets an entry here (or a new "Cited in"
+link). Phil's own guides stay in [reference/](reference/); this file is the shared record.
+
+Each entry: genres, how it works in a sentence or two, what defines it, and where we cite it.
+Alphabetical. U = Unfolding.
+
+---
+
+### Balatro
+**Genres:** roguelike deckbuilder, poker.
+**How it works:** Play poker hands to beat a score target each round; between rounds buy Jokers
+that change the scoring rules.
+**Defining:** Game-breaking synergies from a small rule set; antes as rising quotas; a premium
+hit on mobile.
+**Cited in:** [phil-taste](reference/phil-taste.md), [roguelike-design](reference/roguelike-design.md), U run batches (killed bet 001).
+
+### Brogue
+**Genres:** classic roguelike.
+**How it works:** A 26-floor dungeon dive with no classes or XP levels; you grow through
+enchant scrolls and found items.
+**Defining:** Clean, readable design; terrain and gas that interact; floors that mix rooms,
+caves and lakes.
+**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03.
+
+### Caves of Qud
+**Genres:** roguelike RPG, science fantasy.
+**How it works:** An open world of mutants and ruins, part handmade, part generated, with deep
+character building.
+**Defining:** Physical and mental mutations; simulated factions and liquids; long, deep runs.
+**Cited in:** [roguelike-design](reference/roguelike-design.md) (desktop reference).
+
+### Cultist Simulator
+**Genres:** card-based narrative, management.
+**How it works:** Drop cards into "verbs" on a table; each verb runs a timer and stops to wait
+for you when it needs input.
+**Defining:** Many timers in parallel; rules learned by discovery; sparse, eerie writing.
+**Cited in:** U I-01.
+
+### Darkest Dungeon
+**Genres:** roguelite, turn-based party RPG.
+**How it works:** Keep a roster of heroes, send parties of four on expeditions into regions,
+manage their stress and quirks back in town.
+**Defining:** Stress as a second health bar; quirks tied to regions; heroes as expendable.
+**Cited in:** U bets [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), [005](../games/unfolding/bets/005-two-worlds-and-a-portal.md).
+
+### Dead Cells
+**Genres:** roguelite, action platformer ("roguevania").
+**How it works:** Real-time runs through linked biomes; cells earned on a run unlock new items
+for future runs.
+**Defining:** Tight combat; unlocks widen the item pool rather than raise raw power.
+**Cited in:** [roguelike-design](reference/roguelike-design.md).
+
+### Dicey Dungeons
+**Genres:** roguelike deckbuilder, dice.
+**How it works:** Roll dice and place them into equipment cards to fight; each character and
+episode bends the dice rules differently.
+**Defining:** Characters as rule changes; episodes that alter rules from the first fight.
+**Cited in:** U bets [003](../games/unfolding/bets/003-full-rulebook-from-the-start.md), [004](../games/unfolding/bets/004-characters-that-fit-worlds.md); [roguelike-design](reference/roguelike-design.md) (mobile).
+
+### Downwell
+**Genres:** roguelite, vertical action.
+**How it works:** Fall down a well, shooting with gun boots that also slow your fall.
+**Defining:** Built for a portrait phone screen; three-button controls.
+**Cited in:** [roguelike-design](reference/roguelike-design.md).
+
+### Dungeon Crawl Stone Soup (DCSS)
+**Genres:** classic roguelike.
+**How it works:** Pick a species and background, dive a turn-based dungeon with many branches,
+win by bringing back the Orb of Zot. Free and open source; playable in a browser.
+**Defining:** Species/background aptitudes; branches with their own layouts (caves, a maze);
+gods with followers; a WebTiles lobby where anyone can watch live games.
+**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), I-01, I-02, I-03.
+
+### Factorio: Space Age
+**Genres:** factory building, automation.
+**How it works:** Build automated factories, then ship between planets that each have their own
+resources and hazards.
+**Defining:** Planets as different production rulebooks; logistics between them.
+**Cited in:** U bet [005](../games/unfolding/bets/005-two-worlds-and-a-portal.md).
+
+### Fallout Shelter
+**Genres:** management sim, mobile.
+**How it works:** Run an underground vault; send dwellers into the Wasteland, where they explore
+on their own in real time.
+**Defining:** Explorers with live logs and alerts; recall anyone at any time.
+**Cited in:** U I-01.
+
+### Final Fantasy XII
+**Genres:** RPG.
+**How it works:** Real-time-with-pause party combat; you lead one character while the others
+follow "gambits".
+**Defining:** Gambits, player-written if/then rules for each ally; switch the leader any time.
+**Cited in:** U I-02.
+
+### Football Manager
+**Genres:** sports management sim.
+**How it works:** Manage a club's tactics, squad and transfers; watch matches play out.
+**Defining:** Watch your match while other results tick in live; deep simulation.
+**Cited in:** U I-01.
+
+### Hades
+**Genres:** roguelite, action.
+**How it works:** Fight out of the underworld in real-time runs; return home between runs where
+the story moves on.
+**Defining:** Story as meta-progression; Heat, a chosen difficulty ladder after the first win.
+**Cited in:** [roguelike-design](reference/roguelike-design.md).
+
+### Into the Breach
+**Genres:** turn-based tactics, roguelite.
+**How it works:** Mechs defend cities from monsters whose next moves are shown in advance.
+**Defining:** Perfect information; one pilot jumps to a new timeline when one ends.
+**Cited in:** U bet [005](../games/unfolding/bets/005-two-worlds-and-a-portal.md).
+
+### Magic: The Gathering — Planechase
+**Genres:** collectible card game (casual variant).
+**How it works:** A shared deck of plane cards; each plane has one rule always in force, and a
+planar die can move everyone to the next plane.
+**Defining:** A place as its rulebook; moving between places as a priced choice.
+**Cited in:** U bets [003](../games/unfolding/bets/003-full-rulebook-from-the-start.md), [005](../games/unfolding/bets/005-two-worlds-and-a-portal.md).
+
+### NetHack
+**Genres:** classic roguelike.
+**How it works:** Descend the Dungeons of Doom for the Amulet of Yendor; nearly everything
+interacts with everything.
+**Defining:** Enormous depth of interactions; the player's knowledge is the progression; its
+deepest region, Gehennom, is mostly mazes.
+**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03.
+
+### Noita
+**Genres:** roguelite, action, falling-sand physics.
+**How it works:** Every pixel is simulated; build wands from spells and dig through a world that
+burns, melts and flows.
+**Defining:** Pixel physics; wand crafting; hidden parallel worlds past the map's edges.
+**Cited in:** U bet [005](../games/unfolding/bets/005-two-worlds-and-a-portal.md); [roguelike-design](reference/roguelike-design.md).
+
+### Persona 3
+**Genres:** JRPG, social sim.
+**How it works:** School life by day, dungeon crawling by night; in the original, only the
+hero is directly controlled in battle.
+**Defining:** AI allies steered by tactics; social links that power up the hero.
+**Cited in:** U I-02.
+
+### Pokémon Mystery Dungeon
+**Genres:** roguelike, monster collecting.
+**How it works:** Turn-based dungeon crawls as a Pokémon; you lead, partners follow on AI.
+**Defining:** A friendly roguelike with a party; partner tactics settings.
+**Cited in:** U I-02.
+
+### Rogue Legacy
+**Genres:** roguelite, action platformer.
+**How it works:** Each death passes the castle to one of three heirs, each with a class and odd
+genetic traits; gold buys permanent upgrades.
+**Defining:** Heirs with traits that change how you play; a lineage across runs.
+**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md); [roguelike-design](reference/roguelike-design.md).
+
+### Shattered Pixel Dungeon
+**Genres:** classic roguelike, mobile.
+**How it works:** A 26-floor dive in five regions, built for phones; free and open source.
+**Defining:** Phone scale and small-screen UI; quick start; tap to move, long-press to inspect.
+**Cited in:** [phil-taste](reference/phil-taste.md), [roguelike-design](reference/roguelike-design.md), U DECISIONS (UI line), I-03.
+
+### Slay the Spire
+**Genres:** roguelike deckbuilder.
+**How it works:** Climb a branching map, fight with a deck you build one card pick at a time.
+**Defining:** Pick one of three; enemy intent shown in advance; Ascension ladder; Custom and
+Daily modifiers.
+**Cited in:** U bet [003](../games/unfolding/bets/003-full-rulebook-from-the-start.md); [roguelike-design](reference/roguelike-design.md).
+
+### Slice & Dice
+**Genres:** roguelike, dice, party.
+**How it works:** A party of five heroes, each a die whose faces are its abilities; roll, then
+decide.
+**Defining:** Dense combat info that stays readable on a phone; many game modes.
+**Cited in:** [roguelike-design](reference/roguelike-design.md).
+
+### Spelunky
+**Genres:** roguelike, platformer.
+**How it works:** Short runs through levels assembled from hand-made room templates.
+**Defining:** Constrained generation; systemic interactions; mastery as progression.
+**Cited in:** [roguelike-design](reference/roguelike-design.md).
+
+### Vampire Survivors
+**Genres:** roguelite, auto-attacker ("bullet heaven").
+**How it works:** Walk only; weapons fire on their own as hordes grow; pick upgrades on level up.
+**Defining:** One-thumb play; evolutions from weapon + item pairs.
+**Cited in:** [roguelike-design](reference/roguelike-design.md).
+
+---
+
+Also mentioned in passing in [roguelike-design](reference/roguelike-design.md): Archero,
+20 Minutes Till Dawn, Enter the Gungeon, Tales of Maj'Eyal.
