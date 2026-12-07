@@ -3,15 +3,15 @@ import { rollRulebook } from '../engine/almanac.ts';
 import { Game } from '../engine/game.ts';
 import type { RuleId } from '../engine/types.ts';
 import { createWorld, openRulebook, worldOptsFromUrl } from '../engine/world.ts';
-import { DIALLED } from '../rules/dials.ts';
-import { RULES } from '../rules/rules.ts';
+import { DIALLED, OPTIONAL_RULES, RULEBOOK_ORDER, rulebookRows } from '../rules/dials.ts';
+import { ctxOf, RULES } from '../rules/rules.ts';
 
 describe('full rulebook from the start (bet 003)', () => {
   it('is the default for new worlds; ?rulebook=0 gives the old bare start', () => {
     const w = createWorld(5);
     expect(w.rulebook).toBe(true);
     expect(w.dials).toBe(true);
-    expect(w.rules.length).toBeGreaterThanOrEqual(12);
+    expect(w.rules.length).toBeGreaterThanOrEqual(10);
     const old = createWorld(5, { rulebook: false });
     expect(old.rulebook).toBeUndefined();
     expect(old.rules).toEqual([]);
@@ -19,16 +19,32 @@ describe('full rulebook from the start (bet 003)', () => {
     expect(worldOptsFromUrl('?seed=3').opts.rulebook).toBeUndefined();
   });
 
-  it('every dialled rule has a level; two are Strong; peril and bestiary are always in', () => {
-    for (let s = 1; s < 200; s++) {
+  it('every dialled rule has a level; 2-3 optional rules absent; two Strong; the core always in', () => {
+    const counts = new Map<number, number>();
+    for (let s = 1; s < 300; s++) {
       const book = rollRulebook(s);
       expect(Object.keys(book).sort()).toEqual([...DIALLED].sort());
       expect(DIALLED.filter((r) => book[r] === 3)).toHaveLength(2);
-      expect(Object.values(book).filter((l) => l === 0).length).toBeLessThanOrEqual(1);
-      expect(book.peril).toBeGreaterThan(0);
-      expect(book.bestiary).toBeGreaterThan(0);
+      const absent = DIALLED.filter((r) => book[r] === 0);
+      for (const r of absent) expect(OPTIONAL_RULES).toContain(r);
+      counts.set(absent.length, (counts.get(absent.length) ?? 0) + 1);
+      for (const r of ['peril', 'things', 'growth', 'darkness', 'bestiary'] as RuleId[]) expect(book[r]).toBeGreaterThan(0);
       expect(book.bestiary).toBeLessThan(3);
     }
+    expect([...counts.keys()].sort()).toEqual([2, 3]);
+  });
+
+  it('rows come in one fixed order with the normal level, absent and off-normal marked', () => {
+    const w = createWorld(21);
+    const rows = rulebookRows(ctxOf(w));
+    expect(rows.map((r) => r.rule)).toEqual(RULEBOOK_ORDER);
+    expect([...RULEBOOK_ORDER].sort()).toEqual([...DIALLED].sort());
+    for (const r of rows) {
+      expect(r.normal).toBe(2);
+      expect(r.absent).toBe(r.level === 0);
+      expect(r.off).toBe(r.level === 0 || r.level === 2 ? null : r.level < 2 ? 'low' : 'high');
+    }
+    expect(rows.filter((r) => r.absent).length).toBeGreaterThanOrEqual(2);
   });
 
   it('same seed, same book; different seeds, different books', () => {
@@ -60,9 +76,9 @@ describe('full rulebook from the start (bet 003)', () => {
     const story = g.events.find((e) => e.type === 'story') as { lines: string[] } | undefined;
     expect(story).toBeDefined();
     const lines = g.rulebookLines();
-    expect(lines.length).toBeGreaterThanOrEqual(11);
-    // Strongest first.
-    expect(lines[0]).toContain('Strong');
+    expect(lines).toHaveLength(RULEBOOK_ORDER.length);
+    expect(lines[0]).toMatch(/^Peril/);
+    expect(lines.filter((l) => l.endsWith('absent')).length).toBeGreaterThanOrEqual(2);
     for (const l of lines) expect(story!.lines).toContain(l);
   });
 

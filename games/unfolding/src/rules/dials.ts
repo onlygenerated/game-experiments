@@ -56,6 +56,40 @@ export const DIAL_CATALOGUE: Record<string, DialInfo> = {
 /** Rules in the engine that have a dial. Halls and Arms are structure, not dials: they stay at level 2. */
 export const DIALLED: RuleId[] = ['peril', 'hunger', 'weight', 'durability', 'darkness', 'growth', 'things', 'elements', 'arcana', 'bestiary', 'commerce'];
 
+/**
+ * The rulebook's fixed reading order (bet 003, Phil 2026-12-07): every world lists its
+ * rules the same way, roughly by importance, close to the order they used to arrive in.
+ * The opening card shows them in this order so worlds compare at a glance.
+ */
+export const RULEBOOK_ORDER: RuleId[] = ['peril', 'things', 'growth', 'darkness', 'bestiary', 'hunger', 'durability', 'weight', 'elements', 'arcana', 'commerce'];
+
+/**
+ * Rules a world can do without: none of them holds another up, and the game still
+ * plays without each. Every full-rulebook world leaves some of them out.
+ * Always present: Peril, Things, Growth (the core loop and the prerequisites of
+ * almost everything), Darkness (exploring is the game), Bestiary (depth's pressure).
+ */
+export const OPTIONAL_RULES: RuleId[] = ['hunger', 'durability', 'weight', 'elements', 'arcana', 'commerce'];
+
+/** One row of a world's rulebook, for the opening card: level 0 = absent here. */
+export interface RulebookRow {
+  rule: RuleId;
+  level: Level;
+  /** The level that is today's game (always 2); a row whose level differs is worth a colour. */
+  normal: Level;
+  absent: boolean;
+  /** Present, but not at the normal level: 'low' (Faint) or 'high' (Strong, Absolute). */
+  off: 'low' | 'high' | null;
+}
+
+/** A world's rulebook in RULEBOOK_ORDER, every row present (absent ones at level 0). */
+export function rulebookRows(ctx: Pick<RuleCtx, 'rules' | 'levels'>): RulebookRow[] {
+  return RULEBOOK_ORDER.map((rule) => {
+    const level = levelOf(ctx, rule);
+    return { rule, level, normal: DEFAULT_LEVEL, absent: level === 0, off: level === 0 || level === DEFAULT_LEVEL ? null : level < DEFAULT_LEVEL ? 'low' : 'high' };
+  });
+}
+
 export function isDialled(id: RuleId): boolean {
   return DIALLED.includes(id);
 }
