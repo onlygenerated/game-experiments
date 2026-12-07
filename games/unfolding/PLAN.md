@@ -27,6 +27,8 @@ and [phil-taste](../../docs/reference/phil-taste.md). Mobile first. Last scored 
 
 ## Next up (ranked; Phil reorders)
 
+Unranked candidates live in [IDEAS.md](IDEAS.md).
+
 1. [005 Two worlds and a portal](bets/005-two-worlds-and-a-portal.md): the first slice of the galaxy. Opens when 003 or 004 closes.
 2. Run stories: every run shows what happened along the way and ends in a varied outcome, not pass/fail.
 3. Goals that need portals (a key, an ally or a relic found in another world).
