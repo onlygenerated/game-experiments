@@ -54,3 +54,28 @@ running at any time."
   play, and the dashboard should show each run's story beats rather than a depth bar.
 - **Settled:** when you peer into a world you can still take over the hero (Phil, 2026-12-07),
   like Watch mode's hand-over today.
+
+## I-02 Parties across worlds
+*Added 2026-12-07.* Phil: "If a character is able to move from one world to another, we may want
+to allow more than one character to play together as a party. If this is the case I'm less sure
+of whether the player would be allowed to take control. Maybe they can only play as the original
+character from that world, and any other characters are controlled by the AI."
+
+- **Idea:** Characters who travel through portals can join up as a party in one world. In each
+  world you control only that world's own character; visitors fight alongside as AI allies.
+- **Prior art:**
+  - Pokémon Mystery Dungeon — a roguelike where you control the leader and partners follow on
+    AI, steered by simple tactics settings ([wiki](https://en.wikipedia.org/wiki/Pok%C3%A9mon_Mystery_Dungeon)).
+  - Persona 3 — you control only the protagonist in battle; other party members act on AI with
+    a chosen tactic ([wiki](https://en.wikipedia.org/wiki/Persona_3)).
+  - Final Fantasy XII — party members run on "gambits", player-written if/then rules, and you
+    can switch which one you lead ([wiki](https://en.wikipedia.org/wiki/Final_Fantasy_XII)).
+  - Dungeon Crawl Stone Soup — followers of the god Beogh (orc allies) travel with you and act
+    on their own ([wiki](http://crawl.chaosforge.org/Beogh)).
+- **Streams:** mechanics (allies in the engine, ally AI, moving a character between worlds) and
+  UI (party on screen, ally status).
+- **Fits:** Builds on 005 (portals) and 004 (characters that fit worlds): a visitor could cover
+  what a world's own character can't cope with. Ally AI could reuse the parked Orders /
+  explorer bot as "how this ally behaves". Interacts with I-01: when you peer into a world you
+  can take over, but under this idea only that world's own character, not visitors.
+- **Open question:** does a visitor's home world pause while it's away?
