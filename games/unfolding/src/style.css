@@ -431,15 +431,27 @@ p.gloss {
   font-size: 13px;
   padding: 8px 16px;
   border-bottom: 1px solid var(--line);
-  min-height: 6.4em;
+  line-height: 1.45;
   background: var(--bg-2);
-  /* Newest line sits at the bottom, against the map. */
+  /* The full history scrolls (drag it with a finger); the newest line sits
+     at the bottom, against the map. */
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
+  height: calc(6 * 1.45em + 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  /* Soft fade at the top edge hints that there is more above. */
+  mask-image: linear-gradient(to bottom, transparent 0, #000 0.7em);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 0.7em);
 }
 .log p {
   margin: 0;
+}
+.log p:first-child {
+  margin-top: auto;
 }
 .tone-good {
   color: var(--good);
@@ -848,12 +860,8 @@ p.gloss {
     padding: 6px 14px;
     min-height: 0;
     height: calc(3 * 1.4em + 12px);
-    overflow: hidden;
     font-size: 12.5px;
     line-height: 1.4;
-  }
-  .log p:nth-last-child(n + 4) {
-    display: none;
   }
   /* The sidebar becomes a sheet that slides up over the map. */
   .side {

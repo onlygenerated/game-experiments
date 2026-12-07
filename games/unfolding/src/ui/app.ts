@@ -604,7 +604,15 @@ export class App {
         spells.dataset.html = html;
       }
     }
-    q('.log')!.innerHTML = logHTML(game);
+    const log = q('.log')!;
+    const logHtml = logHTML(game);
+    if (log.dataset.html !== logHtml) {
+      // Follow new messages unless the player has dragged back through the history.
+      const pinned = !log.dataset.html || log.scrollHeight - log.scrollTop - log.clientHeight < 8;
+      log.innerHTML = logHtml;
+      log.dataset.html = logHtml;
+      if (pinned) log.scrollTop = log.scrollHeight;
+    }
     const screen = q('.play-screen')!;
     screen.classList.toggle('has-arcana', game.has('arcana'));
     // The premise sets the mood of the frame around the map too.
