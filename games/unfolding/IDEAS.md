@@ -101,3 +101,28 @@ morphology of the map — rooms/corridors/mazes/caverns, etc."
 - **Fits:** A world "rule" that isn't a dial, which suits 003 (each world born whole) and 004
   (map shape is something a character can fit or not: caverns punish a weak fighter, mazes
   reward a ranged one). Cheap to try: switching caverns back on per world is mostly a flag.
+
+## I-04 Live stats while the AI plays
+*Added 2026-12-07, from bet 003's play test.* Phil: "It might also help to have some kind of
+dashboard or status display while the AI is playing for you to surface something about how
+successful the AI is, like current average damage, or average health level over a running
+window of time, or percent of pack weight filled."
+
+- **Idea:** While Watch is on, a small panel of rolling numbers shows how the run is going:
+  average damage dealt (and taken), health averaged over the last N turns, pack weight as a
+  percent. They tell you whether the play style is working in this world, so you know when to
+  retune it or take over.
+- **Prior art:**
+  - World of Warcraft damage meters (Details!, Recount) — add-ons that show live damage per
+    second, healing and damage taken over the current fight
+    ([Details!](https://www.curseforge.com/wow/addons/details)).
+  - Football Manager — live match stats (possession, shots, player ratings) update while the
+    match plays, and you change tactics from them ([site](https://www.footballmanager.com/)).
+  - Vampire Survivors — the end-of-run screen lists each weapon's total damage and damage per
+    second ([wiki](https://vampire-survivors.fandom.com/wiki/Vampire_Survivors_Wiki)).
+- **Streams:** UI (the panel, in Watch); a little mechanics only if the engine needs to emit
+  numbers it doesn't yet (damage events already exist for the floating numbers).
+- **Fits:** The per-world card of I-01's dashboard, available now for a single world. Pairs with
+  004's play-style tuning: the stats are how you judge a style. Answers part of killed bet 001's
+  verdict ("a progress bar hides the run's story") by showing how the run is going, not just
+  how deep it is. Small enough to build alongside 004.
