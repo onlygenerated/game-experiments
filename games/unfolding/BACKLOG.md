@@ -14,3 +14,4 @@ the record. **Stream:** UI (`src/ui`, `src/styles`) · mechanics (`src/engine`, 
 | B-02 | Smoke test press-and-hold checks (`tools/smoke.mjs`, phone auto-travel and describe-a-tile) fail when the machine is busy, e.g. a vite build running alongside. Timing-based. | other (tests) | Open | |
 | B-03 | Watch mode kept walking back to a Rule Shrine it had refused. Gone in full-rulebook worlds (no shrines since 2026-12-07); may still happen with the old start (`?rulebook=0`). | UI (`src/ui/autoplay.ts`) | Open (low) | |
 | B-04 | DESIGN.md and README.md still describe the old roadmap game; trim them to the game as built (follow-up promised in PR 17). | other (docs) | Open | |
+| B-05 | Watch at 10x is laggy on mobile. Phil (2026-12-07): fine to cut lighting or other effects at high speed for now. | UI (`src/ui/autoplay.ts`, renderer, `src/ui/fx.ts`) | Open | |
