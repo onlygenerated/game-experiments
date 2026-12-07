@@ -9,7 +9,10 @@ import type { RuleId } from '../engine/types.ts';
 import { isDialled, LEVEL_NAME, rulebookRows } from '../rules/dials.ts';
 import { RULES } from '../rules/rules.ts';
 import { DIAL_WORDS } from '../theme/dials-text.ts';
+import { CHARACTER_IDS, fitOf, STYLE_IDS, type CharacterId, type StyleId } from '../rules/characters.ts';
+import { CHARACTER_WORDS, FIT_WORDS, reasonLine, STYLE_WORDS } from '../theme/characters-text.ts';
 import { esc } from './hud.ts';
+import type { App } from './app.ts';
 import '../styles/opening.css';
 
 /** A notched slider, 0 (absent) to 4, the knob on this world's level and a tick at the usual one. */
@@ -47,20 +50,84 @@ export function openingBook(game: Game): { rows: BookEntry[]; always: string[] }
   return { rows, always };
 }
 
-export function openingHTML(game: Game): string {
+/**
+ * Bet 004: who descends and how the AI plays them. Four characters, each with a fit badge
+ * against this world's rules; the picked one shows why. Three play styles for Watch.
+ */
+function heroPickHTML(game: Game): string {
+  const p = game.run.player;
+  const ruleName = (id: RuleId) => game.lex.rule(id).name;
+  const chips = CHARACTER_IDS.map((id) => {
+    const fit = fitOf(id, game.ctx);
+    const on = p.character === id;
+    return `<button class="hero-chip ${fit.verdict}${on ? ' on' : ''}" data-cmd="pick-char" data-char="${id}" aria-pressed="${on}">
+      <b>${esc(CHARACTER_WORDS[id].name)}</b><span class="fit">${esc(FIT_WORDS[fit.verdict])}</span></button>`;
+  }).join('');
+  const c = p.character;
+  const why = c
+    ? `<div class="hero-why"><p class="muted small">${esc(CHARACTER_WORDS[c].blurb)}</p><ul>${fitOf(c, game.ctx)
+        .reasons.map((r) => `<li class="${r.good ? 'good' : 'bad'}">${esc(reasonLine(c, r, ruleName))}</li>`)
+        .join('')}</ul></div>`
+    : `<p class="hero-why muted small">Pick who descends. The badge is how their strengths meet this world's rules.</p>`;
+  const style = game.run.style ?? 'balanced';
+  const styles = STYLE_IDS.map(
+    (id) => `<button class="style-chip${id === style ? ' on' : ''}" data-cmd="pick-style" data-style="${id}" aria-pressed="${id === style}">${esc(STYLE_WORDS[id].name)}</button>`,
+  ).join('');
+  return `<section class="hero-pick" aria-label="Who descends">
+      <h2>Who descends?</h2>
+      <div class="hero-chips">${chips}</div>
+      ${why}
+      <h2>When the AI plays</h2>
+      <div class="style-chips" role="group">${styles}</div>
+      <p class="muted small style-line">${esc(STYLE_WORDS[style].line)}</p>
+    </section>`;
+}
+
+/** Re-draw the card after a pick without jumping back to its top. */
+function redrawKeepingScroll(app: App) {
+  const modal = app.root.querySelector<HTMLElement>('.overlay .modal');
+  const y = modal?.scrollTop ?? 0;
+  app.renderOverlay();
+  app.root.querySelector<HTMLElement>('.overlay .modal')?.scrollTo(0, y);
+  app.refresh();
+}
+
+export function pickCharacter(app: App, id: CharacterId) {
+  if (app.game?.chooseCharacter(id)) redrawKeepingScroll(app);
+}
+
+export function pickStyle(app: App, id: StyleId) {
+  app.game?.chooseStyle(id);
+  redrawKeepingScroll(app);
+}
+
+/** "Watch": close the card and let the AI play the chosen hero in the chosen style. */
+export function descendWatching(app: App) {
+  app.dismissOverlay();
+  if (!app.watch) app.startWatch();
+}
+
+export function openingHTML(game: Game, lines: string[] = []): string {
   const { rows, always } = openingBook(game);
   const row = (e: BookEntry) => `<li class="book-rule ${e.shade}"><details>
       <summary><b>${esc(e.name)}</b>${slider(e.level, e.normal)}<span class="lvname">${esc(e.level ? LEVEL_NAME[e.level] : 'Absent')}</span></summary>
       <p>${esc(e.what)}</p></details></li>`;
   const p = game.run.player;
+  const picked = !!p.character;
+  const eyebrow = game.run.gen > 1 ? `Heir ${game.run.gen} · ${esc(p.name)}` : `A new world · ${esc(p.name)} descends`;
   return `<div class="modal opening" role="dialog" aria-label="${esc(game.world.name)}: the rulebook">
     <header>
-      <span class="eyebrow">A new world · ${esc(p.name)} descends</span>
+      <span class="eyebrow">${eyebrow}</span>
       <h1>${esc(game.world.name)}</h1>
       <p class="legend"><span class="key low">weaker</span><span class="key usual">usual</span><span class="key high">stronger</span><span class="key absent">absent</span></p>
     </header>
     <ul class="book">${rows.map(row).join('')}</ul>
+    ${lines.length ? `<div class="opening-story">${lines.map((l) => `<p>${esc(l)}</p>`).join('')}</div>` : ''}
     <p class="muted small book-foot">${always.length ? `Always on: ${esc(always.join(', '))}. ` : ''}Tap a rule for what its level does. Levels can rise as you go deeper.</p>
-    <button class="primary big" data-cmd="dismiss"><kbd>Enter</kbd> Descend</button>
+    ${heroPickHTML(game)}
+    <div class="opening-go">
+      <button class="primary big" data-cmd="dismiss"${picked ? '' : ' disabled'}><kbd>Enter</kbd> Descend</button>
+      <button class="big" data-cmd="descend-watch"${picked ? '' : ' disabled'}>Watch</button>
+    </div>
   </div>`;
 }

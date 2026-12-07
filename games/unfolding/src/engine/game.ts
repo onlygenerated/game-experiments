@@ -34,6 +34,7 @@ import { HARMS, MEANS, type HarmId, type MeansModule } from '../rules/harm.ts';
 import { article, lexiconFor, PREMISES, type Lexicon } from '../theme/lexicon.ts';
 import type { RuleHost } from '../rules/modules.ts';
 import { computeVisible, lineOfSight } from './fov.ts';
+import { applyCharacter, type CharacterId, type StyleId } from '../rules/characters.ts';
 import { hashSeed, Rng } from './rng.ts';
 import { T_FLOOR, T_UP, type FloorItem, type MonsterKind, type Rect, type Schism, type SpaceId, type TimeId, type Grave, type Item, type Monster, type Player, type Pos, type RuleId, type RunState, type Tone, type World } from './types.ts';
 import { heirName, openRulebook, rollHeart } from './world.ts';
@@ -254,6 +255,22 @@ export class Game implements RuleHost {
 
   get stats(): Derived {
     return derive(this.run.player, this.ctx);
+  }
+
+  /** Bet 004: who this hero is. Only before the first turn; resets HP and mana to the new character's. */
+  chooseCharacter(id: CharacterId): boolean {
+    if (this.run.turn !== 0 || this.run.over) return false;
+    const p = this.run.player;
+    applyCharacter(p, id);
+    const d = this.stats;
+    p.hp = d.maxHp;
+    p.mana = d.maxMana;
+    return true;
+  }
+
+  /** Bet 004: how the AI plays this hero when you watch. Can change at any time. */
+  chooseStyle(style: StyleId) {
+    this.run.style = style;
   }
 
   has(id: RuleId): boolean {
@@ -1800,7 +1817,7 @@ export class Game implements RuleHost {
     if (this.has('hunger')) {
       const H = B.hunger;
       const Hd = dial(this.ctx, 'hunger');
-      p.satiety = Math.max(0, p.satiety - H.drainPerTurn * (alt(this.ctx, 'hunger') ? H.leanMult : 1) * Hd.drain);
+      p.satiety = Math.max(0, p.satiety - H.drainPerTurn * (alt(this.ctx, 'hunger') ? H.leanMult : 1) * Hd.drain * this.stats.appetite);
       this.count('hungerTurns');
       if (p.satiety <= 0) {
         p.starveClock += 1;
@@ -1814,7 +1831,7 @@ export class Game implements RuleHost {
       } else if (p.satiety >= MAX_SATIETY * H.regenAbove) {
         p.regenClock += 1;
         this.count('regenTurns');
-        if (p.regenClock >= Hd.regenEvery) {
+        if (p.regenClock >= Math.max(1, Math.round(Hd.regenEvery * this.stats.mend))) {
           p.regenClock = 0;
           const before = p.hp;
           p.hp = Math.min(this.stats.maxHp, p.hp + 1);

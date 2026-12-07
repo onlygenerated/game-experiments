@@ -65,6 +65,16 @@ try {
     });
     ok(`${vp.name}: the card shows all 11 dialled rules (${book.n}), ${book.off} off the usual level, ${book.absent} absent of ${book.missing}`, book.n === 11 && book.off >= 2 && book.absent === book.missing);
     await shot(page, `${vp.name}-1b-opening`);
+    // Bet 004: four characters with fit badges; Descend waits for a pick.
+    ok(`${vp.name}: the card offers four characters with a fit badge`, (await page.locator('.modal.opening .hero-chip .fit').count()) === 4);
+    ok(`${vp.name}: Descend waits until a character is picked`, await page.isDisabled('.modal.opening [data-cmd="dismiss"]'));
+    await page.click('.modal.opening [data-char="lamplighter"]');
+    await page.click('.modal.opening [data-style="cautious"]');
+    await page.waitForTimeout(100);
+    const hero = await page.evaluate(() => ({ c: window.unfolding.game.run.player.character, s: window.unfolding.game.run.style, why: document.querySelectorAll('.modal.opening .hero-why li').length }));
+    ok(`${vp.name}: picking sets the character and style, and says why it fits (${hero.why} reasons)`, hero.c === 'lamplighter' && hero.s === 'cautious' && hero.why >= 1);
+    await page.locator('.modal.opening .hero-pick').scrollIntoViewIfNeeded();
+    await shot(page, `${vp.name}-1c-hero-pick`);
     if (vp.isMobile) await page.click('.modal.opening [data-cmd="dismiss"]');
     else await page.keyboard.press('Enter');
     ok(`${vp.name}: the opening card closes`, !(await page.isVisible('.modal.opening')));

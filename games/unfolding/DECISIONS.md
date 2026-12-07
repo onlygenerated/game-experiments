@@ -8,6 +8,12 @@ entry names the principle.
 
 ---
 
+**2026-12-07 — Every heir opens on the rulebook card and picks a character (bet 004).** Four
+characters with 10 stat points and a rule-reading trait; Descend waits for a pick; a play style
+(Cautious, Balanced, Bold) replaces the Orders for Watch when one is set. *Why:* the choice
+after reading a world is who goes and how they play (Phil, 2026-12-07). *Overrides:* only
+the first heir seeing the card.
+
 **2026-12-07 — Keep the full rulebook from the start (bet 003).** Every new world is born with
 all its rules at seeded levels, missing a few, and opens on the rulebook card. *Why:* Phil could
 tell worlds apart from the card. *Overrides:* rules arriving one by one (already parked).

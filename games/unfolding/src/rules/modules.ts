@@ -312,6 +312,8 @@ export function baseDerived(ctx: RuleCtx): Derived {
     maxMana: ctx.harm === 'arcanum' ? B.harm.arcanumMana : 0,
     regen: false,
     range: MEANS[ctx.harm].range,
+    appetite: 1,
+    mend: 1,
   };
 }
 

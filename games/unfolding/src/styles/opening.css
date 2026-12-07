@@ -194,3 +194,107 @@
   width: 100%;
   margin-top: 12px;
 }
+
+/* ---------------------------------------------- bet 004: who descends, how the AI plays */
+.opening-story {
+  margin: 10px 4px 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.opening-story p {
+  margin: 0 0 4px;
+}
+.hero-pick {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.hero-pick h2 {
+  font-family: var(--display);
+  font-size: 16px;
+  margin: 4px 0 8px;
+  text-align: center;
+}
+.hero-chips {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.hero-chip {
+  --c: var(--c-usual);
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line-2);
+  border-left: 4px solid var(--c);
+  border-radius: 8px;
+  background: var(--panel-2);
+  text-align: left;
+}
+.hero-chip.good { --c: #7fc46a; }
+.hero-chip.hard { --c: var(--ember); }
+.hero-chip .fit {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--c);
+}
+.hero-chip.on {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.hero-why {
+  margin: 8px 4px 4px;
+}
+.hero-why p {
+  margin: 0 0 4px;
+}
+.hero-why ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.hero-why li::before {
+  display: inline-block;
+  width: 1.2em;
+  font-weight: 700;
+}
+.hero-why li.good::before { content: '+'; color: #7fc46a; }
+.hero-why li.bad::before { content: '−'; color: var(--ember); }
+.style-chips {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.style-chip {
+  margin: 0;
+  padding: 8px 6px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: var(--panel-2);
+}
+.style-chip.on {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.style-line {
+  margin: 6px 4px 0;
+  text-align: center;
+}
+.opening-go {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+.opening-go .big {
+  width: 100%;
+  margin: 0;
+}
+.opening-go button:disabled {
+  opacity: 0.45;
+}

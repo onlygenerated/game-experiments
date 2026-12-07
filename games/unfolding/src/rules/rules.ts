@@ -7,6 +7,7 @@ import type { Lexicon } from '../theme/lexicon.ts';
 import type { MessageKey } from '../theme/base.ts';
 import { has, withRule, type Derived, type RuleCtx } from './ctx.ts';
 import { baseDerived, MODULES, type RuleModule } from './modules.ts';
+import { CHARACTERS } from './characters.ts';
 
 export { alt, ctxOf, has, weightOf, withRule } from './ctx.ts';
 export type { Derived, RuleCtx } from './ctx.ts';
@@ -88,6 +89,8 @@ export function repealable(active: ReadonlySet<RuleId>): RuleId[] {
 export function derive(p: Player, ctx: RuleCtx): Derived {
   const d = baseDerived(ctx);
   for (const id of RULE_ORDER) if (has(ctx, id)) RULES[id].derive?.(d, p, ctx);
+  // Bet 004: a character's trait reads the rules after they've had their say.
+  if (p.character) CHARACTERS[p.character].derive?.(d, p, ctx);
   d.attack = Math.max(1, d.attack);
   return d;
 }
