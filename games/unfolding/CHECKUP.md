@@ -15,7 +15,7 @@ only be answered by playing on a real phone; those are marked **?** until then.
 | A playtester can explain why they died, every time | ? | Watch mode's death screen replays the last seconds. Untested with a human. |
 | Levels always completable, no stacked unfair hazards | ? | Floors are connected by construction; hazard spacing not checked. |
 | At least one synergy can break the game on a good run | ? | Bet 002 (dials) aims at this. |
-| First minutes are fast and vary between runs | No | By design every world opens in the same quiet room with a shrine and stairs. Worth a bet. |
+| First minutes are fast and vary between runs | No | Confirmed by Phil's play session (2026-12-07): starting with nothing isn't fun. Bet 003. |
 | Restarting after a death takes seconds | ? | New heir is one screen away; not timed. |
 | A full run fits in 5 to 20 minutes | ? | Unmeasured for a human player. |
 | Saves mid-run and resumes after the OS kills the app | Partly | The run is saved to localStorage as you play; resume after a killed tab not tested. |
@@ -24,7 +24,7 @@ only be answered by playing on a real phone; those are marked **?** until then.
 | Effect text short enough for a phone | ? | |
 | Frame rate holds, phone stays cool in busy fights | ? | Spell effects and particles added in PR 13. |
 | Tested on a real phone | ? | Smoke tests emulate a phone in headless Chromium. |
-| Meta-progression adds options more than raw power | Partly | Three Boons unlock Orders (options); five add power (potions, +2 VIT, fewer foes, an extra heir). |
+| Meta-progression adds options more than raw power | Partly | Three Boons unlock Orders (options); five add power (potions, +2 VIT, fewer foes, an extra heir). Phil agrees (2026-12-07); expeditions killed in bet 001. |
 | A post-win difficulty ladder exists or is planned | Partly | Expedition rungs raise the quota; reaching the Heart starts a new Age, with no harder setting after it. |
 | Runs can be seeded and replayed | Yes | Seeded worlds; `?seed=` in the game and simulator. |
 | Pick rates and win rates are logged | Partly | Probes compare depth per rule and per dial; no pick-rate logging from real play. |

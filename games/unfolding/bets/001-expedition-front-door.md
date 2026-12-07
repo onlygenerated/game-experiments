@@ -1,5 +1,5 @@
 # 001 Expedition as the front door
-Status: Built, waiting for a play session · Stream: mechanics + UI · Opened 2026-12-03
+Status: Closed, Kill (2026-12-07) · Stream: mechanics + UI · Opened 2026-12-03
 Draws on: roguelike-design, "Decisions under uncertainty", "Failure is cheap and fast"; tests
 "The player's knowledge is the real progression" on purpose (see DECISIONS.md).
 
@@ -19,8 +19,15 @@ https://claude.ai/artifact/LGRSHUUykLVdGK9kV8oQc4
 - When did you get bored or confused, and what were you doing?
 
 ## Results
-(None yet.) Bot numbers, 2026-12-03, default Orders: one world passes "5 of 10 past depth 10"
+Phil, 2026-12-07: ten runs playing themselves is not fun. There is not enough learning or
+choice for the player over time, and Boons are just raw power. The plain progress bar strips out
+the richness, exploration and discovery that make a roguelike fun; each run would need to show
+what happened along the way and end in varied outcomes, not just pass or fail.
+
+ Bot numbers, 2026-12-03, default Orders: one world passes "5 of 10 past depth 10"
 about 93% of batches, ten fresh worlds about 43%.
 
 ## Verdict
-(Open.)
+**Kill.** The expedition stops being the front door (removed in bet 003). What we learned: the
+player has to make the choices and do the learning; rewards must add options, not power; every run
+needs its own story on screen. Watch mode and the batch page can stay as testing tools.

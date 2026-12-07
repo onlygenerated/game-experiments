@@ -8,6 +8,14 @@ entry names the principle.
 
 ---
 
+**2026-12-07 — Pivot: a galaxy of worlds, each with its full rulebook; the character changes,
+not the rules.** Every world starts with all its rules on, at its own levels. Players raise
+several characters in parallel, each born into its own world, and portals link worlds. *Why:*
+Phil's first play session: starting with nothing isn't fun, the auto-played expedition gives
+the player too little choice and learning, and Boons are raw power. *Overrides:* rules arriving
+one by one at shrines (DESIGN.md §2), one world with a line of heirs as the main mode, and the
+expedition as the front door. Explored in bets 003–005.
+
 **2026-12-07 — Plan in bets, not phases.** The phased roadmap is archived; [PLAN.md](PLAN.md)
 lists at most three active bets, each with a fun test and a verdict. *Why:* the game isn't fun
 yet and we want room for pivots; the roadmap planned a direction we had left. *Overrides:*
