@@ -80,3 +80,25 @@ character from that world, and any other characters are controlled by the AI."
   can take over, but under this idea only that world's own character, not visitors.
 - **Settled (Phil, 2026-12-07):** a world whose home character is away can't be played; it
   waits until that character returns. Later, maybe some way to engineer a world swap.
+
+## I-03 Map shape as a world variable
+*Added 2026-12-07.* Phil: "There could be more initial world variables that relate to the
+morphology of the map — rooms/corridors/mazes/caverns, etc."
+
+- **Idea:** Each world rolls its map shape at birth (rooms and corridors, mazes, caverns, and
+  more), so worlds feel different to walk through and suit different characters.
+- **Already in the code:** rooms-and-corridors and cellular-automaton caverns
+  (`src/engine/dungeon.ts`, `LayoutOpts.caverns`), plus a "sprawl" variant and "drift" (floors
+  that rearrange). They were rolled per world under the old Shape of Space premise
+  (`BALANCE.space.rollWeights`), which is off since classic worlds (2026-12-01). Mazes are new.
+- **Prior art:**
+  - Dungeon Crawl Stone Soup — each branch has its own layout style: open caves in the Lair and
+    Orcish Mines, a maze in the Labyrinth ([Labyrinth](http://crawl.chaosforge.org/Labyrinth)).
+  - Shattered Pixel Dungeon — each five-floor region (Sewers, Prison, Caves, City, Halls) has
+    its own room shapes and terrain ([Caves](https://shatteredpixeldungeon.fandom.com/wiki/Caves)).
+  - NetHack — the deepest region, Gehennom, is mostly mazes ([wiki](https://nethackwiki.com/wiki/Gehennom)).
+  - Brogue — mixes rooms, caves, cross rooms and lakes within one floor ([RogueBasin](https://www.roguebasin.com/index.php/Brogue)).
+- **Streams:** mechanics (generation, a world variable); a little UI for maze/cavern art.
+- **Fits:** A world "rule" that isn't a dial, which suits 003 (each world born whole) and 004
+  (map shape is something a character can fit or not: caverns punish a weak fighter, mazes
+  reward a ranged one). Cheap to try: switching caverns back on per world is mostly a flag.
