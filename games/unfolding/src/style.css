@@ -307,12 +307,12 @@ button.chip:hover {
   height: 100%;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 330px;
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
   grid-template-areas:
     'top top'
+    'log side'
     'board side'
-    'pad side'
-    'log side';
+    'pad side';
 }
 
 .topbar {
@@ -430,9 +430,13 @@ p.gloss {
   font-family: var(--mono);
   font-size: 13px;
   padding: 8px 16px;
-  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
   min-height: 6.4em;
   background: var(--bg-2);
+  /* Newest line sits at the bottom, against the map. */
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
 }
 .log p {
   margin: 0;
@@ -778,8 +782,8 @@ p.gloss {
   .play-screen {
     height: 100dvh;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto auto;
-    grid-template-areas: 'top' 'board' 'log' 'pad';
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: 'top' 'log' 'board' 'pad';
     overflow: hidden;
   }
   .topbar {
@@ -848,7 +852,7 @@ p.gloss {
     font-size: 12.5px;
     line-height: 1.4;
   }
-  .log p:nth-child(n + 4) {
+  .log p:nth-last-child(n + 4) {
     display: none;
   }
   /* The sidebar becomes a sheet that slides up over the map. */
@@ -1998,7 +2002,7 @@ button.primary:hover:not(:disabled) {
 .log {
   font-family: var(--body);
   font-size: 14px;
-  border-top: 1px solid var(--brass-lo);
+  border-bottom: 1px solid var(--brass-lo);
 }
 
 /* Sidebar and sheets: framed stone panels with engraved headings. */

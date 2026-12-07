@@ -221,6 +221,7 @@ export class App {
     game.testing = this.options.testing;
     this.root.innerHTML = `<div class="screen play-screen">
       <header class="topbar"></header>
+      <section class="log" aria-live="polite"></section>
       <main class="board"><canvas aria-label="Dungeon map"></canvas>
         <button class="recenter" data-cmd="recenter" hidden>⌖ Center on ${esc(game.run.player.name)}</button>
         <div class="toasts" aria-hidden="true"></div>
@@ -228,7 +229,6 @@ export class App {
         <button data-cmd="stairs" class="stairs-fab" hidden></button>
         <div class="spells"></div>
         <div class="lookslot"></div></main>
-      <section class="log" aria-live="polite"></section>
       <nav class="pad" aria-label="Controls">
         <div class="dpad">
           ${[[-1, -1, '↖'], [0, -1, '↑'], [1, -1, '↗'], [-1, 0, '←'], [0, 0, '·'], [1, 0, '→'], [-1, 1, '↙'], [0, 1, '↓'], [1, 1, '↘']]

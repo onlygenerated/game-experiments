@@ -259,11 +259,13 @@ function floorNameHTML(game: Game): string {
   return name ? ` <span class="tb-floor">· ${esc(name)}</span>` : '';
 }
 
-/** The latest notices, newest on top, fading as they get older. */
+/** The latest notices, oldest first so the newest sits at the bottom (next to
+ *  the map), fading as they get older. */
 export function logHTML(game: Game): string {
-  const lines = game.run.log.slice(-6).reverse();
+  const lines = game.run.log.slice(-6);
+  const n = lines.length;
   return lines
-    .map((l, i) => `<p class="tone-${l.tone}" style="opacity:${1 - (0.55 * i) / lines.length}">${esc(l.text)}</p>`)
+    .map((l, i) => `<p class="tone-${l.tone}" style="opacity:${1 - (0.55 * (n - 1 - i)) / n}">${esc(l.text)}</p>`)
     .join('');
 }
 
