@@ -4,8 +4,10 @@ import type { Game } from '../engine/game.ts';
 import { T_HEART, T_STAIRS, T_UP, T_WALL, type Floor } from '../engine/types.ts';
 import { alpha, rgb } from './art/color.ts';
 import { drawFoe, drawGrave, drawHeart, drawItem, drawMerchant, drawPlayer, drawSchism, drawShrine, drawStairs, foeGlow, foeRadius, glow, playerGlow, type FoePose, type PlayerLook } from './art/sprites.ts';
+import { drawProp, drawWallProp, strataPalette, stratum, type PropKind } from './art/strata.ts';
 import { drawDecor, drawFloor, drawHazard, drawWall, palette, tileHash } from './art/tiles.ts';
-import { foeTraits } from './art/traits.ts';
+import { foeTraits, type FoeTraits } from './art/traits.ts';
+import { Fx, type MissileKind } from './fx.ts';
 
 export const COLORS = {
   void: '#07080c',
@@ -43,6 +45,13 @@ const LUNGE_MS = 170;
 const FLOAT_MS = 1100;
 const SHAKE_MS = 320;
 const ARRIVE_MS = 750;
+/** A struck body flashes white this long; a slain one fades out over DIE_MS. */
+const HURT_MS = 170;
+const DIE_MS = 520;
+/** Death replay: at most this many frames, at most one per CAPTURE_MS, this wide. */
+const CAPTURE_FRAMES = 28;
+const CAPTURE_MS = 110;
+const CAPTURE_W = 300;
 
 const smooth = (a: number, b: number, v: number) => {
   const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
@@ -57,6 +66,14 @@ export interface View {
   /** Map pixel at the canvas's top-left. Negative when the map is centred in a larger canvas. */
   camX: number;
   camY: number;
+}
+
+interface FoeLook {
+  tr: FoeTraits;
+  color: string;
+  pose: FoePose;
+  x: number;
+  y: number;
 }
 
 interface Slide {
@@ -109,6 +126,31 @@ export class Renderer {
   private arriveT0 = -1e9;
   /** One pixel per tile, scaled up smoothly: the lighting. */
   private light = document.createElement('canvas');
+  private lightImg: ImageData | null = null;
+  /** Spell and hit effects. */
+  readonly fx = new Fx();
+  /** Actor ('p' or monster id) → when it was struck, for the white flash. */
+  private hurts = new Map<string | number, number>();
+  /** How each visible foe was last drawn, so a slain one can fade out where it fell. */
+  private lastFoe = new Map<number, FoeLook>();
+  private dying: (FoeLook & { t0: number })[] = [];
+  /** Scratch canvas for tinting a single sprite (hit flash, death fade). */
+  private sprite = document.createElement('canvas');
+  /**
+   * Watch mode: zoom in on wide screens too and let the camera glide after the
+   * hero instead of fitting the whole floor.
+   */
+  watching = false;
+  private cam: { x: number; y: number; t: number; f: Floor | null; cell: number } | null = null;
+  private camLag = false;
+  /** Recent frames, small, for the death replay. */
+  private frames: { c: HTMLCanvasElement; turn: number }[] = [];
+  private pool: HTMLCanvasElement[] = [];
+  private lastCapture = 0;
+  private lastTurn = -1;
+  capturing = true;
+  /** Hits land this many ms after the action (while a missile is still in the air). */
+  hitDelay = 0;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -126,7 +168,7 @@ export class Renderer {
     // Two numbers on one tile in one turn stack instead of overprinting.
     const now = performance.now();
     const same = this.floats.filter((f) => f.x === x && f.y === y && now - f.t0 < 300).length;
-    this.floats.push({ x, y, text, color, t0: now + same * 120, lift: same });
+    this.floats.push({ x, y, text, color, t0: now + same * 120 + this.hitDelay, lift: same });
   }
 
   /** Shake the view: a heavy hit. Strength 0..1. */
@@ -147,11 +189,119 @@ export class Renderer {
     this.flashes.set(`${x},${y},${color}`, performance.now() + 220);
   }
 
-  /** The player lunges toward a tile they attacked. */
-  lunge(dx: number, dy: number) {
+  /** The player (or a foe, by id) lunges toward a tile they attacked. */
+  lunge(dx: number, dy: number, who: string | number = 'p') {
     if (this.reduceMotion) return;
     const n = Math.hypot(dx, dy) || 1;
-    this.lunges.set('p', { dx: dx / n, dy: dy / n, t0: performance.now() });
+    this.lunges.set(who, { dx: dx / n, dy: dy / n, t0: performance.now() });
+  }
+
+  /** A body was struck: it flashes white for a moment and sheds sparks. */
+  hurt(who: string | number, x: number, y: number, color: string) {
+    if (this.reduceMotion) return;
+    this.hurts.set(who, performance.now() + this.hitDelay);
+    this.fx.burst(x, y, color, 7, 2.2, 320, 0.05, 0, this.hitDelay);
+  }
+
+  /** A foe died: it fades and sinks where it stood, and bursts into motes of its colour. */
+  slay(id: number) {
+    const f = this.lastFoe.get(id);
+    this.lastFoe.delete(id);
+    if (!f || this.reduceMotion) return;
+    this.dying.push({ ...f, t0: performance.now() + this.hitDelay });
+    this.fx.burst(f.x, f.y, f.color, 18, 2.6, 520, 0.07, 3, this.hitDelay);
+    this.fx.ring(f.x, f.y, f.color, 0.15, 0.8, 340, 0.06, this.hitDelay);
+  }
+
+  /** Aimed harm flies from one tile along a path: an arrow, a bolt, a foe's missile. */
+  missile(from: { x: number; y: number }, path: { x: number; y: number }[], kind: MissileKind, color: string) {
+    if (this.reduceMotion || !path.length) return;
+    this.fx.missile(from, path, kind, color);
+  }
+
+  /** Words that wound: rings close in on the target. */
+  voice(x: number, y: number, color: string) {
+    if (this.reduceMotion) return;
+    this.fx.ring(x, y, color, 1.1, 0.2, 300, 0.07);
+    this.fx.ring(x, y, color, 1.4, 0.25, 360, 0.05, 90);
+    this.fx.burst(x, y, color, 8, 1.4, 360, 0.05);
+  }
+
+  /** A spell from the hero: Cleave sweeps a blade around, Mend lifts green motes. */
+  cast(ability: 'cleave' | 'mend', x: number, y: number) {
+    if (this.reduceMotion) return;
+    if (ability === 'cleave') {
+      this.fx.sweep(x, y, '#ffd38a');
+      this.fx.burst(x, y, '#ffd38a', 14, 3.2, 300, 0.05);
+    } else {
+      this.fx.rise(x, y, '#8fe39a', 22, 0.45, 1000);
+      this.fx.ring(x, y, '#8fe39a', 0.2, 0.9, 520, 0.06);
+    }
+  }
+
+  /** A burst of light on a tile: the hero levelled up, found something, etc. */
+  sparkle(x: number, y: number, color: string) {
+    if (this.reduceMotion) return;
+    this.fx.rise(x, y, color, 16, 0.4, 900);
+    this.fx.ring(x, y, color, 0.2, 1.1, 600, 0.06);
+  }
+
+  /** The last few seconds of play, oldest first, for the death replay. */
+  replayFrames(): HTMLCanvasElement[] {
+    return this.frames.map((f) => f.c);
+  }
+
+  /** Keep a small copy of what's on screen now, if something changed since the last one. */
+  private capture(turn: number, now: number) {
+    if (!this.capturing || this.canvas.width < 2) return;
+    const moving = this.animating;
+    if (turn === this.lastTurn && !moving) return;
+    if (now - this.lastCapture < CAPTURE_MS) return;
+    this.lastCapture = now;
+    this.lastTurn = turn;
+    const scale = Math.min(1, CAPTURE_W / this.view.w);
+    const w = Math.max(1, Math.round(this.view.w * scale));
+    const h = Math.max(1, Math.round(this.view.h * scale));
+    let c = this.frames.length >= CAPTURE_FRAMES ? this.frames.shift()!.c : this.pool.pop();
+    if (!c) c = document.createElement('canvas');
+    if (c.width !== w || c.height !== h) {
+      c.width = w;
+      c.height = h;
+    }
+    c.getContext('2d')!.drawImage(this.canvas, 0, 0, w, h);
+    this.frames.push({ c, turn });
+  }
+
+  /** Draw one sprite through the scratch canvas so it can be tinted as a whole. */
+  private tinted(c: number, X: number, Y: number, draw: (ctx: CanvasRenderingContext2D, x: number, y: number) => void, tint: string, amount: number, opts?: { alpha?: number; squash?: number }) {
+    const dpr = window.devicePixelRatio || 1;
+    const S = Math.ceil(c * 2.4);
+    const sp = this.sprite;
+    if (sp.width < S * dpr) {
+      sp.width = Math.ceil(S * dpr);
+      sp.height = Math.ceil(S * dpr);
+    }
+    const sc = sp.getContext('2d')!;
+    sc.setTransform(1, 0, 0, 1, 0, 0);
+    sc.clearRect(0, 0, sp.width, sp.height);
+    sc.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw(sc, S / 2, S / 2);
+    if (amount > 0) {
+      sc.globalCompositeOperation = 'source-atop';
+      sc.fillStyle = alpha(tint, amount);
+      sc.fillRect(0, 0, S, S);
+      sc.globalCompositeOperation = 'source-over';
+    }
+    const ctx = this.ctx;
+    const sq = opts?.squash ?? 0;
+    ctx.save();
+    ctx.globalAlpha = opts?.alpha ?? 1;
+    // Squash toward the feet: wider and lower as it falls.
+    const w = S * (1 + sq * 0.3);
+    const h = S * (1 - sq * 0.6);
+    const feet = c * 0.38;
+    ctx.drawImage(sp, 0, 0, Math.ceil(S * dpr), Math.ceil(S * dpr), X - w / 2, Y + feet - (S / 2 + feet) * (h / S), w, h);
+    ctx.restore();
   }
 
   resize(w: number, h: number) {
@@ -256,6 +406,34 @@ export class Renderer {
     return this.at(s, now);
   }
 
+  /** How far an actor is thrown forward by its attack this frame (a quick bump out and back). */
+  private lungeOffset(key: string | number, now: number, c: number): { x: number; y: number } {
+    const lg = this.lunges.get(key);
+    if (!lg) return { x: 0, y: 0 };
+    const k = (now - lg.t0) / LUNGE_MS;
+    if (k >= 1) {
+      this.lunges.delete(key);
+      return { x: 0, y: 0 };
+    }
+    // Fast out, slower back: the bump reads as a blow, not a wobble.
+    const s = (k < 0.35 ? Math.sin((k / 0.35) * Math.PI * 0.5) : Math.cos(((k - 0.35) / 0.65) * Math.PI * 0.5)) * c * 0.3;
+    this.facings.set(key, { x: Math.sign(lg.dx), y: Math.sign(lg.dy) });
+    return { x: lg.dx * s, y: lg.dy * s };
+  }
+
+  /** 1 the moment a body is struck, falling to 0 over HURT_MS. */
+  private hurtK(key: string | number, now: number): number {
+    const t0 = this.hurts.get(key);
+    if (t0 === undefined) return 0;
+    const k = (now - t0) / HURT_MS;
+    if (k < 0) return 0;
+    if (k >= 1) {
+      this.hurts.delete(key);
+      return 0;
+    }
+    return 1 - k;
+  }
+
   private at(s: Slide, now: number) {
     const k = Math.min(1, (now - s.t0) / STEP_MS);
     const e = 1 - (1 - k) * (1 - k);
@@ -277,6 +455,10 @@ export class Renderer {
       this.slides.clear();
       this.lunges.clear();
       this.floats = [];
+      this.fx.clear();
+      this.dying = [];
+      this.hurts.clear();
+      this.lastFoe.clear();
       this.slidesFloor = f;
     }
     const pp = this.place('p', p.x, p.y, now);
@@ -284,11 +466,29 @@ export class Renderer {
     // Fit what exists of the floor when it can be shown legibly; otherwise follow the player.
     const b = this.bounds(f);
     const fit = Math.floor(Math.min(v.w / (b.x1 - b.x0), v.h / (b.y1 - b.y0)));
-    v.cell = this.followCell ?? Math.max(this.tileRange[0], Math.min(this.tileRange[1], fit));
+    const fitCell = Math.max(this.tileRange[0], Math.min(this.tileRange[1], fit));
+    // Watching on a wide screen: come in closer than "fit the floor" so the camera has someone to follow.
+    const watchCell = Math.max(fitCell, Math.min(this.tileRange[1] + 12, Math.floor(Math.min(v.w, v.h) / 13)));
+    v.cell = this.followCell ?? (this.watching ? watchCell : fitCell);
     const c = v.cell;
 
     [v.camX, this.panX] = this.axis(v.w, b.x0 * c, b.x1 * c, pp.x * c + c / 2, this.panX);
     [v.camY, this.panY] = this.axis(v.h, b.y0 * c, b.y1 * c, pp.y * c + c / 2, this.panY);
+    // While watching, the camera glides after the hero rather than locking on, so fast play doesn't judder.
+    {
+      const cm = this.cam;
+      let x = v.camX;
+      let y = v.camY;
+      if (this.watching && !still && cm && cm.f === f && cm.cell === c && now - cm.t < 300) {
+        const k = 1 - Math.exp(-(now - cm.t) / 110);
+        x = cm.x + (v.camX - cm.x) * k;
+        y = cm.y + (v.camY - cm.y) * k;
+      }
+      this.camLag = Math.abs(x - v.camX) + Math.abs(y - v.camY) > 0.5;
+      this.cam = { x, y, t: now, f, cell: c };
+      v.camX = Math.round(x);
+      v.camY = Math.round(y);
+    }
     // Shake: a quick decaying jitter on top of the camera, removed again at the end of the frame.
     let shX = 0;
     let shY = 0;
@@ -302,7 +502,10 @@ export class Renderer {
     }
 
     const T = game.lex.premise.tiles;
-    const P = palette(T);
+    const S = stratum(run.depth);
+    const P = strataPalette(palette(T), run.depth);
+    /** Props that shine (crystals, glowcaps, embers), lit in the glow pass. */
+    const propLights: { x: number; y: number }[] = [];
     ctx.fillStyle = T.void;
     ctx.fillRect(0, 0, v.w, v.h);
 
@@ -336,7 +539,12 @@ export class Renderer {
             }
             continue;
           }
-          drawWall(ctx, sx, sy, c, P, !wall(x, y + 1), { n: !wall(x, y - 1), w: !wall(x - 1, y), e: !wall(x + 1, y) }, x, y, h);
+          const face = !wall(x, y + 1);
+          drawWall(ctx, sx, sy, c, P, face, { n: !wall(x, y - 1), w: !wall(x - 1, y), e: !wall(x + 1, y) }, x, y, h);
+          if (face && S.wallProp && tileHash(seed, run.depth, x, y, 3) < 0.28) {
+            drawWallProp(ctx, sx, sy, c, S, tileHash(seed, run.depth, x, y, 4));
+            if (S.wallProp === 'crystal' && S.light && game.visible.has(i)) propLights.push({ x, y: y + 0.1 });
+          }
           continue;
         }
         const h2 = tileHash(seed, run.depth, x, y, 1);
@@ -354,6 +562,13 @@ export class Renderer {
           ctx.beginPath();
           ctx.arc(sx + c * (0.3 + h * 0.4), sy + c * (0.35 + h2 * 0.3), Math.max(1.2, c * 0.06), 0, Math.PI * 2);
           ctx.fill();
+        } else if (tileHash(seed, run.depth, x, y, 2) < S.density) {
+          const h3 = tileHash(seed, run.depth, x, y, 2) / S.density;
+          let kind: PropKind = S.props[Math.floor(h3 * S.props.length) % S.props.length];
+          // Cobwebs hang in corners only.
+          if (kind === 'web' && !(wall(x, y - 1) && wall(x - 1, y))) kind = 'bones';
+          drawProp(ctx, kind, sx, sy, c, S, h, h2, t, still);
+          if (S.light && (kind === 'crystal' || kind === 'mushroom' || kind === 'ember') && game.visible.has(i)) propLights.push({ x, y });
         } else if (P.decor.length && h < T.density * 1.6) {
           const k = Math.floor((h / (T.density * 1.6)) * P.decor.length) % P.decor.length;
           drawDecor(ctx, sx, sy, c, alpha(P.decor[k], 0.75), Math.floor(h2 * 3), h2);
@@ -395,6 +610,7 @@ export class Renderer {
     for (const m of run.monsters) {
       if (!canShow(m.x, m.y)) {
         this.slides.delete(m.id);
+        this.lastFoe.delete(m.id);
         continue;
       }
       live.add(m.id);
@@ -419,11 +635,15 @@ export class Renderer {
         still,
       };
       const color = game.lex.foe(m.kind).color;
-      const X = sxOf(at.x) + c / 2;
-      const Y = syOf(at.y) + c / 2;
+      const lo = this.lungeOffset(m.id, now, c);
+      const X = sxOf(at.x) + c / 2 + lo.x;
+      const Y = syOf(at.y) + c / 2 + lo.y;
+      this.lastFoe.set(m.id, { tr, color, pose, x: at.x, y: at.y });
+      const hk = this.hurtK(m.id, now);
       actors.push({
         y: at.y,
-        draw: () => drawFoe(ctx, X, Y, c, tr, color, pose),
+        draw: () =>
+          hk > 0 ? this.tinted(c, X, Y, (g, x, y) => drawFoe(g, x, y, c, tr, color, pose), '#ffffff', 0.85 * hk) : drawFoe(ctx, X, Y, c, tr, color, pose),
         glow: () => foeGlow(ctx, X, Y, c, tr, pose),
         bar: () => {
           if (m.hp < m.maxHp) {
@@ -447,20 +667,20 @@ export class Renderer {
       });
     }
     for (const k of this.slides.keys()) if (!live.has(k)) this.slides.delete(k);
-
-    const lg = this.lunges.get('p');
-    let lx = 0;
-    let ly = 0;
-    if (lg) {
-      const k = (now - lg.t0) / LUNGE_MS;
-      if (k >= 1) this.lunges.delete('p');
-      else {
-        const s = Math.sin(k * Math.PI) * c * 0.28;
-        lx = lg.dx * s;
-        ly = lg.dy * s;
-        this.facings.set('p', { x: Math.sign(lg.dx), y: Math.sign(lg.dy) });
-      }
+    // The fallen: fade, sink and flatten where they died.
+    this.dying = this.dying.filter((d) => now - d.t0 < DIE_MS);
+    for (const d of this.dying) {
+      const k = Math.max(0, (now - d.t0) / DIE_MS);
+      const X = sxOf(d.x) + c / 2;
+      const Y = syOf(d.y) + c / 2;
+      actors.push({
+        y: d.y - 0.01,
+        draw: () => this.tinted(c, X, Y, (g, x, y) => drawFoe(g, x, y, c, d.tr, d.color, { ...d.pose, stunned: false }), k < 0.3 ? '#ffffff' : '#200808', k < 0.3 ? 0.8 * (1 - k / 0.3) : 0.5, { alpha: 1 - k * k, squash: k }),
+        glow: () => {},
+      });
     }
+
+    const { x: lx, y: ly } = this.lungeOffset('p', now, c);
     const pf = this.facings.get('p') ?? { x: 1, y: 0 };
     const weapon = p.weapon;
     const look: PlayerLook = {
@@ -473,7 +693,12 @@ export class Renderer {
     };
     const PX = sxOf(pp.x) + c / 2 + lx;
     const PY = syOf(pp.y) + c / 2 + ly;
-    actors.push({ y: pp.y + 0.01, draw: () => drawPlayer(ctx, PX, PY, c, look), glow: () => playerGlow(ctx, PX, PY, c, look) });
+    const phk = this.hurtK('p', now);
+    actors.push({
+      y: pp.y + 0.01,
+      draw: () => (phk > 0 ? this.tinted(c, PX, PY, (g, x, y) => drawPlayer(g, x, y, c, look), '#ff4a3a', 0.6 * phk) : drawPlayer(ctx, PX, PY, c, look)),
+      glow: () => playerGlow(ctx, PX, PY, c, look),
+    });
     actors.sort((a, b2) => a.y - b2.y);
     for (const a of actors) a.draw();
 
@@ -489,8 +714,13 @@ export class Renderer {
         L.height = lh;
       }
       const lc = L.getContext('2d')!;
-      const img = lc.createImageData(lw, lh);
+      if (!this.lightImg || this.lightImg.width !== lw || this.lightImg.height !== lh) this.lightImg = lc.createImageData(lw, lh);
+      const img = this.lightImg;
+      const D = img.data;
       const NIGHT = rgb(T.void);
+      // Remembered-but-unseen ground takes a cold blue cast, like a memory; the torchlit ring stays warm.
+      const MEM = [Math.round(NIGHT[0] * 0.6 + 14), Math.round(NIGHT[1] * 0.6 + 20), Math.round(NIGHT[2] * 0.6 + 40)];
+      const EMBER = [26, 14, 6];
       const sight = game.stats.sight;
       const flick = still ? 1 : 1 + 0.035 * Math.sin(t * 7.1) * Math.sin(t * 3.3);
       const R = (dark ? Math.min(sight, 8) + 0.6 : 9) * flick;
@@ -500,16 +730,25 @@ export class Renderer {
           const ty = y + ly0;
           const i = ty * f.w + tx;
           let bright: number;
+          let col: readonly number[] = NIGHT;
           if (game.visible.has(i)) {
             const d = Math.hypot(tx - pp.x, ty - pp.y);
-            bright = dark ? 1 - 0.55 * smooth(1.5, R, d) : 1 - 0.18 * smooth(4, R, d);
-          } else if (dark) bright = f.explored[i] ? 0.42 : 0;
-          else bright = 0.55;
+            const fall = smooth(1.5, R, d);
+            bright = dark ? 1 - 0.6 * fall : 1 - 0.22 * smooth(3, R, d);
+            // The edge of the torchlight falls off into a warm brown, not grey.
+            if (dark) col = [NIGHT[0] + (EMBER[0] - NIGHT[0]) * fall, NIGHT[1] + (EMBER[1] - NIGHT[1]) * fall, NIGHT[2] + (EMBER[2] - NIGHT[2]) * fall];
+          } else if (dark) {
+            bright = f.explored[i] ? 0.34 : 0;
+            col = f.explored[i] ? MEM : NIGHT;
+          } else {
+            bright = 0.48;
+            col = MEM;
+          }
           const o = (y * lw + x) * 4;
-          img.data[o] = NIGHT[0];
-          img.data[o + 1] = NIGHT[1];
-          img.data[o + 2] = NIGHT[2];
-          img.data[o + 3] = Math.round((1 - bright) * 255);
+          D[o] = col[0];
+          D[o + 1] = col[1];
+          D[o + 2] = col[2];
+          D[o + 3] = Math.round((1 - bright) * 255);
         }
       }
       lc.putImageData(img, 0, 0);
@@ -540,8 +779,24 @@ export class Renderer {
         glow(ctx, cx(gx), cy(gy), c * 0.9, '#ff7a33', 0.22 * pulse);
       }
     }
+    if (S.light) for (const q of propLights) glow(ctx, cx(q.x), cy(q.y), c * 0.8, S.light, 0.16 * (still ? 1 : 0.85 + 0.15 * Math.sin(t * 1.7 + q.x * 3 + q.y)));
     for (const a of actors) a.glow();
+    // Torchlight: a wide, faint warm wash around the hero that breathes with the flame.
+    {
+      const fl = still ? 1 : 0.88 + 0.12 * Math.sin(t * 9.3) * Math.sin(t * 4.1);
+      const TX = sxOf(pp.x) + c / 2 + lx;
+      const TY = syOf(pp.y) + c / 2 + ly;
+      const tr = c * (dark ? Math.min(game.stats.sight, 8) : 6) * 0.95;
+      const tg = ctx.createRadialGradient(TX, TY, c * 0.3, TX, TY, tr);
+      tg.addColorStop(0, `rgba(255,170,80,${(0.1 * fl).toFixed(3)})`);
+      tg.addColorStop(0.5, `rgba(255,140,60,${(0.045 * fl).toFixed(3)})`);
+      tg.addColorStop(1, 'rgba(255,120,40,0)');
+      ctx.fillStyle = tg;
+      ctx.fillRect(TX - tr, TY - tr, tr * 2, tr * 2);
+    }
     ctx.restore();
+
+    this.fx.draw(ctx, now, (x) => x * c - v.camX, (y) => y * c - v.camY, c);
 
     // A soft vignette pulls the eye to the middle.
     const vg = ctx.createRadialGradient(v.w / 2, v.h / 2, Math.min(v.w, v.h) * 0.35, v.w / 2, v.h / 2, Math.max(v.w, v.h) * 0.75);
@@ -679,6 +934,7 @@ export class Renderer {
     }
     v.camX -= shX;
     v.camY -= shY;
+    this.capture(run.turn, now);
   }
 
   private bordersFloor(tiles: number[], w: number, h: number, x: number, y: number): boolean {
@@ -696,6 +952,7 @@ export class Renderer {
   /** Something is mid-motion: keep drawing every frame until it settles. */
   get animating(): boolean {
     if (this.flashes.size > 0 || this.trails.length > 0 || this.lunges.size > 0 || this.floats.length > 0) return true;
+    if (this.fx.busy || this.dying.length > 0 || this.hurts.size > 0 || this.camLag) return true;
     const now = performance.now();
     if (now - this.shakeT0 < SHAKE_MS || now - this.arriveT0 < ARRIVE_MS) return true;
     for (const s of this.slides.values()) if (now - s.t0 < STEP_MS) return true;
