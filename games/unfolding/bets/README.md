@@ -6,7 +6,8 @@ three) and every closed one with its verdict.
 
 ## Lifecycle
 
-1. **Idea.** Phil says "what if…". It goes in PLAN.md's *Next up*, or straight to a bet.
+1. **Idea.** Phil says "what if…". It goes in [IDEAS.md](../IDEAS.md) (unranked, with prior art
+   and fit). When Phil promotes it, it moves to PLAN.md's *Next up*, or straight to a bet.
 2. **Prior art.** Look for games that already have the mechanic or something close. For each:
    the game, how it works there, and a link. This is a record, not a judgement: originality is
    neither a goal nor a problem. When a bet runs into trouble, check how those games solved it.
