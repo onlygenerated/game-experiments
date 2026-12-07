@@ -8,6 +8,12 @@ entry names the principle.
 
 ---
 
+**2026-12-07 — Every world misses some rules; one reading order.** Each full-rulebook world
+leaves out 2–3 of the optional rules (Hunger, Durability, Weight, Elements, Arcana,
+Commerce); Peril, Things, Growth, Darkness and Bestiary are always in. Rules are always
+listed in one fixed order. *Why:* Phil, after three worlds: a world should be missing
+something, and worlds should compare at a glance.
+
 **2026-12-07 — No shrines in full-rulebook worlds, for now.** Floors place no Rule Shrine;
 levels change only with depth (Peril and Bestiary pressure). *Why:* Phil: with every rule
 on from the start, shrines seem unnecessary (and Watch kept walking back to a refused one).

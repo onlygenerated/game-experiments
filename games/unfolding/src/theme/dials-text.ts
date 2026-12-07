@@ -200,15 +200,13 @@ export const DIAL_MESSAGES = {
   foeDrinks: 'The {foe} drinks a potion.',
   heavyBlow: 'The {foe} lands a heavy blow.',
   /** The opening rulebook (bet 003), one rule per line. */
-  book: '{rule} · {name}: {what}',
-  bookPlain: '{rule}: {what}',
-  absent: 'Absent here: {rules}.',
+  book: '{rule}  {gauge}  {name}',
+  bookAbsent: '{rule}  {gauge}  absent',
 } as const;
 
-/** What a rule does at this level, for the opening rulebook: the level's line, or the rule's own tagline at Firm (today's game). */
-export function levelWhat(rule: string, lv: number, tagline: string): string {
-  const l = DIAL_WORDS[rule]?.levels?.[lv - 1];
-  return !l || lv === 2 ? tagline : l;
+/** A four-notch gauge for a level: ■■□□ is Firm (today's game), ···· is absent. */
+export function gauge(level: number): string {
+  return level <= 0 ? '····' : '■'.repeat(level) + '□'.repeat(4 - level);
 }
 
 export function dialMessage(key: keyof typeof DIAL_MESSAGES, vars: Record<string, string | number> = {}): string {
