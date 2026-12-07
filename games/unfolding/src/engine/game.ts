@@ -83,6 +83,10 @@ export type GameEvent =
   | { type: 'story'; title: string; eyebrow: string; lines: string[]; hint?: string }
   /** Aimed harm flew over these tiles (for the renderer to draw). */
   | { type: 'shot'; path: Pos[] }
+  /** A foe struck or shot at the player, hit or miss (for the renderer: a bump or a missile). */
+  | { type: 'foeAttack'; id: number; from: Pos; ranged: boolean }
+  /** The player spent mana on a spell (for the renderer). */
+  | { type: 'cast'; ability: 'cleave' | 'mend' }
   | { type: 'death' }
   /** The player reached the Heart: the world's Age is over. */
   | { type: 'victory' }
@@ -700,11 +704,13 @@ export class Game implements RuleHost {
         return 0;
       }
       p.mana -= costMana;
+      this.events.push({ type: 'cast', ability: 'cleave' });
       this.log(this.lex.t('cleave'), 'good');
       for (const m of targets) if (this.run.monsters.includes(m)) this.harm(m);
       return this.stats.attackCost;
     }
     p.mana -= costMana;
+    this.events.push({ type: 'cast', ability: 'mend' });
     const before = p.hp;
     p.hp = Math.min(this.stats.maxHp, p.hp + Math.ceil(this.stats.maxHp * B.arcana.mendFraction * dial(this.ctx, 'arcana').power));
     this.count('healMend', p.hp - before);
@@ -1643,6 +1649,7 @@ export class Game implements RuleHost {
   private monsterAttack(m: Monster, ranged = false) {
     const s = this.stats;
     const p = this.run.player;
+    this.events.push({ type: 'foeAttack', id: m.id, from: { x: m.x, y: m.y }, ranged });
     const name = this.monsterName(m);
     if (s.enemyHit < 1 && !this.rng.chance(s.enemyHit)) {
       this.log(this.lex.t(ranged ? 'foe.shoots.miss' : 'foe.miss', { foe: name }), 'dim');

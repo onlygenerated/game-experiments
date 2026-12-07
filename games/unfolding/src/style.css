@@ -2188,7 +2188,6 @@ button.primary:hover:not(:disabled) {
   border-bottom-color: var(--brass);
   color: var(--brass-hi);
 }
-
 /* Watch mode: the hero plays itself; Stop and the speed take Wait and Look's places. */
 .pad-actions .pad-speed[hidden] { display: none; }
 .watching .pad-actions .pad-wait,
@@ -2210,4 +2209,137 @@ button.primary:hover:not(:disabled) {
   border-radius: 10px;
   background: #1d1530;
   color: #ecdfff;
+}
+
+/* =================================================================== watch
+   Watch mode's depth marker: a narrow shaft down the map's right edge. The
+   hero's lantern slides down it as the run goes deeper; red notches mark
+   where earlier heirs fell, a brass line the world's record. */
+.depth-gauge {
+  position: absolute;
+  top: 56px;
+  right: max(10px, env(safe-area-inset-right, 0px));
+  bottom: 72px;
+  width: 34px;
+  pointer-events: none;
+  z-index: 2;
+}
+.depth-gauge[hidden] { display: none; }
+.depth-gauge .shaft {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 8px;
+  right: 8px;
+  border-radius: 4px;
+  background: linear-gradient(to bottom, rgba(70, 60, 48, 0.75), rgba(14, 10, 10, 0.85));
+  box-shadow: inset 0 0 0 1px rgba(201, 162, 92, 0.35), 0 1px 6px rgba(0, 0, 0, 0.5);
+}
+.depth-gauge i {
+  position: absolute;
+  left: 50%;
+  font-style: normal;
+  transform: translate(-50%, -50%);
+}
+.depth-gauge .tick {
+  width: 12px;
+  height: 1px;
+  background: rgba(201, 162, 92, 0.5);
+}
+.depth-gauge .tick b {
+  position: absolute;
+  right: 14px;
+  top: -7px;
+  font: 600 10px/1 var(--mono, monospace);
+  color: rgba(232, 220, 196, 0.55);
+}
+.depth-gauge .fell {
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+  background: #b5413a;
+  opacity: 0.7;
+}
+.depth-gauge .fell.many { background: #e05a48; opacity: 1; height: 4px; }
+.depth-gauge .best {
+  width: 18px;
+  height: 2px;
+  background: #e8c071;
+}
+.depth-gauge .best b {
+  position: absolute;
+  right: 20px;
+  top: -6px;
+  white-space: nowrap;
+  font: 700 10px/1 var(--mono, monospace);
+  color: #e8c071;
+  text-shadow: 0 1px 2px #000;
+}
+.depth-gauge .here {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #fff3c4, #ffc65a 45%, #b86a1c 100%);
+  box-shadow: 0 0 10px 3px rgba(255, 190, 90, 0.55);
+  transition: top 0.6s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.depth-gauge .here b {
+  position: absolute;
+  right: 22px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(20, 14, 10, 0.85);
+  border: 1px solid rgba(232, 192, 113, 0.6);
+  font: 700 12px/1 var(--mono, monospace);
+  color: #ffe7a3;
+}
+@media (prefers-reduced-motion: reduce) {
+  .depth-gauge .here { transition: none; }
+}
+
+/* The death replay: the last few seconds before the heir fell. */
+.replay {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+}
+.replay canvas {
+  width: auto;
+  height: auto;
+  max-width: min(100%, 420px);
+  max-height: 42vh;
+  border-radius: 10px;
+  border: 1px solid var(--line, #3a3330);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  background: #07080c;
+}
+.replay figcaption {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: var(--muted, #a49a8a);
+  font-size: 14px;
+}
+
+/* Phones: with Watch on the bar there can be seven buttons, so each stacks its
+   icon over a small word instead of side by side. */
+@media (max-width: 860px) {
+  .play-screen:not(.pad-always) .pad-actions {
+    gap: 4px;
+  }
+  .play-screen:not(.pad-always) .pad-actions button {
+    flex-direction: column;
+    gap: 2px;
+    padding: 0 2px;
+    font-size: 11.5px;
+    line-height: 1;
+  }
+  .play-screen:not(.pad-always) .pad-actions button .lbl {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
 }
