@@ -126,3 +126,7 @@ window of time, or percent of pack weight filled."
   004's play-style tuning: the stats are how you judge a style. Answers part of killed bet 001's
   verdict ("a progress bar hides the run's story") by showing how the run is going, not just
   how deep it is. Small enough to build alongside 004.
+- **Built (2026-12-07, UI):** a small card at the map's top-left while Watch is on
+  (`src/ui/watch-stats.ts`): a health sparkline over the last 40 turns with its average, damage
+  dealt vs taken per turn as two bars, and pack slots filled (the pack counts slots, not weight:
+  12 slots). Computed in the UI from state before and after each action; no engine hook.

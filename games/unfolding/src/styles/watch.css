@@ -87,6 +87,84 @@
   .depth-gauge .here { transition: none; }
 }
 
+/* ============================================================= watch stats
+   Live stats while the hero plays (idea I-04): a small card in the map's
+   top-left corner. Health sparkline, damage dealt vs taken per turn, pack
+   slots. Glanceable, no taps. */
+.watch-stats {
+  position: absolute;
+  top: 10px;
+  left: max(10px, env(safe-area-inset-left, 0px));
+  z-index: 2;
+  display: grid;
+  gap: 5px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: rgba(14, 10, 10, 0.72);
+  border: 1px solid rgba(201, 162, 92, 0.35);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  font: 700 11px/1 var(--mono, monospace);
+  color: #e8dcc4;
+  --ws-good: #8fd694;
+  --ws-warn: #e8c071;
+  --ws-bad: #ff7a6a;
+  --ws-out: #ffd36b;
+  --ws-in: #ff8a7a;
+}
+.watch-stats[hidden] { display: none; }
+.board:has(.lookcard) .watch-stats { display: none; }
+.watch-stats .ws-row {
+  display: grid;
+  grid-template-columns: 14px 72px 34px;
+  align-items: center;
+  gap: 6px;
+}
+.watch-stats .ws-ico { text-align: center; color: rgba(232, 220, 196, 0.7); }
+.watch-stats .ws-hp { color: var(--ws-bad); }
+.watch-stats .ws-num { text-align: right; }
+.watch-stats .good { color: var(--ws-good); }
+.watch-stats .warn { color: var(--ws-warn); }
+.watch-stats .bad { color: var(--ws-bad); }
+.watch-stats .ws-spark { display: block; overflow: visible; }
+.watch-stats .ws-spark .ws-line { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+.watch-stats .ws-spark .ws-area { fill: currentColor; opacity: 0.18; }
+.watch-stats .ws-spark .ws-danger { stroke: rgba(255, 122, 106, 0.45); stroke-width: 1; stroke-dasharray: 2 2; }
+.watch-stats .ws-bars { display: grid; gap: 3px; }
+.watch-stats .ws-bar {
+  display: block;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.watch-stats .ws-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.4s ease-out;
+}
+.watch-stats .ws-bar.out > i { background: var(--ws-out); }
+.watch-stats .ws-bar.in > i { background: var(--ws-in); }
+.watch-stats .ws-pair { display: grid; gap: 1px; text-align: right; font-size: 9.5px; }
+.watch-stats .ws-pair .out { color: var(--ws-out); }
+.watch-stats .ws-pair .in { color: var(--ws-in); }
+.watch-stats .ws-pack {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 1.5px;
+  height: 8px;
+}
+.watch-stats .ws-pack i {
+  border-radius: 1.5px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.watch-stats .ws-pack i.on { background: #c9a25c; }
+.watch-stats .ws-pack.full i.on { background: var(--ws-warn); }
+@media (prefers-reduced-motion: reduce) {
+  .watch-stats .ws-bar > i { transition: none; }
+}
+
 /* The death replay: the last few seconds before the heir fell. */
 .replay {
   margin: 0;
