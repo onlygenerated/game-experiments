@@ -1,0 +1,489 @@
+/* The play screen: top bar, map board, sidebar, log, action bar. */
+
+/* ------------------------------------------------------------------ play */
+
+.play-screen {
+  max-width: none;
+  padding: 0;
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'top top'
+    'log side'
+    'board side'
+    'pad side';
+}
+
+.topbar {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-2);
+  font-size: 14px;
+}
+.topbar .brand {
+  font-family: var(--display);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #d9c9ff;
+}
+.topbar .tb-world {
+  font-family: var(--display);
+}
+.topbar .tb-heir,
+.topbar .tb-depth {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--muted);
+}
+.topbar .tb-depth {
+  color: var(--gold);
+}
+.topbar .tb-floor {
+  color: var(--muted);
+  font-style: italic;
+}
+/* The mechanical name beside a themed one: "Headcount  Peril". */
+.gloss {
+  font-family: var(--mono);
+  font-size: 0.62em;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  vertical-align: middle;
+  margin-left: 0.4em;
+}
+p.gloss {
+  margin: -0.2em 0 0.6em;
+  font-size: 12px;
+}
+.premise-name {
+  display: block;
+  font-size: 12px;
+  color: #c7b6f0;
+  font-style: italic;
+}
+.borrowed {
+  margin: 0.4em 0 0;
+  padding-left: 1.2em;
+  color: var(--muted);
+  font-size: 13px;
+}
+.topbar .tb-hp {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: #f3a49c;
+}
+.topbar .tb-hp.low {
+  color: #fff;
+  background: #8a2a26;
+  padding: 1px 6px;
+  border-radius: 5px;
+}
+.topbar .spacer {
+  flex: 1;
+}
+.topbar button {
+  padding: 4px 10px;
+  font-size: 13px;
+}
+
+.board {
+  grid-area: board;
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  background: #07080c;
+}
+.board canvas {
+  display: block;
+  /* The map handles its own drags; the browser must not scroll or zoom from it. */
+  touch-action: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: crosshair;
+}
+.board.dragging canvas {
+  cursor: grabbing;
+}
+.recenter {
+  position: absolute;
+  right: max(12px, env(safe-area-inset-right, 0px));
+  bottom: 12px;
+  padding: 8px 14px;
+  font-size: 13px;
+  background: rgba(19, 23, 34, 0.92);
+  border-color: var(--accent-2);
+  color: #e6d9ff;
+  box-shadow: 0 6px 20px #0009;
+}
+
+.log {
+  grid-area: log;
+  font-family: var(--mono);
+  font-size: 13px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+  line-height: 1.45;
+  background: var(--bg-2);
+  /* The full history scrolls (drag it with a finger); the newest line sits
+     at the bottom, against the map. */
+  display: flex;
+  flex-direction: column;
+  height: calc(6 * 1.45em + 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  /* Soft fade at the top edge hints that there is more above. */
+  mask-image: linear-gradient(to bottom, transparent 0, #000 0.7em);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 0.7em);
+}
+.log p {
+  margin: 0;
+}
+.log p:first-child {
+  margin-top: auto;
+}
+.tone-good {
+  color: var(--good);
+}
+.tone-bad {
+  color: var(--bad);
+}
+.tone-rule {
+  color: var(--accent);
+  font-weight: 600;
+}
+.tone-dim {
+  color: var(--muted);
+}
+
+.side {
+  grid-area: side;
+  border-left: 1px solid var(--line);
+  overflow-y: auto;
+  padding: 12px;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  background: var(--bg);
+}
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px 12px 12px;
+}
+.panel h3 {
+  font-family: var(--display);
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.panel h3 small {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.panel p {
+  margin: 0;
+}
+.panel.reveal {
+  animation: reveal 1.4s ease-out;
+}
+
+@keyframes reveal {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+    box-shadow: 0 0 0 1px var(--accent), 0 0 24px #9b7ae066;
+  }
+  40% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    box-shadow: 0 0 0 1px transparent;
+  }
+}
+@keyframes chipglow {
+  0% {
+    box-shadow: 0 0 0 2px var(--accent), 0 0 18px var(--accent-2);
+  }
+  100% {
+    box-shadow: none;
+  }
+}
+
+.bar {
+  margin-bottom: 7px;
+}
+.bar:last-child {
+  margin-bottom: 0;
+}
+.bar-label {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 3px;
+}
+.bar-track {
+  height: 7px;
+  border-radius: 99px;
+  background: #0b0e14;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.18s;
+}
+.bar.hp .bar-fill {
+  background: var(--hp);
+}
+.bar.mana .bar-fill {
+  background: var(--mana);
+}
+.bar.food .bar-fill {
+  background: var(--food);
+}
+.bar.food.low .bar-label {
+  color: var(--warn);
+}
+.bar.xp .bar-fill {
+  background: var(--xp);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 10px;
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+.stats div {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  border-bottom: 1px dashed var(--line);
+  padding: 2px 0;
+}
+.stats dt {
+  color: var(--muted);
+}
+.stats dd {
+  margin: 0;
+  white-space: nowrap;
+}
+.stats .warn dd {
+  color: var(--warn);
+}
+.stats.wide {
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  font-size: 15px;
+}
+
+.items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+}
+.item.empty {
+  color: var(--muted);
+  font-size: 13px;
+  background: transparent;
+  border-style: dashed;
+}
+.item.heavy {
+  border-color: #6b4f23;
+}
+.item-main {
+  display: grid;
+  min-width: 0;
+}
+.item-name {
+  font-size: 14px;
+}
+.kind-potion .item-name {
+  color: #ffb1cf;
+}
+.kind-weapon .item-name {
+  color: #e4e7ee;
+}
+.kind-armor .item-name {
+  color: #b9c9db;
+}
+.kind-food .item-name {
+  color: var(--food);
+}
+.item-facts {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.heavy .item-facts {
+  color: var(--warn);
+}
+.hidden-props {
+  color: var(--accent);
+  font-size: 11px;
+  letter-spacing: 1px;
+  cursor: help;
+}
+.item-btns {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.item-btns button {
+  padding: 3px 8px;
+  font-size: 12px;
+}
+
+.abilities {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.abilities button {
+  display: grid;
+  justify-items: start;
+  text-align: left;
+}
+.abilities small {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.pad {
+  grid-area: pad;
+  display: none;
+  gap: 12px;
+  padding: 10px 14px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--bg-2);
+  align-items: center;
+  justify-content: space-between;
+}
+.dpad {
+  display: grid;
+  grid-template-columns: repeat(3, 52px);
+  grid-template-rows: repeat(3, 46px);
+  gap: 5px;
+}
+.dpad button {
+  padding: 0;
+  font-size: 20px;
+}
+.pad-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  /* Rows match the direction pad's, so a third row (Fire) costs no height. */
+  grid-auto-rows: 46px;
+  gap: 5px 8px;
+}
+.pad-fire {
+  grid-column: span 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #7fe0cf;
+  border-color: #7fe0cf;
+  color: #0d2420;
+  font-weight: 700;
+}
+.pad-fire small {
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pad-fire:disabled {
+  background: transparent;
+  color: #7fe0cf;
+  border-color: #2f5a54;
+}
+.pad-fire[hidden] {
+  display: none;
+}
+.pad-actions button {
+  min-width: 0;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+/* Stairs: dim until you stand on them, then lit in the stairs' own gold. */
+/* Wide enough for its longest label, so lighting up never shifts the pad. */
+.pad-actions button.pad-stairs {
+  min-width: 96px;
+}
+.pad-actions button.pad-stairs.here {
+  background: #f2c46d;
+  border-color: #f2c46d;
+  color: #2a1e08;
+  font-weight: 700;
+  box-shadow: 0 0 0 3px rgba(242, 196, 109, 0.25);
+}
+.pad-actions button.on,
+.topbar button.on {
+  border-color: var(--accent);
+  color: #ecdfff;
+  background: #241c38;
+}
+
+/* The Pack and Stats sheets and their buttons only exist on narrow screens. */
+.pad-sheet,
+.sheet-scrim,
+.sheet-head,
+.panel.sheet-only {
+  display: none;
+}
+.tb-short {
+  display: none;
+}
+
+/* Touch screens: tapping the map walks, so the bar of actions shows and the
+   direction pad stays tucked away unless the player turns it on. */
+@media (pointer: coarse) {
+  .pad {
+    display: flex;
+  }
+  .dpad {
+    display: none;
+  }
+  .topbar .tb-keys {
+    display: none;
+  }
+}

@@ -1,0 +1,96 @@
+/* The Options panel. */
+
+/* ---------------------------------------------------------------- options */
+
+.options {
+  max-width: 680px;
+}
+.opt-group {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.opt-group h3 {
+  font-family: var(--mono);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+  font-weight: 500;
+}
+.opt {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.opt legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.opt p {
+  margin: 0;
+}
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0;
+  border: 1px solid var(--line-2);
+  border-radius: 9px;
+  overflow: hidden;
+  justify-self: start;
+  max-width: 100%;
+}
+.seg input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.seg label {
+  padding: 7px 14px;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--muted);
+  border-right: 1px solid var(--line);
+  background: var(--panel-2);
+}
+.seg label:last-of-type {
+  border-right: 0;
+}
+.seg input:checked + label {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 650;
+}
+.seg input:focus-visible + label {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.confirm {
+  max-width: 520px;
+}
+.confirm .confirm-btns {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.confirm > .muted {
+  text-align: center;
+  margin: 10px 0 0;
+}
+
+.start-new .ghost {
+  margin-top: 8px;
+  width: 100%;
+}
+
+/* The Reduce motion option, alongside the system setting. */
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  animation: none !important;
+  transition: none !important;
+}

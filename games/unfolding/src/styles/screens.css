@@ -1,0 +1,159 @@
+/* Title, heir, death and victory screens. */
+
+/* --------------------------------------------------------------- screens */
+
+.screen {
+  min-height: 100%;
+  padding: 32px max(16px, env(safe-area-inset-right, 0px)) 48px max(16px, env(safe-area-inset-left, 0px));
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+.title-screen .hero {
+  text-align: center;
+  padding: 48px 0 32px;
+}
+.logo {
+  font-family: var(--display);
+  font-size: clamp(44px, 9vw, 84px);
+  letter-spacing: 0.08em;
+  font-weight: 700;
+  background: linear-gradient(180deg, #f4ead2 10%, #b99cf0 95%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.title-screen .lede {
+  margin: 16px auto 0;
+}
+.title-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: 20px;
+}
+.title-cols > section {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+.title-cols h2 {
+  font-family: var(--display);
+  font-size: 20px;
+  margin-bottom: 8px;
+}
+.start-new .big {
+  margin-top: 12px;
+  width: 100%;
+}
+.worlds {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.world-card {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px 14px;
+  display: grid;
+  gap: 8px;
+}
+.wc-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.wc-head h3 {
+  font-family: var(--display);
+  font-size: 17px;
+}
+.wc-btns,
+.heir-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.chip {
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  border: 1px solid #4a3d66;
+  background: #1d1729;
+  color: #dccbff;
+}
+button.chip:hover {
+  background: #2a2140;
+}
+.chip sup {
+  color: var(--gold);
+  margin-left: 2px;
+}
+.chip.fresh {
+  animation: chipglow 1.6s ease-out;
+}
+
+.heir-screen,
+.death-screen {
+  max-width: 720px;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  padding-top: 64px;
+}
+.heir-screen h1,
+.death-screen h1 {
+  font-family: var(--display);
+  font-size: clamp(30px, 6vw, 44px);
+}
+.heir-screen h2 {
+  font-family: var(--display);
+  font-size: 18px;
+  margin-top: 8px;
+}
+.repeal {
+  display: grid;
+  gap: 6px;
+}
+.repeal-opt {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+.repeal-opt span {
+  display: grid;
+  gap: 2px;
+}
+.repeal-opt:has(input:checked) {
+  border-color: var(--accent-2);
+  background: #1a1626;
+}
+.repeal-opt.locked {
+  opacity: 0.55;
+  cursor: default;
+}
+.repeal-opt input {
+  margin-top: 4px;
+  accent-color: var(--accent);
+}
+.variant-tag {
+  color: var(--gold);
+  font-size: 12px;
+  font-family: var(--mono);
+}

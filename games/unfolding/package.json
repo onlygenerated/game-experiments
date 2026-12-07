@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "golden": "UPDATE_GOLDEN=1 vitest run golden",
     "typecheck": "tsc --noEmit",
     "smoke": "vite build && node tools/smoke.mjs",
     "single": "vite build --mode single && node tools/inline.mjs",

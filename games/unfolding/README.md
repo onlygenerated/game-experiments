@@ -123,25 +123,55 @@ the cursor. **Options** (`o`) is saved per browser:
 | Reduce motion | On · Off |
 | Plain labels (call things what they do: HP, common foe, healing item) | On · Off |
 
-## Layout
+## Layout: UI files and mechanics files
+
+The code is split so a **UI thread** and a **mechanics thread** can work at the
+same time without editing the same files. Before starting, check which side your
+change is on and stay there. If a change really needs both, do the mechanics
+part in one small PR and the UI part in another.
+
+**Mechanics** (rules, turn loop, content; no DOM, no canvas):
 
 | Path | What |
 |---|---|
-| `src/rules/modules.ts` | Each rule's behaviour: prerequisites and hooks |
-| `src/rules/rules.ts` | The rule graph (frontier, groups, pool), derived stats, shrine previews |
-| `src/rules/harm.ts` | Means of Harm: Strike, Volley, Arcanum, Discourse |
-| `src/engine/aim.ts` | Aiming geometry: lines and rays |
-| `src/theme/` | The lexicon, base vocabulary and bundles; *The Old Stone* and *The Plain* |
-| `src/theme/premises/` | The six themed premises: every word a world of that kind shows |
 | `src/engine/game.ts` | Turn loop, combat, shrines, rule adoption, death and graves |
-| `src/engine/dungeon.ts` | Floor layout — a pure function of world seed and depth |
+| `src/engine/dungeon.ts` | Floor layout, a pure function of world seed and depth |
 | `src/engine/content.ts` | Item and monster catalogues, floor population |
+| `src/engine/balance.ts` | Every tuning number |
 | `src/engine/world.ts` | World creation, heir names, persistence |
-| `src/ui/` | Canvas renderer, sidebar/modals, app controller and input |
-| `src/ui/art/` | The illustrated map: procedural sprites, tiles, foe traits, and depth strata (stone colour and props every 3 depths) |
+| `src/engine/travel.ts`, `aim.ts`, `fov.ts` | Pathing for auto-travel, aiming lines, sight |
+| `src/rules/` | Each rule's behaviour (`modules.ts`), the rule graph (`rules.ts`), Means of Harm (`harm.ts`), dials and axioms |
+| `src/theme/` | Every word a player sees: lexicon, premises, *The Old Stone* and *The Plain* |
+| `src/sim/` | The branch simulator and Run batches pages |
+
+**UI** (what the game looks like and how you control it):
+
+| Path | What |
+|---|---|
+| `src/ui/app.ts` | Screens, the play loop (`act`, `refresh`, `draw`) and overlays. Keep it the hub; put new features in their own file |
+| `src/ui/input/keys.ts` | Keyboard |
+| `src/ui/input/clicks.ts` | Every `data-cmd` button |
+| `src/ui/input/map-gestures.ts` | Map touch and mouse: tap to walk, long press, pinch and wheel zoom |
+| `src/ui/autoplay.ts` | Watch mode and tap-to-travel pacing |
+| `src/ui/camera.ts` | Tile size, following the hero, panning and zoom |
+| `src/ui/render.ts` | Drawing the map each frame |
 | `src/ui/fx.ts` | Spell and hit effects: missiles, rings, particles |
-| `src/ui/describe.ts` | What Look mode / hover says about a tile |
+| `src/ui/art/` | Procedural sprites, tiles, foe traits, depth strata |
+| `src/ui/hud.ts` | HTML for the sidebar, top bar, log and modals |
+| `src/ui/describe.ts` | What Look mode and hover say about a tile |
 | `src/ui/options.ts` | Play options: definitions, defaults, storage |
+| `src/ui/expedition.ts` | The expedition front door |
+| `src/style.css` → `src/styles/*.css` | Styles, one file per screen area (order matters, later files win) |
+
+The one seam both sides touch is `GameEvent` in `src/engine/game.ts`: the
+engine emits events (a hit, a cast, a `say` line) and the UI turns them into
+effects. Adding a new event type is a small mechanics change that a UI PR can
+then use.
+
+**Golden snapshots.** `src/__tests__/golden.json` fingerprints play *and* the
+text the HUD shows, so both kinds of PR may change it. If it conflicts when
+merging main, don't hand-merge it: take either side, then run `npm run golden`
+and commit the result.
 
 ## How the map looks
 

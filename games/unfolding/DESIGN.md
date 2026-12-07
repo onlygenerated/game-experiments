@@ -211,6 +211,8 @@ explore floor → fight, loot, find shrine → draft a rule (or refuse)
 ## 6. Architecture
 
 - **Pure TypeScript engine, no framework.** Canvas renders the map; DOM renders panels.
+  Mechanics (`src/engine/`, `src/rules/`, `src/theme/`) never import from `src/ui/`; the
+  README's Layout section lists which files are UI and which are mechanics.
 - **Rules as modules** (`src/rules/modules.ts`). Each rule is its behaviour only — tier,
   prerequisites, optional exclusive group — plus hooks the engine calls:
   - `derive(stats, player, ctx)` — modify derived stats (attack, attack cost, sight…)
