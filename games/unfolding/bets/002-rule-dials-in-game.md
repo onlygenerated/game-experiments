@@ -1,5 +1,5 @@
 # 002 Rule dials in the game
-Status: Half built (simulator only) · Stream: mechanics, then UI · Opened 2026-12-01
+Status: Closed, Reshape into 003 (2026-12-07) · Stream: mechanics, then UI · Opened 2026-12-01
 Draws on: roguelike-design, "Builds and synergies", "Variety from combinations, not volume".
 
 ## Hypothesis
@@ -23,4 +23,7 @@ https://claude.ai/artifact/XxpVEEkmGwTuG7MC4Bx71s
 floors from the default.
 
 ## Verdict
-(Open.)
+**Reshape** into [003](003-full-rulebook-from-the-start.md). Phil, 2026-12-07: starting with
+nothing is an interesting concept but not fun, because a roguelite should get you into the fun
+quickly. Dials stay, but every world starts with its whole rulebook at its own levels instead of
+drafting rules one by one.
