@@ -1,0 +1,50 @@
+# Unfolding — Decisions
+
+Settled questions and pivots, newest first. Append only: to reverse a decision, add a new entry
+that says what it overrides. One short entry each: date, decision, why, what it overrides.
+
+When the game breaks a principle from [docs/reference/](../../docs/reference/) on purpose, the
+entry names the principle.
+
+---
+
+**2026-12-07 — Plan in bets, not phases.** The phased roadmap is archived; [PLAN.md](PLAN.md)
+lists at most three active bets, each with a fun test and a verdict. *Why:* the game isn't fun
+yet and we want room for pivots; the roadmap planned a direction we had left. *Overrides:*
+ROADMAP.md as the plan.
+
+**2026-12-07 — Two work streams with file boundaries.** UI threads stay in `src/ui` and
+`src/styles`; mechanics threads in `src/engine`, `src/rules`, `src/theme` (see README, Layout).
+*Why:* parallel threads kept colliding in the same files.
+
+**2026-12-06 — Two-finger tap (or M) toggles whole floor vs close-up.** Chosen over a one-finger
+double tap. *Why:* a double tap would delay tap-to-walk.
+
+**2026-12-03 — The expedition is the front door.** A first visit opens straight into an
+expedition; the title screen offers "Or play a hero yourself". *Why:* testing whether tuning
+Orders and watching is more fun than walking (see bet [001](bets/001-expedition-front-door.md)).
+*Breaks on purpose:* "the player's knowledge is the real progression" (roguelike-design) is
+tested here, not assumed.
+
+**2026-12-03 — Expeditions: one new dungeon per batch, ten heirs in turn, Boons last the whole
+expedition.** *Why:* Phil found the first batch page unclear (same level? per run or per
+series?) and wanted to use what he earned.
+
+**2026-12-03 — Graphical look, original procedural art.** Abstract monsters whose shape shows
+their stats; no image files, nothing borrowed. *Why:* it should look like a graphical adventure,
+not text-mode.
+
+**2026-12-01 — Themed premises and axioms off; classic dungeon terms everywhere.** New worlds
+are the classic dungeon while `BALANCE.world.classic` is on. *Overrides:* the premise atlas and
+Phases 5–7 of the old roadmap.
+
+**2026-12-01 — Rules have dials.** Every rule has levels 0–4 (level 2 is the game as it was),
+monsters obey the same dials, worlds start with a few rules at random levels. Use plain mechanic
+names; don't map dials onto premises. Design: https://claude.ai/artifact/XxpVEEkmGwTuG7MC4Bx71s
+
+**2026-11-25 — Two lines of work.** (1) UI and basic playability, inspired by Shattered Pixel
+Dungeon's phone scale and quick start; (2) mechanics and branching, explored in a separate
+simulator (`sim.html`) that runs the real engine.
+
+**2026-11-21 — A new Age resets the rulebook.** Axioms, graves and the chronicle stay.
+Other options are in `BALANCE.heart.newAge`.
