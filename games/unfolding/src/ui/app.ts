@@ -16,6 +16,7 @@ import {
   esc,
   glossHTML,
   helpHTML,
+  historyHTML,
   levelupHTML,
   logHTML,
   lookCardHTML,
@@ -52,6 +53,7 @@ type Overlay =
   | { kind: 'story'; title: string; eyebrow: string; lines: string[]; hint?: string }
   | { kind: 'codex' }
   | { kind: 'help' }
+  | { kind: 'history' }
   | { kind: 'options' }
   | { kind: 'confirm-stairs'; dir: 'up' | 'down' };
 
@@ -242,6 +244,7 @@ export class App {
     game.testing = this.options.testing;
     this.root.innerHTML = `<div class="screen play-screen">
       <header class="topbar"></header>
+      <section class="log" aria-live="polite" data-cmd="history" title="Tap for the full message history"></section>
       <main class="board"><canvas aria-label="Dungeon map"></canvas>
         <button class="recenter" data-cmd="recenter" hidden>⌖ Center on ${esc(game.run.player.name)}</button>
         <div class="toasts" aria-hidden="true"></div>
@@ -250,7 +253,6 @@ export class App {
         <div class="spells"></div>
         <div class="depth-gauge" hidden aria-hidden="true"></div>
         <div class="lookslot"></div></main>
-      <section class="log" aria-live="polite"></section>
       <nav class="pad" aria-label="Controls">
         <div class="dpad">
           ${[[-1, -1, '↖'], [0, -1, '↑'], [1, -1, '↗'], [-1, 0, '←'], [0, 0, '·'], [1, 0, '→'], [-1, 1, '↙'], [0, 1, '↓'], [1, 1, '↘']]
@@ -673,7 +675,15 @@ export class App {
         spells.dataset.html = html;
       }
     }
-    q('.log')!.innerHTML = logHTML(game);
+    const log = q('.log')!;
+    const logHtml = logHTML(game);
+    if (log.dataset.html !== logHtml) {
+      // Follow new messages unless the player has dragged back through the history.
+      const pinned = !log.dataset.html || log.scrollHeight - log.scrollTop - log.clientHeight < 8;
+      log.innerHTML = logHtml;
+      log.dataset.html = logHtml;
+      if (pinned) log.scrollTop = log.scrollHeight;
+    }
     const screen = q('.play-screen')!;
     screen.classList.toggle('has-arcana', game.has('arcana'));
     // The premise sets the mood of the frame around the map too.
@@ -698,6 +708,7 @@ export class App {
     else if (top?.kind === 'axiom') html = axiomBannerHTML(top.harm, top.how, game.lex);
     else if (top?.kind === 'story') html = storyHTML(top);
     else if (top?.kind === 'codex') html = codexHTML(game.world, game.lex);
+    else if (top?.kind === 'history') html = historyHTML(game);
     else if (top?.kind === 'confirm-stairs') html = confirmDescendHTML(game, top.dir);
     else if (game.run.pending?.kind === 'shrine') html = shrineHTML(game);
     else if (game.run.pending?.kind === 'levelup') html = levelupHTML(game);
@@ -710,6 +721,9 @@ export class App {
       el.innerHTML = html;
       el.dataset.html = html;
       el.querySelector<HTMLElement>('.modal')?.scrollTo(0, 0);
+      // The history opens at its newest line, next to where the log was.
+      const list = el.querySelector<HTMLElement>('.history-list');
+      if (list) list.scrollTop = list.scrollHeight;
     }
   }
 
@@ -1604,6 +1618,9 @@ export class App {
         break;
       case 'help':
         this.openOverlay({ kind: 'help' });
+        break;
+      case 'history':
+        this.openOverlay({ kind: 'history' });
         break;
       case 'dismiss':
         this.dismissOverlay();

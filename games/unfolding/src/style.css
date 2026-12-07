@@ -307,12 +307,12 @@ button.chip:hover {
   height: 100%;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 330px;
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
   grid-template-areas:
     'top top'
+    'log side'
     'board side'
-    'pad side'
-    'log side';
+    'pad side';
 }
 
 .topbar {
@@ -430,12 +430,28 @@ p.gloss {
   font-family: var(--mono);
   font-size: 13px;
   padding: 8px 16px;
-  border-top: 1px solid var(--line);
-  min-height: 6.4em;
+  border-bottom: 1px solid var(--line);
+  line-height: 1.45;
   background: var(--bg-2);
+  /* The full history scrolls (drag it with a finger); the newest line sits
+     at the bottom, against the map. */
+  display: flex;
+  flex-direction: column;
+  height: calc(6 * 1.45em + 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  /* Soft fade at the top edge hints that there is more above. */
+  mask-image: linear-gradient(to bottom, transparent 0, #000 0.7em);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 0.7em);
 }
 .log p {
   margin: 0;
+}
+.log p:first-child {
+  margin-top: auto;
 }
 .tone-good {
   color: var(--good);
@@ -775,11 +791,23 @@ p.gloss {
    of log, and a single row of thumb-sized actions at the bottom. Stats, pack
    and rules open as a sheet from the Pack button. */
 @media (max-width: 860px) {
+  /* On a phone the history takes the whole screen. */
+  .overlay:has(.modal.history) {
+    padding: 0;
+  }
+  .modal.history {
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    border: 0;
+    padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(12px, env(safe-area-inset-bottom, 0px));
+  }
   .play-screen {
     height: 100dvh;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto auto;
-    grid-template-areas: 'top' 'board' 'log' 'pad';
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: 'top' 'log' 'board' 'pad';
     overflow: hidden;
   }
   .topbar {
@@ -844,12 +872,8 @@ p.gloss {
     padding: 6px 14px;
     min-height: 0;
     height: calc(3 * 1.4em + 12px);
-    overflow: hidden;
     font-size: 12.5px;
     line-height: 1.4;
-  }
-  .log p:nth-child(n + 4) {
-    display: none;
   }
   /* The sidebar becomes a sheet that slides up over the map. */
   .side {
@@ -988,6 +1012,36 @@ p.gloss {
 }
 .modal-head p {
   margin: 0;
+}
+.modal.history {
+  width: min(100%, 720px);
+  height: calc(100dvh - 32px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.history-list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  line-height: 1.5;
+  padding-right: 4px;
+}
+.history-list p {
+  margin: 0;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--line);
+}
+.history-list p:first-child {
+  margin-top: auto;
+}
+.log[data-cmd] {
+  cursor: pointer;
 }
 .modal footer {
   margin-top: 16px;
@@ -1998,7 +2052,7 @@ button.primary:hover:not(:disabled) {
 .log {
   font-family: var(--body);
   font-size: 14px;
-  border-top: 1px solid var(--brass-lo);
+  border-bottom: 1px solid var(--brass-lo);
 }
 
 /* Sidebar and sheets: framed stone panels with engraved headings. */

@@ -259,12 +259,28 @@ function floorNameHTML(game: Game): string {
   return name ? ` <span class="tb-floor">· ${esc(name)}</span>` : '';
 }
 
-/** The latest notices, newest on top, fading as they get older. */
+/** The whole kept history (the log scrolls), oldest first so the newest sits
+ *  at the bottom next to the map. The last few lines fade as they age; older
+ *  history stays at the faded level. */
 export function logHTML(game: Game): string {
-  const lines = game.run.log.slice(-6).reverse();
+  const lines = game.run.log;
+  const n = lines.length;
   return lines
-    .map((l, i) => `<p class="tone-${l.tone}" style="opacity:${1 - (0.55 * i) / lines.length}">${esc(l.text)}</p>`)
+    .map((l, i) => `<p class="tone-${l.tone}" style="opacity:${Math.max(0.45, 1 - (0.55 * (n - 1 - i)) / 6).toFixed(2)}">${esc(l.text)}</p>`)
     .join('');
+}
+
+/** Full-screen message history: every kept line, oldest first, newest at the bottom. */
+export function historyHTML(game: Game): string {
+  const lines = game.run.log;
+  const body = lines.length
+    ? lines.map((l) => `<p class="tone-${l.tone}">${esc(l.text)}</p>`).join('')
+    : '<p class="tone-dim">Nothing has happened yet.</p>';
+  return `<div class="modal history" role="dialog" aria-label="Message history">
+    <header class="modal-head"><h1>Messages</h1><p class="tone-dim">Newest at the bottom · drag to scroll</p></header>
+    <div class="history-list">${body}</div>
+    <footer><button data-cmd="dismiss" class="primary"><kbd>Esc</kbd> Close</button></footer>
+  </div>`;
 }
 
 // ---------------------------------------------------------------------------
