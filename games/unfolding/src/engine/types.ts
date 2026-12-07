@@ -281,6 +281,11 @@ export interface World {
    * creep up with depth. Off: every rule sits at level 2, as before dials.
    */
   dials?: boolean;
+  /**
+   * A full-rulebook world (bet 003): born with every rule on, each at its own
+   * level from `almanac.start`. Shrines only tune; a new Age restores the book.
+   */
+  rulebook?: boolean;
   /** What the world is made of (engine/almanac.ts). Missing: today's odds. */
   almanac?: Almanac;
   /** The depth each rule last changed level on (one move per floor). */

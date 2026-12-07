@@ -37,7 +37,7 @@ describe('branch simulator', () => {
   });
 
   it('going back and choosing differently forks the tree; choosing the same again reuses the branch', () => {
-    let g = startWorld(3, true);
+    let g = startWorld(3, true, { rulebook: false });
     const tree = new Tree(g);
     g = tree.choose({ kind: 'shrine' }, true, DEFAULT_SETTINGS).game;
     expect(g.run.pending?.kind).toBe('shrine');

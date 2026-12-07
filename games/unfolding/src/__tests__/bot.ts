@@ -89,6 +89,12 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
       if (f.shrine) f.shrine.used = true;
       return { type: 'shrine', rule: null };
     }
+    // A full-rulebook world's shrine only tunes: raise a rule for the shrine's heal.
+    const raise = (f.shrine?.tunes ?? []).filter((t) => t.dir > 0);
+    if (!offers.length && raise.length) {
+      const t = rng.pick(raise);
+      return { type: 'tune', rule: t.rule, dir: t.dir };
+    }
     return { type: 'shrine', rule: offers.length ? rng.pick(offers) : null };
   }
   if (run.pending?.kind === 'levelup') {
@@ -225,6 +231,8 @@ export function botAction(g: Game, rng: Rng): Action {
   if (other) return other;
   if (run.pending?.kind === 'shrine') {
     const offers = run.floor.shrine?.offers ?? [];
+    const raise = (run.floor.shrine?.tunes ?? []).find((t) => t.dir > 0);
+    if (!offers.length && raise) return { type: 'tune', rule: raise.rule, dir: raise.dir };
     return { type: 'shrine', rule: offers.length ? offers[0] : null };
   }
   if (run.pending?.kind === 'levelup') return { type: 'levelup', stat: rng.pick(['str', 'agi', 'vit'] as const) };

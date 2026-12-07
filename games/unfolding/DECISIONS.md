@@ -8,6 +8,11 @@ entry names the principle.
 
 ---
 
+**2026-12-07 — New worlds are born with their full rulebook (bet 003).** Two rules Strong,
+the rest Faint or Firm, at most one seeded rule absent; shrines only tune. `?rulebook=0`
+keeps the old start. *Why:* starting with nothing isn't fun; jump into the fun fast
+(roguelike-design). *Overrides:* new worlds starting with an empty rulebook.
+
 **2026-12-07 — Pivot: a galaxy of worlds, each with its full rulebook; the character changes,
 not the rules.** Every world starts with all its rules on, at its own levels. Players raise
 several characters in parallel, each born into its own world, and portals link worlds. *Why:*
