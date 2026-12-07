@@ -54,7 +54,21 @@ exactly as before. Logic: `src/sim/batch.ts` (tested in `batch.test.ts`); page:
 bot, playing under the Orders saved on the Run batches page (same browser) at 1×–10×.
 It pauses for rule shrines, schism shrines and level-ups so you choose; "Let the hero
 decide … from now on" hands that kind of decision over for the session. Moving, waiting,
-firing, taking the stairs or tapping the map takes the wheel back.
+firing, taking the stairs or tapping the map takes the wheel back. While watching, the
+camera zooms in and glides after the hero, and a depth marker down the map's right edge
+shows the current depth, the world's record and where earlier heirs fell. Every death
+screen replays the last few seconds before the heir fell.
+
+**Expeditions in the game**: "Begin an expedition" on the title screen. Each rung is a new
+dungeon (saved like any world); you watch each heir with Watch mode, or play the rest
+instantly. Clear the quota, pick a Boon, and it applies to every later heir in the game.
+The expedition screen holds the Orders editor, the shaft chart and the ladder. Logic:
+`src/sim/expedition.ts` (tested in `expedition.test.ts`); screen: `src/ui/expedition.ts`.
+Orders are shared with the batch page through `src/sim/orders-ui.ts`.
+
+The expedition is the front door: a first visit (no worlds of your own) opens straight into
+one, with a three-line intro before heir 1. Once you have made a world yourself, the title
+screen comes first, with the expedition on top and "Or play a hero yourself" below.
 
 Open: is it fun to tune Orders and climb? Which Orders and Boons are missing? Measured
 2026-12-03 with default Orders: one world passes "5 of 10 past depth 10" about 93% of
@@ -124,7 +138,8 @@ the cursor. **Options** (`o`) is saved per browser:
 | `src/engine/content.ts` | Item and monster catalogues, floor population |
 | `src/engine/world.ts` | World creation, heir names, persistence |
 | `src/ui/` | Canvas renderer, sidebar/modals, app controller and input |
-| `src/ui/art/` | The illustrated map: procedural sprites, tiles, and foe traits |
+| `src/ui/art/` | The illustrated map: procedural sprites, tiles, foe traits, and depth strata (stone colour and props every 3 depths) |
+| `src/ui/fx.ts` | Spell and hit effects: missiles, rings, particles |
 | `src/ui/describe.ts` | What Look mode / hover says about a tile |
 | `src/ui/options.ts` | Play options: definitions, defaults, storage |
 

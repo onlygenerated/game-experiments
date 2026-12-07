@@ -112,13 +112,18 @@ export function playHeir(world: World, index: number, seed: number, orders: Orde
     g.act(explorerAction(g, rng, opts));
     habits[last] = (habits[last] ?? 0) + 1;
   }
-  const raw = g.run.over ? (g.run.cause ?? '') : g.run.depth > o.maxDepth ? `got below depth ${o.maxDepth}` : 'ran out of time';
+  return resultOf(g, index, seed, rulesAtStart, o.maxDepth, last, habits);
+}
+
+/** What an heir's run came to, from the game it ended in (played by the bot or watched in the game). */
+export function resultOf(g: Game, index: number, seed: number, rulesAtStart: number, maxDepth = 99, lastHabit = 'explore', habits: Record<string, number> = {}): HeirResult {
+  const raw = g.run.over ? (g.run.cause ?? '') : g.run.depth > maxDepth ? `got below depth ${maxDepth}` : 'ran out of time';
   const cause = raw.replace(/ on depth \d+$/, '');
   const m = /^slain by an? (.+)$/.exec(cause);
   return {
     index,
     seed,
-    depth: Math.min(g.run.depth, o.maxDepth + 1),
+    depth: Math.min(g.run.depth, maxDepth + 1),
     won: !!g.run.won,
     cause,
     foe: m ? m[1] : null,
@@ -126,9 +131,9 @@ export function playHeir(world: World, index: number, seed: number, orders: Orde
     kills: g.run.player.kills,
     turns: g.run.turn,
     potions: g.tally.potionsDrunk ?? 0,
-    rules: world.rules.length,
+    rules: g.world.rules.length,
     rulesAtStart,
-    lastHabit: last,
+    lastHabit,
     habits,
   };
 }

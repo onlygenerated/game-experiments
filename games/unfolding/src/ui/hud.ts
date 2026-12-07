@@ -402,11 +402,13 @@ export function helpHTML(L: Lexicon = lexiconOf(DEFAULT_PREMISE)): string {
       <div><dt>f</dt><dd>${esc(L.t('help.fire'))}</dd></div>
       <div><dt>g · ,</dt><dd>Pick up what's here</dd></div>
       <div><dt>; · v</dt><dd>Look: inspect any tile (arrows move the cursor, Esc leaves)</dd></div>
+      <div><dt>m · mouse wheel</dt><dd>Map: switch between the whole floor and a close-up · zoom</dd></div>
       <div><dt>c</dt><dd>Codex</dd></div>
       <div><dt>o</dt><dd>Options</dd></div>
       <div><dt>Tap the map</dt><dd>Walk there (one step if it's next to you, or attack a foe beside you); stops if a foe appears or you're hurt. Tap yourself to wait or take the stairs. In Look mode, inspect it</dd></div>
       <div><dt>Drag the map</dt><dd>Look around; your next move recenters</dd></div>
       <div><dt>Press and hold the map</dt><dd>Describe that tile</dd></div>
+      <div><dt>Pinch the map · tap with two fingers</dt><dd>Zoom · switch between the whole floor and a close-up</dd></div>
     </dl>
     <p class="muted small">${L.t('help.legend')}</p>
     <footer><button data-cmd="dismiss" class="primary"><kbd>Esc</kbd> Close</button></footer>
