@@ -35,6 +35,13 @@ export const BALANCE = {
   },
   /** Bet 008 Layout Maze: chance a dead end is knocked through into a loop; 3×3 chambers per floor. */
   maze: { braid: 0.3, chambers: 4 },
+  /**
+   * Bosses: one monster of the world's Ruling family guards the stairs down on every
+   * `every`th floor and on the Heart's floor. Made `depth` floors deeper (so Toughness and
+   * Ramp shape it like any foe), then HP ×hp, attack +atk, XP ×xp; it drops one piece of
+   * arms made `dropDepth` floors deeper. Only worlds of variables (bet 008) have bosses.
+   */
+  bosses: { every: 5, depth: 3, hp: 3, atk: 1, xp: 6, dropDepth: 2 },
   /** Bet 008 flags. */
   flags: {
     /** Chance a new world has each flag (at most one per world). */

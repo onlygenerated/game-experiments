@@ -1,7 +1,9 @@
 import { DIRS, distanceMap, idx, passable } from '../engine/dungeon.ts';
 import type { Action, Game } from '../engine/game.ts';
 import type { Rng } from '../engine/rng.ts';
-import { T_UP, type Item } from '../engine/types.ts';
+import { MONSTERS } from '../engine/content.ts';
+import { BALANCE } from '../engine/balance.ts';
+import { T_UP, type Item, type Monster } from '../engine/types.ts';
 import { derive } from '../rules/rules.ts';
 
 /**
@@ -77,6 +79,54 @@ export function potionAction(g: Game, phase: 'fight' | 'calm'): Action | null {
   }
   return null;
 }
+
+/**
+ * Bosses: can the hero win a straight fight? Compares the turns each side needs to kill the
+ * other: the hero's hits (healing potions count as HP, a Speed potion halves the hero's turns)
+ * against the boss's. A rough guess, as a person would make from the numbers they can see.
+ */
+export function canBeatBoss(g: Game, boss: Monster): boolean {
+  const p = g.run.player;
+  const s = g.stats;
+  const heroDmg = Math.max(1, Math.ceil(s.attack * BALANCE.harm.power[g.ctx.harm]) - boss.def);
+  const bossDmg = Math.max(1, boss.atk - s.defense);
+  const heals = p.inventory.filter(isHealing).length;
+  const hp = p.hp + heals * Math.max(BALANCE.potion.heal, Math.round(s.maxHp * BALANCE.potions.healing));
+  const fast = p.haste || typed(g, 'speed') ? 2 : 1;
+  const heroTurns = (Math.ceil(boss.hp / heroDmg) * s.attackCost) / fast;
+  const bossTurns = Math.ceil(hp / bossDmg) / MONSTERS[boss.kind].speed;
+  return heroTurns <= bossTurns * BOSS_MARGIN;
+}
+/** Fight a boss only if the hero kills it in this share of the time it would take the boss. */
+export const BOSS_MARGIN = 0.75;
+
+/**
+ * Bosses guard the stairs down. Fight one that looks beatable (drinking Speed first when it
+ * gets close); otherwise keep away from it while there is anything else to do, and if it has
+ * noticed you, drink Speed and run past it for the stairs. Null: no boss to worry about.
+ * Returns 'avoid' when the explorer should steer around the boss but act as usual.
+ */
+export function bossAction(g: Game, rng: Rng): Action | 'avoid' | null {
+  const run = g.run;
+  const p = run.player;
+  const f = run.floor;
+  const boss = run.monsters.find((m) => m.boss && m.spotted);
+  if (!boss) return null;
+  const d = Math.max(Math.abs(boss.x - p.x), Math.abs(boss.y - p.y));
+  const speed = typed(g, 'speed');
+  if (canBeatBoss(g, boss)) {
+    if (boss.aware && d <= 3 && speed && !p.haste) return { type: 'use', id: speed.id };
+    return null;
+  }
+  // Locked stairs with the key still out: there's no running past it yet.
+  if (f.key) return 'avoid';
+  if (!boss.aware) return 'avoid';
+  if (speed && !p.haste) return { type: 'use', id: speed.id };
+  if (p.x === f.stairs.x && p.y === f.stairs.y) return { type: 'descend' };
+  return stepToward(g, f.stairs, rng);
+}
+/** How far from a boss the explorer keeps while avoiding it. */
+export const BOSS_BERTH = 6;
 
 const seenRooms = new WeakMap<Game, { floor: unknown; layout: unknown; rooms: Set<number> }>();
 /** Floors whose merchant the explorer has already visited. */
@@ -168,6 +218,19 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
     const a = better('armor');
     if (a) return { type: 'equip', id: a.id };
   }
+  const bossPlan = bossAction(g, rng);
+  if (bossPlan && bossPlan !== 'avoid') {
+    why('boss');
+    return bossPlan;
+  }
+  const boss = bossPlan === 'avoid' ? run.monsters.find((m) => m.boss) : undefined;
+  const clear = (t: { x: number; y: number }) => !boss || Math.max(Math.abs(boss.x - t.x), Math.abs(boss.y - t.y)) > BOSS_BERTH;
+  // Sneaking past a sleeping boss: don't stop to swing at it.
+  if (boss && Math.max(Math.abs(boss.x - p.x), Math.abs(boss.y - p.y)) <= 2 && !f.key) {
+    why('boss');
+    if (p.x === f.stairs.x && p.y === f.stairs.y) return { type: 'descend' };
+    return stepToward(g, f.stairs, rng);
+  }
   why('fight');
   const quaff = potionAction(g, 'fight') ?? potionAction(g, 'calm');
   if (quaff) return quaff;
@@ -204,7 +267,7 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
   };
   // Once a floor has drifted, its rooms will only move again: head for the stairs, which stay put.
   const diving = run.depth >= (opts.diveFrom ?? Infinity);
-  const unseen = f.shifts || diving ? [] : f.rooms.map((_, i) => i).filter((i) => !mem!.rooms.has(i));
+  const unseen = f.shifts || diving ? [] : f.rooms.map((_, i) => i).filter((i) => !mem!.rooms.has(i) && clear(centre(i)));
   const near = (ts: { x: number; y: number }[]) => {
     const dist = distanceMap(f, p);
     return ts.filter((t) => dist[idx(f, t.x, t.y)] > 0).sort((a, b) => dist[idx(f, a.x, a.y)] - dist[idx(f, b.x, b.y)])[0];
@@ -219,6 +282,7 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
       const spareWeapon = kind === 'weapon' && !p.inventory.some((x) => x.kind === 'weapon');
       return spareWeapon || gearScore(g, kind, i.item) > gearScore(g, kind, p[kind]) + 0.01;
     })
+    .filter(clear)
     .map((i) => ({ x: i.x, y: i.y }));
   const shrine = f.shrine && !f.shrine.used ? [f.shrine.pos] : [];
   if (f.schism && g.schismOpen(f.schism)) shrine.push(f.schism.pos);

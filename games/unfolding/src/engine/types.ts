@@ -168,6 +168,10 @@ export interface Monster {
   carry?: Item | null;
   /** Hunted (bet 008 flag): the unique monster that follows you down. */
   hunter?: boolean;
+  /** A boss (BALANCE.bosses): guards the stairs down; stays put until it notices you. */
+  boss?: boolean;
+  /** A boss you have seen: the "boss in sight" event fired for it. */
+  spotted?: boolean;
 }
 
 export interface Player {
