@@ -8,6 +8,15 @@ entry names the principle.
 
 ---
 
+**2026-12-08 — Approve a hero first; pinning is separate from running.** A new world has no
+hero until you build one (character, then style) and approve it; only then can you play it or
+let the AI run it. The live view is "pinned" worlds at the top of home (up to three): pinning
+adds the world's live card, and Run starts it. Leaving a world you're playing asks whether the
+AI keeps playing it (pinned, if there's room) or it stops. Each world in the list shows two
+parts, World and Hero with stats, to compare at a glance. *Why:* Phil, 2026-12-08.
+*Overrides:* the automatic best-fit hero, "Run live" (which pinned and started at once), and
+the topbar's Quit.
+
 **2026-12-08 — One hero per world; home is your worlds, with up to three live.** A world gets
 one hero and no heirs or graves: when the hero falls (or wins), that world's story is over.
 The game opens on a home screen with no worlds: you create worlds (as many as you like), and

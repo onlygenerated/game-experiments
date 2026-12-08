@@ -23,7 +23,7 @@ and [phil-taste](../../docs/reference/phil-taste.md). Mobile first. Last scored 
 | # | Bet | Stream | Status |
 |---|---|---|---|
 | 004 | [Characters that fit worlds](bets/004-characters-that-fit-worlds.md) | mechanics, then UI | Built: four characters with fit badges and three AI play styles on every opening card; awaiting play |
-| 006 | [Many worlds at once](bets/006-many-worlds-at-once.md) | UI | Built: home lists every world (sortable), up to 3 live at once with look-in, take control and decisions that wait; one hero per world; awaiting play |
+| 006 | [Many worlds at once](bets/006-many-worlds-at-once.md) | UI | Built: home lists every world (sortable), up to 3 live at once with look-in, take control and decisions that wait; one hero per world, built and approved before play; pin to the top, then Run; awaiting play |
 
 ## Next up (ranked; Phil reorders)
 

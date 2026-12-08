@@ -168,7 +168,7 @@ function heroHTML(game: Game): string {
 }
 
 /** How the AI plays this hero: three presets as starting points, then every Order as a slider. */
-function styleHTML(game: Game): string {
+function styleHTML(game: Game, building = false): string {
   const o = runOrders(game);
   const preset = presetOf(o);
   const chips = STYLE_IDS.map(
@@ -182,11 +182,18 @@ function styleHTML(game: Game): string {
       <ol class="orders">${ORDER_DIALS.filter((d) => !d.when || d.when(game)).map((d) => orderRowHTML(d, o)).join('')}</ol>
       <p class="muted small style-line">Otherwise it fights what comes, picks up loot, and takes the stairs.</p>
     </section>
-    <div class="opening-go three">
+    ${
+      building
+        ? `<div class="opening-go">
+      <button class="big" data-cmd="opening-step" data-step="hero">Back</button>
+      <button class="primary big" data-cmd="dash-approve"><kbd>Enter</kbd> Approve this hero</button>
+    </div>`
+        : `<div class="opening-go three">
       <button class="big" data-cmd="opening-step" data-step="hero">Back</button>
       <button class="primary big" data-cmd="dismiss"><kbd>Enter</kbd> Descend</button>
       <button class="big" data-cmd="descend-watch">Watch</button>
-    </div>`;
+    </div>`
+    }`;
 }
 
 /** Re-draw the card after a pick without jumping back to its top. */
@@ -219,6 +226,7 @@ export function openingEnter(app: App) {
   const step = top.step ?? 'world';
   if (step === 'world') openingStep(app, 'hero');
   else if (step === 'hero') openingStep(app, 'style');
+  else if (app.dash.building) app.dash.approve(); // bet 006: building a hero ends in Approve, not Descend
   else app.dismissOverlay();
 }
 
@@ -250,12 +258,12 @@ export function descendWatching(app: App) {
   if (!app.watch) app.startWatch();
 }
 
-export function openingHTML(game: Game, lines: string[] = [], step: OpeningStep = 'world'): string {
+export function openingHTML(game: Game, lines: string[] = [], step: OpeningStep = 'world', building = false): string {
   const p = game.run.player;
   const picked = !!p.character;
   if (step === 'style' && !picked) step = 'hero';
-  const eyebrow = game.run.gen > 1 ? `Heir ${game.run.gen} · ${esc(p.name)}` : `A new world · ${esc(p.name)} descends`;
-  const body = step === 'world' ? worldHTML(game, lines) : step === 'hero' ? heroHTML(game) : styleHTML(game);
+  const eyebrow = building ? `Build your hero · ${esc(p.name)}` : `A new world · ${esc(p.name)} descends`;
+  const body = step === 'world' ? worldHTML(game, lines) : step === 'hero' ? heroHTML(game) : styleHTML(game, building);
   return `<div class="modal opening step-${step}" role="dialog" aria-label="${esc(game.world.name)}: ${STEPS.find((s) => s.id === step)!.name}">
     <header>
       <span class="eyebrow">${eyebrow}</span>

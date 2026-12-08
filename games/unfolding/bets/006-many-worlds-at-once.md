@@ -35,6 +35,18 @@ your decisions) become the play.
 - **Running totals.** Cookie Clicker's Stats menu keeps all-time totals (cookies baked
   across every ascension) next to this run's (https://cookieclicker.wiki.gg/wiki/Cookie_Clicker);
   Football Manager keeps season totals for every player and club beside each match's stats.
+- **Build and approve a hero first.** Dungeon Crawl Stone Soup and most classic roguelikes
+  open each game on character creation (species, then background) before the dungeon exists for
+  you; Darkest Dungeon's embark screen has you pick and confirm a party before an expedition
+  starts. https://crawl.develz.org/wordpress/howto ,
+  https://www.gamepressure.com/darkestdungeon/slection-of-party-members/z9b12d
+- **Pinning, separate from running.** Browsers' pinned tabs keep a page at the front of the tab
+  bar without changing what it does; YouTube TV's Build a multiview has you choose up to four
+  live streams to put on one screen, then watch them.
+  https://support.google.com/youtubetv/answer/13418774
+- **Scannable parameter rows.** Football Manager's player lists show each attribute as a
+  coloured number in a column, so a squad can be compared at a glance; DCSS's WebTiles lobby
+  puts species, background and depth in fixed columns.
 
 ## Built
 - **Slice 1** ([PR 31](https://github.com/onlygenerated/game-experiments/pull/31)): "Watch several
@@ -83,3 +95,12 @@ your decisions) become the play.
 ## Results
 
 ## Verdict
+- **Approve a hero, pin to the top, rows you can scan** (Phil, 2026-12-08; DECISIONS.md): a new
+  world starts **without a hero**: its row says "Build your hero", which opens the World and
+  Character screens and ends with **Approve this hero** (no Descend). Only then can you Play it
+  or Pin it. **📌 Pin** puts a world's live card at the top (up to three) but does not start it;
+  **▶ Run** on the card does. While playing, the topbar and a floating button say **‹ All
+  worlds**; leaving asks "Keep the AI playing (pins it to the top)" (off when three are pinned),
+  "Stop: the hero waits", or "Stay here". Each row has two parts: **World** (a strip of all 13
+  rules, shaded by level 0–4, with the level printed) and **Hero** (name, character, fit, style,
+  level, STR/AGI/VIT bars), so "heavy world, weak hero" reads at a glance.

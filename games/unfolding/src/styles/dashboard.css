@@ -102,3 +102,44 @@
 .dl-btns { display: flex; flex-wrap: wrap; gap: 6px; }
 .dl-btns .armed { border-color: var(--bad); color: var(--bad); }
 .dash-live-sec.empty .dash-ctl { display: none; }
+
+/* ============================================================ two parts
+   Each world in two parts you can scan down the list: the world (rule levels,
+   always in the same columns, shaded by level) and its hero (stats as bars). */
+.dl-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; flex-basis: 100%; }
+.dl-top h3 { margin: 0; font-size: 1rem; }
+.dash-row .dl-parts, .dc-head .dl-parts { flex-basis: 100%; }
+.dl-parts { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 8px 14px; margin-top: 6px; }
+@media (max-width: 720px) { .dl-parts { grid-template-columns: minmax(0, 1fr); } }
+.dash-card .dl-parts { grid-template-columns: minmax(0, 1fr); }
+.dl-label { display: block; font-size: 0.68rem; letter-spacing: 0.02em; color: var(--muted); margin-bottom: 3px; }
+.rule-strip { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 2px; }
+.rs-cell { display: grid; justify-items: center; padding: 2px 0 3px; border-radius: 4px; border: 1px solid transparent; min-width: 0; }
+.rs-cell span { font-size: 0.58rem; line-height: 1.1; color: var(--muted); white-space: nowrap; overflow: hidden; max-width: 100%; }
+.rs-cell b { font: 700 0.85rem/1.1 var(--mono, monospace); }
+.rs-cell.lv0 { border: 1px dashed var(--line-2); }
+.rs-cell.lv0 b { color: var(--muted); font-weight: 400; }
+.rs-cell.lv1 { background: color-mix(in srgb, var(--accent) 14%, var(--bg-2)); }
+.rs-cell.lv2 { background: color-mix(in srgb, var(--accent) 30%, var(--bg-2)); }
+.rs-cell.lv3 { background: color-mix(in srgb, var(--accent) 55%, var(--bg-2)); }
+.rs-cell.lv4 { background: color-mix(in srgb, var(--accent) 85%, var(--bg-2)); }
+.rs-cell.lv3 span, .rs-cell.lv4 span { color: var(--text); }
+.rs-cell.lv4 b, .rs-cell.lv4 span { color: var(--accent-ink); }
+.dl-hero .dl-who { display: block; font-size: 0.85rem; }
+.dl-hero .fit { padding: 0 5px; border-radius: 4px; font-size: 0.8em; border: 1px solid currentColor; }
+.dl-hero .fit.good { color: var(--good); }
+.dl-hero .fit.mixed { color: var(--warn); }
+.dl-hero .fit.hard { color: var(--bad); }
+.dl-hero.none .muted { font-size: 0.85rem; }
+.hero-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
+.hs-stat { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px; font-size: 0.75rem; }
+.hs-stat i { font-style: normal; color: var(--muted); }
+.hs-bar { height: 8px; border-radius: 4px; background: var(--bg-2); border: 1px solid var(--line); overflow: hidden; }
+.hs-bar span { display: block; height: 100%; background: var(--gold); }
+.hs-stat b { font: 700 0.8rem/1 var(--mono, monospace); }
+.dash-row[data-state='pinned'] { border-color: color-mix(in srgb, var(--gold) 60%, transparent); }
+.dl-live { color: var(--gold); }
+/* The question on the way home. */
+.modal.home-ask { max-width: 460px; }
+.modal.home-ask .home-go { display: grid; gap: 8px; margin-top: 12px; }
+.modal.home-ask .home-go button { width: 100%; }
