@@ -22,14 +22,13 @@ and [phil-taste](../../docs/reference/phil-taste.md). Mobile first. Last scored 
 
 | # | Bet | Stream | Status |
 |---|---|---|---|
-| — | None active | — | Phil picks next: 005 (portals, now "visitors help a world") or [I-06 Alerts](IDEAS.md) |
+| 007 | [Alerts: when a live world calls you](bets/007-alerts.md) | UI | Building: per-world Pause/Flag alerts (low health, shop, level-up, shrine), Alerts setup screen, Edit setup, defaults in Options |
 
 ## Next up (ranked; Phil reorders)
 
 Unranked candidates live in [IDEAS.md](IDEAS.md); bugs and minor fixes in [BACKLOG.md](BACKLOG.md).
 
 1. [005 Two worlds and a portal](bets/005-two-worlds-and-a-portal.md): heroes visit other worlds to help finish them (Phil's direction from 004).
-2. [I-06 Alerts](IDEAS.md): when a live world pauses and calls you, set per world (follow-up to 006).
 3. Later: parties across worlds ([I-02](IDEAS.md)) and map shape as a world variable ([I-03](IDEAS.md)).
 4. Run stories: every run shows what happened along the way and ends in a varied outcome, not pass/fail.
 5. Goals that need portals (a key, an ally or a relic found in another world).

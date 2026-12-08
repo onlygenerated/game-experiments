@@ -14,9 +14,7 @@ import { styleOrders, toExplorer, type Orders } from '../sim/batch.ts';
 import { CHARACTER_IDS, fitOf, type CharacterId } from '../rules/characters.ts';
 import { WatchStats } from './watch-stats.ts';
 import type { AskKind } from './autoplay.ts';
-
-/** Slice 3: the decisions a world waits for you on, in words. */
-export const ASK_WORDS: Record<AskKind, string> = { levelup: 'a level-up', shrine: 'a rule shrine', schism: 'a schism shrine' };
+import { AlertBook, checkAlerts, newMemo, type AlertHit, type AlertMemo, type Alerts } from './alerts.ts';
 
 /** At most this many worlds live at once (Phil, 2026-12-08). You can keep as many worlds as you like. */
 export const MAX_LANES = 3;
@@ -24,8 +22,8 @@ export const MAX_LANES = 3;
 const SAVE_MS = 2000;
 /** Which worlds are live, in order (saved per browser). */
 const LANES_KEY = 'unfolding.dashboard.v1';
-/** Whether worlds wait for your decisions (saved per browser). */
-const ASKS_KEY = 'unfolding.dashboard.asks.v1';
+/** Whether alerts are on at all, the "Wait for my calls" switch (saved per browser). */
+const ALERTING_KEY = 'unfolding.alerts.master.v1';
 /** Worlds whose hero you have built and approved (saved per browser). */
 const APPROVED_KEY = 'unfolding.heroes.approved.v1';
 
@@ -37,8 +35,11 @@ export interface Lane {
   running: boolean;
   /** You are looking in on this world: the game screen plays it, so the dashboard leaves it alone. */
   watched: boolean;
-  /** Slice 3: the decision this world is waiting on you for, if any. */
-  waiting: AskKind | null;
+  /** Bet 007: the alert this world stopped for (Pause), until you decide or let the AI carry on. */
+  waiting: AlertHit | null;
+  /** Bet 007: the latest Flag alert; the world keeps going, its card lights up until you look. */
+  flag: AlertHit | null;
+  memo: AlertMemo;
   savedAt: number;
   /** The last thing worth reading from this world's log. */
   last: string;
@@ -106,8 +107,9 @@ export function endLine(game: Game): string {
 
 export class ManyWorlds {
   lanes: Lane[] = [];
-  /** Which decisions make a world stop and wait for you (on by default: your calls are the play). */
-  asks: Record<AskKind, boolean> = { levelup: true, shrine: true, schism: true };
+  /** The master switch for alerts ("Wait for my calls"); each world's own alerts say what calls you. */
+  alerting = true;
+  book: AlertBook;
   private loaded = false;
   private clock: () => number;
 
@@ -118,22 +120,39 @@ export class ManyWorlds {
     clock?: () => number,
   ) {
     this.clock = clock ?? (() => Date.now());
-    try {
-      const saved = JSON.parse(this.kv.getItem(ASKS_KEY) ?? 'null');
-      if (saved && typeof saved === 'object') this.asks = { ...this.asks, ...saved };
-    } catch {
-      /* keep the defaults */
-    }
+    this.book = new AlertBook(kv);
+    this.alerting = this.kv.getItem(ALERTING_KEY) !== '0';
   }
 
-  /** Change which decisions worlds wait for (from the dashboard or from Watch's hand-over). */
-  setAsks(asks: Record<AskKind, boolean>) {
-    this.asks = { ...asks };
+  /** Turn every world's alerts on or off at once. */
+  setAlerting(on: boolean) {
+    this.alerting = on;
     try {
-      this.kv.setItem(ASKS_KEY, JSON.stringify(this.asks));
+      this.kv.setItem(ALERTING_KEY, on ? '1' : '0');
     } catch {
       /* private mode */
     }
+  }
+
+  alertsOf(worldId: string): Alerts {
+    return this.book.of(worldId);
+  }
+
+  /** Which decisions Watch leaves to you while you look in on this world. */
+  watchAsks(worldId: string): Record<AskKind, boolean> {
+    const a = this.alertsOf(worldId).on;
+    const on = this.alerting;
+    return { levelup: on && a.levelup === 'pause', shrine: on && a.shrine === 'pause', schism: on && a.shrine === 'pause' };
+  }
+
+  /** Watch's "let the hero decide … from now on" while looking in turns that alert off for this world. */
+  takeWatchAsks(worldId: string, asks: Record<AskKind, boolean>) {
+    if (!this.alerting) return;
+    const a = this.alertsOf(worldId);
+    const on = { ...a.on };
+    if (!asks.levelup && on.levelup === 'pause') on.levelup = 'off';
+    if ((!asks.shrine || !asks.schism) && on.shrine === 'pause') on.shrine = 'off';
+    this.book.set(worldId, { ...a, on });
   }
 
   /** Worlds waiting for a decision from you. */
@@ -141,13 +160,7 @@ export class ManyWorlds {
     return this.lanes.filter((l) => l.waiting && !l.game.run.over);
   }
 
-  /** The decision this world would wait on you for right now, if any. */
-  askOf(lane: Lane): AskKind | null {
-    const k = lane.game.run.pending?.kind;
-    return k && k in this.asks && this.asks[k as AskKind] ? (k as AskKind) : null;
-  }
-
-  /** Let the AI make the one decision this world is waiting on, and carry on. */
+  /** Let the AI make the one decision this world is waiting on (or just carry on past the alert). */
   aiDecides(worldId: string) {
     const lane = this.lane(worldId);
     if (!lane || !lane.waiting) return;
@@ -180,6 +193,7 @@ export class ManyWorlds {
 
   /** You approved this world's hero: it can now be played or pinned. */
   approve(worldId: string) {
+    if (!this.book.has(worldId)) this.book.copyDefaults(worldId);
     const set = approvedSet(this.kv);
     set.add(worldId);
     saveApproved(this.kv, set);
@@ -218,6 +232,7 @@ export class ManyWorlds {
     this.lanes = this.lanes.filter((l) => l.worldId !== worldId);
     this.remember();
     this.store.deleteWorld(worldId);
+    this.book.drop(worldId);
     const set = approvedSet(this.kv);
     if (set.delete(worldId)) saveApproved(this.kv, set);
   }
@@ -249,14 +264,22 @@ export class ManyWorlds {
       lane.running = false;
       return false;
     }
-    const ask = force ? null : this.askOf(lane);
-    if (ask) {
-      if (lane.waiting !== ask) {
-        lane.waiting = ask;
-        lane.last = `${game.run.player.name} waits for your call on ${ASK_WORDS[ask]}.`;
+    if (!force) {
+      const w = lane.waiting;
+      // A decision you made yourself (looking in) clears its pause; any other pause holds until you say.
+      if (w && (w.id === 'levelup' || w.id === 'shrine') && !game.run.pending) lane.waiting = null;
+      if (lane.waiting) return false;
+      const hit = this.alerting ? checkAlerts(game, this.alertsOf(lane.worldId), lane.memo) : null;
+      if (hit?.response === 'pause') {
+        lane.waiting = hit;
+        lane.last = `${game.run.player.name} waits for your call: ${hit.detail}.`;
         this.save(lane);
+        return false;
       }
-      return false;
+      if (hit) {
+        lane.flag = hit;
+        lane.last = `Flag: ${hit.detail}.`;
+      }
     }
     lane.waiting = null;
     const p = game.run.player;
@@ -324,6 +347,8 @@ export class ManyWorlds {
       running: false,
       watched: false,
       waiting: null,
+      flag: null,
+      memo: newMemo(),
       savedAt: 0,
       last: run.over ? endLine(game) : run.turn ? `${run.player.name} is on depth ${run.depth}.` : `${run.player.name} sets out.`,
     };

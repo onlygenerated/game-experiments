@@ -15,6 +15,12 @@ quarter less". Where possible the number is quoted from `BALANCE`, `DIAL` or the
 words can't drift from the behaviour. *Why:* Phil found "half again the mana" awkward; numbers read
 at a glance on a phone.
 
+**2026-12-08 — Alerts decide when a world calls you.** Each world has its own alerts (Pause,
+Flag or Off per trigger, a low-health line), copied from New world defaults in Options when its
+hero is approved; Alerts is the fourth setup screen and Edit setup reopens it. "Wait for my
+calls" is the master switch. *Why:* Phil, 2026-12-08 (I-06, bet 007). *Overrides:* the single
+on/off for level-up and shrine pauses.
+
 **2026-12-08 — Approve a hero first; pinning is separate from running.** A new world has no
 hero until you build one (character, then style) and approve it; only then can you play it or
 let the AI run it. The live view is "pinned" worlds at the top of home (up to three): pinning

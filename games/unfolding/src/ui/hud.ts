@@ -430,7 +430,7 @@ export function lookCardHTML(info: TileInfo, mode: 'look' | 'hover', aim: string
   </div>`;
 }
 
-export function optionsHTML(o: Options): string {
+export function optionsHTML(o: Options, extra = ''): string {
   const groups = ['Gameplay', 'Controls', 'Display', 'Testing'] as const;
   const field = (d: OptionDef) => `<fieldset class="opt">
       <legend>${esc(d.label)}</legend>
@@ -448,6 +448,7 @@ export function optionsHTML(o: Options): string {
     ${groups
       .map((g) => `<section class="opt-group"><h3>${g}</h3>${OPTION_DEFS.filter((d) => d.group === g).map(field).join('')}</section>`)
       .join('')}
+    ${extra}
     <footer><button data-cmd="dismiss" class="primary"><kbd>Esc</kbd> Done</button></footer>
   </div>`;
 }

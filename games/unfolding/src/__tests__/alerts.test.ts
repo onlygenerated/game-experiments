@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest';
+import { memoryKV, Store } from '../engine/world.ts';
+import { ManyWorlds } from '../ui/many-worlds.ts';
+import { AlertBook, checkAlerts, DEFAULT_ALERTS, newMemo, type Alerts } from '../ui/alerts.ts';
+
+function setup() {
+  const kv = memoryKV();
+  let t = 0;
+  const many = new ManyWorlds(new Store(kv), kv, true, () => (t += 100));
+  return { kv, many };
+}
+
+function only(on: Partial<Alerts['on']>, hpPct = 0.25): Alerts {
+  return { on: { lowhp: 'off', levelup: 'off', shrine: 'off', shop: 'off', boss: 'off', room: 'off', rare: 'off', ...on }, hpPct };
+}
+
+function hero(many: ManyWorlds, seed: number) {
+  const id = many.create(seed).id;
+  many.quickHero(id);
+  return many.pin(id)!;
+}
+
+describe('alerts (bet 007)', () => {
+  it('copies the defaults into a world when its hero is approved; later defaults leave it alone', () => {
+    const { kv, many } = setup();
+    many.book.setDefaults(only({ shop: 'pause' }));
+    const lane = hero(many, 3);
+    expect(many.alertsOf(lane.worldId).on.shop).toBe('pause');
+    many.book.setDefaults(only({ shop: 'off' }));
+    expect(new AlertBook(kv).of(lane.worldId).on.shop).toBe('pause');
+    many.forget(lane.worldId);
+    expect(many.book.has(lane.worldId)).toBe(false);
+  });
+
+  it('fires low health once when HP crosses the line, again only after it climbs back', () => {
+    const { many } = setup();
+    const lane = hero(many, 4);
+    const g = lane.game;
+    const a = only({ lowhp: 'pause' }, 0.5);
+    const memo = newMemo();
+    const max = g.stats.maxHp;
+    g.run.player.hp = max;
+    expect(checkAlerts(g, a, memo)).toBe(null);
+    g.run.player.hp = Math.floor(max * 0.3);
+    expect(checkAlerts(g, a, memo)?.id).toBe('lowhp');
+    expect(checkAlerts(g, a, memo)).toBe(null);
+    g.run.player.hp = max;
+    expect(checkAlerts(g, a, memo)).toBe(null);
+    g.run.player.hp = 1;
+    expect(checkAlerts(g, a, memo)).toMatchObject({ id: 'lowhp', response: 'pause' });
+  });
+
+  it('a Pause stops the world until you let it carry on; a Flag lights the card and keeps going', () => {
+    const { many } = setup();
+    const lane = hero(many, 6);
+    many.book.set(lane.worldId, only({ lowhp: 'pause' }, 0.5));
+    many.setRunning(lane.worldId, true);
+    lane.game.run.player.hp = 1;
+    many.stepAll();
+    expect(lane.waiting?.id).toBe('lowhp');
+    const turn = lane.game.run.turn;
+    for (let i = 0; i < 5; i++) many.stepAll();
+    expect(lane.game.run.turn).toBe(turn);
+    many.aiDecides(lane.worldId);
+    expect(lane.waiting).toBe(null);
+    for (let i = 0; i < 5; i++) many.stepAll();
+    expect(lane.game.run.turn).toBeGreaterThan(turn);
+
+    const b = hero(many, 8);
+    many.book.set(b.worldId, only({ lowhp: 'flag' }, 0.5));
+    many.setRunning(b.worldId, true);
+    b.game.run.player.hp = 1;
+    many.stepAll();
+    expect(b.waiting).toBe(null);
+    expect(b.flag?.id).toBe('lowhp');
+    expect(b.game.run.turn).toBeGreaterThan(0);
+  });
+
+  it('flags a shop the first time its merchant comes into sight on a floor', () => {
+    const { many } = setup();
+    many.book.setDefaults(only({ shop: 'pause' }));
+    const lane = hero(many, 154); // a world with Commerce
+    many.setRunning(lane.worldId, true);
+    for (let i = 0; i < 3000 && !lane.waiting && !lane.game.run.over; i++) many.step(lane);
+    expect(lane.waiting).toMatchObject({ id: 'shop', detail: 'a shop on depth 1' });
+    many.aiDecides(lane.worldId);
+    for (let i = 0; i < 50; i++) many.step(lane);
+    expect(lane.waiting).toBe(null); // once per floor
+  });
+
+  it('"Wait for my calls" off silences every alert', () => {
+    const { many } = setup();
+    const lane = hero(many, 9);
+    many.book.set(lane.worldId, only({ lowhp: 'pause' }, 0.5));
+    many.setAlerting(false);
+    many.setRunning(lane.worldId, true);
+    lane.game.run.player.hp = 1;
+    many.stepAll();
+    expect(lane.waiting).toBe(null);
+    expect(lane.game.run.turn).toBeGreaterThan(0);
+  });
+
+  it('defaults pause at low health and decisions, flag shops; boss, room and rare wait on the engine', () => {
+    expect(DEFAULT_ALERTS.on).toMatchObject({ lowhp: 'pause', levelup: 'pause', shrine: 'pause', shop: 'flag' });
+    expect(new AlertBook(memoryKV()).of('nope')).toEqual(DEFAULT_ALERTS);
+  });
+});
