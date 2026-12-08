@@ -3,6 +3,7 @@
  * UI layer: reads the App's state and calls its actions; no game rules live here.
  */
 import type { App } from '../app.ts';
+import { openingEnter } from '../opening.ts';
 
 const KEY_DIRS: Record<string, [number, number]> = {
   ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
@@ -50,6 +51,14 @@ export function onKey(app: App, e: KeyboardEvent) {
     } else if (k === 'Escape') {
       handled();
       app.dismissOverlay();
+    }
+    return;
+  }
+  if (top?.kind === 'opening') {
+    // Bet 004: Enter steps through world, character, behaviour, then descends.
+    if (k === 'Enter') {
+      handled();
+      openingEnter(app);
     }
     return;
   }

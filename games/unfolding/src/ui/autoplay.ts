@@ -19,10 +19,11 @@ export type AskKind = 'shrine' | 'schism' | 'levelup';
 /** Player actions that take the wheel back from the hero. */
 export const TAKES_WHEEL = new Set(['move', 'wait', 'fire', 'descend', 'ascend', 'pickup', 'ability']);
 
-/** The play style picked on the opening card (bet 004), else your Orders from the Run batches page, or the explorer's habits. */
+/** The behaviour set on the opening card (bet 004), else your Orders from the Run batches page, or the explorer's habits. */
 export function orders(app: App): Orders {
-  const style = app.game?.run.style;
-  return style ? styleOrders(style) : app.exp.ordersFor(app.game?.world.id);
+  const run = app.game?.run;
+  if (run?.orders) return run.orders;
+  return run?.style ? styleOrders(run.style) : app.exp.ordersFor(app.game?.world.id);
 }
 
 export function startWatch(app: App) {

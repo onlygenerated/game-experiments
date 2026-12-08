@@ -70,8 +70,11 @@ character, set after seeing the world. Smallest form: two or three plain style c
 - **Play style** for Watch: Cautious (heals below 60%, runs for the stairs below 35% with
   nothing to drink), Balanced (the explorer bot as before), Bold (heals below 25%, dives from
   depth 3). Presets of the parked Orders (`STYLE_ORDERS` in `src/sim/batch.ts`).
-- **Opening card**: every heir now opens on it (not just the first), with "Who descends?" and
-  "When the AI plays" below the rulebook. Descend and Watch wait for a pick.
+- **Opening card, three screens** (Phil, 2026-12-08): World (the rulebook), then Character,
+  then Behaviour, with Back / Next and step tabs to jump between them. Every heir opens on it.
+  Behaviour starts from a preset and shows every Order as a notched slider (same look as the
+  rule sliders; the tick is Balanced's value) or a row of choices; settings that can't matter
+  in this world (Hunger, Commerce, shrines) are hidden. Watch plays by these Orders.
 
 ## Results
 **Bot probe (2026-12-07)**, not play: 24 new worlds, each character played 3 times by the

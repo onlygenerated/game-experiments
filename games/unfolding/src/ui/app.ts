@@ -35,7 +35,7 @@ import { Fx, type MissileKind } from './fx.ts';
 import { ICON } from './icons.ts';
 import { Rng } from '../engine/rng.ts';
 import { Expedition } from './expedition.ts';
-import { openingHTML } from './opening.ts';
+import { openingHTML, type OpeningStep } from './opening.ts';
 import * as autoplay from './autoplay.ts';
 import { TAKES_WHEEL, WATCH_LABEL, type AskKind } from './autoplay.ts';
 import * as clicks from './input/clicks.ts';
@@ -47,7 +47,7 @@ export type Overlay =
   | { kind: 'banner'; rule: RuleId; how: 'shrine' | 'mastery' | 'milestone' }
   | { kind: 'axiom'; harm: HarmId; how: 'rolled' | 'schism' }
   | { kind: 'story'; title: string; eyebrow: string; lines: string[]; hint?: string }
-  | { kind: 'opening'; lines?: string[] }
+  | { kind: 'opening'; lines?: string[]; step?: OpeningStep }
   | { kind: 'codex' }
   | { kind: 'help' }
   | { kind: 'history' }
@@ -693,7 +693,7 @@ export class App {
     else if (top?.kind === 'banner') html = bannerHTML(top.rule, top.how, game.world, game.lex);
     else if (top?.kind === 'axiom') html = axiomBannerHTML(top.harm, top.how, game.lex);
     else if (top?.kind === 'story') html = storyHTML(top);
-    else if (top?.kind === 'opening') html = openingHTML(game, top.lines);
+    else if (top?.kind === 'opening') html = openingHTML(game, top.lines, top.step);
     else if (top?.kind === 'codex') html = codexHTML(game.world, game.lex);
     else if (top?.kind === 'history') html = historyHTML(game);
     else if (top?.kind === 'confirm-stairs') html = confirmDescendHTML(game, top.dir);
