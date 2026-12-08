@@ -64,6 +64,8 @@ export const BALANCE = {
     /** Arms per floor: a weapon and an armour, each with its chance. Smithworld rolls twice. */
     weaponChance: 0.7,
     armorChance: 0.4,
+    /** The Smithworld variant of Arms: arms are rolled this many times per floor. */
+    smithRolls: 2,
     elementalWeaponChance: 0.3,
   },
   drops: {
@@ -107,10 +109,14 @@ export const BALANCE = {
   durability: {
     /** Multiplies every weapon's and armour's base durability (from the tables in content.ts). */
     scale: 2,
+    /** The Brittle Steel variant: wear per use. */
+    brittleWear: 2,
   },
   elements: {
     emberBurn: 2,
     wildfireBurn: 4,
+    /** Damage multiplier when an elemental weapon hits a foe of its own element. */
+    resist: 0.5,
   },
   /** Commerce: what things cost. Selling fetches half. */
   commerce: {

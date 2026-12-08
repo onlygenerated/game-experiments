@@ -8,6 +8,8 @@ import { BALANCE as B } from '../engine/balance.ts';
 import type { MonsterKind } from '../engine/types.ts';
 import { HARMS, MEANS } from '../rules/harm.ts';
 import { lexiconOf } from '../theme/lexicon.ts';
+import { DIAL } from '../rules/dials.ts';
+import { times } from '../theme/numbers.ts';
 import type { ChoiceKind, RuleState } from './driver.ts';
 
 export const PLAIN = lexiconOf('old-stone', [], true);
@@ -59,7 +61,7 @@ export function harmFacts() {
 
 const FOE_TRAITS: Record<MonsterKind, string> = {
   rat: 'Plain. The only foe until Bestiary.',
-  bat: 'Fast: moves twice a turn, erratically.',
+  bat: 'Fast: 2 moves a turn, erratic.',
   goblin: 'Armoured. Under Volley it keeps its distance and shoots back.',
   slime: 'Slow: acts every other turn. Lots of HP.',
 };
@@ -88,5 +90,5 @@ export const TIMES = {
 export const HAZARDS = [
   { icon: '▲', color: 'var(--ember)', name: 'Hot stone', text: `Under Elements: −${B.elements.emberBurn} HP each turn you end on it. Burns foes too.` },
   { icon: '▲', color: 'var(--frost)', name: 'Cold stone', text: 'Under Elements: stepping on it costs a turn.' },
-  { icon: '◐', color: 'var(--muted)', name: 'Darkness', text: 'You see only nearby; foes notice you only up close, so you can sneak up for double damage.' },
+  { icon: '◐', color: 'var(--muted)', name: 'Darkness', text: `You see only nearby; foes notice you only up close, so you can sneak up for ${times(DIAL.darkness[2].sneak)} damage.` },
 ];

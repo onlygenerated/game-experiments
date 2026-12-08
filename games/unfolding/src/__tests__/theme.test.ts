@@ -267,3 +267,13 @@ describe('world genome and the rule graph', () => {
     expect(g.lex.premise).toBe(OLD_STONE);
   });
 });
+
+describe('modifiers are numbers (DECISIONS 2026-12-08)', () => {
+  it('rule and character text has no wordy multipliers', async () => {
+    const { BASE_RULE_TEXT } = await import('../theme/base.ts');
+    const { OLD_STONE } = await import('../theme/old-stone.ts');
+    const { CHARACTER_WORDS } = await import('../theme/characters-text.ts');
+    const text = JSON.stringify([BASE_RULE_TEXT, OLD_STONE.rules, CHARACTER_WORDS]);
+    expect(text).not.toMatch(/half again|twice|double|triple|thrice|a quarter|a third|half as|half the|eats for two/i);
+  });
+});

@@ -149,7 +149,7 @@ export const MODULES: Record<RuleId, RuleModule> = {
     },
     loot: (depth, g, make) => {
       const out: Item[] = [];
-      const n = alt(g.ctx, 'arms') ? 2 : 1;
+      const n = alt(g.ctx, 'arms') ? B.loot.smithRolls : 1;
       for (let i = 0; i < n; i++) {
         if (g.rng.chance(B.loot.weaponChance)) out.push(make('weapon', depth, g));
         if (g.rng.chance(B.loot.armorChance)) out.push(make('armor', depth, g));

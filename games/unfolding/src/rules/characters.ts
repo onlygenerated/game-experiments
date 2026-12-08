@@ -32,6 +32,21 @@ export interface CharacterDef {
   derive?(d: Derived, p: Player, ctx: RuleCtx): void;
 }
 
+/**
+ * Each trait's numbers, in one place so the words in theme/characters-text.ts
+ * quote them and can't drift from what the trait does.
+ */
+export const TRAIT = {
+  /** +attack with a weapon under Durability; sight lost under Darkness; appetite multiplier under Hunger. */
+  fighter: { forge: 1, sightLoss: 1, appetite: 1.5 },
+  /** Extra sight and sneak multiplier under Darkness. */
+  lamplighter: { sight: 2, sneak: 0.5 },
+  /** Appetite and turns-between-regen multipliers under Hunger; extra max HP lost to Arcana. */
+  forager: { appetite: 0.5, regenEvery: 0.5, arcanaHp: 2 },
+  /** Mana multiplier and share of Arcana's max HP cost paid under Arcana. */
+  scholar: { mana: 1.5, arcanaHpCost: 0.5 },
+};
+
 export const CHARACTERS: Record<CharacterId, CharacterDef> = {
   // Strong and sturdy: wears heavy gear well and hits hard, but clanks in the
   // dark and eats like two.
@@ -43,12 +58,13 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
     likes: ['weight', 'durability'],
     dislikes: ['darkness', 'hunger'],
     derive: (d, p, ctx) => {
-      if (p.weapon && has(ctx, 'durability')) d.attack += 1;
+      const t = TRAIT.fighter;
+      if (p.weapon && has(ctx, 'durability')) d.attack += t.forge;
       if (has(ctx, 'darkness')) {
         d.sneak = 1;
-        d.sight = Math.max(1, d.sight - 1);
+        d.sight = Math.max(1, d.sight - t.sightLoss);
       }
-      if (has(ctx, 'hunger')) d.appetite *= 1.5;
+      if (has(ctx, 'hunger')) d.appetite *= t.appetite;
     },
   },
   // Quick, light, and carries a lamp: sees and sneaks in the dark, but heavy
@@ -62,8 +78,8 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
     dislikes: ['weight'],
     derive: (d, _p, ctx) => {
       if (has(ctx, 'darkness')) {
-        d.sight += 2;
-        d.sneak += 0.5;
+        d.sight += TRAIT.lamplighter.sight;
+        d.sneak += TRAIT.lamplighter.sneak;
       }
     },
   },
@@ -76,13 +92,14 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
     likes: ['hunger'],
     dislikes: ['arcana'],
     derive: (d, _p, ctx) => {
+      const t = TRAIT.forager;
       if (has(ctx, 'hunger')) {
-        d.appetite *= 0.5;
-        // Heals from a full belly twice as often (and the stronger Hunger is, the more that's worth).
-        d.mend *= 0.5;
+        d.appetite *= t.appetite;
+        // Regenerates from a full belly more often (and the stronger Hunger is, the more that's worth).
+        d.mend *= t.regenEvery;
       }
       // No head for spells: Arcana takes a little more of their health.
-      if (has(ctx, 'arcana')) d.maxHp -= 2;
+      if (has(ctx, 'arcana')) d.maxHp -= t.arcanaHp;
     },
   },
   // Frail but book-learned: a deep well of mana, and spells cost them half
@@ -96,8 +113,9 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
     dislikes: ['weight', 'peril'],
     derive: (d, _p, ctx) => {
       if (has(ctx, 'arcana')) {
-        d.maxMana = Math.round(d.maxMana * 1.5);
-        d.maxHp += Math.floor(dial(ctx, 'arcana').hpCost / 2);
+        const t = TRAIT.scholar;
+        d.maxMana = Math.round(d.maxMana * t.mana);
+        d.maxHp += Math.floor(dial(ctx, 'arcana').hpCost * (1 - t.arcanaHpCost));
       }
     },
   },

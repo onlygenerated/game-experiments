@@ -3,7 +3,10 @@
  * in rules/characters.ts.
  */
 import type { RuleId } from '../engine/types.ts';
-import type { CharacterId, Fit, FitReason, StyleId } from '../rules/characters.ts';
+import { TRAIT, type CharacterId, type Fit, type FitReason, type StyleId } from '../rules/characters.ts';
+import { plus, times } from './numbers.ts';
+
+const { fighter: F, lamplighter: L, forager: G, scholar: S } = TRAIT;
 
 export interface CharacterWords {
   name: string;
@@ -16,19 +19,19 @@ export interface CharacterWords {
 export const CHARACTER_WORDS: Record<CharacterId, CharacterWords> = {
   fighter: {
     name: 'Fighter',
-    blurb: 'STR 5 · AGI 2 · VIT 3. Wears heavy gear, hits hard; clanks in the dark, eats for two.',
+    blurb: `STR 5 · AGI 2 · VIT 3. Wears heavy gear, hits hard; clanks in the dark, hunger ${times(F.appetite)}.`,
     rules: {
       weight: 'heavy gear sits easy on STR 5',
-      durability: 'keeps a weapon sharp (+1 damage)',
-      darkness: 'too loud to sneak, sees 1 less',
-      hunger: 'gets hungry half again as fast',
+      durability: `keeps a weapon sharp (${plus(F.forge)} damage)`,
+      darkness: `too loud to sneak, sight ${plus(-F.sightLoss)}`,
+      hunger: `hunger ${times(F.appetite)}`,
     },
   },
   lamplighter: {
     name: 'Lamplighter',
     blurb: 'STR 2 · AGI 5 · VIT 3. Quick, carries a lamp; heavy gear is too much for them.',
     rules: {
-      darkness: 'the lamp sees 2 further, and they sneak better',
+      darkness: `lamp: sight ${plus(L.sight)}, sneak attack multiplier ${plus(L.sneak)}`,
       weight: 'STR 2 struggles with heavy gear',
     },
   },
@@ -36,15 +39,15 @@ export const CHARACTER_WORDS: Record<CharacterId, CharacterWords> = {
     name: 'Forager',
     blurb: 'STR 3 · AGI 3 · VIT 4. Hardy, lives off the land; no head for spells.',
     rules: {
-      hunger: 'hungers half as fast, heals twice as often',
-      arcana: 'spells cost them 2 more HP',
+      hunger: `hunger ${times(G.appetite)}, regeneration ${times(1 / G.regenEvery)}`,
+      arcana: `max HP ${plus(-G.arcanaHp)} extra`,
     },
   },
   scholar: {
     name: 'Scholar',
-    blurb: 'STR 2 · AGI 4 · VIT 4. Book-learned: half again the mana, spells cost half the HP.',
+    blurb: `STR 2 · AGI 4 · VIT 4. Book-learned: mana ${times(S.mana)}, Arcana's HP cost ${times(S.arcanaHpCost)}.`,
     rules: {
-      arcana: 'half again the mana; spells cost half the HP',
+      arcana: `mana ${times(S.mana)}; Arcana's HP cost ${times(S.arcanaHpCost)}`,
       weight: 'STR 2 struggles with heavy gear',
       peril: 'weak blows when every fight is deadly',
     },

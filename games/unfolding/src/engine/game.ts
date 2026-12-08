@@ -242,7 +242,13 @@ export class Game implements RuleHost {
     game.events.push({
       type: 'story',
       title: world.rules.length === 0 ? world.name : p.name,
-      eyebrow: world.rules.length === 0 ? PREMISES[world.genome?.premise ?? 'old-stone'].name : `${world.name} · ${L.t('hud.heir', { n: gen })}`,
+      // A full-rulebook world has one hero and no heirs, so the eyebrow is just the world.
+      eyebrow:
+        world.rules.length === 0
+          ? PREMISES[world.genome?.premise ?? 'old-stone'].name
+          : world.rulebook
+            ? world.name
+            : `${world.name} · ${L.t('hud.heir', { n: gen })}`,
       lines: story,
       hint: world.rules.length === 0 ? L.t('start.hint') : undefined,
     });
@@ -1555,7 +1561,7 @@ export class Game implements RuleHost {
   // -------------------------------------------------------------------------
 
   private wear(): number {
-    return alt(this.ctx, 'durability') ? 2 : 1;
+    return alt(this.ctx, 'durability') ? B.durability.brittleWear : 1;
   }
 
   /** Wear on one use of this item at Durability's level (level 2: 1, or 2 under Brittle). */
@@ -1628,7 +1634,7 @@ export class Game implements RuleHost {
     const w = p.weapon;
     if (w?.element && m.element && this.has('elements') && this.has('arms')) {
       if (w.element === m.element) {
-        dmg = Math.ceil(dmg / 2);
+        dmg = Math.ceil(dmg * B.elements.resist);
         notes.push(this.lex.t('attack.note.resist'));
       } else {
         const weak = dial(this.ctx, 'elements').weak;

@@ -8,6 +8,13 @@ entry names the principle.
 
 ---
 
+**2026-12-08 — Modifiers are written as numbers.** Player-facing text states every modifier as
+a plain number: ×1.5, ×0.5, +2, −1, 25%. Never words like "half again", "twice as often" or "a
+quarter less". Where possible the number is quoted from `BALANCE`, `DIAL` or the character
+`TRAIT` table (helpers in `src/theme/numbers.ts`, rule text vars in `RULE_TEXT_VARS`), so the
+words can't drift from the behaviour. *Why:* Phil found "half again the mana" awkward; numbers read
+at a glance on a phone.
+
 **2026-12-08 — Approve a hero first; pinning is separate from running.** A new world has no
 hero until you build one (character, then style) and approve it; only then can you play it or
 let the AI run it. The live view is "pinned" worlds at the top of home (up to three): pinning
