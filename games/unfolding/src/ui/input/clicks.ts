@@ -8,6 +8,7 @@ import { createWorld, randomSeed, worldOptsFromUrl } from '../../engine/world.ts
 import { type HarmId } from '../../rules/harm.ts';
 import type { App } from '../app.ts';
 import { WATCH_MS, type AskKind } from '../autoplay.ts';
+import { saveStatsBig } from '../watch-stats.ts';
 import { descendWatching, openingStep, pickCharacter, pickStyle, setOrder, type OpeningStep } from '../opening.ts';
 import type { CharacterId, StyleId } from '../../rules/characters.ts';
 
@@ -171,6 +172,11 @@ export function onClick(app: App, e: MouseEvent) {
       break;
     case 'replay':
       app.playReplay();
+      break;
+    case 'watch-stats-size':
+      app.liveStatsBig = !app.liveStatsBig;
+      saveStatsBig(app.liveStatsBig);
+      app.refresh();
       break;
     case 'watch-speed':
       app.watchSpeed = (app.watchSpeed + 1) % WATCH_MS.length;
