@@ -63,9 +63,9 @@ character, set after seeing the world. Smallest form: two or three plain style c
   - Forager, STR 3 / AGI 3 / VIT 4: under Hunger, hungers half as fast and regenerates twice as
     often. Under Arcana, 2 less max HP.
   - Scholar, STR 2 / AGI 4 / VIT 4: under Arcana, half again the mana and half the HP cost.
-    Dislikes Weight and Strong Peril.
+    Dislikes Weight and Peril at 3+.
 - **Fit badge** per character (Good fit / Mixed / Hard here) from this world's levels: a liked
-  rule helps more when Strong and is a loss when absent; a disliked rule hurts at Strong. The
+  rule helps more at 3 or more and is a loss when absent; a disliked rule hurts at 3 or more. The
   picked character lists its reasons.
 - **Play style** for Watch: Cautious (heals below 60%, runs for the stairs below 35% with
   nothing to drink), Balanced (the explorer bot as before), Bold (heals below 25%, dives from

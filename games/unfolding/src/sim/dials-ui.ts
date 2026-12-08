@@ -28,14 +28,14 @@ export function dialsPanel(g: Game): string {
     const lv = levelOf(ctx, id);
     const info = DIAL_WORDS[id];
     const start = w.almanac?.start[id];
-    const text = lv ? DIAL_WORDS[id]?.levels?.[lv - 1] : start && w.dials ? `Sleeping: arrives at ${start} (${LEVEL_NAME[start]}) once it emerges.` : 'Not in the world.';
+    const text = lv ? DIAL_WORDS[id]?.levels?.[lv - 1] : start && w.dials ? `Sleeping: arrives at level ${start} once it emerges.` : 'Not in the world.';
     const btn = (to: number, label: string, title: string) =>
       `<button class="dialbtn" data-setlevel="${id}:${to}" ${to < 0 || to > 4 ? 'disabled' : ''} title="${esc(title)}">${label}</button>`;
     return `<li class="dial ${lv ? '' : 'off'}">
       <div class="dialhead">
         <b>${esc(g.lex.rule(id).name)}</b>
         ${pips(lv)}
-        <span class="lvname">${lv ? `${lv} ${LEVEL_NAME[lv]}` : start && w.dials ? `sleeps at ${start}` : 'dormant'}</span>
+        <span class="lvname">${lv ? `${lv} ${LEVEL_NAME[lv]}` : start && w.dials ? `sleeps at ${start}` : 'off'}</span>
         <span class="dialbtns">${btn(lv - 1, '−', lv === 1 ? 'Take it out of the world' : `Lower to ${lv - 1}`)}${btn(lv + 1, '+', lv ? `Raise to ${lv + 1}` : 'Bring it in at 1')}</span>
       </div>
       <p class="small"><span class="good">+</span> ${esc(info.up)} <span class="bad">−</span> ${esc(info.down)}</p>

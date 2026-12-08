@@ -13,7 +13,11 @@ import type { RuleCtx } from './ctx.ts';
 
 export type Level = 0 | 1 | 2 | 3 | 4;
 export const LEVELS: Level[] = [0, 1, 2, 3, 4];
-export const LEVEL_NAME = ['Dormant', 'Faint', 'Firm', 'Strong', 'Absolute'] as const;
+/**
+ * Levels are shown as numbers 0–4 (Phil, 2026-12-08: no Faint/Firm/Strong words). Where a word
+ * reads better than a bare number, these are the plain ones.
+ */
+export const LEVEL_NAME = ['Off', 'Low', 'Mid', 'High', 'Max'] as const;
 /** The level a rule has when nothing has set one: today's game. */
 export const DEFAULT_LEVEL: Level = 2;
 

@@ -6,7 +6,7 @@
  */
 import type { Game } from '../engine/game.ts';
 import type { RuleId } from '../engine/types.ts';
-import { isDialled, LEVEL_NAME, rulebookRows } from '../rules/dials.ts';
+import { isDialled, rulebookRows } from '../rules/dials.ts';
 import { RULES } from '../rules/rules.ts';
 import { DIAL_WORDS } from '../theme/dials-text.ts';
 import { CHARACTER_IDS, fitOf, STYLE_IDS, type CharacterId, type StyleId } from '../rules/characters.ts';
@@ -20,7 +20,7 @@ import '../styles/opening.css';
 function slider(lv: number, normal: number): string {
   let notches = '';
   for (let i = 0; i <= 4; i++) notches += `<i class="n${i === normal ? ' usual' : ''}${i <= lv && lv > 0 ? ' fill' : ''}${i === lv ? ' knob' : ''}"></i>`;
-  return `<span class="slider" style="--lv:${lv}" role="img" aria-label="${esc(LEVEL_NAME[lv])}, ${lv} of 4">${notches}</span>`;
+  return `<span class="slider" style="--lv:${lv}" role="img" aria-label="${lv ? `Level ${lv} of 4` : 'Off'}">${notches}</span>`;
 }
 
 export interface BookEntry {
@@ -129,9 +129,9 @@ function stepsHTML(step: OpeningStep, picked: boolean): string {
 function worldHTML(game: Game, lines: string[]): string {
   const { rows, always } = openingBook(game);
   const row = (e: BookEntry) => `<li class="book-rule ${e.shade}"><details>
-      <summary><b>${esc(e.name)}</b>${slider(e.level, e.normal)}<span class="lvname">${esc(e.level ? LEVEL_NAME[e.level] : 'Absent')}</span></summary>
+      <summary><b>${esc(e.name)}</b>${slider(e.level, e.normal)}<span class="lvname">${e.level ? e.level : 'Off'}</span></summary>
       <p>${esc(e.what)}</p></details></li>`;
-  return `<p class="legend"><span class="key low">weaker</span><span class="key usual">usual</span><span class="key high">stronger</span><span class="key absent">absent</span></p>
+  return `<p class="legend"><span class="key low">weaker</span><span class="key usual">usual</span><span class="key high">stronger</span><span class="key absent">off</span></p>
     <ul class="book">${rows.map(row).join('')}</ul>
     ${lines.length ? `<div class="opening-story">${lines.map((l) => `<p>${esc(l)}</p>`).join('')}</div>` : ''}
     <p class="muted small book-foot">${always.length ? `Always on: ${esc(always.join(', '))}. ` : ''}Tap a rule for what its level does. Levels can rise as you go deeper.</p>

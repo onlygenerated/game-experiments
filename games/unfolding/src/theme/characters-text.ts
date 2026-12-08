@@ -3,7 +3,6 @@
  * in rules/characters.ts.
  */
 import type { RuleId } from '../engine/types.ts';
-import { LEVEL_NAME } from '../rules/dials.ts';
 import type { CharacterId, Fit, FitReason, StyleId } from '../rules/characters.ts';
 
 export interface CharacterWords {
@@ -60,11 +59,11 @@ export const STYLE_WORDS: Record<StyleId, { name: string; line: string }> = {
 
 export const FIT_WORDS: Record<Fit['verdict'], string> = { good: 'Good fit', mixed: 'Mixed', hard: 'Hard here' };
 
-/** One reason as a short phrase: "Darkness Strong: the lamp sees 2 further". */
+/** One reason as a short phrase: "Darkness 3: the lamp sees 2 further". */
 export function reasonLine(id: CharacterId, r: FitReason, ruleName: (id: RuleId) => string): string {
   const name = ruleName(r.rule);
   const what = CHARACTER_WORDS[id].rules[r.rule] ?? '';
   if (r.why === 'liked-absent') return `No ${name}: their knack is wasted`;
   if (r.why === 'disliked-absent') return `No ${name}: one less worry`;
-  return `${name} ${LEVEL_NAME[r.level]}: ${what}`;
+  return `${name} ${r.level}: ${what}`;
 }

@@ -95,7 +95,7 @@
 .book-rule summary {
   list-style: none;
   display: grid;
-  grid-template-columns: 1fr auto 4.8em;
+  grid-template-columns: 1fr auto 2.6em;
   align-items: center;
   gap: 10px;
   padding: 7px 8px;
@@ -126,7 +126,8 @@
 }
 .lvname {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 15px;
+  font-weight: 700;
   color: var(--c);
   text-align: right;
 }

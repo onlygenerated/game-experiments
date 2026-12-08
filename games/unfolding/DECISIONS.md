@@ -8,6 +8,10 @@ entry names the principle.
 
 ---
 
+**2026-12-08 — Rule levels are numbers, 0–4.** The card, log, fit reasons and simulator show
+the number (0 shows as "off"). Where a word helps, it's Off, Low, Mid, High, Max. *Why:* Phil
+dislikes the Dormant/Faint/Firm/Strong/Absolute words. *Overrides:* those level names.
+
 **2026-12-08 — A run starts in three screens: world, character, behaviour.** Back and forth
 between them; the behaviour screen exposes every Order as a slider, with Cautious, Balanced and
 Bold as starting points. *Why:* Phil asked why the AI was cut to three choices when the full

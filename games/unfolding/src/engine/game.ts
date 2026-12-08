@@ -39,7 +39,7 @@ import { hashSeed, Rng } from './rng.ts';
 import { T_FLOOR, T_UP, type FloorItem, type MonsterKind, type Rect, type Schism, type SpaceId, type TimeId, type Grave, type Item, type Monster, type Player, type Pos, type RuleId, type RunState, type Tone, type World } from './types.ts';
 import { heirName, openRulebook, rollHeart } from './world.ts';
 import { SPACE, SPACES, TIME, TIMES } from '../rules/axioms.ts';
-import { dial, isDialled, LEVEL_NAME, levelOf, rulebookRows, type Level } from '../rules/dials.ts';
+import { dial, isDialled, levelOf, rulebookRows, type Level } from '../rules/dials.ts';
 import { dialMessage, gauge } from '../theme/dials-text.ts';
 
 export type Action =
@@ -819,7 +819,7 @@ export class Game implements RuleHost {
    */
   rulebookLines(): string[] {
     return rulebookRows(this.ctx).map((r) =>
-      dialMessage(r.absent ? 'bookAbsent' : 'book', { rule: this.lex.rule(r.rule).name, gauge: gauge(r.level), name: LEVEL_NAME[r.level] }),
+      dialMessage(r.absent ? 'bookAbsent' : 'book', { rule: this.lex.rule(r.rule).name, gauge: gauge(r.level), n: r.level }),
     );
   }
 
@@ -855,7 +855,7 @@ export class Game implements RuleHost {
     this.events.push({ type: 'level', rule, from, to: lv, how });
     const name = this.lex.rule(rule).name;
     if (lv === 0) this.log(dialMessage('leave', { rule: name }), 'rule', true);
-    else this.log(dialMessage(lv > from ? 'rise' : 'fall', { rule: name, name: LEVEL_NAME[lv], n: lv }), 'rule', true);
+    else this.log(dialMessage(lv > from ? 'rise' : 'fall', { rule: name, n: lv }), 'rule', true);
     const p = this.run.player;
     p.hp = Math.min(p.hp, this.stats.maxHp);
     this.refreshVision();

@@ -78,7 +78,7 @@ describe('full rulebook from the start (bet 003)', () => {
     const lines = g.rulebookLines();
     expect(lines).toHaveLength(RULEBOOK_ORDER.length);
     expect(lines[0]).toMatch(/^Peril/);
-    expect(lines.filter((l) => l.endsWith('absent')).length).toBeGreaterThanOrEqual(2);
+    expect(lines.filter((l) => l.endsWith('off')).length).toBeGreaterThanOrEqual(2);
     for (const l of lines) expect(story!.lines).toContain(l);
   });
 
