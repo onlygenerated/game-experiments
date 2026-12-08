@@ -74,6 +74,14 @@ episode bends the dice rules differently.
 **Defining:** Characters as rule changes; episodes that alter rules from the first fight.
 **Cited in:** U bets [003](../games/unfolding/bets/003-full-rulebook-from-the-start.md), [004](../games/unfolding/bets/004-characters-that-fit-worlds.md); [roguelike-design](reference/roguelike-design.md) (mobile).
 
+### DoomRL (DRL)
+**Genres:** classic roguelike, shooter.
+**How it works:** A turn-based roguelike take on a classic shooter's setting: descend levels,
+shoot demons, pick perks.
+**Defining:** Fast tactical gunplay in turns; special level types (Cave, Arena) that roll in at
+set odds by depth.
+**Cited in:** U I-07.
+
 ### Downwell
 **Genres:** roguelite, vertical action.
 **How it works:** Fall down a well, shooting with gun boots that also slow your fall.
@@ -87,6 +95,14 @@ controlling follow their tactics.
 **Defining:** Per-companion tactic slots (condition → action) and behaviour presets.
 **Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md).
 
+### Dungeon Crawl Stone Soup (DCSS)
+**Genres:** classic roguelike.
+**How it works:** Pick a species and background, dive a turn-based dungeon with many branches,
+win by bringing back the Orb of Zot. Free and open source; playable in a browser.
+**Defining:** Species/background aptitudes; branches with their own layouts (caves, a maze);
+gods with followers; a WebTiles lobby where anyone can watch live games.
+**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), I-01, I-02, I-03, I-05, I-06 (`explore_stop`); bet [006](../games/unfolding/bets/006-many-worlds-at-once.md), bet [007](../games/unfolding/bets/007-alerts.md) (explore_stop); bet [008](../games/unfolding/bets/008-world-variables.md) (themed branches); I-07 (weighted layout builders).
+
 ### Dwarf Fortress
 **Genres:** colony simulation, roguelike (adventure mode).
 **How it works:** Run a fortress of dwarves in a deeply simulated, generated world; dwarves act
@@ -94,14 +110,6 @@ on their own while you set jobs and orders.
 **Defining:** Enormous simulation; emergent stories; per-announcement settings (pause, recentre,
 pop-up, log) for what interrupts you.
 **Cited in:** U I-06, bet [007](../games/unfolding/bets/007-alerts.md) (announcements); bet [008](../games/unfolding/bets/008-world-variables.md) (world generation parameters).
-
-### Dungeon Crawl Stone Soup (DCSS)
-**Genres:** classic roguelike.
-**How it works:** Pick a species and background, dive a turn-based dungeon with many branches,
-win by bringing back the Orb of Zot. Free and open source; playable in a browser.
-**Defining:** Species/background aptitudes; branches with their own layouts (caves, a maze);
-gods with followers; a WebTiles lobby where anyone can watch live games.
-**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), I-01, I-02, I-03, I-05, I-06 (`explore_stop`); bet [006](../games/unfolding/bets/006-many-worlds-at-once.md), bet [007](../games/unfolding/bets/007-alerts.md) (explore_stop); bet [008](../games/unfolding/bets/008-world-variables.md) (themed branches).
 
 ### Factorio: Space Age
 **Genres:** factory building, automation.
@@ -180,6 +188,14 @@ hero is directly controlled in battle.
 **Defining:** AI allies steered by tactics; social links that power up the hero.
 **Cited in:** U I-02.
 
+### Pixel Dungeon
+**Genres:** classic roguelike, mobile.
+**How it works:** The original open-source mobile roguelike that Shattered Pixel Dungeon grew
+from: a 26-floor dive in five regions.
+**Defining:** Phone-first design; per-floor special terrain (Chasm, Flooded, Vegetation) rolled
+by chance.
+**Cited in:** U I-07.
+
 ### Pokémon Mystery Dungeon
 **Genres:** roguelike, monster collecting.
 **How it works:** Turn-based dungeon crawls as a Pokémon; you lead, partners follow on AI.
@@ -217,7 +233,7 @@ decide.
 **Genres:** roguelike, platformer.
 **How it works:** Short runs through levels assembled from hand-made room templates.
 **Defining:** Constrained generation; systemic interactions; mastery as progression.
-**Cited in:** [roguelike-design](reference/roguelike-design.md); bet [008](../games/unfolding/bets/008-world-variables.md) (level feelings).
+**Cited in:** [roguelike-design](reference/roguelike-design.md); bet [008](../games/unfolding/bets/008-world-variables.md) (level feelings); I-07.
 
 ### Vampire Survivors
 **Genres:** roguelite, auto-attacker ("bullet heaven").
@@ -231,7 +247,6 @@ decide.
 healing and damage taken per player.
 **Defining:** Rolling per-second numbers that tell you at a glance whether your play is working.
 **Cited in:** U I-04.
-
 
 ### YouTube TV multiview
 **Genres:** live TV / streaming (not a game).

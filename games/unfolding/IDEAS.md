@@ -88,6 +88,8 @@ character from that world, and any other characters are controlled by the AI."
   another world: does the home world end too?
 
 ## I-03 Map shape as a world variable
+*Overtaken 2026-12-08: Layout became a world descriptor in bet 008, and I-07 takes it further
+(floor types per floor).*
 *Added 2026-12-07.* Phil: "There could be more initial world variables that relate to the
 morphology of the map — rooms/corridors/mazes/caverns, etc."
 
@@ -224,3 +226,28 @@ criteria, a 4th setup page."
 - **Fits:** The follow-up bet 006 asked for ("when to bring the player in"). Could be 006's
   fourth slice or its own bet. Keeps decisions as the play (killed 001's lesson) while letting
   quiet worlds run.
+
+## I-07 Floor types that vary by floor
+*Added 2026-12-08, from bet 008's play test.* Phil: "I very much like the maze level type. I
+would suggest adding to our to-do to create more varieties of level types, and they should
+sometimes vary from level to level. Maybe these level types have probabilities like the
+potions, that align with the starting categories. In other words a maze shouldn't be a flag,
+it should be just one type of floor with varying probability."
+
+- **Idea:** Layout stops being one world-level choice. Each world gets odds for every floor
+  type (Rooms and corridors, Caverns, Maze, and new ones), tilted by its descriptors the way
+  potion shares are (a Mines world leans Caverns, a Crypt leans Maze), and each floor rolls its
+  type from those odds, so a run changes shape as you descend. Plus more floor types.
+- **Prior art:**
+  - Dungeon Crawl Stone Soup — the level builder picks from many layout recipes, each with a
+    weight and a depth range (e.g. `layout_caves`, `layout_cross`, `layout_roguey`; [layout.des](https://github.com/crawl/crawl/blob/master/crawl-ref/source/dat/des/builder/layout.des)).
+  - Pixel Dungeon — each floor has a chance of a special terrain type (Chasm, Flooded,
+    Vegetation), rolled per floor ([wiki](https://pixeldungeon.fandom.com/wiki/Depth_types)).
+  - DoomRL — Cave levels appear from level 3 at about 1 in 12, rising to about 2 in 11 deeper;
+    some are swapped for arenas ([wiki](https://drl.chaosforge.org/wiki/Cave)).
+  - Spelunky HD — special level types (dark level, worm, haunted castle) roll per level and
+    announce themselves with a "level feeling" line ([wiki](https://spelunky.fandom.com/wiki/Level_Feeling/HD)).
+- **Streams:** mechanics (floor-type odds in the world model, per-floor roll, new generators);
+  a little UI (floor-type line on arrival, odds on the world card).
+- **Fits:** Grows straight out of 008 (descriptors tilt shares). Suggested as the next bet: the
+  Maze is the part Phil liked most, and this multiplies it.
