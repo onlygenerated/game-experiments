@@ -103,6 +103,8 @@ export interface Floor {
   ruins?: boolean;
   /** A world of variables: this floor's type (I-07). */
   type?: FloorTypeId;
+  /** Bet 011: this floor's special room, if it has one. */
+  special?: SpecialRoom | null;
   /** Locked stairs (bet 008 flag): where this floor's key lies; null once found. Absent: the stairs aren't locked. */
   key?: Pos | null;
   /** Drift: turns since this floor last rearranged itself, and how many times it has. */
@@ -111,6 +113,15 @@ export interface Floor {
   /** Tide Clock: turns spent on this floor since the clock started, and the stage it has reached. */
   clock?: number;
   tide?: number;
+}
+
+export type SpecialKind = 'treasury' | 'armoury' | 'larder' | 'den';
+
+/** Bet 011: a room with something special in it. `found` once the hero first steps inside. */
+export interface SpecialRoom {
+  kind: SpecialKind;
+  room: Rect;
+  found: boolean;
 }
 
 export interface Merchant {
@@ -135,6 +146,10 @@ export interface Item {
   atk?: number;
   def?: number;
   heal?: number;
+  /** Bet 011: a rare piece of gear (better numbers, its own name). */
+  rare?: boolean;
+  /** Bet 011: a rare item already announced on sight. */
+  spotted?: boolean;
   /** Bet 008: which potion this is (rules/world-model.ts). Absent: the plain healing potion. */
   potion?: PotionId;
   amount?: number;
