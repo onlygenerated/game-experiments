@@ -77,7 +77,15 @@ describe('many worlds (bet 006)', () => {
     expect(lane.game.run.over).toBe(true);
     expect(lane.running).toBe(false);
     const gen = lane.game.run.gen;
+    const first = many.tally(lane);
+    expect(first.heirs).toBe(1);
+    expect(first.kills).toBe(lane.game.run.player.kills);
+    expect(first.xp).toBeGreaterThan(0);
     many.nextHeir(lane.worldId);
+    expect(many.tally(lane)).toEqual(first); // banked once, new heir adds nothing yet
+    for (let i = 0; i < 200; i++) many.step(lane);
+    expect(many.tally(lane).turns).toBe(first.turns + lane.game.run.turn);
+    expect(many.total().kills).toBe(many.tally(lane).kills);
     expect(lane.game.run.gen).toBe(gen + 1);
     expect(lane.game.run.player.character).toBe(ch);
     expect(lane.game.run.over).toBe(false);
