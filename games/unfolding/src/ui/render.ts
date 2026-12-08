@@ -54,6 +54,8 @@ const DIE_MS = 520;
 const CAPTURE_FRAMES = 28;
 const CAPTURE_MS = 110;
 const CAPTURE_W = 300;
+/** …and at most one per this many ms while drawing lite (each capture reads the canvas back). */
+const CAPTURE_LITE_MS = 400;
 
 const smooth = (a: number, b: number, v: number) => {
   const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
@@ -130,6 +132,12 @@ export class Renderer {
   private lastCapture = 0;
   private lastTurn = -1;
   capturing = true;
+  /**
+   * Lite drawing for fast Watch (B-05): skip the glow and vignette passes,
+   * cheaper light smoothing, fewer replay captures, and at most 2 canvas
+   * pixels per CSS pixel. Set with setLite().
+   */
+  lite = false;
   /** Hits land this many ms after the action (while a missile is still in the air). */
   hitDelay = 0;
 
@@ -237,7 +245,7 @@ export class Renderer {
     if (!this.capturing || this.canvas.width < 2) return;
     const moving = this.animating;
     if (turn === this.lastTurn && !moving) return;
-    if (now - this.lastCapture < CAPTURE_MS) return;
+    if (now - this.lastCapture < (this.lite ? CAPTURE_LITE_MS : CAPTURE_MS)) return;
     this.lastCapture = now;
     this.lastTurn = turn;
     const scale = Math.min(1, CAPTURE_W / this.view.w);
@@ -285,8 +293,16 @@ export class Renderer {
     ctx.restore();
   }
 
+  /** Turn lite drawing on or off (resizes the canvas when the pixel density changes). */
+  setLite(on: boolean) {
+    if (this.lite === on) return;
+    this.lite = on;
+    if (this.view.w > 0) this.resize(this.view.w, this.view.h);
+  }
+
   resize(w: number, h: number) {
-    const dpr = window.devicePixelRatio || 1;
+    const full = window.devicePixelRatio || 1;
+    const dpr = this.lite ? Math.min(full, 2) : full;
     this.canvas.width = Math.floor(w * dpr);
     this.canvas.height = Math.floor(h * dpr);
     this.canvas.style.width = `${w}px`;
@@ -640,30 +656,31 @@ export class Renderer {
       lc.putImageData(img, 0, 0);
       ctx.save();
       ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
+      ctx.imageSmoothingQuality = this.lite ? 'low' : 'high';
       ctx.drawImage(L, sxOf(lx0), syOf(ly0), lw * c, lh * c);
       ctx.restore();
     }
 
-    // --- Glow: light sources shine through the dark --------------------------
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    const pulse = still ? 1 : 0.8 + 0.2 * Math.sin(t * 2.5);
-    if (heartAt) glow(ctx, cx(heartAt.x), cy(heartAt.y), c * 1.8, COLORS.heart, 0.45 * pulse);
-    if (f.shrine && !f.shrine.used && remembered(f.shrine.pos.x, f.shrine.pos.y)) glow(ctx, cx(f.shrine.pos.x), cy(f.shrine.pos.y) - c * 0.16, c * 1.3, COLORS.shrine, 0.4 * pulse);
-    if (sc && schismOpen) glow(ctx, cx(sc.pos.x), cy(sc.pos.y), c * 1.4, COLORS.schism, 0.38 * pulse);
-    if (mc && merchantShown) glow(ctx, cx(mc.pos.x), cy(mc.pos.y), c * 1.1, '#ffcf6e', 0.18);
-    const st = f.stairs;
-    if (f.tiles[idx(f, st.x, st.y)] === T_STAIRS && remembered(st.x, st.y)) glow(ctx, cx(st.x), cy(st.y), c * 0.9, COLORS.stairs, 0.12);
-    if (elements) {
-      for (const k in f.glimmer) {
-        const i = Number(k);
-        if (f.glimmer[i] !== 'ember' || !game.visible.has(i)) continue;
-        const gx = i % f.w;
-        const gy = (i - gx) / f.w;
-        if (gx < x0 - 1 || gx > x1 || gy < y0 - 1 || gy > y1) continue;
-        glow(ctx, cx(gx), cy(gy), c * 0.9, '#ff7a33', 0.22 * pulse);
-      }
+    // --- Glow: light sources shine through the dark (skipped when lite) -------
+    if (!this.lite) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const pulse = still ? 1 : 0.8 + 0.2 * Math.sin(t * 2.5);
+      if (heartAt) glow(ctx, cx(heartAt.x), cy(heartAt.y), c * 1.8, COLORS.heart, 0.45 * pulse);
+      if (f.shrine && !f.shrine.used && remembered(f.shrine.pos.x, f.shrine.pos.y)) glow(ctx, cx(f.shrine.pos.x), cy(f.shrine.pos.y) - c * 0.16, c * 1.3, COLORS.shrine, 0.4 * pulse);
+      if (sc && schismOpen) glow(ctx, cx(sc.pos.x), cy(sc.pos.y), c * 1.4, COLORS.schism, 0.38 * pulse);
+      if (mc && merchantShown) glow(ctx, cx(mc.pos.x), cy(mc.pos.y), c * 1.1, '#ffcf6e', 0.18);
+      const st = f.stairs;
+      if (f.tiles[idx(f, st.x, st.y)] === T_STAIRS && remembered(st.x, st.y)) glow(ctx, cx(st.x), cy(st.y), c * 0.9, COLORS.stairs, 0.12);
+      if (elements) {
+        for (const k in f.glimmer) {
+          const i = Number(k);
+          if (f.glimmer[i] !== 'ember' || !game.visible.has(i)) continue;
+          const gx = i % f.w;
+          const gy = (i - gx) / f.w;
+          if (gx < x0 - 1 || gx > x1 || gy < y0 - 1 || gy > y1) continue;
+          glow(ctx, cx(gx), cy(gy), c * 0.9, '#ff7a33', 0.22 * pulse);
+        }
     }
     if (S.light) for (const q of propLights) glow(ctx, cx(q.x), cy(q.y), c * 0.8, S.light, 0.16 * (still ? 1 : 0.85 + 0.15 * Math.sin(t * 1.7 + q.x * 3 + q.y)));
     for (const a of actors) a.glow();
@@ -681,15 +698,18 @@ export class Renderer {
       ctx.fillRect(TX - tr, TY - tr, tr * 2, tr * 2);
     }
     ctx.restore();
+    }
 
     this.fx.draw(ctx, now, (x) => x * c - v.camX, (y) => y * c - v.camY, c);
 
     // A soft vignette pulls the eye to the middle.
-    const vg = ctx.createRadialGradient(v.w / 2, v.h / 2, Math.min(v.w, v.h) * 0.35, v.w / 2, v.h / 2, Math.max(v.w, v.h) * 0.75);
-    vg.addColorStop(0, 'rgba(0,0,0,0)');
-    vg.addColorStop(1, 'rgba(0,0,0,0.22)');
-    ctx.fillStyle = vg;
-    ctx.fillRect(0, 0, v.w, v.h);
+    if (!this.lite) {
+      const vg = ctx.createRadialGradient(v.w / 2, v.h / 2, Math.min(v.w, v.h) * 0.35, v.w / 2, v.h / 2, Math.max(v.w, v.h) * 0.75);
+      vg.addColorStop(0, 'rgba(0,0,0,0)');
+      vg.addColorStop(1, 'rgba(0,0,0,0.22)');
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, v.w, v.h);
+    }
 
     // Arrival: the floor fades up from black while the lantern flares gold.
     const ak = (now - this.arriveT0) / ARRIVE_MS;

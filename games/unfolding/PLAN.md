@@ -49,3 +49,4 @@ Unranked candidates live in [IDEAS.md](IDEAS.md); bugs and minor fixes in [BACKL
 
 Before bets: Phases 0–3 of the [old roadmap](archive/ROADMAP-2026-12.md), the branch
 simulator, run batches and expeditions, phone UI, illustrated map, Watch mode.
+Also done: Watch's live stats card ([I-04](IDEAS.md#i-04-live-stats-while-the-ai-plays)).

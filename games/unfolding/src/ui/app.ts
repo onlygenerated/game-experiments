@@ -42,6 +42,7 @@ import * as clicks from './input/clicks.ts';
 import * as gestures from './input/map-gestures.ts';
 import { loadZoom } from './input/map-gestures.ts';
 import * as keys from './input/keys.ts';
+import { WatchStats, watchStatsHTML } from './watch-stats.ts';
 
 export type Overlay =
   | { kind: 'banner'; rule: RuleId; how: 'shrine' | 'mastery' | 'milestone' }
@@ -87,6 +88,13 @@ export class App {
   /** Watch mode: the hero plays itself under your Orders (from the Run batches page). */
   watch: { timer: number; rng: Rng; waiting: boolean } | null = null;
   watchSpeed = 1;
+  /** Watch mode's live stats: rolling health, damage and pack (src/ui/watch-stats.ts). */
+  liveStats = new WatchStats();
+  liveStatsAt = 0;
+  /** When the game was last saved, the sidebar last rebuilt, and whether the animation loop is running. */
+  savedAt = 0;
+  sideAt = 0;
+  animLoop = false;
   /** Which decisions pause the hero for you while watching. */
   watchAsk: Record<AskKind, boolean> = { shrine: true, schism: true, levelup: true };
   options: Options;
@@ -238,6 +246,7 @@ export class App {
         <button data-cmd="stairs" class="stairs-fab" hidden></button>
         <div class="spells"></div>
         <div class="depth-gauge" hidden aria-hidden="true"></div>
+        <div class="watch-stats" hidden></div>
         <div class="lookslot"></div></main>
       <nav class="pad" aria-label="Controls">
         <div class="dpad">
@@ -578,6 +587,9 @@ export class App {
   refresh() {
     const game = this.game;
     if (!game) return;
+    // 10× Watch draws lite (no glows or vignette, fewer pixels) to stay smooth on phones (B-05).
+    const fast = !!this.watch && this.watchSpeed >= 3;
+    this.renderer?.setLite(fast);
     const q = (s: string) => this.root.querySelector<HTMLElement>(s);
     q('.topbar')!.innerHTML = topbarHTML(game, !!this.look);
     const stairsBtn = q('.pad-stairs');
@@ -643,13 +655,39 @@ export class App {
       gauge.hidden = !this.watch;
       if (this.watch) autoplay.renderGauge(gauge, game);
     }
+    const ws = q('.watch-stats');
+    if (ws) {
+      const wasHidden = ws.hidden;
+      ws.hidden = !this.watch;
+      // A few updates a second is plenty to read, and stays cheap at 10×.
+      const now = performance.now();
+      if (this.watch && (ws.hidden !== wasHidden || now - this.liveStatsAt >= 300)) {
+        this.liveStatsAt = now;
+        const html = watchStatsHTML(game, this.liveStats);
+        if (ws.dataset.html !== html) {
+          ws.innerHTML = html;
+          ws.dataset.html = html;
+        }
+      }
+    }
     const lookBtn = q('.pad-look');
     if (lookBtn) {
       lookBtn.classList.toggle('on', !!this.look);
       lookBtn.setAttribute('aria-pressed', String(!!this.look));
     }
     this.renderLook();
-    q('.side-body')!.innerHTML = sidebarHTML(game, this.fresh);
+    // The sidebar (the Pack/Stats sheet on phones) only changes when its HTML does;
+    // at 10× Watch it's rebuilt at most a few times a second.
+    const side = q('.side-body')!;
+    const nowMs = performance.now();
+    if (!fast || nowMs - this.sideAt > 400) {
+      this.sideAt = nowMs;
+      const sideHtml = sidebarHTML(game, this.fresh);
+      if (side.dataset.html !== sideHtml) {
+        side.innerHTML = sideHtml;
+        side.dataset.html = sideHtml;
+      }
+    }
     const arcana = game.has('arcana');
     if (this.hadArcana === false && arcana) this.spellsNew = true;
     this.hadArcana = arcana;
@@ -677,7 +715,8 @@ export class App {
     screen.style.setProperty('--theme', T.accent);
     screen.style.setProperty('--theme-void', T.void);
     this.fresh.clear();
-    this.draw();
+    // While the animation loop runs it draws the next frame anyway; drawing here too doubles the work.
+    if (!this.animLoop) this.draw();
     this.renderOverlay();
   }
 
@@ -717,6 +756,7 @@ export class App {
   save() {
     const game = this.game;
     if (!game) return;
+    this.savedAt = performance.now();
     this.store.saveWorld(game.world);
     if (game.run.over) this.store.clearRun(game.world.id);
     else this.store.saveRun(game.snapshot());
@@ -750,10 +790,12 @@ export class App {
     const shot = game.events.find((e) => e.type === 'shot');
     if (this.renderer) this.renderer.hitDelay = shot?.type === 'shot' && this.missileKind() ? Fx.flight(this.missileKind()!, Math.hypot(shot.path[shot.path.length - 1].x - before.x, shot.path[shot.path.length - 1].y - before.y)) : 0;
     this.feedback(game, before, foesBefore);
+    this.liveStats.record(game, before, foesBefore);
     this.consumeEvents(game.events.splice(0), before);
     if (p.level > before.level) this.renderer?.sparkle(p.x, p.y, '#ffe7a3');
     if (this.renderer) this.renderer.hitDelay = 0;
-    this.save();
+    // Fast Watch saves about once a second, not every 40 ms tick (B-05); stopping Watch saves.
+    if (fromTravel !== 'watch' || this.watchSpeed < 2 || game.run.over || performance.now() - this.savedAt > 1000) this.save();
     this.refresh();
     if (this.renderer?.animating) this.animate();
     if (game.run.over) {
@@ -809,10 +851,14 @@ export class App {
     } else if (d > 1) r.float(p.x, p.y, `+${d}`, '#8fd694'); // Healing worth noticing; the trickle of regeneration stays quiet.
   }
 
+  /** Draw every frame until the renderer settles. One loop at a time, however often it's asked for. */
   animate() {
+    if (this.animLoop) return;
+    this.animLoop = true;
     const step = () => {
       this.draw();
       if (this.renderer?.animating) requestAnimationFrame(step);
+      else this.animLoop = false;
     };
     requestAnimationFrame(step);
   }

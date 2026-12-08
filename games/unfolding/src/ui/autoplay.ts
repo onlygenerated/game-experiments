@@ -45,6 +45,7 @@ export function stopWatch(app: App, why: string | null) {
     app.game.log(why, 'info');
   }
   if (app.game) {
+    app.save(); // fast Watch only saves about once a second
     app.refresh();
     app.renderOverlay();
   }
