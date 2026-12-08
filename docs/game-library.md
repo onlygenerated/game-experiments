@@ -23,7 +23,7 @@ hit on mobile.
 enchant scrolls and found items.
 **Defining:** Clean, readable design; terrain and gas that interact; floors that mix rooms,
 caves and lakes.
-**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03.
+**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03; I-08, I-09.
 
 ### Cataclysm: Dark Days Ahead
 **Genres:** survival roguelike, open world.
@@ -37,14 +37,14 @@ density and how fast monsters evolve.
 **How it works:** An open world of mutants and ruins, part handmade, part generated, with deep
 character building.
 **Defining:** Physical and mental mutations; simulated factions and liquids; long, deep runs.
-**Cited in:** [roguelike-design](reference/roguelike-design.md) (desktop reference).
+**Cited in:** [roguelike-design](reference/roguelike-design.md) (desktop reference); I-10.
 
 ### Cookie Clicker
 **Genres:** idle / incremental.
 **How it works:** Click a cookie, buy buildings that bake for you, and "ascend" to restart with
 bonuses.
 **Defining:** Numbers that grow while you watch; a Stats menu with this-run and all-time totals.
-**Cited in:** U bet [006](../games/unfolding/bets/006-many-worlds-at-once.md).
+**Cited in:** U bet [006](../games/unfolding/bets/006-many-worlds-at-once.md); I-12.
 
 ### Cultist Simulator
 **Genres:** card-based narrative, management.
@@ -101,7 +101,7 @@ controlling follow their tactics.
 win by bringing back the Orb of Zot. Free and open source; playable in a browser.
 **Defining:** Species/background aptitudes; branches with their own layouts (caves, a maze);
 gods with followers; a WebTiles lobby where anyone can watch live games.
-**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), I-01, I-02, I-03, I-05, I-06 (`explore_stop`); bet [006](../games/unfolding/bets/006-many-worlds-at-once.md), bet [007](../games/unfolding/bets/007-alerts.md) (explore_stop); bet [008](../games/unfolding/bets/008-world-variables.md) (themed branches); I-07 (weighted layout builders).
+**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), I-01, I-02, I-03, I-05, I-06 (`explore_stop`); bet [006](../games/unfolding/bets/006-many-worlds-at-once.md), bet [007](../games/unfolding/bets/007-alerts.md) (explore_stop); bet [008](../games/unfolding/bets/008-world-variables.md) (themed branches); I-07 (weighted layout builders); I-08 (throwing).
 
 ### Dwarf Fortress
 **Genres:** colony simulation, roguelike (adventure mode).
@@ -136,7 +136,7 @@ follow "gambits".
 **Genres:** sports management sim.
 **How it works:** Manage a club's tactics, squad and transfers; watch matches play out.
 **Defining:** Watch your match while other results tick in live; live match stats; tactics set per opponent.
-**Cited in:** U I-01, I-04, bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md); bet [006](../games/unfolding/bets/006-many-worlds-at-once.md)
+**Cited in:** U I-01, I-04, bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md); bet [006](../games/unfolding/bets/006-many-worlds-at-once.md); I-11 (highlights).
 
 ### Hades
 **Genres:** roguelite, action.
@@ -158,13 +158,20 @@ planar die can move everyone to the next plane.
 **Defining:** A place as its rulebook; moving between places as a priced choice.
 **Cited in:** U bets [003](../games/unfolding/bets/003-full-rulebook-from-the-start.md), [005](../games/unfolding/bets/005-two-worlds-and-a-portal.md).
 
+### Melvor Idle
+**Genres:** idle RPG.
+**How it works:** Train skills and fight automatically; progress continues while the game is
+closed.
+**Defining:** Offline progress with a summary on return.
+**Cited in:** U I-12.
+
 ### NetHack
 **Genres:** classic roguelike.
 **How it works:** Descend the Dungeons of Doom for the Amulet of Yendor; nearly everything
 interacts with everything.
 **Defining:** Enormous depth of interactions; the player's knowledge is the progression; its
 deepest region, Gehennom, is mostly mazes.
-**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03; bet [008](../games/unfolding/bets/008-world-variables.md) (potion types).
+**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03; bet [008](../games/unfolding/bets/008-world-variables.md) (potion types); I-09.
 
 ### Noita
 **Genres:** roguelite, action, falling-sand physics.
@@ -213,14 +220,14 @@ genetic traits; gold buys permanent upgrades.
 **Genres:** classic roguelike, mobile.
 **How it works:** A 26-floor dive in five regions, built for phones; free and open source.
 **Defining:** Phone scale and small-screen UI; quick start; tap to move, long-press to inspect.
-**Cited in:** [phil-taste](reference/phil-taste.md), [roguelike-design](reference/roguelike-design.md), U DECISIONS (UI line), I-03.
+**Cited in:** [phil-taste](reference/phil-taste.md), [roguelike-design](reference/roguelike-design.md), U DECISIONS (UI line), I-03; I-10 (quest-givers).
 
 ### Slay the Spire
 **Genres:** roguelike deckbuilder.
 **How it works:** Climb a branching map, fight with a deck you build one card pick at a time.
 **Defining:** Pick one of three; enemy intent shown in advance; Ascension ladder; Custom and
 Daily modifiers.
-**Cited in:** U bet [003](../games/unfolding/bets/003-full-rulebook-from-the-start.md); [roguelike-design](reference/roguelike-design.md).
+**Cited in:** U bet [003](../games/unfolding/bets/003-full-rulebook-from-the-start.md); [roguelike-design](reference/roguelike-design.md); I-14 (Daily Climb).
 
 ### Slice & Dice
 **Genres:** roguelike, dice, party.
@@ -233,13 +240,20 @@ decide.
 **Genres:** roguelike, platformer.
 **How it works:** Short runs through levels assembled from hand-made room templates.
 **Defining:** Constrained generation; systemic interactions; mastery as progression.
-**Cited in:** [roguelike-design](reference/roguelike-design.md); bet [008](../games/unfolding/bets/008-world-variables.md) (level feelings); I-07.
+**Cited in:** [roguelike-design](reference/roguelike-design.md); bet [008](../games/unfolding/bets/008-world-variables.md) (level feelings); I-07; I-14 (daily challenge).
 
 ### Vampire Survivors
 **Genres:** roguelite, auto-attacker ("bullet heaven").
 **How it works:** Walk only; weapons fire on their own as hordes grow; pick upgrades on level up.
 **Defining:** One-thumb play; evolutions from weapon + item pairs; per-weapon damage table after a run.
 **Cited in:** [roguelike-design](reference/roguelike-design.md), U I-04.
+
+### Wildermyth
+**Genres:** tactical RPG, procedural storytelling.
+**How it works:** A party of heroes ages through campaigns told as comic panels; events change
+heroes' looks and personalities.
+**Defining:** Procedurally written, illustrated stories per hero.
+**Cited in:** U I-13.
 
 ### World of Warcraft damage meters (Details!, Recount)
 **Genres:** MMORPG add-ons (UI).
