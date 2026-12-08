@@ -5,7 +5,7 @@ self-contained and runs on its own.
 
 | Game | What it is | State |
 |---|---|---|
-| [`unfolding`](games/unfolding/) | A roguelike that starts almost too simple and drafts its own rulebook as you play. | Playable, in progress |
+| [`unfolding`](games/unfolding/) | A roguelike about many worlds, each with its own rulebook and one hero; the AI plays, you can take over. | Playable, in progress |
 | [`grid-cards`](games/grid-cards/) | Place a card on a grid, score every line it joins. Three boards (grid, hex sprawl, rooms) and thirty scoring variants. | Playable, explored out |
 | [`bury`](games/bury/) | Nine cards, seven positions, a pip cap; buried cards come back with the ghost of that line. | Playable prototype |
 | [`kangaroo`](games/kangaroo/) | A word toy for finding kangaroo words (`lager` carries `ale`) by stripping letters off tile racks. | Playable |
