@@ -288,7 +288,7 @@ export class App {
   }
 
   /**
-   * Flash a line over the map for a moment (kills, level-ups, finds). It's in
+   * Flash a line over the map for a moment (new floor, level-ups, stat and rule changes). It's in
    * the log as well; this is just so the good parts aren't missed.
    */
   toast(text: string, tone: string, big = false) {

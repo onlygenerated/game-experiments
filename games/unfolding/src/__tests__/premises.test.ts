@@ -210,7 +210,7 @@ describe('putting the story up front', () => {
     expect(story?.type === 'story' && story.title).toBe(g.run.player.name);
   });
 
-  it('a kill is flashed on screen as well as logged', () => {
+  it('a kill is logged but not flashed on screen (headlines are for milestones)', () => {
     const w = newWorld(79, { premise: 'merger', harm: 'strike' });
     w.rules = ['peril'];
     const g = Game.start(w);
@@ -219,8 +219,10 @@ describe('putting the story up front', () => {
     const spot = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => ({ dx, dy })).find(({ dx, dy }) => g.run.floor.tiles[(p.y + dy) * g.run.floor.w + p.x + dx] !== 0)!;
     g.run.monsters = [{ id: 1, kind: 'rat', x: p.x + spot.dx, y: p.y + spot.dy, hp: 1, maxHp: 1, atk: 0, def: 0, xp: 1, aware: true, stun: 9, element: null }];
     g.act({ type: 'move', dx: spot.dx, dy: spot.dy });
-    const say = g.events.find((e) => e.type === 'say');
-    expect(say?.type === 'say' && say.text).toBe(g.run.log.find((l) => l.tone === 'good')?.text);
+    expect(g.run.player.kills).toBe(1);
+    const line = g.run.log.find((l) => l.tone === 'good')?.text;
+    expect(line).toBeTruthy();
+    expect(g.events.filter((e) => e.type === 'say' && e.text === line)).toEqual([]);
   });
 });
 

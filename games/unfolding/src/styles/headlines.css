@@ -16,7 +16,7 @@
   color: var(--theme, var(--accent));
 }
 
-/* Headlines over the map: kills, level-ups, finds, the floor you've reached. */
+/* Headlines over the map: milestones only (the floor you've reached, level-ups, stat and rule changes). */
 .toasts {
   position: absolute;
   top: 14px;
