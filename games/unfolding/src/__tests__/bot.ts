@@ -151,6 +151,7 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
   // Badly hurt with nothing to heal: make for the stairs and take them.
   if (opts.fleeBelow && g.has('peril') && p.hp < s.maxHp * opts.fleeBelow && !p.inventory.some(isHealing)) {
     why('flee');
+    if (f.key) return stepToward(g, f.key, rng);
     if (p.x === f.stairs.x && p.y === f.stairs.y) return { type: 'descend' };
     return stepToward(g, f.stairs, rng);
   }
@@ -227,6 +228,8 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
   // Diving: straight for the stairs, past loot, shrines and merchants.
   const target = diving ? undefined : (near(loot) ?? near(shrine) ?? near(shop) ?? (unseen.length ? near(unseen.map(centre)) : undefined));
   if (!target) {
+    // Locked stairs (bet 008): fetch the key first.
+    if (f.key) return stepToward(g, f.key, rng);
     if (p.x === f.stairs.x && p.y === f.stairs.y) return { type: 'descend' };
     return stepToward(g, f.stairs, rng);
   }
@@ -301,6 +304,7 @@ export function botAction(g: Game, rng: Rng): Action {
   const targets = [
     ...(f.shrine && !f.shrine.used && rng.chance(0.8) ? [f.shrine.pos] : []),
     ...run.items.filter((i) => i.item.kind === 'gold' || p.inventory.length < 12).map((i) => ({ x: i.x, y: i.y })),
+    ...(f.key ? [f.key] : []),
     f.stairs,
   ];
   const target = targets[0];

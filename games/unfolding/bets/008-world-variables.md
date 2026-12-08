@@ -79,7 +79,15 @@ systems (stealth, morale, elements and so on), hiding scales.
 - **Slice 4, world card** (UI): descriptors up front, only outlier scales (under 25 or over
   75) in the summary, an arrow that expands all of them with big icons; Create goes straight
   to setup. Can run alongside slice 3.
-- **Later (slice 5):** flags Hunted and Locked stairs; Maze layout.
+- **Slice 5, flags and Maze** (mechanics): built. Each flag rolls in about one world in eight
+  (at most one per world; `BALANCE.flags`). *Locked stairs:* every floor (except the Heart's)
+  has a key on an open tile well away from the stairs; the way down won't open until you step
+  on it; the AI fetches it before heading down. *Hunted:* from floor 2, 25 turns after you
+  arrive, a monster of the ruling family made 2 floors deeper with HP ×2 comes down the stairs
+  after you, already aware; it keeps its wounds from floor to floor and stays dead once killed
+  (XP ×5). *Maze* (one world in five): a grown maze of one-tile corridors with some dead ends
+  knocked into loops and four 3×3 chambers; tilts Light −5, Density −10, Aggression −5. The map
+  doesn't draw the key or mark the hunter yet (UI).
 
 ## Fun test
 - Looking at a world's card, can you guess how the run will feel, and were you right?

@@ -96,6 +96,10 @@ export interface Floor {
   heart?: boolean;
   /** Generated as a cave (Caverns), whatever the world has settled since. */
   caverns?: boolean;
+  /** Generated as a maze (bet 008 Layout). */
+  maze?: boolean;
+  /** Locked stairs (bet 008 flag): where this floor's key lies; null once found. Absent: the stairs aren't locked. */
+  key?: Pos | null;
   /** Drift: turns since this floor last rearranged itself, and how many times it has. */
   driftClock?: number;
   shifts?: number;
@@ -162,6 +166,8 @@ export interface Monster {
   heard?: number;
   /** Things at level 3+: an item it carries (and uses: a potion when hurt). Drops when it dies. */
   carry?: Item | null;
+  /** Hunted (bet 008 flag): the unique monster that follows you down. */
+  hunter?: boolean;
 }
 
 export interface Player {
@@ -358,4 +364,7 @@ export interface RunState {
   orders?: Orders;
   /** Floors you've left this run, by depth. Absent in runs saved before stairs up existed. */
   visited?: Record<number, StoredFloor>;
+  /** Hunted (bet 008 flag): the hunter's state between floors, and turns until it arrives on this one. */
+  hunter?: { hp: number; maxHp: number; dead?: boolean };
+  hunterClock?: number;
 }

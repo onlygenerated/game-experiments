@@ -37,11 +37,12 @@ import { computeVisible, lineOfSight } from './fov.ts';
 import { applyCharacter, type CharacterId, type StyleId } from '../rules/characters.ts';
 import { hashSeed, Rng } from './rng.ts';
 import { T_FLOOR, T_UP, type FloorItem, type MonsterKind, type Rect, type Schism, type SpaceId, type TimeId, type Grave, type Item, type Monster, type Player, type Pos, type RuleId, type RunState, type Tone, type World } from './types.ts';
+import type { FlagId } from '../rules/world-model.ts';
 import { heirName, openRulebook, rollHeart } from './world.ts';
 import { SPACE, SPACES, TIME, TIMES } from '../rules/axioms.ts';
 import { dial, isDialled, levelOf, rulebookRows, type Level } from '../rules/dials.ts';
 import { dialMessage, gauge } from '../theme/dials-text.ts';
-import { potionMessage, worldLines } from '../theme/world-text.ts';
+import { flagMessage, potionMessage, worldLines } from '../theme/world-text.ts';
 
 export type Action =
   | { type: 'move'; dx: number; dy: number }
@@ -384,9 +385,12 @@ export class Game implements RuleHost {
       this.count('floorsEntered');
       this.placeSchism();
       if (this.has('commerce')) this.placeMerchant();
+      if (this.flag('locked-stairs') && !run.floor.heart) this.placeKey();
       if (this.testing) this.arrangeForTesting(true);
     }
     arrive();
+    if (this.flag('hunted') && !run.hunter?.dead && depth >= 2) run.hunterClock = B.flags.hunterDelay;
+    if (run.floor.key && !stored) this.log(flagMessage('keyHere'), 'rule');
     this.clearArrival();
     this.world.deepest = Math.max(this.world.deepest, depth);
     this.refreshVision();
@@ -434,6 +438,13 @@ export class Game implements RuleHost {
       sh.used = true;
       sh.dark = true;
     }
+    // The hunter doesn't stay behind: it keeps its wounds and follows you.
+    const hunter = run.monsters.find((m) => m.hunter);
+    if (hunter) {
+      run.hunter = { hp: hunter.hp, maxHp: hunter.maxHp };
+      run.monsters = run.monsters.filter((m) => m !== hunter);
+    }
+    run.hunterClock = undefined;
     run.visited = run.visited ?? {};
     run.visited[run.depth] = { floor: run.floor, monsters: run.monsters, items: run.items, rules: [...this.world.rules] };
   }
@@ -540,6 +551,11 @@ export class Game implements RuleHost {
   private enterTile(): number {
     const { player: p, floor } = this.run;
     let extra = 0;
+    if (floor.key && floor.key.x === p.x && floor.key.y === p.y) {
+      floor.key = null;
+      this.count('keysFound');
+      this.log(flagMessage('keyFound'), 'good', true);
+    }
     const left: string[] = [];
     for (const fi of this.itemsHere()) {
       const counted = fi.item.kind === 'gold' || fi.item.kind === 'ammo';
@@ -584,6 +600,10 @@ export class Game implements RuleHost {
     const { player: p, floor } = this.run;
     if (p.x !== floor.stairs.x || p.y !== floor.stairs.y) {
       this.log(this.lex.t('stairs.down.none'), 'dim');
+      return false;
+    }
+    if (floor.key) {
+      this.log(flagMessage('locked'), 'bad', true);
       return false;
     }
     if (floor.heart) {
@@ -655,6 +675,65 @@ export class Game implements RuleHost {
     }
     p.inventory = p.inventory.filter((i) => i !== item);
     return 1;
+  }
+
+  /** A world-variables flag (bet 008) this world has. */
+  flag(id: FlagId): boolean {
+    return !!this.world.model?.flags.includes(id);
+  }
+
+  /** Locked stairs: the key lies on an open tile well away from the stairs (on its own stream, so the floor itself is unchanged). */
+  private placeKey() {
+    const run = this.run;
+    const f = run.floor;
+    const rng = new Rng(hashSeed(this.world.seed, run.depth, 'key'));
+    const dist = distanceMap(f, f.stairs);
+    let far = 0;
+    for (let i = 0; i < dist.length; i++) far = Math.max(far, dist[i]);
+    const taken = (x: number, y: number) =>
+      (x === f.start.x && y === f.start.y) || run.items.some((fi) => fi.x === x && fi.y === y) || (!!f.merchant && f.merchant.pos.x === x && f.merchant.pos.y === y);
+    const spots: Pos[] = [];
+    for (let i = 0; i < dist.length; i++) {
+      if (dist[i] < far * B.flags.keyFar || f.tiles[i] !== T_FLOOR) continue;
+      const x = i % f.w;
+      const y = (i - x) / f.w;
+      if (!taken(x, y)) spots.push({ x, y });
+    }
+    f.key = spots.length ? rng.pick(spots) : null;
+  }
+
+  /** Hunted: the hunter comes down the stairs you took, as hurt as you left it. */
+  private hunterArrives() {
+    const run = this.run;
+    const f = run.floor;
+    const kind = this.world.model?.descriptors.family ?? 'rat';
+    const deep = run.depth + B.flags.hunterDepth;
+    const m = makeMonster(kind, deep, this.genCtx(`hunter-${run.turn}`), f.start.x, f.start.y);
+    m.hunter = true;
+    m.maxHp = run.hunter?.maxHp ?? m.maxHp * B.flags.hunterHp;
+    m.hp = run.hunter?.hp ?? m.maxHp;
+    m.xp *= B.flags.hunterXp;
+    m.aware = true;
+    m.element = null;
+    m.carry = null;
+    // Arrive at the stairs up, or the nearest free tile to them.
+    const dist = distanceMap(f, f.start);
+    let best = -1;
+    for (let i = 0; i < dist.length; i++) {
+      if (dist[i] < 0) continue;
+      const x = i % f.w;
+      const y = (i - x) / f.w;
+      if (this.monsterAt(x, y) || (x === run.player.x && y === run.player.y)) continue;
+      if (best < 0 || dist[i] < dist[best]) best = i;
+    }
+    if (best < 0) return;
+    m.x = best % f.w;
+    m.y = (best - m.x) / f.w;
+    run.monsters.push(m);
+    const first = !run.hunter;
+    run.hunter = { hp: m.hp, maxHp: m.maxHp };
+    const name = this.monsterName(m);
+    this.log(first ? flagMessage('hunterFirst') : flagMessage('hunterComes', { foe: name.charAt(0).toUpperCase() + name.slice(1) }), 'bad', true);
   }
 
   /** Bet 008: one of the five potion types of a world of variables (numbers in BALANCE.potions). */
@@ -1785,6 +1864,7 @@ export class Game implements RuleHost {
   }
 
   monsterName(m: Monster): string {
+    if (m.hunter) return flagMessage('hunterName', { foe: this.lex.foe(m.kind).name });
     const base = this.lex.foe(m.kind).name;
     if (m.element && this.has('elements')) return this.lex.t('foe.elemental', { element: this.lex.element(m.element).adj, foe: base });
     return base;
@@ -1795,6 +1875,13 @@ export class Game implements RuleHost {
     const p = run.player;
     run.monsters = run.monsters.filter((o) => o !== m);
     p.kills += 1;
+    if (m.hunter) {
+      run.hunter = { hp: 0, maxHp: m.maxHp, dead: true };
+      run.hunterClock = undefined;
+      this.count('hunterKilled');
+      const name = this.monsterName(m);
+      this.log(flagMessage('hunterDies', { foe: name.charAt(0).toUpperCase() + name.slice(1) }), 'good', true);
+    }
     // Routine: the log has it; on-screen headlines are kept for milestones.
     this.log(this.lex.t('foe.dies', { foe: this.monsterName(m) }), 'good');
     if (this.has('growth')) {
@@ -1877,6 +1964,10 @@ export class Game implements RuleHost {
       this.log(potionMessage('speedEnds'), 'dim');
     }
     if (p.detect && --p.detect === 0) this.log(potionMessage('detectEnds'), 'dim');
+    if (run.hunterClock !== undefined && --run.hunterClock <= 0) {
+      run.hunterClock = undefined;
+      this.hunterArrives();
+    }
     const dist = distanceMap(run.floor, p);
     for (const m of [...run.monsters]) {
       if (!run.monsters.includes(m)) continue;
@@ -2062,6 +2153,7 @@ function layoutOpts(world: World, depth: number): LayoutOpts {
     halls: world.rules.includes('halls'),
     sprawl: world.rules.includes('halls') && world.variants.halls === 'alt',
     caverns: world.genome?.axioms.space === 'caverns',
+    maze: world.model?.descriptors.layout === 'maze',
     heart: !!world.heart && depth === world.heart,
   };
 }

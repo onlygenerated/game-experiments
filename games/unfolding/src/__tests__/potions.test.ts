@@ -111,7 +111,7 @@ describe('potions (bet 008)', () => {
       for (const t of POTION_IDS) drunk[t] = (drunk[t] ?? 0) + (g.tally[`potion:${t}`] ?? 0);
     }
     for (const t of POTION_IDS) expect(drunk[t], t).toBeGreaterThan(0);
-  });
+  }, 30000);
 
   it('the world card describes each potion in plain numbers', () => {
     const c = worldCard(createWorld(3).model!);

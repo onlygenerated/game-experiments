@@ -82,6 +82,8 @@ export interface LayoutOpts {
   sprawl: boolean;
   /** Shape of Space is Caverns: open caves instead of rooms and corridors. */
   caverns?: boolean;
+  /** Layout is Maze (bet 008): one-tile corridors with a few loops and small chambers. */
+  maze?: boolean;
   /** The deepest floor of this Age: the way down is the Heart. */
   heart?: boolean;
   /** The world almanac: its hazard lines thin out, add or recolour stones. */
@@ -95,9 +97,9 @@ export interface LayoutOpts {
  * arrives mid-floor the room you're standing in is already part of it.
  */
 export function generateLayout(worldSeed: number, depth: number, opts: LayoutOpts = { halls: true, sprawl: false }): Floor {
-  const full = opts.caverns ? caveLayout(worldSeed, depth, opts.sprawl) : fullLayout(worldSeed, depth, opts.sprawl);
+  const full = opts.maze ? mazeLayout(worldSeed, depth) : opts.caverns ? caveLayout(worldSeed, depth, opts.sprawl) : fullLayout(worldSeed, depth, opts.sprawl);
   almanacFloor(full, worldSeed, depth, opts.almanac);
-  const floor = opts.halls ? full : opts.caverns ? soloCave(full) : soloLayout(full);
+  const floor = opts.halls ? full : opts.caverns || opts.maze ? soloCave(full) : soloLayout(full);
   if (opts.caverns) floor.caverns = true;
   if (opts.heart) markHeart(floor);
   return floor;
@@ -312,6 +314,14 @@ function caveLayout(worldSeed: number, depth: number, sprawl: boolean): Floor {
   const rng = new Rng(hashSeed(worldSeed, 'cave', depth));
   let tiles = caveTiles(rng, sprawl);
   for (let tries = 0; tries < 8 && keepLargest(tiles) < B.space.caveMinOpen; tries++) tiles = caveTiles(rng, sprawl);
+  return openFloor(tiles, rng, depth);
+}
+
+/**
+ * Finish an open floor (a cave or a maze): its "rooms" are the grid cells it
+ * fills, so everything that samples rooms (loot, foes, the bot) works unchanged.
+ */
+function openFloor(tiles: number[], rng: Rng, depth: number): Floor {
   const rooms: Rect[] = [];
   for (let y = 0; y + CELL_H <= MAP_H; y += CELL_H)
     for (let x = 0; x + CELL_W <= MAP_W; x += CELL_W) {
@@ -398,6 +408,65 @@ function soloCave(full: Floor): Floor {
     explored: new Array<number>(MAP_W * MAP_H).fill(0),
     solo: true,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Maze (bet 008 Layout): a grown maze of one-tile corridors on the odd grid,
+// with some dead ends knocked through into loops and a few small chambers.
+// ---------------------------------------------------------------------------
+
+function mazeLayout(worldSeed: number, depth: number): Floor {
+  const rng = new Rng(hashSeed(worldSeed, 'maze', depth));
+  const M = B.maze;
+  const tiles = new Array<number>(MAP_W * MAP_H).fill(T_WALL);
+  const cols = Math.floor((MAP_W - 2) / 2);
+  const rows = Math.floor((MAP_H - 2) / 2);
+  const at = (cx: number, cy: number) => (1 + cy * 2) * MAP_W + 1 + cx * 2;
+  const seen = new Uint8Array(cols * rows);
+  const steps = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+  const stack: [number, number][] = [[rng.int(0, cols - 1), rng.int(0, rows - 1)]];
+  seen[stack[0][1] * cols + stack[0][0]] = 1;
+  tiles[at(...stack[0])] = T_FLOOR;
+  while (stack.length) {
+    const [cx, cy] = stack[stack.length - 1];
+    const next = rng.shuffle([...steps]).find(([dx, dy]) => {
+      const nx = cx + dx;
+      const ny = cy + dy;
+      return nx >= 0 && ny >= 0 && nx < cols && ny < rows && !seen[ny * cols + nx];
+    });
+    if (!next) {
+      stack.pop();
+      continue;
+    }
+    const nx = cx + next[0];
+    const ny = cy + next[1];
+    seen[ny * cols + nx] = 1;
+    tiles[at(nx, ny)] = T_FLOOR;
+    tiles[at(cx, cy) + next[0] + next[1] * MAP_W] = T_FLOOR;
+    stack.push([nx, ny]);
+  }
+  // Knock some dead ends through, so the maze has loops.
+  for (let cy = 0; cy < rows; cy++)
+    for (let cx = 0; cx < cols; cx++) {
+      const exits = steps.filter(([dx, dy]) => tiles[at(cx, cy) + dx + dy * MAP_W] === T_FLOOR).length;
+      if (exits !== 1 || !rng.chance(M.braid)) continue;
+      const walls = steps.filter(([dx, dy]) => {
+        const nx = cx + dx;
+        const ny = cy + dy;
+        return nx >= 0 && ny >= 0 && nx < cols && ny < rows && tiles[at(cx, cy) + dx + dy * MAP_W] === T_WALL;
+      });
+      if (walls.length) {
+        const [dx, dy] = rng.pick(walls);
+        tiles[at(cx, cy) + dx + dy * MAP_W] = T_FLOOR;
+      }
+    }
+  // A few 3×3 chambers to fight and find things in.
+  for (let k = 0; k < M.chambers; k++) {
+    const x = 1 + rng.int(0, cols - 2) * 2;
+    const y = 1 + rng.int(0, rows - 2) * 2;
+    carveRoom(tiles, { x, y, w: 3, h: 3 });
+  }
+  return { ...openFloor(tiles, rng, depth), maze: true };
 }
 
 // ---------------------------------------------------------------------------

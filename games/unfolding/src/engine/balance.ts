@@ -33,6 +33,22 @@ export const BALANCE = {
     /** The Frail variant of Peril. */
     frailHp: 16,
   },
+  /** Bet 008 Layout Maze: chance a dead end is knocked through into a loop; 3×3 chambers per floor. */
+  maze: { braid: 0.3, chambers: 4 },
+  /** Bet 008 flags. */
+  flags: {
+    /** Chance a new world has each flag (at most one per world). */
+    odds: 0.12,
+    /** Hunted: turns after you arrive on a floor before the hunter follows you down. */
+    hunterDelay: 25,
+    /** Hunted: the hunter is a monster of the ruling family made this many floors deeper, with HP ×. */
+    hunterDepth: 2,
+    hunterHp: 2,
+    /** Hunted: XP for killing it, × a normal kill. */
+    hunterXp: 5,
+    /** Locked stairs: the key lies at least this share of the floor's longest walk from the stairs. */
+    keyFar: 0.4,
+  },
   /**
    * Bet 008: the five potion types of a world of variables (fixed numbers for the first cut).
    * Each world splits its potions by its potion shares (rules/world-model.ts).
