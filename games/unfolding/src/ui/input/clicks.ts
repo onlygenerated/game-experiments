@@ -18,6 +18,8 @@ export function onClick(app: App, e: MouseEvent) {
   const d = btn.dataset;
   const world = d.world ? app.store.world(d.world) : null;
   if (d.cmd?.startsWith('exp-')) return app.exp.onCmd(d.cmd, d);
+  if (d.cmd === 'dash-open') return app.dash.show();
+  if (d.cmd?.startsWith('dash-')) return app.dash.onCmd(d.cmd, d);
   switch (d.cmd) {
     case 'new-world': {
       // Classic worlds with their full rulebook; ?seed= and ?almanac= pin them, ?rulebook=0 gives the old bare start.

@@ -1,5 +1,5 @@
 # 006 Many worlds at once
-Status: Open · Stream: UI (dashboard, look-in view), small mechanics if needed · Opened 2026-12-08
+Status: Slice 1 built · Stream: UI (dashboard, look-in view), small mechanics if needed · Opened 2026-12-08
 Draws on: roguelike-design, "Decisions under uncertainty". Grows from [I-01](../IDEAS.md#i-01-many-worlds-running-at-once).
 Needs 003 (worlds born whole) and 004 (characters, play styles). Comes before 005: portals are
 much easier once worlds already run side by side.
@@ -34,7 +34,15 @@ your decisions) become the play.
   https://finalfantasy.fandom.com/wiki/Gambit
 
 ## Built
-(PRs, and a link to play it.)
+- **Slice 1** ([PR 31](https://github.com/onlygenerated/game-experiments/pull/31)): "Watch several
+  worlds at once" on the title screen opens a dashboard. A first visit starts three new worlds;
+  add more (up to four), new or from Your worlds. Each card shows the world's rules with levels,
+  the hero (best-fit character, Balanced style), depth, health bar, level, kills, turn, Watch's
+  live stats card and the latest log line. Start, Stop, Start all, Stop all, speeds 1× to 10×;
+  when a hero falls, "Send the next heir" (same character and Orders). The bot makes every
+  decision for now (slice 3 will pause for them). Worlds stop when you leave and are saved.
+  Code: `src/ui/many-worlds.ts` (logic, tested), `src/ui/dashboard.ts`, `src/styles/dashboard.css`.
+  Preview: https://claude.ai/artifact/VytmNv4SbNdLkabv4PKzut
 
 ## Fun test
 - With three worlds running, did you keep glancing at the dashboard, or only at one world?

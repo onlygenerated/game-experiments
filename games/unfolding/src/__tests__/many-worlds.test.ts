@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import { memoryKV, Store } from '../engine/world.ts';
+import { ManyWorlds, MAX_LANES } from '../ui/many-worlds.ts';
+
+function setup() {
+  const kv = memoryKV();
+  let t = 0;
+  return { kv, many: new ManyWorlds(new Store(kv), kv, true, () => (t += 100)) };
+}
+
+describe('many worlds (bet 006)', () => {
+  it('plays only the worlds that are running, each on its own', () => {
+    const { many } = setup();
+    const a = many.addNew(11)!;
+    const b = many.addNew(22)!;
+    expect(a.game.run.player.character).toBeTruthy();
+    many.setRunning(a.worldId, true);
+    for (let i = 0; i < 50; i++) many.stepAll();
+    expect(a.game.run.turn).toBeGreaterThan(0);
+    expect(b.game.run.turn).toBe(0);
+    expect(a.stats.samples.length).toBeGreaterThan(0);
+  });
+
+  it('caps the dashboard and remembers its worlds', () => {
+    const { kv, many } = setup();
+    for (let i = 0; i < MAX_LANES + 2; i++) many.addNew(100 + i);
+    expect(many.lanes.length).toBe(MAX_LANES);
+    many.setRunning(many.lanes[0].worldId, true);
+    for (let i = 0; i < 20; i++) many.stepAll();
+    many.setRunning(many.lanes[0].worldId, false);
+    const turn = many.lanes[0].game.run.turn;
+    const again = new ManyWorlds(new Store(kv), kv, true);
+    again.load();
+    expect(again.lanes.map((l) => l.worldId)).toEqual(many.lanes.map((l) => l.worldId));
+    expect(again.lanes[0].game.run.turn).toBe(turn);
+    expect(again.lanes.every((l) => !l.running)).toBe(true);
+  });
+
+  it('sends the next heir with the same character once a hero falls', () => {
+    const { many } = setup();
+    const lane = many.addNew(7)!;
+    const ch = lane.game.run.player.character;
+    many.setRunning(lane.worldId, true);
+    for (let i = 0; i < 20000 && !lane.game.run.over; i++) many.step(lane);
+    expect(lane.game.run.over).toBe(true);
+    expect(lane.running).toBe(false);
+    const gen = lane.game.run.gen;
+    many.nextHeir(lane.worldId);
+    expect(lane.game.run.gen).toBe(gen + 1);
+    expect(lane.game.run.player.character).toBe(ch);
+    expect(lane.game.run.over).toBe(false);
+  });
+});
