@@ -23,18 +23,17 @@ and [phil-taste](../../docs/reference/phil-taste.md). Mobile first. Last scored 
 | # | Bet | Stream | Status |
 |---|---|---|---|
 | 004 | [Characters that fit worlds](bets/004-characters-that-fit-worlds.md) | mechanics, then UI | Built: four characters with fit badges and three AI play styles on every opening card; awaiting play |
-| 006 | [Many worlds at once](bets/006-many-worlds-at-once.md) | UI | Slice 1 built: a dashboard of up to four worlds playing at once, start/stop each; awaiting play |
+| 006 | [Many worlds at once](bets/006-many-worlds-at-once.md) | UI | Slices 1–2 built: a dashboard of up to four worlds playing at once, start/stop each; tap one to look in and take control; awaiting play |
 
 ## Next up (ranked; Phil reorders)
 
 Unranked candidates live in [IDEAS.md](IDEAS.md); bugs and minor fixes in [BACKLOG.md](BACKLOG.md).
 
-1. 006 slice 2, look in on one world: tap a card to watch it full screen; the AI plays, you can take control.
-2. 006 slice 3, decisions that wait for you: a world pauses and flags its card when it needs a choice.
-3. [005 Two worlds and a portal](bets/005-two-worlds-and-a-portal.md): crossing between worlds that already run side by side.
-4. Later: parties across worlds ([I-02](IDEAS.md)) and map shape as a world variable ([I-03](IDEAS.md)).
-5. Run stories: every run shows what happened along the way and ends in a varied outcome, not pass/fail.
-6. Goals that need portals (a key, an ally or a relic found in another world).
+1. 006 slice 3, decisions that wait for you: a world pauses and flags its card when it needs a choice.
+2. [005 Two worlds and a portal](bets/005-two-worlds-and-a-portal.md): crossing between worlds that already run side by side.
+3. Later: parties across worlds ([I-02](IDEAS.md)) and map shape as a world variable ([I-03](IDEAS.md)).
+4. Run stories: every run shows what happened along the way and ends in a varied outcome, not pass/fail.
+5. Goals that need portals (a key, an ally or a relic found in another world).
 
 ## Parked
 

@@ -51,3 +51,21 @@
 .dash-add { margin-top: 16px; display: grid; gap: 8px; justify-items: start; }
 .dash-others { display: flex; flex-wrap: wrap; gap: 6px; }
 .front-door [data-cmd='dash-open'] { margin-top: 8px; }
+.dc-look { display: grid; gap: 8px; cursor: pointer; border-radius: 8px; -webkit-tap-highlight-color: transparent; }
+.dash-card[data-state='over'] .dc-look { cursor: default; }
+.dc-look:hover .dc-head h3 { text-decoration: underline; text-decoration-color: var(--gold); }
+.dc-look:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+/* Looking in on one world: the way back, over the map's top-right (left of Watch's depth gauge). */
+.dash-backfab {
+  position: absolute;
+  top: 10px;
+  right: max(44px, env(safe-area-inset-right, 0px));
+  z-index: 3;
+  padding: 8px 12px;
+  min-height: 40px;
+  border-radius: 10px;
+  background: rgba(14, 10, 10, 0.86);
+  border: 1px solid rgba(232, 192, 113, 0.55);
+  color: #f2e8d4;
+  font: 700 14px/1 system-ui, sans-serif;
+}

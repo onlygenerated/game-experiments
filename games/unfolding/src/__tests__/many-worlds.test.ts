@@ -21,6 +21,18 @@ describe('many worlds (bet 006)', () => {
     expect(a.stats.samples.length).toBeGreaterThan(0);
   });
 
+  it('leaves a world alone while you look in on it', () => {
+    const { many } = setup();
+    const a = many.addNew(31)!;
+    many.setRunning(a.worldId, true);
+    a.watched = true;
+    for (let i = 0; i < 10; i++) many.stepAll();
+    expect(a.game.run.turn).toBe(0);
+    a.watched = false;
+    many.stepAll();
+    expect(a.game.run.turn).toBeGreaterThan(0);
+  });
+
   it('caps the dashboard and remembers its worlds', () => {
     const { kv, many } = setup();
     for (let i = 0; i < MAX_LANES + 2; i++) many.addNew(100 + i);

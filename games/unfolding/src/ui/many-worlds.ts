@@ -25,6 +25,8 @@ export interface Lane {
   rng: Rng;
   stats: WatchStats;
   running: boolean;
+  /** You are looking in on this world: the game screen plays it, so the dashboard leaves it alone. */
+  watched: boolean;
   savedAt: number;
   /** The last thing worth reading from this world's log. */
   last: string;
@@ -153,7 +155,7 @@ export class ManyWorlds {
   stepAll(): boolean {
     let moved = false;
     for (const lane of this.lanes) {
-      if (lane.running) moved = this.step(lane) || moved;
+      if (lane.running && !lane.watched) moved = this.step(lane) || moved;
     }
     return moved;
   }
@@ -219,6 +221,7 @@ export class ManyWorlds {
       rng: new Rng((game.world.seed ^ (run.gen * 2654435761) ^ run.turn) >>> 0),
       stats: new WatchStats(),
       running: false,
+      watched: false,
       savedAt: 0,
       last: run.over ? (run.cause ?? 'The run is over.') : run.turn ? `${run.player.name} is on depth ${run.depth}.` : `${run.player.name} sets out.`,
     };

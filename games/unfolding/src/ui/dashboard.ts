@@ -12,7 +12,7 @@ import { fitOf } from '../rules/characters.ts';
 import { levelOf } from '../rules/dials.ts';
 import { WATCH_LABEL, WATCH_MS } from './autoplay.ts';
 import { ManyWorlds, MAX_LANES, type Lane } from './many-worlds.ts';
-import { watchStatsHTML } from './watch-stats.ts';
+import { WatchStats, watchStatsHTML } from './watch-stats.ts';
 import type { App } from './app.ts';
 
 /** Cards redraw at most this often, however fast the worlds play. */
@@ -24,6 +24,10 @@ export class Dashboard {
   private timer = 0;
   private paintedAt = 0;
   private open = false;
+  /** Slice 2: the world you are looking in on, full screen. The other worlds keep playing. */
+  looking: Lane | null = null;
+  /** Watch's decision pauses, put back when you return to the dashboard. */
+  private savedAsk: App['watchAsk'] | null = null;
 
   constructor(private app: App) {
     this.many = new ManyWorlds(app.store, app.store.kv, app.options.plainLabels);
@@ -38,6 +42,11 @@ export class Dashboard {
       for (let i = 0; i < 3; i++) this.many.addNew();
     }
     this.open = true;
+    this.screen();
+  }
+
+  /** Draw the dashboard screen around the worlds already loaded. */
+  private screen() {
     this.app.root.innerHTML = `<div class="screen dash-screen">
       <header class="dash-head">
         <button class="ghost" data-cmd="dash-leave">‹ Back</button>
@@ -48,7 +57,7 @@ export class Dashboard {
           <span class="dash-speed" role="group" aria-label="Speed">${WATCH_LABEL.map((l, i) => `<button class="ghost" data-cmd="dash-speed" data-i="${i}" aria-pressed="${i === this.speed}">${l}</button>`).join('')}</span>
         </div>
       </header>
-      <p class="muted dash-lede">Each world plays itself. Start or stop any of them; a fallen hero's world can send its next heir.</p>
+      <p class="muted dash-lede">Each world plays itself. Tap a card to look in (you can take control there). Start or stop any world; a fallen hero's world can send its next heir.</p>
       <ul class="dash-grid"></ul>
       <section class="dash-add"></section>
     </div>`;
@@ -62,9 +71,54 @@ export class Dashboard {
     this.app.title();
   }
 
+  /**
+   * Look in on one world: the game screen plays it under Watch (the AI plays;
+   * any move of yours takes control, Watch hands it back). The others keep going.
+   */
+  lookIn(worldId: string) {
+    const lane = this.many.lane(worldId);
+    if (!lane || this.looking || lane.game.run.over) return;
+    const wasRunning = lane.running;
+    this.looking = lane;
+    lane.watched = true;
+    this.app.play(lane.game);
+    this.app.root.querySelector('.board')?.insertAdjacentHTML('beforeend', '<button class="dash-backfab" data-cmd="dash-back" aria-label="Back to all worlds">‹ All worlds</button>');
+    this.app.liveStats = lane.stats;
+    // Slice 1 rules: the AI makes every call (slice 3 will pause for them).
+    this.savedAsk = { ...this.app.watchAsk };
+    this.app.watchAsk = { shrine: false, schism: false, levelup: false };
+    this.app.watchSpeed = this.speed;
+    if (wasRunning || lane.game.run.turn === 0) this.app.startWatch();
+    this.schedule();
+  }
+
+  /** Back from a world you looked in on. It keeps running if the AI was playing it. */
+  back() {
+    const lane = this.looking;
+    if (!lane) return;
+    const ai = !!this.app.watch;
+    this.app.teardownPlay(); // stops Watch, which saves (the dashboard stays open while `looking` is set)
+    this.looking = null;
+    this.app.save();
+    this.app.game = null;
+    this.app.liveStats = new WatchStats();
+    if (this.savedAsk) this.app.watchAsk = this.savedAsk;
+    lane.watched = false;
+    lane.running = ai && !lane.game.run.over;
+    const run = lane.game.run;
+    if (run.over) lane.last = run.won ? `${run.player.name} reached the Heart.` : `${run.player.name} fell: ${run.cause ?? 'the run ended'}.`;
+    else {
+      const said = [...run.log].reverse().find((l) => l.tone !== 'dim');
+      if (said) lane.last = said.text;
+    }
+    this.many.save(lane);
+    this.screen();
+    this.schedule();
+  }
+
   /** Stop the clock without drawing anything (another screen is taking over). */
   close() {
-    if (!this.open) return;
+    if (!this.open || this.looking) return;
     this.open = false;
     window.clearTimeout(this.timer);
     this.many.stopAll();
@@ -76,6 +130,10 @@ export class Dashboard {
     switch (cmd) {
       case 'dash-leave':
         return this.leave();
+      case 'dash-look':
+        return this.lookIn(id);
+      case 'dash-back':
+        return this.back();
       case 'dash-start':
         this.many.setRunning(id, true);
         break;
@@ -130,8 +188,10 @@ export class Dashboard {
     grid.innerHTML = this.many.lanes
       .map(
         (l) => `<li class="dash-card" data-lane="${l.worldId}">
-          <div class="dc-head"></div>
-          <div class="dc-live"></div>
+          <div class="dc-look" data-cmd="dash-look" data-world="${l.worldId}" role="button" tabindex="0" title="Look in on this world">
+            <div class="dc-head"></div>
+            <div class="dc-live"></div>
+          </div>
           <div class="dc-btns"></div>
         </li>`,
       )
@@ -151,7 +211,7 @@ export class Dashboard {
   /** Redraw each card's live part; heads and buttons only when they change (so a tap never lands on a vanished button). */
   private paint(force: boolean) {
     const now = performance.now();
-    if (!force && now - this.paintedAt < PAINT_MS) return;
+    if (this.looking || (!force && now - this.paintedAt < PAINT_MS)) return;
     this.paintedAt = now;
     for (const lane of this.many.lanes) {
       const card = this.app.root.querySelector<HTMLElement>(`.dash-card[data-lane="${lane.worldId}"]`);
@@ -209,5 +269,5 @@ function buttonsHTML(lane: Lane, state: string): string {
       : state === 'running'
         ? `<button class="ghost" data-cmd="dash-stop" data-world="${id}">Stop</button>`
         : `<button class="primary" data-cmd="dash-start" data-world="${id}">Start</button>`;
-  return `${main}<button class="ghost danger" data-cmd="dash-remove" data-world="${id}" title="Take it off the dashboard; it stays in Your worlds">Remove</button>`;
+  return `${main}${state === 'over' ? '' : `<button class="ghost" data-cmd="dash-look" data-world="${id}">Look in</button>`}<button class="ghost danger" data-cmd="dash-remove" data-world="${id}" title="Take it off the dashboard; it stays in Your worlds">Remove</button>`;
 }

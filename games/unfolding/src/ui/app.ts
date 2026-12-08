@@ -313,6 +313,7 @@ export class App {
 
   death() {
     const game = this.game!;
+    if (this.dash.looking) return this.dash.back(); // bet 006: back to the dashboard, where the card offers the next heir
     if (this.exp.owns(game.world.id)) {
       // An expedition heir: back to the expedition's tally instead of the usual screens.
       this.save();
@@ -378,6 +379,7 @@ export class App {
   /** The heir reached the Heart: the Age is over. */
   victory() {
     const game = this.game!;
+    if (this.dash.looking) return this.dash.back();
     this.save();
     const run = game.run;
     const p = run.player;
@@ -604,6 +606,15 @@ export class App {
     this.renderer?.setLite(fast);
     const q = (s: string) => this.root.querySelector<HTMLElement>(s);
     q('.topbar')!.innerHTML = topbarHTML(game, !!this.look);
+    if (this.dash.looking) {
+      // Looking in from the dashboard: the quit button goes back to it instead.
+      const b = q('.topbar .tb-leave');
+      if (b) {
+        b.dataset.cmd = 'dash-back';
+        b.setAttribute('aria-label', 'Back to all worlds');
+        b.innerHTML = '<span class="tb-long">‹ All worlds</span><span class="tb-short" aria-hidden="true">‹ Worlds</span>';
+      }
+    }
     const stairsBtn = q('.pad-stairs');
     if (stairsBtn) {
       // Dim until you stand on stairs, then lit and named for the way they go.
