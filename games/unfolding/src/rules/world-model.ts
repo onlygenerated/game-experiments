@@ -16,6 +16,7 @@
  * (claude.ai artifact NccFcvUrupELDiamws622m).
  */
 import { NEUTRAL, type Almanac } from '../engine/almanac.ts';
+import { BALANCE } from '../engine/balance.ts';
 import { hashSeed, Rng } from '../engine/rng.ts';
 import type { MonsterKind } from '../engine/types.ts';
 
@@ -36,8 +37,7 @@ export type PotionId = (typeof POTION_IDS)[number];
 export const SETTING_IDS = ['caves', 'crypt', 'fortress', 'mines', 'sewers'] as const;
 export type SettingId = (typeof SETTING_IDS)[number];
 
-/** Layouts the engine can build (Maze is on the spec but not built yet). */
-export const LAYOUT_IDS = ['rooms', 'caverns'] as const;
+export const LAYOUT_IDS = ['rooms', 'caverns', 'maze'] as const;
 export type LayoutId = (typeof LAYOUT_IDS)[number];
 
 export const GOAL_IDS = ['bottom'] as const;
@@ -90,6 +90,7 @@ export const FAMILY_TILT: Record<MonsterKind, Tilt> = {
 export const LAYOUT_TILT: Record<LayoutId, Tilt> = {
   rooms: {},
   caverns: { light: -5, density: 5 },
+  maze: { light: -5, density: -10, aggression: -5 },
 };
 
 /** Tilts add up; the centre stays inside 10–90 so no roll is ever certain. */
@@ -101,8 +102,8 @@ export const SPREAD = 35;
 export const OUTLIER_LOW = 25;
 export const OUTLIER_HIGH = 75;
 
-/** Chance per world of each flag. Zero until the flag's mechanics are built. */
-export const FLAG_ODDS: Record<FlagId, number> = { hunted: 0, 'locked-stairs': 0 };
+/** Chance per world of each flag (at most one per world). */
+export const FLAG_ODDS: Record<FlagId, number> = { hunted: BALANCE.flags.odds, 'locked-stairs': BALANCE.flags.odds };
 
 export function tiltsOf(d: Pick<Descriptors, 'setting' | 'family' | 'layout'>): Tilt {
   const out: Tilt = {};
@@ -140,7 +141,7 @@ export function rollModel(seed: number): WorldModel {
   const descriptors: Descriptors = {
     setting: rng.pick([...SETTING_IDS]),
     family: rng.pick([...FAMILY_IDS]),
-    layout: rng.weighted<LayoutId>([['rooms', 65], ['caverns', 35]]),
+    layout: rng.weighted<LayoutId>([['rooms', 50], ['caverns', 30], ['maze', 20]]),
     goal: 'bottom',
   };
   const roll = (key: TiltKey) => {

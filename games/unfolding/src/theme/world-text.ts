@@ -25,7 +25,7 @@ export const DESCRIPTOR_NAMES = { setting: 'Setting', family: 'Ruling family', l
 
 export const SETTING_WORDS: Record<SettingId, string> = { caves: 'Caves', crypt: 'Crypt', fortress: 'Fortress', mines: 'Mines', sewers: 'Sewers' };
 export const FAMILY_WORDS: Record<MonsterKind, string> = { rat: 'Rats', bat: 'Bats', goblin: 'Goblins', slime: 'Slimes' };
-export const LAYOUT_WORDS: Record<LayoutId, string> = { rooms: 'Rooms and corridors', caverns: 'Caverns' };
+export const LAYOUT_WORDS: Record<LayoutId, string> = { rooms: 'Rooms and corridors', caverns: 'Caverns', maze: 'Maze' };
 export const GOAL_WORDS: Record<GoalId, string> = { bottom: 'Reach the bottom' };
 
 /** A number from SCALE_EFFECT, at 0 or 100, as plain text. */
@@ -85,6 +85,21 @@ export const POTION_MESSAGES: Record<PotionId | 'speedEnds' | 'detectEnds', stri
   speedEnds: 'The world catches up with you.',
   detectEnds: 'Your sense of the monsters fades.',
 };
+
+/** Log lines for the flags. */
+export const FLAG_MESSAGES = {
+  locked: 'The stairs down are locked. The key lies somewhere on this floor.',
+  keyHere: 'A key lies somewhere on this floor; the stairs down are locked without it.',
+  keyFound: 'You pick up the key. The stairs down are open.',
+  hunterComes: '{foe} has followed you down.',
+  hunterFirst: 'Something is following you.',
+  hunterDies: '{foe} is dead. Nothing follows you now.',
+  hunterName: 'the hunting {foe}',
+} as const;
+
+export function flagMessage(id: keyof typeof FLAG_MESSAGES, vars: Record<string, string> = {}): string {
+  return FLAG_MESSAGES[id].replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+}
 
 export function potionMessage(id: keyof typeof POTION_MESSAGES, n = 0): string {
   return POTION_MESSAGES[id].replace('{n}', String(n));

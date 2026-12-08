@@ -45,8 +45,7 @@ describe('world variables (bet 008)', () => {
         expect(v).toBeLessThanOrEqual(100);
       }
       expect(m.descriptors.goal).toBe('bottom');
-      // No flag rolls until its mechanics exist.
-      expect(m.flags).toEqual([]);
+      expect(m.flags.length).toBeLessThanOrEqual(1);
     }
     expect(seen.size).toBe(5);
   });
