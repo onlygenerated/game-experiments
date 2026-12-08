@@ -26,6 +26,8 @@ const SAVE_MS = 2000;
 const LANES_KEY = 'unfolding.dashboard.v1';
 /** Whether worlds wait for your decisions (saved per browser). */
 const ASKS_KEY = 'unfolding.dashboard.asks.v1';
+/** Worlds whose hero you have built and approved (saved per browser). */
+const APPROVED_KEY = 'unfolding.heroes.approved.v1';
 
 export interface Lane {
   worldId: string;
@@ -42,16 +44,39 @@ export interface Lane {
   last: string;
 }
 
-/** Where a world stands: never entered, a hero on the way down, or over (fallen or won). */
-export type WorldState = 'new' | 'going' | 'fallen' | 'won';
+/**
+ * Where a world stands: no hero yet (you build and approve one first), a hero
+ * approved and waiting at the top, a hero on the way down, or over (fallen or won).
+ */
+export type WorldState = 'new' | 'ready' | 'going' | 'fallen' | 'won';
+
+/** Which worlds have an approved hero. */
+export function approvedSet(kv: KV): Set<string> {
+  try {
+    return new Set(JSON.parse(kv.getItem(APPROVED_KEY) ?? '[]'));
+  } catch {
+    return new Set();
+  }
+}
+
+function saveApproved(kv: KV, set: Set<string>) {
+  try {
+    kv.setItem(APPROVED_KEY, JSON.stringify([...set]));
+  } catch {
+    /* private mode */
+  }
+}
 
 /** One hero per world: once its hero's run has ended, the world's story is over. */
 export function worldState(world: World, store: Store): WorldState {
   const run = store.run(world.id);
-  if (run && !run.over) return 'going';
+  if (run && !run.over) {
+    if (run.turn > 0) return 'going';
+    return run.player.character && approvedSet(store.kv).has(world.id) ? 'ready' : 'new';
+  }
   const end = world.history[world.history.length - 1];
   if (end) return end.won ? 'won' : 'fallen';
-  return world.generation > 0 ? 'fallen' : 'new';
+  return 'new';
 }
 
 /** The character that fits this world best (first of equals), for a hero nobody picked. */
@@ -153,6 +178,13 @@ export class ManyWorlds {
     return this.lanes.length >= MAX_LANES;
   }
 
+  /** You approved this world's hero: it can now be played or pinned. */
+  approve(worldId: string) {
+    const set = approvedSet(this.kv);
+    set.add(worldId);
+    saveApproved(this.kv, set);
+  }
+
   /** A brand-new world, listed but not live. */
   create(seed = randomSeed(), opts: WorldOpts = {}): World {
     const world = createWorld(seed, opts);
@@ -160,8 +192,8 @@ export class ManyWorlds {
     return world;
   }
 
-  /** Make a world live: resume its hero, or send its one hero in (best-fit character, Balanced). */
-  goLive(worldId: string): Lane | null {
+  /** Pin a world to the live view: its card shows how its hero is doing. Pinning doesn't start it (Run does). */
+  pin(worldId: string): Lane | null {
     if (this.full || this.lane(worldId)) return null;
     const game = this.gameFor(worldId);
     if (!game) return null;
@@ -172,7 +204,7 @@ export class ManyWorlds {
     return lane;
   }
 
-  /** Take a world off the live view. It stays in the list, its hero where they were. */
+  /** Unpin a world. It stays in the list, its hero where they were. */
   remove(worldId: string) {
     const lane = this.lane(worldId);
     if (!lane) return;
@@ -186,6 +218,8 @@ export class ManyWorlds {
     this.lanes = this.lanes.filter((l) => l.worldId !== worldId);
     this.remember();
     this.store.deleteWorld(worldId);
+    const set = approvedSet(this.kv);
+    if (set.delete(worldId)) saveApproved(this.kv, set);
   }
 
   lane(worldId: string): Lane | undefined {
@@ -252,19 +286,32 @@ export class ManyWorlds {
     for (const lane of this.lanes) this.save(lane);
   }
 
-  /** The world's hero: resumed, or (for a world never entered) its one hero, sent in. Null once its story is over. */
+  /** The world's hero, once you have approved one and while their story lasts; else null. */
   private gameFor(worldId: string): Game | null {
     const world = this.store.world(worldId);
     if (!world) return null;
-    const run = this.store.run(worldId);
-    if (run && !run.over) return new Game(world, run, this.plain);
-    if (worldState(world, this.store) !== 'new') return null;
+    const state = worldState(world, this.store);
+    if (state !== 'ready' && state !== 'going') return null;
+    const game = new Game(world, this.store.run(worldId)!, this.plain);
+    game.events.splice(0);
+    return game;
+  }
+
+  /**
+   * For tests and tools: build a world's hero without the screens (the best-fit
+   * character, Balanced) and approve it.
+   */
+  quickHero(worldId: string): boolean {
+    const world = this.store.world(worldId);
+    if (!world || worldState(world, this.store) !== 'new') return false;
     const game = Game.start(world, this.plain);
     game.chooseCharacter(bestFit(game));
     game.chooseStyle('balanced');
     game.run.orders = { ...styleOrders('balanced') };
-    game.events.splice(0);
-    return game;
+    this.store.saveWorld(world);
+    this.store.saveRun(game.snapshot());
+    this.approve(worldId);
+    return true;
   }
 
   private laneFor(game: Game): Lane {

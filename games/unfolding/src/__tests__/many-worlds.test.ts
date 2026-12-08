@@ -9,6 +9,13 @@ function setup() {
   return { kv, many };
 }
 
+/** A world with an approved hero, pinned. */
+function live(many: ManyWorlds, seed: number) {
+  const id = many.create(seed).id;
+  many.quickHero(id);
+  return many.pin(id)!;
+}
+
 const NO_ASKS = { levelup: false, shrine: false, schism: false };
 
 describe('many worlds (bet 006)', () => {
@@ -20,13 +27,18 @@ describe('many worlds (bet 006)', () => {
     expect(many.store.worlds().map((x) => x.id)).toEqual([w.id]);
     expect(many.lanes).toEqual([]);
     expect(worldState(w, many.store)).toBe('new');
+    expect(many.pin(w.id)).toBe(null); // no hero yet: build and approve one first
+    expect(many.quickHero(w.id)).toBe(true);
+    expect(worldState(many.store.world(w.id)!, many.store)).toBe('ready');
+    const lane = many.pin(w.id)!;
+    expect(lane.running).toBe(false); // pinning doesn't run it
   });
 
   it('plays only the live worlds that are running, each on its own', () => {
     const { many } = setup();
     many.setAsks(NO_ASKS);
-    const a = many.goLive(many.create(11).id)!;
-    const b = many.goLive(many.create(22).id)!;
+    const a = live(many, 11);
+    const b = live(many, 22);
     expect(a.game.run.player.character).toBeTruthy();
     many.setRunning(a.worldId, true);
     for (let i = 0; i < 50; i++) many.stepAll();
@@ -38,7 +50,7 @@ describe('many worlds (bet 006)', () => {
   it('leaves a world alone while you look in on it', () => {
     const { many } = setup();
     many.setAsks(NO_ASKS);
-    const a = many.goLive(many.create(31).id)!;
+    const a = live(many, 31);
     many.setRunning(a.worldId, true);
     a.watched = true;
     for (let i = 0; i < 10; i++) many.stepAll();
@@ -50,7 +62,7 @@ describe('many worlds (bet 006)', () => {
 
   it('stops a world at a level-up until you decide, or let the AI pick', () => {
     const { many } = setup();
-    const lane = many.goLive(many.create(5).id)!;
+    const lane = live(many, 5);
     many.setRunning(lane.worldId, true);
     for (let i = 0; i < 20000 && !lane.waiting && !lane.game.run.over; i++) many.stepAll();
     expect(lane.waiting).toBe('levelup');
@@ -70,7 +82,7 @@ describe('many worlds (bet 006)', () => {
     const { kv, many } = setup();
     many.setAsks(NO_ASKS);
     const ids = Array.from({ length: 5 }, (_, i) => many.create(100 + i).id);
-    for (const id of ids) many.goLive(id);
+    for (const id of ids) { many.quickHero(id); many.pin(id); }
     expect(MAX_LANES).toBe(3);
     expect(many.lanes.length).toBe(3);
     expect(many.store.worlds().length).toBe(5);
@@ -86,13 +98,13 @@ describe('many worlds (bet 006)', () => {
     // Off the live view, the hero stays where they were.
     again.remove(ids[0]);
     expect(worldState(again.store.world(ids[0])!, again.store)).toBe('going');
-    expect(again.goLive(ids[0])!.game.run.turn).toBe(turn);
+    expect(again.pin(ids[0])!.game.run.turn).toBe(turn);
   });
 
   it('gives a world one hero: once they fall, the world is over and cannot go live again', () => {
     const { many } = setup();
     many.setAsks(NO_ASKS);
-    const lane = many.goLive(many.create(7).id)!;
+    const lane = live(many, 7);
     many.setRunning(lane.worldId, true);
     for (let i = 0; i < 20000 && !lane.game.run.over; i++) many.step(lane);
     expect(lane.game.run.over).toBe(true);
@@ -100,7 +112,7 @@ describe('many worlds (bet 006)', () => {
     const w = many.store.world(lane.worldId)!;
     expect(['fallen', 'won']).toContain(worldState(w, many.store));
     many.remove(lane.worldId);
-    expect(many.goLive(lane.worldId)).toBe(null);
+    expect(many.pin(lane.worldId)).toBe(null);
     many.forget(lane.worldId);
     expect(many.store.worlds()).toEqual([]);
   });

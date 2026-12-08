@@ -51,7 +51,7 @@ for you when it needs input.
 **How it works:** Keep a roster of heroes, send parties of four on expeditions into regions,
 manage their stress and quirks back in town.
 **Defining:** Stress as a second health bar; quirks tied to regions; heroes as expendable.
-**Cited in:** U bets [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), [005](../games/unfolding/bets/005-two-worlds-and-a-portal.md).
+**Cited in:** U bets [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), [005](../games/unfolding/bets/005-two-worlds-and-a-portal.md), [006](../games/unfolding/bets/006-many-worlds-at-once.md) (embark: confirm the party first).
 
 ### Dead Cells
 **Genres:** roguelite, action platformer ("roguevania").
@@ -214,8 +214,9 @@ healing and damage taken per player.
 **Genres:** live TV / streaming (not a game).
 **How it works:** Shows up to four live sports streams on one screen, one larger; pick one to
 watch full screen.
-**Defining:** Many live feeds at once, each small enough to glance at.
-**Cited in:** U I-05.
+**Defining:** Many live feeds at once, each small enough to glance at; "Build a multiview"
+lets you choose which feeds go on screen.
+**Cited in:** U I-05, bet [006](../games/unfolding/bets/006-many-worlds-at-once.md) (pinning).
 
 ---
 
