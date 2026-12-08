@@ -1,0 +1,46 @@
+# 006 Many worlds at once
+Status: Open · Stream: UI (dashboard, look-in view), small mechanics if needed · Opened 2026-12-08
+Draws on: roguelike-design, "Decisions under uncertainty". Grows from [I-01](../IDEAS.md#i-01-many-worlds-running-at-once).
+Needs 003 (worlds born whole) and 004 (characters, play styles). Comes before 005: portals are
+much easier once worlds already run side by side.
+
+## Hypothesis
+Watching several worlds play themselves at once, and stepping into the one that needs you, is
+more fun than watching one run: you compare characters and worlds live, and your attention (and
+your decisions) become the play.
+
+## Slices (in order)
+1. **Several worlds at once.** Two to four worlds play in the background. A dashboard shows one
+   card per world: depth, health and the live stats from Watch. Start and stop each world.
+2. **Look in on one world.** Tap a card to watch that world full screen, then go back to the
+   dashboard. The AI plays by default; you can take control of the hero at any time and hand
+   it back (DECISIONS.md, 2026-12-08).
+3. **Decisions that wait for you.** A world pauses and flags its card when it needs a choice
+   (a level-up, a fork), so your choices stay the main play rather than a flat bot run.
+
+## Prior art
+- **Fallout Shelter, Wasteland explorers.** Dwellers explore on their own in real time, each
+  with a running log; alerts flag events and you can recall anyone at any time.
+  https://www.gamepressure.com/falloutshelter/exploration/z47a8d
+- **Dungeon Crawl Stone Soup, WebTiles lobby.** A list of every live game with its character,
+  depth and turn count; click one to spectate. https://crawl.develz.org/wordpress/howto
+- **Football Manager, match day.** Watch your own match while other results tick in live; key
+  events interrupt. https://www.footballmanager.com/
+- **Cultist Simulator, verbs.** Many timers run in parallel; each stops and waits when it needs
+  input. https://www.weatherfactory.biz/cultist-simulator
+- **Final Fantasy XII, gambits.** Allies follow player-written rules; you can take direct
+  control of any character at any time, and the rest keep following their gambits. The
+  closest match to "AI plays by default, take over when you want".
+  https://finalfantasy.fandom.com/wiki/Gambit
+
+## Built
+(PRs, and a link to play it.)
+
+## Fun test
+- With three worlds running, did you keep glancing at the dashboard, or only at one world?
+- Did a card ever make you want to look in? What made you?
+- Did taking control feel like a choice you wanted, or a chore the AI left you?
+
+## Results
+
+## Verdict

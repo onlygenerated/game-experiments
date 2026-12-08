@@ -37,7 +37,7 @@ character building.
 **How it works:** Drop cards into "verbs" on a table; each verb runs a timer and stops to wait
 for you when it needs input.
 **Defining:** Many timers in parallel; rules learned by discovery; sparse, eerie writing.
-**Cited in:** U I-01.
+**Cited in:** U I-01.; bet [006](../games/unfolding/bets/006-many-worlds-at-once.md)
 
 ### Darkest Dungeon
 **Genres:** roguelite, turn-based party RPG.
@@ -79,7 +79,7 @@ controlling follow their tactics.
 win by bringing back the Orb of Zot. Free and open source; playable in a browser.
 **Defining:** Species/background aptitudes; branches with their own layouts (caves, a maze);
 gods with followers; a WebTiles lobby where anyone can watch live games.
-**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), I-01, I-02, I-03.
+**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), I-01, I-02, I-03.; bet [006](../games/unfolding/bets/006-many-worlds-at-once.md)
 
 ### Factorio: Space Age
 **Genres:** factory building, automation.
@@ -93,20 +93,20 @@ resources and hazards.
 **How it works:** Run an underground vault; send dwellers into the Wasteland, where they explore
 on their own in real time.
 **Defining:** Explorers with live logs and alerts; recall anyone at any time.
-**Cited in:** U I-01.
+**Cited in:** U I-01.; bet [006](../games/unfolding/bets/006-many-worlds-at-once.md)
 
 ### Final Fantasy XII
 **Genres:** RPG.
 **How it works:** Real-time-with-pause party combat; you lead one character while the others
 follow "gambits".
 **Defining:** Gambits, player-written if/then rules for each ally; switch the leader any time.
-**Cited in:** U I-02, bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md).
+**Cited in:** U I-02, bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md).; bet [006](../games/unfolding/bets/006-many-worlds-at-once.md)
 
 ### Football Manager
 **Genres:** sports management sim.
 **How it works:** Manage a club's tactics, squad and transfers; watch matches play out.
 **Defining:** Watch your match while other results tick in live; live match stats; tactics set per opponent.
-**Cited in:** U I-01, I-04, bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md).
+**Cited in:** U I-01, I-04, bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md).; bet [006](../games/unfolding/bets/006-many-worlds-at-once.md)
 
 ### Hades
 **Genres:** roguelite, action.

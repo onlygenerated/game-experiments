@@ -8,6 +8,13 @@ entry names the principle.
 
 ---
 
+**2026-12-08 — Many worlds come before portals; the AI plays, you can take over.** Next work
+is bet 006: several worlds playing at once on a dashboard, then looking in on one, then
+decisions that pause a world; bet 005 (portals) follows. When you look in on a world the AI
+plays the hero by default, and you can take control at any time. *Why:* Phil wants to watch
+the AI's progress across worlds, one at a time or as a live dashboard. *Overrides:* 005 as the
+next bet in PLAN.md.
+
 **2026-12-08 — Rule levels are numbers, 0–4.** The card, log, fit reasons and simulator show
 the number (0 shows as "off"). Where a word helps, it's Off, Low, Mid, High, Max. *Why:* Phil
 dislikes the Dormant/Faint/Firm/Strong/Absolute words. *Overrides:* those level names.
