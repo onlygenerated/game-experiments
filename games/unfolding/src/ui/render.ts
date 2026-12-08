@@ -3,7 +3,7 @@ import { idx } from '../engine/dungeon.ts';
 import type { Game } from '../engine/game.ts';
 import { T_HEART, T_STAIRS, T_UP, T_WALL, type Floor } from '../engine/types.ts';
 import { alpha, rgb } from './art/color.ts';
-import { drawFoe, drawGrave, drawHeart, drawItem, drawMerchant, drawPlayer, drawSchism, drawShrine, drawStairs, foeGlow, foeRadius, glow, playerGlow, type FoePose, type PlayerLook } from './art/sprites.ts';
+import { drawFoe, drawGrave, drawHeart, drawHunterMark, drawItem, drawKey, drawLock, drawMerchant, drawPlayer, drawSchism, drawShrine, drawStairs, foeGlow, foeRadius, glow, playerGlow, type FoePose, type PlayerLook } from './art/sprites.ts';
 import { drawProp, drawWallProp, strataPalette, stratum, type PropKind } from './art/strata.ts';
 import { drawDecor, drawFloor, drawHazard, drawWall, palette, tileHash } from './art/tiles.ts';
 import { foeTraits, type FoeTraits } from './art/traits.ts';
@@ -25,6 +25,8 @@ export const COLORS = {
   shrineUsed: '#4a4458',
   schism: '#7fe0cf',
   merchant: '#f2c46d',
+  key: '#ffd76a',
+  hunter: '#ff4d4d',
   /** The trail aimed harm leaves, and the auto-target marker. */
   shot: '#ffe7a3',
   target: '#ff8a7a',
@@ -495,6 +497,12 @@ export class Renderer {
     const mc = f.merchant;
     const merchantShown = !!mc && game.has('commerce') && remembered(mc.pos.x, mc.pos.y);
     if (mc && merchantShown) drawMerchant(ctx, cx(mc.pos.x), cy(mc.pos.y), c, COLORS.merchant, t, still);
+    // Locked stairs (bet 008): a lock on the stairs while the key is still out there, and the key itself.
+    if (f.key) {
+      const st = f.stairs;
+      if (f.tiles[idx(f, st.x, st.y)] === T_STAIRS && remembered(st.x, st.y)) drawLock(ctx, cx(st.x) - c / 2, cy(st.y) - c / 2, c, COLORS.stairs);
+      if (remembered(f.key.x, f.key.y)) drawKey(ctx, cx(f.key.x), cy(f.key.y), c, COLORS.key, t, still);
+    }
     for (const g of game.floorGraves()) {
       if (remembered(g.x, g.y)) drawGrave(ctx, cx(g.x), cy(g.y), c, COLORS.grave, g.looted);
     }
@@ -544,8 +552,11 @@ export class Renderer {
       const hk = this.hurtK(m.id, now);
       actors.push({
         y: at.y,
-        draw: () =>
-          hk > 0 ? this.tinted(c, X, Y, (g, x, y) => drawFoe(g, x, y, c, tr, color, pose), '#ffffff', 0.85 * hk) : drawFoe(ctx, X, Y, c, tr, color, pose),
+        draw: () => {
+          if (hk > 0) this.tinted(c, X, Y, (g, x, y) => drawFoe(g, x, y, c, tr, color, pose), '#ffffff', 0.85 * hk);
+          else drawFoe(ctx, X, Y, c, tr, color, pose);
+          if (m.hunter) drawHunterMark(ctx, X, Y, c, COLORS.hunter, t, still);
+        },
         glow: () => foeGlow(ctx, X, Y, c, tr, pose),
         bar: () => {
           if (m.hp < m.maxHp) {

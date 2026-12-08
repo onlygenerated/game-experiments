@@ -14,7 +14,7 @@ import { DEFAULT_ORDERS, STYLE_ORDERS, type Orders } from '../sim/batch.ts';
 import { CHARACTER_WORDS, FIT_WORDS, reasonLine, STYLE_WORDS } from '../theme/characters-text.ts';
 import { esc } from './hud.ts';
 import { alertsEditorHTML } from './alerts-view.ts';
-import { allScalesHTML, descriptorsHTML, outliersHTML } from './world-view.ts';
+import { allScalesHTML, descriptorsHTML, flagsHTML, outliersHTML } from './world-view.ts';
 import { worldCard } from '../theme/world-text.ts';
 import type { Alerts } from './alerts.ts';
 import type { App } from './app.ts';
@@ -142,6 +142,7 @@ function worldHTML(game: Game, lines: string[]): string {
     // Bet 008: a world of variables. Descriptors first, the odd ones out, then every scale.
     const c = worldCard(m);
     return `${descriptorsHTML(c, true)}
+    ${flagsHTML(c)}
     <h2 class="wv-head">Far from the usual</h2>
     ${outliersHTML(c)}
     <h2 class="wv-head">Every scale</h2>

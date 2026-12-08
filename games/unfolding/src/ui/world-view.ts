@@ -64,12 +64,28 @@ export function allScalesHTML(c: WorldCard): string {
       .sort((a, b) => b.part - a.part)
       .map((r) => `<span>${esc(r.name)} <b>${Math.round(r.part * 100)}%</b></span>`)
       .join('')}</p>`;
-  const flags = c.flags.length ? `<ul class="wv-flags">${c.flags.map((f) => `<li><b>${esc(f.name)}</b> ${esc(f.does)}</li>`).join('')}</ul>` : '';
   return `<ol class="wv-scales">${rows}</ol>
     ${share('Monsters', c.families)}
-    ${share('Potions', c.potions)}
-    ${flags}
+    ${potionMixHTML(c)}
     <p class="muted small">Each scale runs 0 to 100; the middle is the usual game. Red is below 25 or above 75.</p>`;
+}
+
+/** A world's twists (bet 008 flags), as stamps with what they do. Nothing when the world has none. */
+export function flagsHTML(c: WorldCard): string {
+  if (!c.flags.length) return '';
+  return `<ul class="wv-flags">${c.flags.map((f) => `<li><span class="wv-stamp">${esc(f.name)}</span> <span class="muted small">${esc(f.does)}</span></li>`).join('')}</ul>`;
+}
+
+/** The potion mix: each type's part of the potions you'll find, most common first, with what it does. */
+export function potionMixHTML(c: WorldCard): string {
+  const rows = c.potions
+    .slice()
+    .sort((a, b) => b.part - a.part)
+    .map(
+      (p) => `<li><b class="wv-pname">${esc(p.name)}</b><span class="wv-bar small" role="img" aria-label="${Math.round(p.part * 100)}% of potions"><i style="width:${Math.round(p.part * 100)}%"></i></span><b class="wv-val">${Math.round(p.part * 100)}%</b><span class="wv-does muted">${esc(p.does)}</span></li>`,
+    )
+    .join('');
+  return `<div class="wv-potions"><span class="muted">Potion mix</span><ol>${rows}</ol></div>`;
 }
 
 /** The world part of a row or card: descriptors, outliers, and an arrow to open every scale. */
@@ -78,6 +94,7 @@ export function worldPartHTML(m: WorldModel): string {
   return `<div class="dl-world wv">
       <span class="dl-label">World</span>
       ${descriptorsHTML(c)}
+      ${flagsHTML(c)}
       ${outliersHTML(c)}
       <details class="wv-more"><summary>All scales</summary>${allScalesHTML(c)}</details>
     </div>`;

@@ -180,5 +180,13 @@
 .wv-scale.odd > .wv-ico, .wv-scale.odd .wv-val { color: var(--bad); }
 .wv-scale.odd .wv-bar i { background: var(--bad); }
 .wv-share { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0; font-size: 0.9rem; }
-.wv-flags { margin: 6px 0; padding-left: 18px; }
 .wv-head { font-size: 1rem; margin: 14px 0 6px; }
+.wv-flags { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
+.wv-stamp { display: inline-block; border: 2px solid var(--bad); color: var(--bad); font-weight: 700; font-size: 0.85rem; padding: 1px 8px; border-radius: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+.wv-potions ol { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; gap: 6px; }
+.wv-potions li { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) 3em; grid-template-areas: 'name bar val' 'does does does'; gap: 2px 10px; align-items: center; }
+.wv-pname { grid-area: name; }
+.wv-potions .wv-bar { grid-area: bar; height: 8px; }
+.wv-potions .wv-bar::after { display: none; }
+.wv-potions .wv-val { grid-area: val; font-size: 0.95rem; }
+.wv-potions .wv-does { grid-area: does; font-size: 0.8rem; }

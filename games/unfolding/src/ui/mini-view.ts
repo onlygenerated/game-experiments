@@ -8,7 +8,7 @@ import { MONSTERS } from '../engine/content.ts';
 import { idx } from '../engine/dungeon.ts';
 import type { Game } from '../engine/game.ts';
 import { T_HEART, T_STAIRS, T_UP, T_WALL } from '../engine/types.ts';
-import { drawFoe, drawHeart, drawItem, drawPlayer, drawStairs } from './art/sprites.ts';
+import { drawFoe, drawHeart, drawHunterMark, drawItem, drawKey, drawLock, drawPlayer, drawStairs } from './art/sprites.ts';
 import { strataPalette } from './art/strata.ts';
 import { drawFloor, drawWall, palette, tileHash } from './art/tiles.ts';
 import { foeTraits } from './art/traits.ts';
@@ -89,6 +89,12 @@ export function drawMini(canvas: HTMLCanvasElement, game: Game): boolean {
     const el = fi.item.element && elements ? game.lex.element(fi.item.element).color : null;
     drawItem(ctx, cx(fi.x), cy(fi.y), c, fi.item, COLORS[fi.item.kind], el, 0, true);
   }
+  const key = run.floor.key;
+  if (key) {
+    const st = run.floor.stairs;
+    if (inCrop(st.x, st.y) && run.floor.tiles[idx(run.floor, st.x, st.y)] === T_STAIRS) drawLock(ctx, cx(st.x) - c / 2, cy(st.y) - c / 2, c, COLORS.stairs);
+    if (inCrop(key.x, key.y) && sees(key.x, key.y)) drawKey(ctx, cx(key.x), cy(key.y), c, COLORS.key, 0, true);
+  }
   const ranged = game.ctx.harm === 'volley';
   const foes = run.monsters.filter((m) => inCrop(m.x, m.y) && sees(m.x, m.y)).sort((a, b) => a.y - b.y);
   for (const m of foes) {
@@ -105,6 +111,7 @@ export function drawMini(canvas: HTMLCanvasElement, game: Game): boolean {
       look: { x: p.x - m.x, y: p.y - m.y },
       still: true,
     });
+    if (m.hunter) drawHunterMark(ctx, X, Y, c, COLORS.hunter, 0, true);
     if (m.hp < m.maxHp) {
       const w = c * 0.7;
       const by = Y + c / 2 - Math.max(2, c * 0.1);
