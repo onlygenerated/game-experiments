@@ -18,6 +18,8 @@ export interface Options {
   plainLabels: boolean;
   /** Testing mode: every new floor puts the shrine, the stairs, sample items and one of every foe and hazard close by. */
   testing: boolean;
+  /** Bet 008, for testing: give every new world these twists. */
+  forceFlags: 'none' | 'hunted' | 'locked' | 'both';
 }
 
 export const DEFAULT_OPTIONS: Options = {
@@ -32,6 +34,7 @@ export const DEFAULT_OPTIONS: Options = {
   reduceMotion: false,
   plainLabels: false,
   testing: false,
+  forceFlags: 'none',
 };
 
 export const TRAVEL_STEP_MS = { slow: 140, normal: 70, fast: 25 } as const;
@@ -154,6 +157,18 @@ export const OPTION_DEFS: OptionDef[] = [
     label: 'Testing mode',
     help: 'For trying combinations of rules quickly. Every new floor starts you within 3 tiles of its shrine and its stairs down, with sample items within 10 tiles and one of every foe and hazard within 30. Applies from the next new floor.',
     choices: onOff,
+  },
+  {
+    key: 'forceFlags',
+    group: 'Testing',
+    label: 'Twists on new worlds',
+    help: 'Give every world you create from now on these twists, to try them out. Hunted: from depth 2, a hunter (red ring) comes down the stairs after you. Locked stairs: each floor has a key (gold) to find before the stairs (padlocked) open.',
+    choices: [
+      { value: 'none', label: 'As rolled' },
+      { value: 'hunted', label: 'Hunted' },
+      { value: 'locked', label: 'Locked stairs' },
+      { value: 'both', label: 'Both' },
+    ],
   },
 ];
 
