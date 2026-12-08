@@ -45,6 +45,39 @@ function pendingAction(g: Game, rng: Rng): Action | null {
  * drink when low, take the first shrine offer, otherwise head for the stairs.
  */
 /** Per-game memory for the explorer: which rooms of the current floor it has stood in. */
+/** A healing potion: the plain one, or the Healing type (bet 008). */
+export const isHealing = (i: Item) => i.kind === 'potion' && (i.potion ?? 'healing') === 'healing';
+const typed = (g: Game, type: NonNullable<Item['potion']>) => g.run.player.inventory.find((i) => i.kind === 'potion' && i.potion === type);
+/** The floor each game last drank Detection on, so it drinks at most one per floor. */
+const detectedOn = new WeakMap<Game, unknown>();
+
+/**
+ * When to drink the other potion types (bet 008):
+ * Speed when a fight looks hard (two or more foes near, or hurt with a foe next to you);
+ * Detection on a fresh floor with no foe in sight; Experience in any quiet moment.
+ * Healing and Juice are handled with healing and eating.
+ */
+export function potionAction(g: Game, phase: 'fight' | 'calm'): Action | null {
+  const p = g.run.player;
+  const near = g.run.monsters.filter((m) => g.isVisible(m.x, m.y) && Math.max(Math.abs(m.x - p.x), Math.abs(m.y - p.y)) <= 4);
+  if (phase === 'fight') {
+    if (p.haste || !near.length) return null;
+    const adjacent = near.some((m) => Math.max(Math.abs(m.x - p.x), Math.abs(m.y - p.y)) <= 1);
+    const speed = typed(g, 'speed');
+    if (speed && (near.length >= 2 || (adjacent && p.hp < g.stats.maxHp * 0.7))) return { type: 'use', id: speed.id };
+    return null;
+  }
+  if (near.length) return null;
+  const xp = typed(g, 'experience');
+  if (xp) return { type: 'use', id: xp.id };
+  const det = typed(g, 'detection');
+  if (det && !p.detect && detectedOn.get(g) !== g.run.floor && !g.run.monsters.some((m) => g.isVisible(m.x, m.y))) {
+    detectedOn.set(g, g.run.floor);
+    return { type: 'use', id: det.id };
+  }
+  return null;
+}
+
 const seenRooms = new WeakMap<Game, { floor: unknown; layout: unknown; rooms: Set<number> }>();
 /** Floors whose merchant the explorer has already visited. */
 const visitedShop = new WeakSet<object>();
@@ -105,18 +138,18 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
   }
   const s = g.stats;
   if (g.has('peril') && p.hp < s.maxHp * (opts.healBelow ?? 0.4)) {
-    const potion = p.inventory.find((i) => i.kind === 'potion');
+    const potion = p.inventory.find(isHealing);
     why('heal');
     if (potion) return { type: 'use', id: potion.id };
     if (g.has('arcana') && p.mana >= 3) return { type: 'ability', ability: 'mend' };
   }
   if (g.has('hunger') && p.satiety < (opts.eatBelow ?? 250)) {
-    const food = p.inventory.find((i) => i.kind === 'food');
+    const food = p.inventory.find((i) => i.kind === 'food') ?? typed(g, 'juice');
     why('eat');
     if (food) return { type: 'use', id: food.id };
   }
   // Badly hurt with nothing to heal: make for the stairs and take them.
-  if (opts.fleeBelow && g.has('peril') && p.hp < s.maxHp * opts.fleeBelow && !p.inventory.some((i) => i.kind === 'potion')) {
+  if (opts.fleeBelow && g.has('peril') && p.hp < s.maxHp * opts.fleeBelow && !p.inventory.some(isHealing)) {
     why('flee');
     if (p.x === f.stairs.x && p.y === f.stairs.y) return { type: 'descend' };
     return stepToward(g, f.stairs, rng);
@@ -135,6 +168,8 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
     if (a) return { type: 'equip', id: a.id };
   }
   why('fight');
+  const quaff = potionAction(g, 'fight') ?? potionAction(g, 'calm');
+  if (quaff) return quaff;
   const fight = fightAction(g);
   if (fight) return fight;
   why(run.depth >= (opts.diveFrom ?? Infinity) ? 'dive' : 'explore');
@@ -241,7 +276,7 @@ export function botAction(g: Game, rng: Rng): Action {
 
   const s = g.stats;
   if (p.hp < s.maxHp * 0.4) {
-    const potion = p.inventory.find((i) => i.kind === 'potion');
+    const potion = p.inventory.find(isHealing);
     if (potion) return { type: 'use', id: potion.id };
     if (g.has('arcana') && p.mana >= 3) return { type: 'ability', ability: 'mend' };
   }

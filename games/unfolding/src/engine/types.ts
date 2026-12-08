@@ -1,7 +1,7 @@
 import type { HarmId } from '../rules/harm.ts';
 import type { PremiseId } from '../theme/premise.ts';
 import type { Almanac } from './almanac.ts';
-import type { WorldModel } from '../rules/world-model.ts';
+import type { PotionId, WorldModel } from '../rules/world-model.ts';
 import type { CharacterId, StyleId } from '../rules/characters.ts';
 import type { Orders } from '../sim/batch.ts';
 
@@ -126,6 +126,8 @@ export interface Item {
   atk?: number;
   def?: number;
   heal?: number;
+  /** Bet 008: which potion this is (rules/world-model.ts). Absent: the plain healing potion. */
+  potion?: PotionId;
   amount?: number;
   nourish?: number;
   weight: number;
@@ -187,6 +189,11 @@ export interface Player {
   starveClock: number;
   /** Shots carried (Volley). Absent until a world's means needs them. */
   ammo?: number;
+  /** Bet 008 potions: turns of Speed left, and whether this turn's free action is spent. */
+  haste?: number;
+  hasteSpent?: boolean;
+  /** Turns of Detection left: every monster on the floor shows. */
+  detect?: number;
 }
 
 export interface Grave {

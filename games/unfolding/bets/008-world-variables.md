@@ -68,7 +68,14 @@ systems (stealth, morale, elements and so on), hiding scales.
   in `?almanac=light:10,setting:crypt,family:goblin`. The UI reads `worldCard()` in
   `src/theme/world-text.ts`. Not built: Maze layout (Rooms and Caverns only); flags roll at
   odds 0 until slice 5.
-- **Slice 3, potions** (mechanics): five types, share scales, the AI learns when to drink.
+- **Slice 3, potions** (PR B, mechanics): built. Each potion is one of five labelled types,
+  picked by the world's potion shares (a share of 0 never appears). Healing restores 40% of max
+  HP but never less than the old flat 8 (so early on it heals as before); Speed gives two
+  actions per turn for 20 turns; Detection shows every monster on the floor for 50 turns; Juice
+  fills 30% of the hunger bar; Experience gives the next level (numbers in `BALANCE.potions`).
+  The AI drinks Healing as before, Juice when hungry with no food, Speed when two or more foes
+  are within 4 tiles (or one is adjacent and it is below 70% HP), Detection once per floor when
+  no foe is in sight, and Experience in any quiet moment. Foes only drink Healing.
 - **Slice 4, world card** (UI): descriptors up front, only outlier scales (under 25 or over
   75) in the summary, an arrow that expands all of them with big icons; Create goes straight
   to setup. Can run alongside slice 3.

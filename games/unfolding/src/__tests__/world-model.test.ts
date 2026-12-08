@@ -77,23 +77,27 @@ describe('world variables (bet 008)', () => {
     for (const k of ['weapon', 'armor', 'potion', 'food', 'items', 'density', 'rat', 'bat', 'goblin', 'slime'] as const) expect(a[k]).toBe(NEUTRAL[k]);
   });
 
-  it('a world with every scale at 50 plays exactly like one without variables', () => {
+  it('a world with every scale at 50 (Healing its only potion) plays exactly like one without variables', () => {
+    // Healing restores 40% of max HP but never less than today's flat 8: the same while max HP is 20 or less.
     const trace = (w: World) => {
       const g = Game.start(w, true);
       const rng = new Rng(9);
       const out: string[] = [];
-      for (let i = 0; i < 1200 && !g.run.over; i++) {
+      for (let i = 0; i < 1200 && !g.run.over && g.stats.maxHp <= 20; i++) {
         g.act(botAction(g, rng));
         const p = g.run.player;
         out.push(`${g.run.turn},${g.run.depth},${p.x},${p.y},${p.hp},${g.run.monsters.map((m) => m.hp).join('/')}`);
       }
       return out;
     };
+    const healingOnly = withModelOverrides(neutralModel(), 'potion:speed:0,potion:detection:0,potion:juice:0,potion:experience:0');
     for (const seed of [3, 8]) {
       const base = createWorld(seed, { almanac: 'layout:rooms' });
-      const neutral = { ...base, model: neutralModel(), almanac: almanacOf(neutralModel()) };
+      const neutral = { ...base, model: healingOnly, almanac: almanacOf(healingOnly) };
       const none = { ...base, model: undefined, almanac: undefined };
-      expect(trace(neutral)).toEqual(trace(none));
+      const a = trace(neutral);
+      expect(a.length).toBeGreaterThan(100);
+      expect(a).toEqual(trace(none));
     }
   });
 

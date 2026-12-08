@@ -1,3 +1,5 @@
+import type { PotionId } from '../rules/world-model.ts';
+import { POTION_WORDS } from './world-text.ts';
 import { BALANCE } from '../engine/balance.ts';
 import { DIAL } from '../rules/dials.ts';
 import { pct, times } from './numbers.ts';
@@ -225,7 +227,7 @@ export class Lexicon {
     if (!key) return item.name;
     const [kind, i] = key.split(':');
     const items = this.premise.items;
-    if (kind === 'potion') return items.restorative;
+    if (kind === 'potion') return i && i in POTION_WORDS ? POTION_WORDS[i as PotionId].item : items.restorative;
     if (kind === 'gold') return items.currency;
     const list = kind === 'food' ? items.foods : kind === 'weapon' ? items.weapons : kind === 'armor' ? items.armors : null;
     return list?.[Number(i)] ?? item.name;

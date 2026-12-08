@@ -18,7 +18,8 @@ import {
   type WorldModel,
   type WorldSheet,
 } from '../rules/world-model.ts';
-import { plus, times } from './numbers.ts';
+import { BALANCE } from '../engine/balance.ts';
+import { pct, plus, times } from './numbers.ts';
 
 export const DESCRIPTOR_NAMES = { setting: 'Setting', family: 'Ruling family', layout: 'Layout', goal: 'Goal' } as const;
 
@@ -64,13 +65,30 @@ export const SCALE_WORDS: Record<ScaleId, ScaleWords> = {
   growth: { name: 'Growth', low: 'Slow', high: 'Fast', does: `XP ${ends('growth', 'xp', times)}` },
 };
 
-export const POTION_WORDS: Record<PotionId, { name: string; does: string }> = {
-  healing: { name: 'Healing', does: 'Restores health' },
-  speed: { name: 'Speed', does: 'You act twice per turn for a while' },
-  detection: { name: 'Detection', does: 'Shows every monster on the floor for a while' },
-  juice: { name: 'Juice', does: 'Fills some of your hunger bar' },
-  experience: { name: 'Experience', does: 'Enough XP for the next level' },
+const P = BALANCE.potions;
+
+export const POTION_WORDS: Record<PotionId, { name: string; item: string; does: string }> = {
+  healing: { name: 'Healing', item: 'Potion of Healing', does: `Restores ${pct(P.healing)} of max HP (at least ${BALANCE.potion.heal})` },
+  speed: { name: 'Speed', item: 'Potion of Speed', does: `You act twice per turn for ${P.speedTurns} turns` },
+  detection: { name: 'Detection', item: 'Potion of Detection', does: `Shows every monster on the floor for ${P.detectTurns} turns` },
+  juice: { name: 'Juice', item: 'Fruit Juice', does: `Fills ${pct(P.juice)} of your hunger bar` },
+  experience: { name: 'Experience', item: 'Potion of Experience', does: 'Gives enough XP for the next level' },
 };
+
+/** Log lines when a potion is drunk ({n}: HP or hunger regained). */
+export const POTION_MESSAGES: Record<PotionId | 'speedEnds' | 'detectEnds', string> = {
+  healing: 'You drink the Potion of Healing and recover {n} HP.',
+  speed: `Everything slows around you: you act twice per turn for ${P.speedTurns} turns.`,
+  detection: `You sense every monster on this floor for ${P.detectTurns} turns.`,
+  juice: 'You drink the Fruit Juice. Hunger +{n}.',
+  experience: 'Knowledge floods in.',
+  speedEnds: 'The world catches up with you.',
+  detectEnds: 'Your sense of the monsters fades.',
+};
+
+export function potionMessage(id: keyof typeof POTION_MESSAGES, n = 0): string {
+  return POTION_MESSAGES[id].replace('{n}', String(n));
+}
 
 export const FLAG_WORDS: Record<FlagId, { name: string; does: string }> = {
   hunted: { name: 'Hunted', does: 'One unique monster follows you down, floor after floor.' },

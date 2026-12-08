@@ -23,7 +23,7 @@ and [phil-taste](../../docs/reference/phil-taste.md). Mobile first. Last scored 
 | # | Bet | Stream | Status |
 |---|---|---|---|
 | 007 | [Alerts: when a live world calls you](bets/007-alerts.md) | UI | Building: per-world Pause/Flag alerts (low health, shop, level-up, shrine), Alerts setup screen, Edit setup, defaults in Options |
-| 008 | [World variables](bets/008-world-variables.md) | mechanics, UI | Building: world model built (PR 43); next five potion types, new world card; replaces the 13 rules and drops old worlds |
+| 008 | [World variables](bets/008-world-variables.md) | mechanics, UI | Building: world model built (PR 43), five potion types built (PR B); next the new world card; replaces the 13 rules and drops old worlds |
 
 ## Next up (ranked; Phil reorders)
 

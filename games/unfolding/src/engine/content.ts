@@ -5,6 +5,7 @@ import { idx, randomFloorTile } from './dungeon.ts';
 import type { Rng } from './rng.ts';
 import { dial, levelOf, scaleCount } from '../rules/dials.ts';
 import { foeWeight, itemFactor, pickElement } from './almanac.ts';
+import { potionWeights } from '../rules/world-model.ts';
 import type { Element, Floor, FloorItem, Item, ItemKind, Monster, MonsterKind } from './types.ts';
 
 /** Arms genotypes. Their names come from the premise, index for index. */
@@ -71,8 +72,16 @@ export function makeItem(kind: ItemKind, depth: number, g: GenCtx): Item {
   const { rng } = g;
   const base = { id: g.nextId(), kind, weight: 0, element: null as Element | null, dur: 0, maxDur: 0 };
   switch (kind) {
-    case 'potion':
-      return { ...base, key: 'potion', name: g.lex.premise.items.restorative, heal: B.potion.heal };
+    case 'potion': {
+      // Bet 008: a world of variables splits its potions among five types by their shares.
+      // Other worlds (and a world whose only potions are Healing) draw nothing, as before.
+      const weights = g.ctx.model ? potionWeights(g.ctx.model).filter(([, w]) => w > 0) : [];
+      if (!weights.length || (weights.length === 1 && weights[0][0] === 'healing')) {
+        return { ...base, key: 'potion', name: g.lex.premise.items.restorative, heal: B.potion.heal, ...(weights.length ? { potion: 'healing' as const } : {}) };
+      }
+      const type = rng.weighted(weights);
+      return { ...base, key: `potion:${type}`, name: g.lex.premise.items.restorative, potion: type, ...(type === 'healing' ? { heal: B.potion.heal } : {}) };
+    }
     case 'gold':
     {
       const amount = rng.int(B.loot.goldPile[0], B.loot.goldPile[1]) + depth * B.loot.goldPerDepth;

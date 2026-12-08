@@ -33,6 +33,20 @@ export const BALANCE = {
     /** The Frail variant of Peril. */
     frailHp: 16,
   },
+  /**
+   * Bet 008: the five potion types of a world of variables (fixed numbers for the first cut).
+   * Each world splits its potions by its potion shares (rules/world-model.ts).
+   */
+  potions: {
+    /** Healing: this share of max HP at once, never less than today's flat `potion.heal`. */
+    healing: 0.4,
+    /** Speed: you act twice per turn for this many turns. */
+    speedTurns: 20,
+    /** Detection: every monster on the floor shows for this many turns. */
+    detectTurns: 50,
+    /** Juice: this share of a full hunger bar. */
+    juice: 0.3,
+  },
   potion: {
     heal: 8,
     /** The Generous Springs variant of Things. */
