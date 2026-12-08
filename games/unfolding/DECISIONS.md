@@ -8,6 +8,11 @@ entry names the principle.
 
 ---
 
+**2026-12-08 — Portals bring help, not a better fit.** A world's own hero may not be enough to
+finish it; the world stays open for heroes from other worlds to visit and contribute. Not:
+replaying one world with different characters. *Why:* Phil's notes on bet 004. *Overrides:*
+004's "same seed, two characters" test and 005's "cross to where you fit".
+
 **2026-12-08 — One hero per world; home is your worlds, with up to three live.** A world gets
 one hero and no heirs or graves: when the hero falls (or wins), that world's story is over.
 The game opens on a home screen with no worlds: you create worlds (as many as you like), and

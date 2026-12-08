@@ -1,5 +1,5 @@
 # 004 Characters that fit (or don't fit) worlds
-Status: Built, awaiting play · Stream: mechanics (characters), then UI (picker) · Opened 2026-12-07
+Status: Closed 2026-12-08, Reshape into 005 · Stream: mechanics (characters), then UI (picker) · Opened 2026-12-07
 Draws on: roguelike-design, "Builds and synergies", "Variety from combinations, not volume".
 Needs 003.
 
@@ -88,4 +88,16 @@ at every level-up did much worse than random spreading, so the AI keeps spreadin
 
 Fun test still to run by hand: same seed, two characters; did the badge change the pick?
 
+**Phil, 2026-12-08:** "I didn't like the idea of re-playing the same world with different
+characters, so I dropped that heir functionality already. In the future I do think it will be
+interesting to allow portals for one character to visit and play in another world. I imagine
+the character in one world may not be a good enough fit to finish the level, or accomplish a
+quest, so they need to keep the world open for other characters to come and visit to
+contribute a part or complete the world or the quest."
+
 ## Verdict
+**Reshape into [005](005-two-worlds-and-a-portal.md)** (from Phil's notes, 2026-12-08). Kept in
+the game: the four characters, fit badges and play styles (Behaviour screen). Dropped: replaying
+one world with different characters (heirs are gone; one hero per world). Learned: fit matters
+less as "pick the right character for this world" than as "this world needs help from someone
+who fits it better", which is a portal question. See also [I-02](../IDEAS.md).

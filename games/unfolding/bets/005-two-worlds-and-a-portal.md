@@ -16,6 +16,12 @@ other's world, creates big, memorable choices: stay and struggle, or cross to wh
 - Each run ends with a short story card (where it went, what it crossed, how it died or won),
   not a pass/fail bar. Answers Phil's note on 001.
 
+## Direction from 004 (Phil, 2026-12-08)
+A world's own hero may not fit it well enough to finish a level or a quest. The world stays
+open so heroes from other worlds can visit through a portal and contribute a part, or complete
+the world or the quest. So the portal is less "move to where you fit" and more "bring help to a
+world that needs it". Parties of visitors: [I-02](../IDEAS.md).
+
 ## Fun test
 - Did you want to cross? Did crossing feel like a decision or an obvious move?
 - Did playing two characters side by side add something, or just split attention?

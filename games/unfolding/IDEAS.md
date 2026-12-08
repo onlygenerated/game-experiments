@@ -80,6 +80,9 @@ character from that world, and any other characters are controlled by the AI."
   can take over, but under this idea only that world's own character, not visitors.
 - **Settled (Phil, 2026-12-07):** a world whose home character is away can't be played; it
   waits until that character returns. Later, maybe some way to engineer a world swap.
+- **Direction (Phil, 2026-12-08, from bet 004):** visitors come to *help* a world whose own hero
+  can't finish a level or quest alone: the world stays open so others can contribute a part or
+  complete it. See bet 005.
 - **Open question (groomed 2026-12-08):** each world now has one hero and no heirs, so a world
   ends when its hero falls. What happens to a hero's home world if the hero dies while visiting
   another world: does the home world end too?
@@ -181,3 +184,43 @@ intensive."
   changes avoids a forced layout that otherwise tripled their cost.
 - **Note (2026-12-08):** the home screen now runs at most 3 worlds live (PR 35), so the
   four-world measurement above leaves headroom.
+
+## I-06 Alerts: when a live world calls you
+*Added 2026-12-08, from bet 006's play test.* Phil: "We will need to do more investigations to
+find the best places to bring in the player for decisions. I think we should have some settings
+per world that determine when the player is notified to make a decision, or when the game should
+be paused for other reasons. For instance, the user could set a threshold for what health level
+would cause the game to pause and evaluate the situation. If the character comes across a boss
+monster, or a special room, or a store, or a rare item, the game could pause and notify the
+player. I imagine we have one place in options to set the default settings for character
+behavior and player intervention events. Worlds and characters would default to these in
+settings when creating the world, but the user could come back to update them at any time. This
+means we also need a setup screen for each world for the user to verify the intervention
+criteria, a 4th setup page."
+
+- **Proposed terms:**
+  - **Alerts**: the events that make a live world call you. Each alert has a trigger and a
+    response: **Pause** (the world stops and its card lights up, as level-ups do now) or
+    **Flag** (the card lights up but the world keeps going).
+  - **Triggers:** *Low health* (below a % you set), *Boss in sight*, *Special room*, *Shop*,
+    *Rare item*, plus today's *Level-up* and *Shrine*.
+  - **Behaviour** stays the name for how the hero plays (screen 3).
+  - **Setup**: the four opening screens, World, Character, Behaviour, **Alerts**; reachable
+    later from the world's card or list row as **Edit setup**.
+  - **Defaults** in Options: "New world defaults" for Behaviour and Alerts; each world copies
+    them when created and can change them any time.
+  - Today's "Wait for my calls" button becomes the master switch for Alerts.
+- **Prior art:**
+  - Dungeon Crawl Stone Soup — `explore_stop` option: a list of what halts auto-explore (new
+    items, shops, altars, portals, branch entrances, artefacts, runes…); players add or remove
+    entries ([options guide](https://github.com/crawl/crawl/blob/master/crawl-ref/docs/options_guide.txt)).
+  - Dwarf Fortress — every announcement type can be set to pause the game, recentre the view on
+    it, show a pop-up or just log it; edited on the announcements tab of the settings
+    ([wiki](https://www.dwarffortresswiki.org/index.php/Announcements.txt)).
+  - Final Fantasy XII — gambit conditions such as "Ally: HP < 50%" trigger an action; a health
+    threshold as a rule ([wiki](https://en.wikipedia.org/wiki/Final_Fantasy_XII)).
+- **Streams:** UI (Alerts screen, Options defaults, card states) and a little mechanics (the
+  engine or Watch must report boss seen, special room, shop, rare item, health crossing a line).
+- **Fits:** The follow-up bet 006 asked for ("when to bring the player in"). Could be 006's
+  fourth slice or its own bet. Keeps decisions as the play (killed 001's lesson) while letting
+  quiet worlds run.
