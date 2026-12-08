@@ -65,6 +65,14 @@ your decisions) become the play.
   same totals for that world across all its heirs since it joined the dashboard. XP earned
   counts what level-ups spent, not just the XP held now. Saved per browser
   (`unfolding.dashboard.tally.v1`).
+- **Home with all worlds, three live, one hero each** (Phil, 2026-12-08; DECISIONS.md): the
+  game opens on a home screen with no worlds. **Create a new world** adds one to **Your
+  worlds**, a list sortable by newest, name, deepest or status, where each world can be
+  played yourself (**Play** / **Play on**), put live (**Run live**, at most 3) or forgotten.
+  The **Live** section above it holds the live worlds' cards; they keep playing while you play
+  another world yourself. A world has one hero: a fallen or winning hero ends it (the list
+  shows how), so "Send the next heir" and the totals bar are gone; the per-world totals went
+  with the heirs.
 - Preview: https://claude.ai/artifact/VytmNv4SbNdLkabv4PKzut
 
 ## Fun test

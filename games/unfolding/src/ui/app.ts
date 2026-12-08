@@ -2,7 +2,6 @@ import { Game, type Action, type GameEvent } from '../engine/game.ts';
 import { T_UP, type Pos } from '../engine/types.ts';
 import type { RuleId, World } from '../engine/types.ts';
 import { defaultKV, heirName, Store } from '../engine/world.ts';
-import { BALANCE } from '../engine/balance.ts';
 import { repealable, RULE_ORDER } from '../rules/rules.ts';
 import { lexiconFor } from '../theme/lexicon.ts';
 import { describeTile } from './describe.ts';
@@ -141,50 +140,9 @@ export class App {
   // Screens
   // -------------------------------------------------------------------------
 
+  /** Home: the list of your worlds and the live ones (bet 006, src/ui/dashboard.ts). */
   title() {
-    this.teardownPlay();
-    const worlds = this.store.worlds().filter((w) => !this.exp.owns(w.id));
-    const cards = worlds
-      .map((w) => {
-        const run = this.store.run(w.id);
-        const rules = RULE_ORDER.filter((r) => w.rules.includes(r));
-        const L = lexiconFor(w, this.options.plainLabels);
-        return `<li class="world-card">
-          <div class="wc-head"><h3>${esc(w.name)}</h3><span class="premise-name">${esc(premiseLine(w))}</span><span class="muted small">Age ${w.age ?? 1} · ${esc(L.role('heir'))} ${w.generation} · deepest ${w.deepest || '—'}${(w.ages?.length ?? 0) ? ` · ♥ ${w.ages!.length}` : ''} · ${esc(L.t(w.graves.length === 1 ? 'screen.graves.one' : 'screen.graves.many', { n: w.graves.length }))}</span></div>
-          <div class="chips">${rules.length ? rules.map((r) => `<span class="chip">${esc(L.rule(r).name)}</span>`).join('') : '<span class="muted small">No rules yet</span>'}</div>
-          <div class="wc-btns">
-            ${run && !run.over ? `<button class="primary" data-cmd="resume" data-world="${w.id}">${esc(L.t('screen.resume', { name: run.player.name, n: run.depth }))}</button>` : `<button class="primary" data-cmd="heir" data-world="${w.id}">New heir</button>`}
-            <button class="ghost danger" data-cmd="delete-world" data-world="${w.id}">Forget world</button>
-          </div></li>`;
-      })
-      .join('');
-    // One tap back into the most recently played run, if one is still going.
-    const live = worlds.map((w) => ({ w, run: this.store.run(w.id) })).find((x) => x.run && !x.run.over);
-    const cont = live
-      ? `<div class="continue-hero"><button class="primary big" data-cmd="resume" data-world="${live.w.id}">Continue</button>
-          <span class="muted small">${esc(live.run!.player.name)} · ${esc(lexiconFor(live.w, this.options.plainLabels).t('hud.depth', { n: live.run!.depth }))} · ${esc(live.w.name)}</span></div>`
-      : '';
-    const exp = this.exp.live()
-      ? `<p class="muted small old-exp">An old expedition is still going. <button class="ghost" data-cmd="exp-open">Open it</button></p>`
-      : '';
-    this.root.innerHTML = `<div class="screen title-screen">
-      <header class="hero">
-        <h1 class="logo">Unfolding</h1>
-        <p class="lede">Every world is born with its own rulebook. Read it, then go down.</p>
-      </header>
-      ${cont}
-      <section class="start-new front-door">
-        <button class="primary big" data-cmd="new-world">Begin a new world</button>
-        <button class="primary" data-cmd="dash-open">Watch several worlds at once</button>
-        <p class="muted">Every rule is on from the first room. Some rules hit hard, some go easy, and a few are missing. No two worlds play alike.</p>
-        <button class="ghost" data-cmd="options">Options</button>
-      </section>
-      ${worlds.length ? `<section class="continue">
-          <h2>Your worlds</h2>
-          <p class="muted">Send a new heir into a world you’ve played. They inherit its rules and can find the graves of those before them.</p><ul class="worlds">${cards}</ul>
-        </section>` : ''}
-      ${exp}
-      <div class="overlay" hidden></div></div>`;
+    this.dash.show();
   }
 
   /** Briefing for a new heir in an existing world: inherited rules, one optional repeal. */
@@ -329,7 +287,7 @@ export class App {
     const frames = this.renderer?.replayFrames() ?? [];
     this.teardownPlay();
     this.root.innerHTML = `<div class="screen death-screen">
-      <span class="eyebrow">${esc(w.name)} · ${esc(game.lex.role('heir'))} ${run.gen}</span>
+      <span class="eyebrow">${esc(w.name)}</span>
       <h1>${esc(p.name)} is dead</h1>
       <p class="lede">${esc(run.cause ?? 'lost')}.</p>
       ${frames.length > 1 ? `<figure class="replay"><canvas></canvas><figcaption><span>Last moments · depth ${run.depth}</span><button class="ghost" data-cmd="replay">↺ Replay</button></figcaption></figure>` : ''}
@@ -340,11 +298,9 @@ export class App {
         ${w.rules.includes('growth') ? `<div><dt>Level</dt><dd>${p.level}</dd></div>` : ''}
         <div><dt>World rules</dt><dd>${w.rules.length}</dd></div>
       </dl>
-      <p class="muted">${esc(game.lex.t('screen.graveNow', { n: run.depth }))}</p>
+      <p class="muted">Every world has one hero, so ${esc(w.name)}'s story ends here.</p>
       <div class="heir-btns">
-        <button class="primary big" data-cmd="heir" data-world="${w.id}">Send the next heir</button>
-        <button class="ghost" data-cmd="new-world">New world</button>
-        <button class="ghost" data-cmd="title">Title</button>
+        <button class="primary big" data-cmd="title">Back to your worlds</button>
       </div></div>`;
     this.game = null;
     this.replay = frames;
@@ -385,10 +341,9 @@ export class App {
     const p = run.player;
     const w = game.world;
     const L = game.lex;
-    const age = (w.age ?? 2) - 1;
     this.teardownPlay();
     this.root.innerHTML = `<div class="screen death-screen victory-screen">
-      <span class="eyebrow">${esc(w.name)} · Age ${age} · ${esc(L.role('heir'))} ${run.gen}</span>
+      <span class="eyebrow">${esc(w.name)}</span>
       <h1>♥ ${esc(p.name)} reached ${esc(L.role('heart'))}</h1>
       <p class="lede">${esc(L.t('heart.win', { name: p.name }))}</p>
       <dl class="stats wide">
@@ -396,13 +351,10 @@ export class App {
         <div><dt>Turns</dt><dd>${run.turn}</dd></div>
         <div><dt>Kills</dt><dd>${p.kills}</dd></div>
         ${run.player.level > 1 ? `<div><dt>Level</dt><dd>${p.level}</dd></div>` : ''}
-        <div><dt>Heirs this world</dt><dd>${run.gen}</dd></div>
       </dl>
-      <p class="muted">The chronicle records ${esc(p.name)} as the winner of Age ${age}. The next ${esc(L.role('heir'))} begins Age ${age + 1}, and ${esc(L.role('heart'))} moves: it now lies somewhere between depth ${BALANCE.heart.depth[0]} and ${BALANCE.heart.depth[1]}.${w.rules.length ? '' : ' ' + esc(L.t('age.reset.rules'))}</p>
+      <p class="muted">${esc(p.name)} won ${esc(w.name)}. Every world has one hero, so its story ends here.</p>
       <div class="heir-btns">
-        <button class="primary big" data-cmd="heir" data-world="${w.id}">Begin Age ${age + 1}</button>
-        <button class="ghost" data-cmd="new-world">New world</button>
-        <button class="ghost" data-cmd="title">Title</button>
+        <button class="primary big" data-cmd="title">Back to your worlds</button>
       </div></div>`;
     this.game = null;
   }

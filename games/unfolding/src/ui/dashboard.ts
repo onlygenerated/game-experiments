@@ -1,9 +1,14 @@
 /**
- * Bet 006, slice 1: the dashboard. One card per world playing in the
- * background (depth, health, the live stats card from Watch, the last line of
- * its log), with start and stop for each. The worlds themselves are
- * src/ui/many-worlds.ts.
+ * Bet 006: the home screen. A sortable list of every world you have (create as
+ * many as you like; play one yourself, or put it live), and the live view: up
+ * to three worlds playing themselves, one card each (mini map, depth, health,
+ * Watch's live stats, the last line of its log), with start and stop. Live
+ * worlds keep playing while you play another or look in on one. The worlds
+ * themselves are src/ui/many-worlds.ts.
  */
+import { Game } from '../engine/game.ts';
+import { randomSeed, worldOptsFromUrl } from '../engine/world.ts';
+import type { World } from '../engine/types.ts';
 import { esc } from './hud.ts';
 import { RULE_ORDER } from '../rules/rules.ts';
 import { lexiconFor } from '../theme/lexicon.ts';
@@ -11,20 +16,34 @@ import { CHARACTER_WORDS, FIT_WORDS, STYLE_WORDS } from '../theme/characters-tex
 import { fitOf } from '../rules/characters.ts';
 import { levelOf } from '../rules/dials.ts';
 import { WATCH_LABEL, WATCH_MS } from './autoplay.ts';
-import { ASK_WORDS, ManyWorlds, MAX_LANES, type Lane } from './many-worlds.ts';
+import { ASK_WORDS, endLine, ManyWorlds, MAX_LANES, worldState, type Lane, type WorldState } from './many-worlds.ts';
 import { WatchStats, watchStatsHTML } from './watch-stats.ts';
 import { drawMini, MINI_H, MINI_W } from './mini-view.ts';
 import type { App } from './app.ts';
 
 /** Cards redraw at most this often, however fast the worlds play. */
 const PAINT_MS = 150;
+/** The list of worlds is checked for changes this often. */
+const LIST_MS = 1000;
+/** How the list of worlds is sorted (saved per browser). */
+const SORT_KEY = 'unfolding.worlds.sort';
+type SortId = 'newest' | 'name' | 'deepest' | 'status';
+const SORTS: { id: SortId; label: string }[] = [
+  { id: 'newest', label: 'Newest' },
+  { id: 'name', label: 'Name' },
+  { id: 'deepest', label: 'Deepest' },
+  { id: 'status', label: 'Status' },
+];
+const STATUS_ORDER: Record<WorldState | 'live', number> = { live: 0, going: 1, new: 2, won: 3, fallen: 4 };
 
 export class Dashboard {
   many: ManyWorlds;
   speed = 1;
   private timer = 0;
   private paintedAt = 0;
+  private listedAt = 0;
   private open = false;
+  sort: SortId = 'newest';
   /** Slice 2: the world you are looking in on, full screen. The other worlds keep playing. */
   looking: Lane | null = null;
   /** Time spent drawing mini views, and how many, for checking their cost (read from the console). */
@@ -35,46 +54,54 @@ export class Dashboard {
 
   constructor(private app: App) {
     this.many = new ManyWorlds(app.store, app.store.kv, app.options.plainLabels);
+    const saved = app.store.kv.getItem(SORT_KEY) as SortId | null;
+    if (saved && SORTS.some((x) => x.id === saved)) this.sort = saved;
   }
 
-  /** Open the dashboard screen. Worlds come back stopped; tap Start (or Start all) to run them. */
+  /** The home screen: every world, and the live ones. Live worlds carry on where they were. */
   show() {
+    this.looking = null;
     this.app.teardownPlay();
+    this.app.game = null;
     this.many.load();
-    if (!this.many.lanes.length) {
-      // A first visit starts with three worlds, so there is something to compare.
-      for (let i = 0; i < 3; i++) this.many.addNew();
-    }
     this.open = true;
     this.screen();
   }
 
-  /** Draw the dashboard screen around the worlds already loaded. */
+  /** Draw the home screen around the worlds already loaded. */
   private screen() {
+    const exp = this.app.exp.live() ? `<p class="muted small old-exp">An old expedition is still going. <button class="ghost" data-cmd="exp-open">Open it</button></p>` : '';
     this.app.root.innerHTML = `<div class="screen dash-screen">
       <header class="dash-head">
-        <button class="ghost" data-cmd="dash-leave">‹ Back</button>
-        <h1>Many worlds</h1>
-        <div class="dash-ctl">
-          <button class="ghost" data-cmd="dash-all" data-on="1">Start all</button>
-          <button class="ghost" data-cmd="dash-all" data-on="0">Stop all</button>
-          <button class="ghost dash-asks" data-cmd="dash-asks" aria-pressed="${this.asking}" title="When on, a world stops for level-ups and shrines until you decide">Wait for my calls</button>
-          <span class="dash-speed" role="group" aria-label="Speed">${WATCH_LABEL.map((l, i) => `<button class="ghost" data-cmd="dash-speed" data-i="${i}" aria-pressed="${i === this.speed}">${l}</button>`).join('')}</span>
-        </div>
+        <h1 class="logo">Unfolding</h1>
+        <button class="primary" data-cmd="dash-new">Create a new world</button>
+        <button class="ghost" data-cmd="options">Options</button>
       </header>
-      <p class="muted dash-lede">Each world plays itself. A world that needs your call stops and lights up its card. Tap a card to look in (you can take control there). Start or stop any world; a fallen hero's world can send its next heir.</p>
-      <div class="dash-totals" aria-live="off"></div>
-      <ul class="dash-grid"></ul>
-      <section class="dash-add"></section>
+      <p class="muted dash-lede">Every world is born with its own rulebook and gets one hero. Play a world yourself, or put up to ${MAX_LANES} live and watch the AI play them. A live world that needs your call stops and lights up its card.</p>
+      <section class="dash-live-sec">
+        <div class="dash-sec-head">
+          <h2>Live <span class="muted dash-count"></span></h2>
+          <div class="dash-ctl">
+            <button class="ghost" data-cmd="dash-all" data-on="1">Start all</button>
+            <button class="ghost" data-cmd="dash-all" data-on="0">Stop all</button>
+            <button class="ghost dash-asks" data-cmd="dash-asks" aria-pressed="${this.asking}" title="When on, a world stops for level-ups and shrines until you decide">Wait for my calls</button>
+            <span class="dash-speed" role="group" aria-label="Speed">${WATCH_LABEL.map((l, i) => `<button class="ghost" data-cmd="dash-speed" data-i="${i}" aria-pressed="${i === this.speed}">${l}</button>`).join('')}</span>
+          </div>
+        </div>
+        <ul class="dash-grid"></ul>
+      </section>
+      <section class="dash-worlds">
+        <div class="dash-sec-head">
+          <h2>Your worlds <span class="muted dash-wcount"></span></h2>
+          <span class="dash-sort" role="group" aria-label="Sort by">Sort: ${SORTS.map((x) => `<button class="ghost" data-cmd="dash-sort" data-sort="${x.id}" aria-pressed="${x.id === this.sort}">${x.label}</button>`).join('')}</span>
+        </div>
+        <ul class="dash-list"></ul>
+      </section>
+      ${exp}
+      <div class="overlay" hidden></div>
     </div>`;
     this.build();
     this.schedule();
-  }
-
-  /** Leave for the title screen: everything stops and is saved. */
-  leave() {
-    this.close();
-    this.app.title();
   }
 
   /**
@@ -116,8 +143,7 @@ export class Dashboard {
     lane.watched = false;
     lane.running = ai && !lane.game.run.over;
     const run = lane.game.run;
-    if (run.over) this.many.bank(lane);
-    if (run.over) lane.last = run.won ? `${run.player.name} reached the Heart.` : `${run.player.name} fell: ${run.cause ?? 'the run ended'}.`;
+    if (run.over) lane.last = endLine(lane.game);
     else {
       const said = [...run.log].reverse().find((l) => l.tone !== 'dim');
       if (said) lane.last = said.text;
@@ -132,20 +158,14 @@ export class Dashboard {
     return Object.values(this.many.asks).some(Boolean);
   }
 
-  /** Stop the clock without drawing anything (another screen is taking over). */
+  /** Another screen is taking over: save the live worlds. They keep playing in the background. */
   close() {
-    if (!this.open || this.looking) return;
-    this.open = false;
-    window.clearTimeout(this.timer);
-    this.many.stopAll();
-    this.many.saveAll();
+    if (this.open) this.many.saveAll();
   }
 
   onCmd(cmd: string, d: DOMStringMap) {
     const id = d.world ?? '';
     switch (cmd) {
-      case 'dash-leave':
-        return this.leave();
       case 'dash-look':
         return this.lookIn(id);
       case 'dash-back':
@@ -165,19 +185,44 @@ export class Dashboard {
       case 'dash-stop':
         this.many.setRunning(id, false);
         break;
-      case 'dash-next':
-        this.many.nextHeir(id);
-        this.many.setRunning(id, true);
-        break;
       case 'dash-remove':
         this.many.remove(id);
         return this.build();
-      case 'dash-new':
-        this.many.addNew();
+      case 'dash-new': {
+        // ?seed= and ?almanac= pin a new world; ?rulebook=0 gives the old bare start.
+        const url = worldOptsFromUrl(location.search);
+        this.many.create(url.seed ?? randomSeed(), { almanac: url.opts.almanac, rulebook: url.opts.rulebook });
         return this.build();
-      case 'dash-add':
-        this.many.addExisting(id);
+      }
+      case 'dash-live': {
+        const lane = this.many.goLive(id);
+        if (lane) lane.running = true;
+        this.build();
+        break;
+      }
+      case 'dash-play':
+        return this.playYourself(id);
+      case 'dash-forget': {
+        const btn = this.app.root.querySelector<HTMLElement>(`[data-cmd="dash-forget"][data-world="${id}"]`);
+        if (btn && !btn.dataset.armed) {
+          // Two-step in the page itself: embedded viewers suppress confirm() dialogs.
+          btn.dataset.armed = '1';
+          btn.textContent = 'Forget it for good?';
+          btn.classList.add('armed');
+          return;
+        }
+        this.many.forget(id);
         return this.build();
+      }
+      case 'dash-sort':
+        this.sort = (d.sort as SortId) ?? 'newest';
+        try {
+          this.app.store.kv.setItem(SORT_KEY, this.sort);
+        } catch {
+          /* private mode */
+        }
+        this.app.root.querySelectorAll<HTMLElement>('[data-cmd="dash-sort"]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sort === this.sort)));
+        return this.buildList();
       case 'dash-all':
         for (const l of this.many.lanes) this.many.setRunning(l.worldId, d.on === '1');
         break;
@@ -203,6 +248,7 @@ export class Dashboard {
     const moves = this.speed === WATCH_MS.length - 1 ? 2 : 1;
     for (let i = 0; i < moves; i++) this.many.stepAll();
     this.paint(false);
+    if (performance.now() - this.listedAt > LIST_MS) this.buildList(false);
     this.flagBack();
     this.schedule();
   }
@@ -236,22 +282,60 @@ export class Dashboard {
         </li>`,
       )
       .join('');
-    const add = this.app.root.querySelector<HTMLElement>('.dash-add');
-    if (add) {
-      const on = new Set(this.many.lanes.map((l) => l.worldId));
-      const others = this.app.store.worlds().filter((w) => !on.has(w.id) && !this.app.exp.owns(w.id));
-      add.innerHTML = this.many.full
-        ? `<p class="muted small">${MAX_LANES} worlds at most. Remove one to add another.</p>`
-        : `<button class="primary" data-cmd="dash-new">Add a new world</button>
-          ${others.length ? `<p class="muted small">Or bring in one of yours:</p><div class="dash-others">${others.map((w) => `<button class="ghost" data-cmd="dash-add" data-world="${w.id}">${esc(w.name)}</button>`).join('')}</div>` : ''}`;
-    }
+    const count = this.app.root.querySelector('.dash-count');
+    if (count) count.textContent = `${this.many.lanes.length} of ${MAX_LANES}`;
+    this.app.root.querySelector('.dash-live-sec')?.classList.toggle('empty', !this.many.lanes.length);
+    if (!this.many.lanes.length) grid.innerHTML = `<li class="dash-empty muted">No worlds are live. Put one live from the list below${this.app.store.worlds().length ? '' : ', after you create one'}.</li>`;
+    this.buildList();
     this.paint(true);
+  }
+
+  /** Play a world yourself: resume its hero, or (a world never entered) choose its hero first. A live world opens as Look in. */
+  private playYourself(id: string) {
+    if (this.many.lane(id)) return this.lookIn(id);
+    const world = this.app.store.world(id);
+    if (!world) return;
+    const state = worldState(world, this.app.store);
+    if (state === 'going') this.app.play(new Game(world, this.app.store.run(id)!, this.app.options.plainLabels));
+    else if (state === 'new') this.app.begin(world, null);
+  }
+
+  /** The list of every world, sorted. Rebuilt only when something in it has changed (a tap never lands on a vanished button). */
+  private buildList(force = true) {
+    this.listedAt = performance.now();
+    const list = this.app.root.querySelector<HTMLElement>('.dash-list');
+    if (!list) return;
+    const worlds = this.app.store.worlds().filter((w) => !this.app.exp.owns(w.id));
+    const rows = worlds.map((w) => {
+      const lane = this.many.lane(w.id);
+      const state = worldState(w, this.app.store);
+      const depth = lane ? lane.game.run.depth : (this.app.store.run(w.id)?.depth ?? 0);
+      return { w, lane, state, depth, rank: lane && !lane.game.run.over ? STATUS_ORDER.live : STATUS_ORDER[state] };
+    });
+    const deepest = (r: (typeof rows)[number]) => Math.max(r.w.deepest, r.depth);
+    rows.sort((a, b) =>
+      this.sort === 'name'
+        ? a.w.name.localeCompare(b.w.name)
+        : this.sort === 'deepest'
+          ? deepest(b) - deepest(a)
+          : this.sort === 'status'
+            ? a.rank - b.rank || b.w.created - a.w.created
+            : b.w.created - a.w.created,
+    );
+    const key = `${this.sort}|${this.many.full}|${rows.map((r) => `${r.w.id}:${r.rank}:${r.depth}:${r.w.deepest}:${r.lane?.game.run.over ?? ''}`).join(',')}`;
+    if (!force && list.dataset.key === key) return;
+    list.dataset.key = key;
+    const wc = this.app.root.querySelector('.dash-wcount');
+    if (wc) wc.textContent = String(rows.length);
+    list.innerHTML = rows.length
+      ? rows.map((r) => rowHTML(r.w, r.state, r.lane, r.depth, this.many.full, this.app.options.plainLabels)).join('')
+      : `<li class="dash-empty muted">No worlds yet. Tap <b>Create a new world</b> to make one.</li>`;
   }
 
   /** Redraw each card's live part; heads and buttons only when they change (so a tap never lands on a vanished button). */
   private paint(force: boolean) {
     const now = performance.now();
-    if (this.looking || (!force && now - this.paintedAt < PAINT_MS)) return;
+    if (this.looking || !this.app.root.querySelector('.dash-screen') || (!force && now - this.paintedAt < PAINT_MS)) return;
     this.paintedAt = now;
     // The mini views first (I-05), before any text changes, so reading their size doesn't force
     // a fresh layout. Each is redrawn only when its world has moved since its last frame.
@@ -264,8 +348,6 @@ export class Dashboard {
       this.miniMs += performance.now() - t0;
       this.miniDraws++;
     }
-    const totals = this.app.root.querySelector<HTMLElement>('.dash-totals');
-    if (totals) totals.innerHTML = totalsHTML(this.many);
     for (const lane of this.many.lanes) {
       const card = this.app.root.querySelector<HTMLElement>(`.dash-card[data-lane="${lane.worldId}"]`);
       if (!card) continue;
@@ -278,7 +360,7 @@ export class Dashboard {
         head.innerHTML = headHTML(lane, this.app.options.plainLabels);
       }
       card.querySelector<HTMLElement>('.dc-live')!.innerHTML = liveHTML(lane);
-      card.querySelector<HTMLElement>('.dc-more')!.innerHTML = moreHTML(lane, this.many);
+      card.querySelector<HTMLElement>('.dc-more')!.innerHTML = moreHTML(lane);
       const btns = card.querySelector<HTMLElement>('.dc-btns')!;
       const btnKey = `${state}|${lane.waiting ?? ''}`;
       if (btns.dataset.key !== btnKey) {
@@ -298,7 +380,7 @@ function headHTML(lane: Lane, plain: boolean): string {
   const fit = ch ? fitOf(ch, g.ctx) : null;
   const rules = RULE_ORDER.filter((r) => w.rules.includes(r));
   return `<h3>${esc(w.name)}</h3>
-    <span class="dc-who">${esc(p.name)} · ${esc(L.role('heir'))} ${g.run.gen}${ch ? ` · ${esc(CHARACTER_WORDS[ch].name)} <span class="fit ${fit!.verdict}">${esc(FIT_WORDS[fit!.verdict])}</span>` : ''} · ${esc(STYLE_WORDS[g.run.style ?? 'balanced'].name)}</span>
+    <span class="dc-who">${esc(p.name)}${ch ? ` · ${esc(CHARACTER_WORDS[ch].name)} <span class="fit ${fit!.verdict}">${esc(FIT_WORDS[fit!.verdict])}</span>` : ''} · ${esc(STYLE_WORDS[g.run.style ?? 'balanced'].name)}</span>
     <div class="chips dc-rules">${rules.map((r) => `<span class="chip">${esc(L.rule(r).name)} ${levelOf(g.ctx, r)}</span>`).join('')}</div>`;
 }
 
@@ -314,19 +396,8 @@ function liveHTML(lane: Lane): string {
     <div class="dc-nums muted small">Level ${p.level} · ${p.kills} kills · turn ${g.run.turn}</div>`;
 }
 
-const num = (n: number) => Math.round(n).toLocaleString('en-US');
-
-/** The dashboard's running totals across every world on it. */
-function totalsHTML(many: ManyWorlds): string {
-  const t = many.total();
-  const cell = (v: string, label: string) => `<div><b>${v}</b><span>${label}</span></div>`;
-  return cell(num(t.kills), 'monsters slain') + cell(num(t.xp), 'XP earned') + cell(num(t.heirs), t.heirs === 1 ? 'heir fallen' : 'heirs fallen') + cell(t.deepest ? String(t.deepest) : '—', 'deepest') + cell(num(t.turns), 'turns played');
-}
-
-function moreHTML(lane: Lane, many: ManyWorlds): string {
-  const t = many.tally(lane);
-  return `<div class="dc-tally" title="This world's totals since it joined the dashboard, across all its heirs"><span>Σ</span> <b>${num(t.kills)}</b> slain · <b>${num(t.xp)}</b> XP · <b>${num(t.heirs)}</b> ${t.heirs === 1 ? 'heir' : 'heirs'} fallen · <b>${num(t.turns)}</b> turns</div>
-    <div class="watch-stats in-card">${watchStatsHTML(lane.game, lane.stats)}</div>
+function moreHTML(lane: Lane): string {
+  return `<div class="watch-stats in-card">${watchStatsHTML(lane.game, lane.stats)}</div>
     <p class="dc-last small">${esc(lane.last)}</p>`;
 }
 
@@ -338,11 +409,44 @@ function buttonsHTML(lane: Lane, state: string): string {
       <button class="ghost" data-cmd="dash-ai" data-world="${id}">Let the AI pick</button>
       <button class="ghost" data-cmd="dash-stop" data-world="${id}">Stop</button>`;
   }
+  if (state === 'over') return `<button class="ghost" data-cmd="dash-remove" data-world="${id}">Take off live</button>`;
   const main =
-    state === 'over'
-      ? `<button class="primary" data-cmd="dash-next" data-world="${id}">Send the next heir</button>`
-      : state === 'running'
+    state === 'running'
         ? `<button class="ghost" data-cmd="dash-stop" data-world="${id}">Stop</button>`
         : `<button class="primary" data-cmd="dash-start" data-world="${id}">Start</button>`;
-  return `${main}${state === 'over' ? '' : `<button class="ghost" data-cmd="dash-look" data-world="${id}">Look in</button>`}<button class="ghost danger" data-cmd="dash-remove" data-world="${id}" title="Take it off the dashboard; it stays in Your worlds">Remove</button>`;
+  return `${main}<button class="ghost" data-cmd="dash-look" data-world="${id}">Look in</button><button class="ghost" data-cmd="dash-remove" data-world="${id}" title="Take it off the live view; it stays in your worlds, its hero where they were">Take off live</button>`;
+}
+
+const STATE_WORDS: Record<WorldState, string> = { new: 'Not entered yet', going: 'On the way down', fallen: 'Fallen', won: 'Reached the Heart' };
+
+/** One world in the list: its rules, where its hero is or how it ended, and what you can do with it. */
+function rowHTML(w: World, state: WorldState, lane: Lane | undefined, depth: number, full: boolean, plain: boolean): string {
+  const L = lexiconFor(w, plain);
+  const rules = RULE_ORDER.filter((r) => w.rules.includes(r));
+  const end = w.history[w.history.length - 1];
+  const live = !!lane && !lane.game.run.over;
+  const where =
+    live
+      ? `<b class="dl-live">Live</b> · ${esc(lane!.game.run.player.name)} on depth ${lane!.game.run.depth}`
+      : state === 'going'
+        ? `${esc(STATE_WORDS.going)} · depth ${depth}`
+        : (state === 'fallen' || state === 'won') && end
+          ? `${esc(STATE_WORDS[state])} · ${esc(end.name)}, depth ${end.depth}${state === 'fallen' ? ` (${esc(end.cause.replace(/ on depth \d+$/, ''))})` : ''}`
+          : esc(STATE_WORDS[state]);
+  const id = w.id;
+  const over = state === 'fallen' || state === 'won';
+  const btns = live
+    ? `<button class="primary" data-cmd="dash-look" data-world="${id}">Look in</button><button class="ghost" data-cmd="dash-remove" data-world="${id}">Take off live</button>`
+    : over
+      ? ''
+      : `<button class="primary" data-cmd="dash-play" data-world="${id}">${state === 'going' ? 'Play on' : 'Play'}</button>
+         <button class="ghost" data-cmd="dash-live" data-world="${id}" ${full ? `disabled title="${MAX_LANES} worlds are live; take one off first"` : ''}>Run live</button>`;
+  return `<li class="dash-row" data-state="${live ? 'live' : state}">
+      <div class="dl-main">
+        <h3>${esc(w.name)}</h3>
+        <span class="dl-where">${where}</span>
+        <div class="chips dc-rules">${rules.map((r) => `<span class="chip">${esc(L.rule(r).name)} ${levelOf({ rules: new Set(w.rules), levels: w.levels }, r)}</span>`).join('')}</div>
+      </div>
+      <div class="dl-btns">${btns}<button class="ghost danger" data-cmd="dash-forget" data-world="${id}">Forget</button></div>
+    </li>`;
 }
