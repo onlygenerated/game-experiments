@@ -373,7 +373,11 @@ export class Dashboard {
       case 'dash-new': {
         // ?seed= and ?almanac= pin a new world; ?rulebook=0 gives the old bare start.
         const url = worldOptsFromUrl(location.search);
-        const w = this.many.create(url.seed ?? randomSeed(), { almanac: url.opts.almanac, rulebook: url.opts.rulebook });
+        // Options › Testing › Twists on new worlds adds flags on top of any ?almanac= overrides.
+        const ff = this.app.options.forceFlags;
+        const forced = [ff === 'hunted' || ff === 'both' ? 'flag:hunted' : '', ff === 'locked' || ff === 'both' ? 'flag:locked-stairs' : ''].filter(Boolean);
+        const almanac = [url.opts.almanac, ...forced].filter(Boolean).join(',') || undefined;
+        const w = this.many.create(url.seed ?? randomSeed(), { almanac, rulebook: url.opts.rulebook });
         // Straight into setup (Phil, 2026-12-08): see the world in full, then build its hero.
         return this.buildHero(w.id);
       }
