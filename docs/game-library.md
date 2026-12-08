@@ -79,7 +79,7 @@ controlling follow their tactics.
 win by bringing back the Orb of Zot. Free and open source; playable in a browser.
 **Defining:** Species/background aptitudes; branches with their own layouts (caves, a maze);
 gods with followers; a WebTiles lobby where anyone can watch live games.
-**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), I-01, I-02, I-03.; bet [006](../games/unfolding/bets/006-many-worlds-at-once.md)
+**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), I-01, I-02, I-03, I-05.; bet [006](../games/unfolding/bets/006-many-worlds-at-once.md)
 
 ### Factorio: Space Age
 **Genres:** factory building, automation.
@@ -92,8 +92,8 @@ resources and hazards.
 **Genres:** management sim, mobile.
 **How it works:** Run an underground vault; send dwellers into the Wasteland, where they explore
 on their own in real time.
-**Defining:** Explorers with live logs and alerts; recall anyone at any time.
-**Cited in:** U I-01.; bet [006](../games/unfolding/bets/006-many-worlds-at-once.md)
+**Defining:** Explorers with live logs and alerts; recall anyone at any time; the vault as a grid of small live rooms.
+**Cited in:** U I-01, I-05, bet [006](../games/unfolding/bets/006-many-worlds-at-once.md).; bet [006](../games/unfolding/bets/006-many-worlds-at-once.md)
 
 ### Final Fantasy XII
 **Genres:** RPG.
@@ -202,6 +202,13 @@ healing and damage taken per player.
 **Defining:** Rolling per-second numbers that tell you at a glance whether your play is working.
 **Cited in:** U I-04.
 
+
+### YouTube TV multiview
+**Genres:** live TV / streaming (not a game).
+**How it works:** Shows up to four live sports streams on one screen, one larger; pick one to
+watch full screen.
+**Defining:** Many live feeds at once, each small enough to glance at.
+**Cited in:** U I-05.
 
 ---
 
