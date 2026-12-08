@@ -22,6 +22,7 @@ import { endLine, ManyWorlds, MAX_LANES, worldState, type Lane, type WorldState 
 import { WatchStats, watchStatsHTML } from './watch-stats.ts';
 import { drawMini, MINI_H, MINI_W } from './mini-view.ts';
 import type { App } from './app.ts';
+import { worldPartHTML } from './world-view.ts';
 import { ALERT_IDS, HP_STEPS, type AlertId, type AlertResponse, type Alerts } from './alerts.ts';
 import type { SetupMode } from './opening.ts';
 
@@ -372,8 +373,9 @@ export class Dashboard {
       case 'dash-new': {
         // ?seed= and ?almanac= pin a new world; ?rulebook=0 gives the old bare start.
         const url = worldOptsFromUrl(location.search);
-        this.many.create(url.seed ?? randomSeed(), { almanac: url.opts.almanac, rulebook: url.opts.rulebook });
-        return this.build();
+        const w = this.many.create(url.seed ?? randomSeed(), { almanac: url.opts.almanac, rulebook: url.opts.rulebook });
+        // Straight into setup (Phil, 2026-12-08): see the world in full, then build its hero.
+        return this.buildHero(w.id);
       }
       case 'dash-play':
         return this.playYourself(id);
@@ -498,9 +500,11 @@ export class Dashboard {
     list.dataset.key = key;
     const wc = this.app.root.querySelector('.dash-wcount');
     if (wc) wc.textContent = String(rows.length);
+    const open = keepOpen(list);
     list.innerHTML = rows.length
       ? rows.map((r) => rowHTML(r.w, r.state, r.lane, r.player, r.style, r.depth, this.many.full, this.app.options.plainLabels)).join('')
       : `<li class="dash-empty muted">No worlds yet. Tap <b>Create a new world</b> to make one.</li>`;
+    open();
   }
 
   /** Redraw each card's live part; heads and buttons only when they change. */
@@ -530,7 +534,9 @@ export class Dashboard {
       const head = card.querySelector<HTMLElement>('.dc-head')!;
       if (head.dataset.key !== headKey) {
         head.dataset.key = headKey;
+        const reopen = keepOpen(head);
         head.innerHTML = `<h3>${esc(lane.game.world.name)}</h3>${twoPartsHTML(lane.game.world, p, lane.game.run.style, this.app.options.plainLabels)}`;
+        reopen();
       }
       card.querySelector<HTMLElement>('.dc-live')!.innerHTML = liveHTML(lane);
       card.querySelector<HTMLElement>('.dc-more')!.innerHTML = moreHTML(lane);
@@ -547,6 +553,15 @@ export class Dashboard {
 // ---------------------------------------------------------------------------
 // HTML
 // ---------------------------------------------------------------------------
+
+/** "All scales" stays open when a row or card is redrawn: note which are open, then reopen them. */
+function keepOpen(el: HTMLElement): () => void {
+  const key = (d: Element) => (d.closest<HTMLElement>('.dash-row')?.dataset.worldId ?? d.closest<HTMLElement>('.dash-card')?.dataset.lane ?? '') + (d.className ?? '');
+  const open = new Set([...el.querySelectorAll('details[open]')].map(key));
+  return () => {
+    if (open.size) el.querySelectorAll<HTMLDetailsElement>('details').forEach((d) => (d.open = open.has(key(d))));
+  };
+}
 
 /** Short column labels for the rule strip, so every world's levels line up and read at a glance. */
 function shortName(name: string): string {
@@ -573,7 +588,7 @@ function ruleStripHTML(w: World, plain: boolean): string {
 function heroPartHTML(w: World, p: Player | null, style: StyleId | undefined): string {
   if (!p?.character) return `<div class="dl-hero none"><span class="dl-label">Hero</span><span class="muted">No hero yet</span></div>`;
   const ch = p.character as CharacterId;
-  const fit = fitOf(ch, { rules: new Set(w.rules), levels: w.levels });
+  const fit = fitOf(ch, { rules: new Set(w.rules), levels: w.levels, model: w.model });
   const bar = (k: string, v: number) => `<span class="hs-stat"><i>${k}</i><span class="hs-bar"><span style="width:${Math.min(100, (v / STAT_TOP) * 100).toFixed(0)}%"></span></span><b>${v}</b></span>`;
   return `<div class="dl-hero">
       <span class="dl-label">Hero</span>
@@ -585,7 +600,7 @@ function heroPartHTML(w: World, p: Player | null, style: StyleId | undefined): s
 /** World details and hero details, side by side (stacked on a phone). */
 function twoPartsHTML(w: World, p: Player | null, style: StyleId | undefined, plain: boolean): string {
   return `<div class="dl-parts">
-      <div class="dl-world"><span class="dl-label">World</span>${ruleStripHTML(w, plain)}</div>
+      ${w.model ? worldPartHTML(w.model) : `<div class="dl-world"><span class="dl-label">World</span>${ruleStripHTML(w, plain)}</div>`}
       ${heroPartHTML(w, p, style)}
     </div>`;
 }
@@ -644,7 +659,7 @@ function rowHTML(w: World, state: WorldState, lane: Lane | undefined, p: Player 
       : state === 'ready' || state === 'going'
         ? `<button class="primary" data-cmd="dash-play" data-world="${id}">${state === 'going' ? 'Play on' : 'Play'}</button>${pin}<button class="ghost" data-cmd="dash-setup" data-world="${id}">Edit setup</button>`
         : '';
-  return `<li class="dash-row" data-state="${pinned ? 'pinned' : state}">
+  return `<li class="dash-row" data-world-id="${id}" data-state="${pinned ? 'pinned' : state}">
       <div class="dl-top"><h3>${esc(w.name)}</h3><span class="dl-where">${where}</span></div>
       ${twoPartsHTML(w, p, style, plain)}
       <div class="dl-btns">${btns}<button class="ghost danger" data-cmd="dash-forget" data-world="${id}">Forget</button></div>

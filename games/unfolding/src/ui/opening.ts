@@ -14,6 +14,8 @@ import { DEFAULT_ORDERS, STYLE_ORDERS, type Orders } from '../sim/batch.ts';
 import { CHARACTER_WORDS, FIT_WORDS, reasonLine, STYLE_WORDS } from '../theme/characters-text.ts';
 import { esc } from './hud.ts';
 import { alertsEditorHTML } from './alerts-view.ts';
+import { allScalesHTML, descriptorsHTML, outliersHTML } from './world-view.ts';
+import { worldCard } from '../theme/world-text.ts';
 import type { Alerts } from './alerts.ts';
 import type { App } from './app.ts';
 import '../styles/opening.css';
@@ -135,6 +137,19 @@ function stepsHTML(step: OpeningStep, picked: boolean): string {
 }
 
 function worldHTML(game: Game, lines: string[]): string {
+  const m = game.world.model;
+  if (m) {
+    // Bet 008: a world of variables. Descriptors first, the odd ones out, then every scale.
+    const c = worldCard(m);
+    return `${descriptorsHTML(c, true)}
+    <h2 class="wv-head">Far from the usual</h2>
+    ${outliersHTML(c)}
+    <h2 class="wv-head">Every scale</h2>
+    ${allScalesHTML(c)}
+    <div class="opening-go one">
+      <button class="primary big" data-cmd="opening-step" data-step="hero"><kbd>Enter</kbd> Next: who descends</button>
+    </div>`;
+  }
   const { rows, always } = openingBook(game);
   const row = (e: BookEntry) => `<li class="book-rule ${e.shade}"><details>
       <summary><b>${esc(e.name)}</b>${slider(e.level, e.normal)}<span class="lvname">${e.level ? e.level : 'Off'}</span></summary>
