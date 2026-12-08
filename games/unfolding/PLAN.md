@@ -23,6 +23,7 @@ and [phil-taste](../../docs/reference/phil-taste.md). Mobile first. Last scored 
 | # | Bet | Stream | Status |
 |---|---|---|---|
 | 007 | [Alerts: when a live world calls you](bets/007-alerts.md) | UI | Building: per-world Pause/Flag alerts (low health, shop, level-up, shrine), Alerts setup screen, Edit setup, defaults in Options |
+| 008 | [World variables](bets/008-world-variables.md) | mechanics, UI | Building: world model built (PR 43); next five potion types, new world card; replaces the 13 rules and drops old worlds |
 
 ## Next up (ranked; Phil reorders)
 
@@ -36,7 +37,7 @@ Unranked candidates live in [IDEAS.md](IDEAS.md); bugs and minor fixes in [BACKL
 ## Parked
 
 - Rules that arrive one by one (the original "unfolding" rulebook), expeditions, Orders and Boons. Code stays; not the direction (Orders may return as a character's play style, see 004).
-- New rules as dials (Momentum, Afflictions, Morale, Noise, Traps, Chemistry, Fatigue, Encumbrance, Tempo) — after 003 shows which rules carry a world.
+- New rules as dials (Momentum, Afflictions, Morale, Noise, Traps, Chemistry, Fatigue, Encumbrance, Tempo). Overtaken by 008: the dials themselves are being replaced.
 - Themed premises and axioms — switched off 2026-12-01; ideas in [archive/ROADMAP-2026-12.md](archive/ROADMAP-2026-12.md).
 
 ## Done
