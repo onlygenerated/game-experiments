@@ -35,7 +35,7 @@ describe('bet 008 flags and the Maze layout', () => {
 
   it('Maze: one-tile corridors, everything reachable, and the AI finds the way down', () => {
     let mazes = 0;
-    for (let s = 1; s < 200; s++) if (rollModel(s).descriptors.layout === 'maze') mazes++;
+    for (let s = 1; s < 200; s++) if (rollModel(s).floors.maze > 0) mazes++;
     expect(mazes).toBeGreaterThan(20);
     for (const seed of [3, 7, 11]) {
       const g = Game.start(createWorld(seed, { almanac: 'layout:maze' }), true);

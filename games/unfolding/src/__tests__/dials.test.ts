@@ -205,7 +205,7 @@ describe('the almanac', () => {
       expect(w.genome.premise).toBe('old-stone');
       expect(w.genome.intrusions).toEqual([]);
       // A world of variables takes its space from its Layout (rooms or caverns).
-      expect(w.genome.axioms).toMatchObject({ harm: 'strike', space: w.model!.descriptors.layout === 'caverns' ? 'caverns' : 'rooms', time: 'turns' });
+      expect(w.genome.axioms).toMatchObject({ harm: 'strike', space: 'rooms', time: 'turns' });
       expect(createWorld(s, { rulebook: true }).genome.axioms).toMatchObject({ harm: 'strike', space: 'rooms', time: 'turns' });
     }
   });

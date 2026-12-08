@@ -37,12 +37,12 @@ import { computeVisible, lineOfSight } from './fov.ts';
 import { applyCharacter, type CharacterId, type StyleId } from '../rules/characters.ts';
 import { hashSeed, Rng } from './rng.ts';
 import { T_FLOOR, T_UP, type FloorItem, type MonsterKind, type Rect, type Schism, type SpaceId, type TimeId, type Grave, type Item, type Monster, type Player, type Pos, type RuleId, type RunState, type Tone, type World } from './types.ts';
-import type { FlagId } from '../rules/world-model.ts';
+import { floorTypeAt, floorWeights, type FlagId } from '../rules/world-model.ts';
 import { heirName, openRulebook, rollHeart } from './world.ts';
 import { SPACE, SPACES, TIME, TIMES } from '../rules/axioms.ts';
 import { dial, isDialled, levelOf, rulebookRows, type Level } from '../rules/dials.ts';
 import { dialMessage, gauge } from '../theme/dials-text.ts';
-import { flagMessage, potionMessage, worldLines } from '../theme/world-text.ts';
+import { flagMessage, FLOOR_TYPE_WORDS, potionMessage, worldLines } from '../theme/world-text.ts';
 
 export type Action =
   | { type: 'move'; dx: number; dy: number }
@@ -390,6 +390,8 @@ export class Game implements RuleHost {
     }
     arrive();
     if (this.flag('hunted') && !run.hunter?.dead && depth >= 2) run.hunterClock = B.flags.hunterDelay;
+    // I-07: a world whose floors vary says what shape this one is.
+    if (run.floor.type && !stored && this.floorsVary()) this.log(FLOOR_TYPE_WORDS[run.floor.type].arrive, 'info');
     if (run.floor.key && !stored) this.log(flagMessage('keyHere'), 'rule');
     this.clearArrival();
     this.world.deepest = Math.max(this.world.deepest, depth);
@@ -675,6 +677,11 @@ export class Game implements RuleHost {
     }
     p.inventory = p.inventory.filter((i) => i !== item);
     return 1;
+  }
+
+  /** Whether this world's floors come in more than one type (I-07). */
+  floorsVary(): boolean {
+    return !!this.world.model && floorWeights(this.world.model).filter(([, w]) => w > 0).length > 1;
   }
 
   /** A world-variables flag (bet 008) this world has. */
@@ -2153,7 +2160,8 @@ function layoutOpts(world: World, depth: number): LayoutOpts {
     halls: world.rules.includes('halls'),
     sprawl: world.rules.includes('halls') && world.variants.halls === 'alt',
     caverns: world.genome?.axioms.space === 'caverns',
-    maze: world.model?.descriptors.layout === 'maze',
+    // I-07: a world of variables rolls each floor's type from its floor shares.
+    type: world.model ? floorTypeAt(world.model, world.seed, depth) : undefined,
     heart: !!world.heart && depth === world.heart,
   };
 }
