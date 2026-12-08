@@ -130,3 +130,5 @@ window of time, or percent of pack weight filled."
   (`src/ui/watch-stats.ts`): a health sparkline over the last 40 turns with its average, damage
   dealt vs taken per turn as two bars, and pack slots filled (the pack counts slots, not weight:
   12 slots). Computed in the UI from state before and after each action; no engine hook.
+  2026-12-08: bigger and brighter by default; tap the card for a large version with a word
+  under each row (remembered per browser), as Phil asked.
