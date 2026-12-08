@@ -297,6 +297,10 @@ export class App {
     const el = document.createElement('div');
     el.className = `toast tone-${tone}${big ? ' big' : ''}`;
     el.textContent = text;
+    // Keep clear of Watch's live stats card in the map's top-left corner (on a narrow map they'd overlap).
+    const ws = this.root.querySelector<HTMLElement>('.watch-stats');
+    layer.style.top = '';
+    if (ws && !ws.hidden && ws.offsetLeft + ws.offsetWidth > layer.offsetLeft) layer.style.top = `${ws.offsetTop + ws.offsetHeight + 8}px`;
     layer.appendChild(el);
     while (layer.children.length > 3) layer.firstElementChild!.remove();
     window.setTimeout(() => el.remove(), big ? 4400 : 3800);
