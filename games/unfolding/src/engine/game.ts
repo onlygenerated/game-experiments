@@ -299,7 +299,10 @@ export class Game implements RuleHost {
     return this.run;
   }
 
-  /** Log a line; `show` also flashes it on screen (kills, level-ups, finds). */
+  /**
+   * Log a line; `show` also flashes it over the map. Keep `show` for milestones (level-ups, stat
+   * changes, rule changes, finds that matter), not routine events like a kill (Phil, 2026-12-08).
+   */
   log(text: string, tone: Tone = 'info', show = false) {
     if (show) this.events.push({ type: 'say', text, tone });
     this.run.log.push({ text, tone, turn: this.run.turn });
@@ -1185,7 +1188,7 @@ export class Game implements RuleHost {
     const path = ray(f, p, goal, s.range);
     if (means.reach === 'shot') {
       if ((p.ammo ?? 0) <= 0) {
-        this.log(this.lex.t('volley.empty'), 'dim', true);
+        this.log(this.lex.t('volley.empty'), 'dim');
         return 0;
       }
       p.ammo = (p.ammo ?? 0) - 1;
@@ -1522,7 +1525,7 @@ export class Game implements RuleHost {
     p.hp = Math.min(p.hp, this.stats.maxHp);
     this.run.pendingLevelUps -= 1;
     this.run.pending = null;
-    this.log(this.lex.t('levelup.stat', { stat: this.lex.t(`stat.${stat}`), n: p[stat] }), 'good');
+    this.log(this.lex.t('levelup.stat', { stat: this.lex.t(`stat.${stat}`), n: p[stat] }), 'good', true);
     this.settlePending();
     return true;
   }
@@ -1718,7 +1721,8 @@ export class Game implements RuleHost {
     const p = run.player;
     run.monsters = run.monsters.filter((o) => o !== m);
     p.kills += 1;
-    this.log(this.lex.t('foe.dies', { foe: this.monsterName(m) }), 'good', true);
+    // Routine: the log has it; on-screen headlines are kept for milestones.
+    this.log(this.lex.t('foe.dies', { foe: this.monsterName(m) }), 'good');
     if (this.has('growth')) {
       const xp = dial(this.ctx, 'peril').xp;
       p.xp += xp === 1 ? m.xp : Math.max(1, Math.round(m.xp * xp));

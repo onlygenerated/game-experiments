@@ -650,11 +650,17 @@ try {
     ok(`${vp.name}: aiming harms the foe at range and spends a shot (${fired.hp}/30, ${fired.ammo} left)`, fired.hp < 30 && fired.ammo === 4);
     ok(`${vp.name}: the sidebar says how harm works here ("${fired.means.trim()}")`, /4/.test(fired.means));
     await shot(page, `${vp.name}-7a-volley`);
-    // Finishing it off flashes the kill over the map.
+    // Finishing it off goes in the log, but no headline: those are for milestones.
     await page.evaluate(() => { window.unfolding.game.run.monsters[0].hp = 1; });
     if (vp.isMobile) await page.click('.pad-fire');
     else await page.keyboard.press('f');
-    ok(`${vp.name}: a kill flashes over the map`, await page.isVisible('.toasts .toast'));
+    const kill = await page.evaluate(() => {
+      const g = window.unfolding.game;
+      const line = [...g.run.log].reverse().find((l) => l.tone === 'good')?.text ?? '';
+      const toasts = [...document.querySelectorAll('.toasts .toast')].map((t) => t.textContent);
+      return { dead: g.run.monsters.length === 0, line, flashed: toasts.includes(line) };
+    });
+    ok(`${vp.name}: a kill is logged ("${kill.line}") but not flashed over the map`, kill.dead && !!kill.line && !kill.flashed);
     await shot(page, `${vp.name}-7a2-kill`);
 
     await page.evaluate(() => {

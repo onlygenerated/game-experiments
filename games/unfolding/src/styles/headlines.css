@@ -16,13 +16,14 @@
   color: var(--theme, var(--accent));
 }
 
-/* Headlines over the map: kills, level-ups, finds, the floor you've reached. */
+/* Headlines over the map: milestones only (the floor you've reached, level-ups, stat and rule changes).
+   They stay inside the map, clear of the top bar and log above it and of the depth gauge on its
+   right; in Watch, app.toast() drops them below the live stats card. */
 .toasts {
   position: absolute;
-  top: 14px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(92%, 640px);
+  top: 12px;
+  left: max(48px, calc(50% - 320px));
+  right: max(48px, calc(50% - 320px));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -31,6 +32,7 @@
   z-index: 4;
 }
 .toast {
+  max-width: 100%;
   font-family: var(--display);
   font-size: 19px;
   font-weight: 700;
@@ -80,17 +82,18 @@
   }
 }
 @media (max-width: 860px) {
-  /* On phones the map may be scrolled out of view while you use the pad: headlines stay on screen. */
   .toasts {
-    position: fixed;
-    top: 10px;
-    z-index: 20;
+    top: 8px;
+    left: 44px;
+    right: 44px;
   }
   .toast {
-    font-size: 16px;
+    font-size: 15px;
+    padding: 4px 10px;
   }
   .toast.big {
-    font-size: 20px;
+    font-size: 18px;
+    padding: 6px 12px;
   }
 }
 
