@@ -80,6 +80,9 @@ character from that world, and any other characters are controlled by the AI."
   can take over, but under this idea only that world's own character, not visitors.
 - **Settled (Phil, 2026-12-07):** a world whose home character is away can't be played; it
   waits until that character returns. Later, maybe some way to engineer a world swap.
+- **Open question (groomed 2026-12-08):** each world now has one hero and no heirs, so a world
+  ends when its hero falls. What happens to a hero's home world if the hero dies while visiting
+  another world: does the home world end too?
 
 ## I-03 Map shape as a world variable
 *Added 2026-12-07.* Phil: "There could be more initial world variables that relate to the
@@ -176,3 +179,5 @@ intensive."
   each (1.3 ms with the CPU throttled 4×), page still at 57–60 fps, and the worlds' pace
   within 2% of the same run with the mini views hidden. Drawing the minis before the card text
   changes avoids a forced layout that otherwise tripled their cost.
+- **Note (2026-12-08):** the home screen now runs at most 3 worlds live (PR 35), so the
+  four-world measurement above leaves headroom.
