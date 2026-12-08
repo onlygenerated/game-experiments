@@ -133,3 +133,38 @@ window of time, or percent of pack weight filled."
   12 slots). Computed in the UI from state before and after each action; no engine hook.
   2026-12-08: bigger and brighter by default; tap the card for a large version with a word
   under each row (remembered per browser), as Phil asked.
+
+## I-05 Live mini view on each world card
+*Added 2026-12-08.* Phil: "Would it be possible to show a cropped view of each character playing
+in a small box for each world card on the simultaneous dashboard? I'd like to give an idea of
+what's happening to make it interesting to watch, but not sure if that would be too processor
+intensive."
+
+- **Idea:** Each card on the many-worlds dashboard ([bet 006](bets/006-many-worlds-at-once.md))
+  gets a small live window: the hero and the few tiles around it, so you can see fights and
+  finds without looking in.
+- **Feasibility (read from the code, not measured):** Looks cheap enough. The map art is plain
+  canvas drawing functions that take a context, a position and a tile size (`drawFloor`,
+  `drawWall` in `src/ui/art/tiles.ts`; `drawPlayer`, `drawFoe`, `drawItem` in
+  `src/ui/art/sprites.ts`), so a card can draw its own small canvas without the full renderer.
+  About 9×7 tiles at ~16 px is roughly a third of the tiles of the phone's main view, with no
+  lighting, glow, fog animation or effects, redrawn only when that world moves (the dashboard
+  already steps each world on a timer) and capped at a few frames a second. Four cards at 5 fps
+  is about 20 small draws a second, well under one full-screen Watch at 60 fps. Cheaper still:
+  draw each floor's explored tiles once to a hidden canvas, then each frame copy the crop and
+  draw only the hero and foes. Measure on a phone with four worlds at 10× before calling it done.
+  The B-05 fix (Watch lag: one animation loop, a "lite" map at 10× without glows or vignette)
+  already removed the main risk, and its lite drawing is the model for the mini view.
+- **Prior art:**
+  - Fallout Shelter — the whole vault is a cutaway of rooms, each a small live scene of its
+    dwellers working; you watch them all at once and zoom into one
+    ([Wikipedia](https://en.wikipedia.org/wiki/Fallout_Shelter)).
+  - YouTube TV multiview — up to four live games in one screen, one larger, the others small;
+    pick one to watch full screen ([help](https://support.google.com/youtube/answer/13780547)).
+  - Dungeon Crawl Stone Soup WebTiles lobby — for contrast: it lists live games as text (depth,
+    turns) with no picture; you click in to see the board
+    ([howto](https://crawl.develz.org/wordpress/howto)).
+- **Streams:** UI only (`src/ui/dashboard.ts`, a small mini-view module, `src/styles/dashboard.css`).
+- **Fits:** A slice for bet 006, between slice 1 (dashboard) and slice 2 (look in): it answers the
+  fun-test question "did a card ever make you want to look in?" with something to see. Could
+  replace some of the card's text stats if space is tight on a phone.
