@@ -12,6 +12,7 @@ import type { World } from '../engine/types.ts';
 import type { Almanac } from '../engine/almanac.ts';
 import { makeItem } from '../engine/content.ts';
 import { explorerAction, type ExplorerOpts } from '../__tests__/bot.ts';
+import type { StyleId } from '../rules/characters.ts';
 
 export interface Orders {
   /** Drink a healing potion below this share of HP. */
@@ -32,6 +33,22 @@ export interface Orders {
 
 /** The explorer's own habits, unchanged: what the balance probe uses. */
 export const DEFAULT_ORDERS: Orders = { healBelow: 0.4, eatBelow: 250, fleeBelow: 0, diveFrom: 99, shrines: 'take', levelStat: 'random', equip: true, shop: true };
+
+/**
+ * Bet 004: the three play styles on the opening card, as Orders. Cautious heals early and
+ * runs for the stairs when hurt with nothing to drink; Bold heals late and heads straight
+ * down from depth 3. Level-ups stay random: in probes, always raising a character's best
+ * stat did much worse than spreading points.
+ */
+export const STYLE_ORDERS: Record<StyleId, Orders> = {
+  cautious: { ...DEFAULT_ORDERS, healBelow: 0.6, fleeBelow: 0.35, eatBelow: 400 },
+  balanced: DEFAULT_ORDERS,
+  bold: { ...DEFAULT_ORDERS, healBelow: 0.25, eatBelow: 150, diveFrom: 3 },
+};
+
+export function styleOrders(style: StyleId): Orders {
+  return STYLE_ORDERS[style];
+}
 
 export interface Quota {
   /** How many heirs must pass. */

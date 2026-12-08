@@ -8,6 +8,8 @@ import { createWorld, randomSeed, worldOptsFromUrl } from '../../engine/world.ts
 import { type HarmId } from '../../rules/harm.ts';
 import type { App } from '../app.ts';
 import { WATCH_MS, type AskKind } from '../autoplay.ts';
+import { descendWatching, openingStep, pickCharacter, pickStyle, setOrder, type OpeningStep } from '../opening.ts';
+import type { CharacterId, StyleId } from '../../rules/characters.ts';
 
 export function onClick(app: App, e: MouseEvent) {
   const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-cmd]');
@@ -147,6 +149,21 @@ export function onClick(app: App, e: MouseEvent) {
       break;
     case 'dismiss':
       app.dismissOverlay();
+      break;
+    case 'pick-char':
+      pickCharacter(app, d.char as CharacterId);
+      break;
+    case 'pick-style':
+      pickStyle(app, d.style as StyleId);
+      break;
+    case 'opening-step':
+      openingStep(app, d.step as OpeningStep);
+      break;
+    case 'set-order':
+      setOrder(app, d.key ?? '', Number(d.i));
+      break;
+    case 'descend-watch':
+      descendWatching(app);
       break;
     case 'watch':
       if (app.watch) app.stopWatch(null);

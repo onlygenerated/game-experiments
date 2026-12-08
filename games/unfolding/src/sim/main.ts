@@ -3,7 +3,7 @@ import type { Game } from '../engine/game.ts';
 import { randomSeed, worldOptsFromUrl } from '../engine/world.ts';
 import { BALANCE as B } from '../engine/balance.ts';
 import { parseAlmanac, type Almanac, type AlmanacKey } from '../engine/almanac.ts';
-import { levelOf, LEVEL_NAME } from '../rules/dials.ts';
+import { levelOf } from '../rules/dials.ts';
 import { almanacPanel, dialsPanel, probePanel, runProbe, type ProbeResult, type ProbeTarget } from './dials-ui.ts';
 import { RULES, RULE_ORDER, emergenceOf } from '../rules/rules.ts';
 import { xpNeeded } from '../engine/game.ts';
@@ -134,7 +134,7 @@ function worldPanel(g: Game): string {
         <dt>The Heart</dt><dd>Depth ${w.heart ?? '?'}${(w.age ?? 1) > 1 ? ` <span class="muted">(Age ${w.age})</span>` : ''}</dd>
       </dl>
       <h3>Rules, in the order they came</h3>
-      ${w.rules.length ? `<ol class="rulelist">${w.rules.map((r) => `<li><b>${esc(L.rule(r).name)}</b>${levelOf(g.ctx, r) !== 2 || w.dials ? ` <span class="lv">${levelOf(g.ctx, r)} ${LEVEL_NAME[levelOf(g.ctx, r)]}</span>` : ''}${w.variants[r] === 'alt' ? ` <span class="alt">${esc(L.rule(r).variant.name)}</span>` : ''} <span class="muted">${esc(ARRIVAL[how.get(r) ?? 'shrine'].name)}</span></li>`).join('')}</ol>` : '<p class="muted">None yet. The first shrine is on depth 1.</p>'}
+      ${w.rules.length ? `<ol class="rulelist">${w.rules.map((r) => `<li><b>${esc(L.rule(r).name)}</b>${levelOf(g.ctx, r) !== 2 || w.dials ? ` <span class="lv">${levelOf(g.ctx, r)}</span>` : ''}${w.variants[r] === 'alt' ? ` <span class="alt">${esc(L.rule(r).variant.name)}</span>` : ''} <span class="muted">${esc(ARRIVAL[how.get(r) ?? 'shrine'].name)}</span></li>`).join('')}</ol>` : '<p class="muted">None yet. The first shrine is on depth 1.</p>'}
     </section>
     <section class="panel hero">
       <p class="eyebrow">Heir ${g.run.gen} · depth ${g.run.depth} · turn ${g.run.turn}</p>
@@ -251,7 +251,7 @@ function choiceCard(c: Choice, i: number, g: Game): string {
   // Rule offers and tuning cards read like the dials panel: level circles, then + and − in short words.
   const dialHTML = dl
     ? `<span class="cdial">
-        ${dl.to || dl.from ? `<span class="clevel">${pips(dl.from)}<span class="arrow">→</span>${pips(dl.to)}<span class="lvname">${dl.to} ${LEVEL_NAME[dl.to]}</span></span>` : ''}
+        ${dl.to || dl.from ? `<span class="clevel">${pips(dl.from)}<span class="arrow">→</span>${pips(dl.to)}<span class="lvname">${dl.to}</span></span>` : ''}
         <span class="edges"><span class="good">+ ${esc(dl.up)}</span><span class="bad">− ${esc(dl.down)}</span></span>
         ${dl.level ? `<span class="detail">${esc(dl.level)}</span>` : ''}
       </span>`

@@ -6,17 +6,21 @@
  */
 import type { Game } from '../engine/game.ts';
 import type { RuleId } from '../engine/types.ts';
-import { isDialled, LEVEL_NAME, rulebookRows } from '../rules/dials.ts';
+import { isDialled, rulebookRows } from '../rules/dials.ts';
 import { RULES } from '../rules/rules.ts';
 import { DIAL_WORDS } from '../theme/dials-text.ts';
+import { CHARACTER_IDS, fitOf, STYLE_IDS, type CharacterId, type StyleId } from '../rules/characters.ts';
+import { DEFAULT_ORDERS, STYLE_ORDERS, type Orders } from '../sim/batch.ts';
+import { CHARACTER_WORDS, FIT_WORDS, reasonLine, STYLE_WORDS } from '../theme/characters-text.ts';
 import { esc } from './hud.ts';
+import type { App } from './app.ts';
 import '../styles/opening.css';
 
 /** A notched slider, 0 (absent) to 4, the knob on this world's level and a tick at the usual one. */
 function slider(lv: number, normal: number): string {
   let notches = '';
   for (let i = 0; i <= 4; i++) notches += `<i class="n${i === normal ? ' usual' : ''}${i <= lv && lv > 0 ? ' fill' : ''}${i === lv ? ' knob' : ''}"></i>`;
-  return `<span class="slider" style="--lv:${lv}" role="img" aria-label="${esc(LEVEL_NAME[lv])}, ${lv} of 4">${notches}</span>`;
+  return `<span class="slider" style="--lv:${lv}" role="img" aria-label="${lv ? `Level ${lv} of 4` : 'Off'}">${notches}</span>`;
 }
 
 export interface BookEntry {
@@ -47,20 +51,217 @@ export function openingBook(game: Game): { rows: BookEntry[]; always: string[] }
   return { rows, always };
 }
 
-export function openingHTML(game: Game): string {
+/** The three screens of a run's start (bet 004, Phil 2026-12-08): the world, who descends, how the AI plays. */
+export type OpeningStep = 'world' | 'hero' | 'style';
+const STEPS: { id: OpeningStep; name: string }[] = [
+  { id: 'world', name: 'World' },
+  { id: 'hero', name: 'Character' },
+  { id: 'style', name: 'Behaviour' },
+];
+
+/**
+ * Every Order as a notched slider (same look as the rule sliders) or a row of choices.
+ * Notches are the values a player can pick; the tick marks Balanced's value.
+ */
+interface OrderDial {
+  key: keyof Orders;
+  label: string;
+  values: (number | string | boolean)[];
+  names: string[];
+  note?: string;
+  /** Only shown when it can matter in this world. */
+  when?: (game: Game) => boolean;
+}
+
+export const ORDER_DIALS: OrderDial[] = [
+  { key: 'healBelow', label: 'Drink a potion below', values: [0.2, 0.3, 0.4, 0.5, 0.6, 0.8], names: ['20% HP', '30% HP', '40% HP', '50% HP', '60% HP', '80% HP'], note: 'Or cast Mend, under Arcana.' },
+  { key: 'fleeBelow', label: 'No potion left: run for the stairs below', values: [0, 0.15, 0.25, 0.35, 0.5], names: ['Never', '15% HP', '25% HP', '35% HP', '50% HP'] },
+  { key: 'diveFrom', label: 'Skip unexplored rooms from', values: [2, 3, 5, 8, 12, 99], names: ['Depth 2', 'Depth 3', 'Depth 5', 'Depth 8', 'Depth 12', 'Never'], note: 'From there on, straight for the stairs.' },
+  { key: 'eatBelow', label: 'Eat when satiety is below', values: [100, 150, 250, 400, 500], names: ['100', '150', '250', '400', 'Always topped up'], when: (g) => g.has('hunger') },
+  { key: 'levelStat', label: 'At a level-up, raise', values: ['random', 'str', 'agi', 'vit'], names: ['Any', 'STR', 'AGI', 'VIT'] },
+  { key: 'equip', label: 'Better arms', values: [true, false], names: ['Equip', 'Ignore'], when: (g) => g.has('arms') },
+  { key: 'shop', label: 'Merchants', values: [true, false], names: ['Visit', 'Pass by'], when: (g) => g.has('commerce') },
+  { key: 'shrines', label: 'Rule shrines', values: ['take', 'refuse'], names: ['Take an offer', 'Refuse'], when: (g) => !g.world.rulebook },
+];
+
+/** The run's Orders: set on the behaviour screen, else its preset, else Balanced. */
+export function runOrders(game: Game): Orders {
+  return game.run.orders ?? STYLE_ORDERS[game.run.style ?? 'balanced'] ?? DEFAULT_ORDERS;
+}
+
+/** Which preset the Orders match, or null once a slider has moved off every preset. */
+export function presetOf(o: Orders): StyleId | null {
+  return STYLE_IDS.find((id) => (Object.keys(o) as (keyof Orders)[]).every((k) => STYLE_ORDERS[id][k] === o[k])) ?? null;
+}
+
+/** Index of a value on its dial, snapping a number that isn't a notch to the nearest one. */
+function notchOf(d: OrderDial, v: Orders[keyof Orders]): number {
+  const i = d.values.indexOf(v as never);
+  if (i >= 0 || typeof v !== 'number') return Math.max(0, i);
+  let best = 0;
+  d.values.forEach((x, j) => {
+    if (Math.abs((x as number) - v) < Math.abs((d.values[best] as number) - v)) best = j;
+  });
+  return best;
+}
+
+function orderRowHTML(d: OrderDial, o: Orders): string {
+  const at = notchOf(d, o[d.key]);
+  const usual = notchOf(d, DEFAULT_ORDERS[d.key]);
+  const numeric = typeof d.values[0] === 'number';
+  const ctl = numeric
+    ? `<span class="oslider" style="--n:${d.values.length};--lv:${at}">${d.values
+        .map((_, i) => `<button class="notch${i === usual ? ' usual' : ''}${i <= at ? ' fill' : ''}${i === at ? ' knob' : ''}" data-cmd="set-order" data-key="${d.key}" data-i="${i}" aria-label="${esc(d.names[i])}" aria-pressed="${i === at}"></button>`)
+        .join('')}</span>`
+    : `<span class="ochoice">${d.values
+        .map((_, i) => `<button class="${i === at ? 'on' : ''}" data-cmd="set-order" data-key="${d.key}" data-i="${i}" aria-pressed="${i === at}">${esc(d.names[i])}</button>`)
+        .join('')}</span>`;
+  return `<li class="order-row${numeric ? '' : ' choice'}"><div class="ohead"><b>${esc(d.label)}</b>${numeric ? `<span class="oval">${esc(d.names[at])}</span>` : ''}</div>${ctl}${d.note ? `<p class="muted small">${esc(d.note)}</p>` : ''}</li>`;
+}
+
+function stepsHTML(step: OpeningStep, picked: boolean): string {
+  return `<nav class="opening-steps" aria-label="Steps">${STEPS.map((s, i) => {
+    const locked = s.id === 'style' && !picked;
+    return `<button data-cmd="opening-step" data-step="${s.id}" class="${s.id === step ? 'on' : ''}"${locked ? ' disabled' : ''} aria-current="${s.id === step ? 'step' : 'false'}"><span class="num">${i + 1}</span>${s.name}</button>`;
+  }).join('')}</nav>`;
+}
+
+function worldHTML(game: Game, lines: string[]): string {
   const { rows, always } = openingBook(game);
   const row = (e: BookEntry) => `<li class="book-rule ${e.shade}"><details>
-      <summary><b>${esc(e.name)}</b>${slider(e.level, e.normal)}<span class="lvname">${esc(e.level ? LEVEL_NAME[e.level] : 'Absent')}</span></summary>
+      <summary><b>${esc(e.name)}</b>${slider(e.level, e.normal)}<span class="lvname">${e.level ? e.level : 'Off'}</span></summary>
       <p>${esc(e.what)}</p></details></li>`;
-  const p = game.run.player;
-  return `<div class="modal opening" role="dialog" aria-label="${esc(game.world.name)}: the rulebook">
-    <header>
-      <span class="eyebrow">A new world · ${esc(p.name)} descends</span>
-      <h1>${esc(game.world.name)}</h1>
-      <p class="legend"><span class="key low">weaker</span><span class="key usual">usual</span><span class="key high">stronger</span><span class="key absent">absent</span></p>
-    </header>
+  return `<p class="legend"><span class="key low">weaker</span><span class="key usual">usual</span><span class="key high">stronger</span><span class="key absent">off</span></p>
     <ul class="book">${rows.map(row).join('')}</ul>
+    ${lines.length ? `<div class="opening-story">${lines.map((l) => `<p>${esc(l)}</p>`).join('')}</div>` : ''}
     <p class="muted small book-foot">${always.length ? `Always on: ${esc(always.join(', '))}. ` : ''}Tap a rule for what its level does. Levels can rise as you go deeper.</p>
-    <button class="primary big" data-cmd="dismiss"><kbd>Enter</kbd> Descend</button>
+    <div class="opening-go one">
+      <button class="primary big" data-cmd="opening-step" data-step="hero"><kbd>Enter</kbd> Next: who descends</button>
+    </div>`;
+}
+
+/** Who descends: four characters, each with a fit badge against this world's rules; the picked one says why. */
+function heroHTML(game: Game): string {
+  const p = game.run.player;
+  const ruleName = (id: RuleId) => game.lex.rule(id).name;
+  const chips = CHARACTER_IDS.map((id) => {
+    const fit = fitOf(id, game.ctx);
+    const on = p.character === id;
+    return `<button class="hero-chip ${fit.verdict}${on ? ' on' : ''}" data-cmd="pick-char" data-char="${id}" aria-pressed="${on}">
+      <b>${esc(CHARACTER_WORDS[id].name)}</b><span class="fit">${esc(FIT_WORDS[fit.verdict])}</span></button>`;
+  }).join('');
+  const c = p.character;
+  const why = c
+    ? `<div class="hero-why"><p class="muted small">${esc(CHARACTER_WORDS[c].blurb)}</p><ul>${fitOf(c, game.ctx)
+        .reasons.map((r) => `<li class="${r.good ? 'good' : 'bad'}">${esc(reasonLine(c, r, ruleName))}</li>`)
+        .join('')}</ul></div>`
+    : `<p class="hero-why muted small">Pick who descends. The badge is how their strengths meet this world's rules.</p>`;
+  return `<section class="hero-pick" aria-label="Who descends">
+      <h2>Who descends?</h2>
+      <div class="hero-chips">${chips}</div>
+      ${why}
+    </section>
+    <div class="opening-go">
+      <button class="big" data-cmd="opening-step" data-step="world">Back</button>
+      <button class="primary big" data-cmd="opening-step" data-step="style"${c ? '' : ' disabled'}><kbd>Enter</kbd> Next: behaviour</button>
+    </div>`;
+}
+
+/** How the AI plays this hero: three presets as starting points, then every Order as a slider. */
+function styleHTML(game: Game): string {
+  const o = runOrders(game);
+  const preset = presetOf(o);
+  const chips = STYLE_IDS.map(
+    (id) => `<button class="style-chip${id === preset ? ' on' : ''}" data-cmd="pick-style" data-style="${id}" aria-pressed="${id === preset}">${esc(STYLE_WORDS[id].name)}</button>`,
+  ).join('');
+  const who = game.run.player.character;
+  return `<section class="hero-pick" aria-label="How the AI plays">
+      <h2>How ${who ? `the ${esc(CHARACTER_WORDS[who].name)}` : 'the hero'} plays when you watch</h2>
+      <div class="style-chips" role="group">${chips}</div>
+      <p class="muted small style-line">${preset ? esc(STYLE_WORDS[preset].line) : 'Custom: your own settings.'} The tick on each slider is Balanced.</p>
+      <ol class="orders">${ORDER_DIALS.filter((d) => !d.when || d.when(game)).map((d) => orderRowHTML(d, o)).join('')}</ol>
+      <p class="muted small style-line">Otherwise it fights what comes, picks up loot, and takes the stairs.</p>
+    </section>
+    <div class="opening-go three">
+      <button class="big" data-cmd="opening-step" data-step="hero">Back</button>
+      <button class="primary big" data-cmd="dismiss"><kbd>Enter</kbd> Descend</button>
+      <button class="big" data-cmd="descend-watch">Watch</button>
+    </div>`;
+}
+
+/** Re-draw the card after a pick without jumping back to its top. */
+function redrawKeepingScroll(app: App) {
+  const modal = app.root.querySelector<HTMLElement>('.overlay .modal');
+  const y = modal?.scrollTop ?? 0;
+  app.renderOverlay();
+  app.root.querySelector<HTMLElement>('.overlay .modal')?.scrollTo(0, y);
+  app.refresh();
+}
+
+function openingOverlay(app: App) {
+  const top = app.overlays[0];
+  return top?.kind === 'opening' ? top : null;
+}
+
+/** Move between the three screens. Behaviour needs a character first. */
+export function openingStep(app: App, step: OpeningStep) {
+  const top = openingOverlay(app);
+  if (!top || !app.game) return;
+  if (step === 'style' && !app.game.run.player.character) step = 'hero';
+  top.step = step;
+  app.renderOverlay();
+}
+
+/** Enter on the card: the next screen, then Descend. */
+export function openingEnter(app: App) {
+  const top = openingOverlay(app);
+  if (!top || !app.game) return;
+  const step = top.step ?? 'world';
+  if (step === 'world') openingStep(app, 'hero');
+  else if (step === 'hero') openingStep(app, 'style');
+  else app.dismissOverlay();
+}
+
+export function pickCharacter(app: App, id: CharacterId) {
+  if (app.game?.chooseCharacter(id)) redrawKeepingScroll(app);
+}
+
+/** A preset: its Orders become the run's, as a starting point for the sliders. */
+export function pickStyle(app: App, id: StyleId) {
+  const game = app.game;
+  if (!game) return;
+  game.chooseStyle(id);
+  game.run.orders = { ...STYLE_ORDERS[id] };
+  redrawKeepingScroll(app);
+}
+
+/** A notch or choice on the behaviour screen. */
+export function setOrder(app: App, key: string, i: number) {
+  const game = app.game;
+  const d = ORDER_DIALS.find((x) => x.key === key);
+  if (!game || !d || !(i in d.values)) return;
+  game.run.orders = { ...runOrders(game), [d.key]: d.values[i] } as Orders;
+  redrawKeepingScroll(app);
+}
+
+/** "Watch": close the card and let the AI play the chosen hero with these Orders. */
+export function descendWatching(app: App) {
+  app.dismissOverlay();
+  if (!app.watch) app.startWatch();
+}
+
+export function openingHTML(game: Game, lines: string[] = [], step: OpeningStep = 'world'): string {
+  const p = game.run.player;
+  const picked = !!p.character;
+  if (step === 'style' && !picked) step = 'hero';
+  const eyebrow = game.run.gen > 1 ? `Heir ${game.run.gen} · ${esc(p.name)}` : `A new world · ${esc(p.name)} descends`;
+  const body = step === 'world' ? worldHTML(game, lines) : step === 'hero' ? heroHTML(game) : styleHTML(game);
+  return `<div class="modal opening step-${step}" role="dialog" aria-label="${esc(game.world.name)}: ${STEPS.find((s) => s.id === step)!.name}">
+    <header>
+      <span class="eyebrow">${eyebrow}</span>
+      <h1>${esc(game.world.name)}</h1>
+      ${stepsHTML(step, picked)}
+    </header>
+    ${body}
   </div>`;
 }

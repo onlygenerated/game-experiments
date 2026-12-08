@@ -66,6 +66,10 @@ export interface Derived {
   regen: boolean;
   /** How far aimed harm reaches (1 under Strike). */
   range: number;
+  /** Hunger: multiplies how fast satiety drains (a character's trait). 1 for everyone else. */
+  appetite: number;
+  /** Hunger: multiplies the turns between regeneration ticks (a character's trait). */
+  mend: number;
 }
 
 export type { Player };

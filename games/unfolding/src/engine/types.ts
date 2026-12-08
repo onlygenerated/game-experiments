@@ -1,6 +1,8 @@
 import type { HarmId } from '../rules/harm.ts';
 import type { PremiseId } from '../theme/premise.ts';
 import type { Almanac } from './almanac.ts';
+import type { CharacterId, StyleId } from '../rules/characters.ts';
+import type { Orders } from '../sim/batch.ts';
 
 export type RuleId =
   | 'halls'
@@ -161,6 +163,8 @@ export interface Monster {
 
 export interface Player {
   name: string;
+  /** Bet 004: who this hero is (rules/characters.ts). Absent: the plain hero, all stats 3. */
+  character?: CharacterId;
   x: number;
   y: number;
   hp: number;
@@ -334,6 +338,10 @@ export interface RunState {
   cause: string | null;
   /** The run ended at the Heart, not in a grave. */
   won?: boolean;
+  /** Bet 004: how the AI plays this hero when you watch (set on the opening card). */
+  style?: StyleId;
+  /** Bet 004: every AI setting for this run, from the behaviour screen (starts as the style's preset). */
+  orders?: Orders;
   /** Floors you've left this run, by depth. Absent in runs saved before stairs up existed. */
   visited?: Record<number, StoredFloor>;
 }

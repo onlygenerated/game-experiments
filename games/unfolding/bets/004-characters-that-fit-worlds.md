@@ -1,5 +1,5 @@
 # 004 Characters that fit (or don't fit) worlds
-Status: Proposed · Stream: mechanics (characters), then UI (picker) · Opened 2026-12-07
+Status: Built, awaiting play · Stream: mechanics (characters), then UI (picker) · Opened 2026-12-07
 Draws on: roguelike-design, "Builds and synergies", "Variety from combinations, not volume".
 Needs 003.
 
@@ -53,6 +53,39 @@ character, set after seeing the world. Smallest form: two or three plain style c
   seeing the next opponent, then watch the match play out.
   https://www.footballmanager.com/
 
+## Built (2026-12-07)
+- **Four characters** (`src/rules/characters.ts`, words in `src/theme/characters-text.ts`), 10 stat
+  points each (the old hero had 9):
+  - Fighter, STR 5 / AGI 2 / VIT 3: heavy gear fits; +1 damage with a weapon under Durability.
+    Under Darkness: no sneaking, sight -1. Under Hunger: hungry half again as fast.
+  - Lamplighter, STR 2 / AGI 5 / VIT 3: under Darkness, sight +2 and better sneaking. Weak STR
+    for Weight.
+  - Forager, STR 3 / AGI 3 / VIT 4: under Hunger, hungers half as fast and regenerates twice as
+    often. Under Arcana, 2 less max HP.
+  - Scholar, STR 2 / AGI 4 / VIT 4: under Arcana, half again the mana and half the HP cost.
+    Dislikes Weight and Peril at 3+.
+- **Fit badge** per character (Good fit / Mixed / Hard here) from this world's levels: a liked
+  rule helps more at 3 or more and is a loss when absent; a disliked rule hurts at 3 or more. The
+  picked character lists its reasons.
+- **Play style** for Watch: Cautious (heals below 60%, runs for the stairs below 35% with
+  nothing to drink), Balanced (the explorer bot as before), Bold (heals below 25%, dives from
+  depth 3). Presets of the parked Orders (`STYLE_ORDERS` in `src/sim/batch.ts`).
+- **Opening card, three screens** (Phil, 2026-12-08): World (the rulebook), then Character,
+  then Behaviour, with Back / Next and step tabs to jump between them. Every heir opens on it.
+  Behaviour starts from a preset and shows every Order as a notched slider (same look as the
+  rule sliders; the tick is Balanced's value) or a row of choices; settings that can't matter
+  in this world (Hunger, Commerce, shrines) are hidden. Watch plays by these Orders.
+
 ## Results
+**Bot probe (2026-12-07)**, not play: 24 new worlds, each character played 3 times by the
+explorer bot (Balanced), mean depth reached (Heart ends a run). Averages: plain hero 13.1,
+Fighter 12.6, Forager 12.4, Scholar 12.1, Lamplighter 11.9, so no character dominates. In many
+worlds all four reach the Heart and tie; where they differ the spread is large (one world:
+Fighter 17, the other three about 9; another: Forager and plain 13, Lamplighter 2). The
+best-fit character landed in the top half in 16 of 24 worlds (about 12 by chance), so the
+badge points the right way but is a hint, not a guarantee. Raising each character's best stat
+at every level-up did much worse than random spreading, so the AI keeps spreading.
+
+Fun test still to run by hand: same seed, two characters; did the badge change the pick?
 
 ## Verdict

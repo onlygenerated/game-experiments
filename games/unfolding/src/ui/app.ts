@@ -35,7 +35,7 @@ import { Fx, type MissileKind } from './fx.ts';
 import { ICON } from './icons.ts';
 import { Rng } from '../engine/rng.ts';
 import { Expedition } from './expedition.ts';
-import { openingHTML } from './opening.ts';
+import { openingHTML, type OpeningStep } from './opening.ts';
 import * as autoplay from './autoplay.ts';
 import { TAKES_WHEEL, WATCH_LABEL, type AskKind } from './autoplay.ts';
 import * as clicks from './input/clicks.ts';
@@ -47,7 +47,7 @@ export type Overlay =
   | { kind: 'banner'; rule: RuleId; how: 'shrine' | 'mastery' | 'milestone' }
   | { kind: 'axiom'; harm: HarmId; how: 'rolled' | 'schism' }
   | { kind: 'story'; title: string; eyebrow: string; lines: string[]; hint?: string }
-  | { kind: 'opening' }
+  | { kind: 'opening'; lines?: string[]; step?: OpeningStep }
   | { kind: 'codex' }
   | { kind: 'help' }
   | { kind: 'history' }
@@ -693,7 +693,7 @@ export class App {
     else if (top?.kind === 'banner') html = bannerHTML(top.rule, top.how, game.world, game.lex);
     else if (top?.kind === 'axiom') html = axiomBannerHTML(top.harm, top.how, game.lex);
     else if (top?.kind === 'story') html = storyHTML(top);
-    else if (top?.kind === 'opening') html = openingHTML(game);
+    else if (top?.kind === 'opening') html = openingHTML(game, top.lines, top.step);
     else if (top?.kind === 'codex') html = codexHTML(game.world, game.lex);
     else if (top?.kind === 'history') html = historyHTML(game);
     else if (top?.kind === 'confirm-stairs') html = confirmDescendHTML(game, top.dir);
@@ -840,10 +840,11 @@ export class App {
       }
       if (e.type === 'say') this.toast(e.text, e.tone);
       if (e.type === 'story') {
-        // Bet 003: a newborn world opens on its rulebook card instead of the plain story.
+        // Bet 003: a full-rulebook world opens on its rulebook card instead of the plain story;
+        // bet 004: every heir does, to pick who descends. An heir's story goes on the card.
         const g = this.game;
-        const born = g && g.world.rulebook && g.run.gen === 1 && g.run.turn === 0;
-        this.overlays.push(born ? { kind: 'opening' } : { kind: 'story', title: e.title, eyebrow: e.eyebrow, lines: e.lines, hint: e.hint });
+        const born = g && g.world.rulebook && g.run.turn === 0;
+        this.overlays.push(born ? { kind: 'opening', lines: g.run.gen > 1 ? e.lines : [] } : { kind: 'story', title: e.title, eyebrow: e.eyebrow, lines: e.lines, hint: e.hint });
       }
       if (e.type === 'axiom') this.overlays.push({ kind: 'axiom', harm: e.harm, how: e.how });
       const r = this.renderer;

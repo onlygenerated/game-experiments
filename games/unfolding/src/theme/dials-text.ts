@@ -192,19 +192,19 @@ export const DIAL_WORDS: Record<string, DialWords> = {
 
 /** Log lines for dials, with {placeholders}. */
 export const DIAL_MESSAGES = {
-  rise: '{rule} rises to {name} ({n}).',
-  fall: '{rule} falls to {name} ({n}).',
+  rise: '{rule} rises to {n}.',
+  fall: '{rule} falls to {n}.',
   leave: '{rule} leaves the world.',
   meal: 'The meal heals {n}.',
   lesson: 'A kill worth learning from: one stat point.',
   foeDrinks: 'The {foe} drinks a potion.',
   heavyBlow: 'The {foe} lands a heavy blow.',
   /** The opening rulebook (bet 003), one rule per line. */
-  book: '{rule}  {gauge}  {name}',
-  bookAbsent: '{rule}  {gauge}  absent',
+  book: '{rule}  {gauge}  {n}',
+  bookAbsent: '{rule}  {gauge}  off',
 } as const;
 
-/** A four-notch gauge for a level: ■■□□ is Firm (today's game), ···· is absent. */
+/** A four-notch gauge for a level: ■■□□ is level 2 (today's game), ···· is absent. */
 export function gauge(level: number): string {
   return level <= 0 ? '····' : '■'.repeat(level) + '□'.repeat(4 - level);
 }
