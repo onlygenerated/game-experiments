@@ -8,6 +8,7 @@ import type { PremiseId } from '../theme/premise.ts';
 import type { Genome, RuleId, RunState, SpaceId, TimeId, World } from './types.ts';
 import { NEUTRAL, parseAlmanac, rollAlmanac, rollRulebook, withOverrides, type Almanac } from './almanac.ts';
 import { isDialled } from '../rules/dials.ts';
+import { almanacOf, rollModel, withModelOverrides, type WorldModel } from '../rules/world-model.ts';
 
 export const WORLD_VERSION = 4;
 
@@ -109,6 +110,12 @@ export interface WorldOpts {
   almanac?: Partial<Almanac> | string | null;
   /** A full-rulebook world (bet 003): every rule on from floor 1 at a seeded level. Implies dials. */
   rulebook?: boolean;
+  /**
+   * A world made of variables (bet 008): descriptors, 0–100 scales, shares and
+   * flags rolled from the seed. Every rule is on at level 2 and the scales move
+   * the numbers. The almanac string also takes scale overrides (`light:10`).
+   */
+  model?: boolean;
 }
 
 /**
@@ -116,10 +123,17 @@ export interface WorldOpts {
  * BALANCE.world.classic is on (Phil, 2026-12-02: alternate world types off).
  */
 export function createWorld(seed: number, opts: WorldOpts = {}): World {
-  return newWorld(seed, B.world.classic ? CLASSIC_LOOK : undefined, { ...opts, dials: opts.dials ?? B.world.dials, rulebook: opts.rulebook ?? B.world.rulebook });
+  // A world of variables unless the rulebook was asked for by name: `?rulebook=1` is the
+  // old rolled rulebook of 13 rules (kept for comparison), `?rulebook=0` the bare start.
+  const model = opts.model ?? (opts.rulebook === undefined && B.world.model);
+  if (model) return newWorld(seed, B.world.classic ? CLASSIC_LOOK : undefined, { ...opts, model: true, dials: false, rulebook: false });
+  return newWorld(seed, B.world.classic ? CLASSIC_LOOK : undefined, { ...opts, model: false, dials: opts.dials ?? B.world.dials, rulebook: opts.rulebook ?? B.world.rulebook });
 }
 
-/** URL options for a new world: `?seed=123&almanac=food:40&dials=1&rulebook=0`. */
+/**
+ * URL options for a new world: `?seed=123&almanac=light:10,setting:crypt&rulebook=1`.
+ * No `rulebook`: a world of variables (bet 008); `rulebook=1`: the old rolled rulebook; `rulebook=0`: the bare start.
+ */
 export function worldOptsFromUrl(search: string): { seed: number | null; opts: WorldOpts } {
   const q = new URLSearchParams(search);
   const seed = q.has('seed') ? Number(q.get('seed')) >>> 0 : null;
@@ -154,6 +168,9 @@ export function newWorld(seed: number, look?: Look, opts: WorldOpts = {}): World
   else delete genome.axioms.space;
   if (time) genome.axioms.time = time;
   else delete genome.axioms.time;
+  // A world of variables builds its floors in its Layout's shape.
+  const model = opts.model ? withModelOverrides(rollModel(seed), typeof opts.almanac === 'string' ? opts.almanac : null) : null;
+  if (model) genome.axioms.space = model.descriptors.layout === 'caverns' ? 'caverns' : 'rooms';
   const naming = PREMISES[genome.premise].naming;
   return {
     version: WORLD_VERSION,
@@ -172,8 +189,19 @@ export function newWorld(seed: number, look?: Look, opts: WorldOpts = {}): World
     age: 1,
     heart: rollHeart(seed, 1),
     ages: [],
-    ...almanacFor(seed, opts),
+    ...(model ? modelWorld(model) : almanacFor(seed, opts)),
   };
+}
+
+/**
+ * A world made of variables: every rule on at level 2 in its plain form (no
+ * hidden variants), the map shape from its Layout, and the numbers from its
+ * scales. Shows as a rulebook world to the screens (one hero, no shrines).
+ */
+function modelWorld(model: WorldModel): Partial<World> {
+  const variants: World['variants'] = {};
+  for (const id of RULE_ORDER) variants[id] = 'base';
+  return { model, variants, dials: false, rulebook: true, almanac: almanacOf(model), ...openRulebook({}) };
 }
 
 /** A dials world rolls its almanac; any world takes overrides (on today's odds if it rolled none). */
@@ -226,8 +254,14 @@ export interface KV {
   removeItem(k: string): void;
 }
 
-const WORLDS_KEY = 'unfolding.worlds.v1';
-const runKey = (worldId: string) => `unfolding.run.v1.${worldId}`;
+/**
+ * v2 (bet 008, 2026-12-08): worlds are made of variables. Phil: drop every
+ * older saved world, this is all new; the Store clears v1 saves on opening.
+ */
+const WORLDS_KEY = 'unfolding.worlds.v2';
+const runKey = (worldId: string) => `unfolding.run.v2.${worldId}`;
+const OLD_WORLDS_KEY = 'unfolding.worlds.v1';
+const oldRunKey = (worldId: string) => `unfolding.run.v1.${worldId}`;
 
 export function memoryKV(): KV {
   const m = new Map<string, string>();
@@ -263,6 +297,15 @@ export class Store {
   kv: KV;
   constructor(kv: KV) {
     this.kv = kv;
+    this.dropOldSaves();
+  }
+
+  /** Worlds saved before world variables are gone for good (and their runs with them). */
+  private dropOldSaves() {
+    const old = this.kv.getItem(OLD_WORLDS_KEY);
+    if (old === null) return;
+    for (const w of safeParse<{ id?: string }[]>(old) ?? []) if (w?.id) this.kv.removeItem(oldRunKey(w.id));
+    this.kv.removeItem(OLD_WORLDS_KEY);
   }
 
   worlds(): World[] {

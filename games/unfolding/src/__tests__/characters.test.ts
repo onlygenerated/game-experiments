@@ -4,11 +4,12 @@ import type { RuleId, World } from '../engine/types.ts';
 import { createWorld } from '../engine/world.ts';
 import { CHARACTER_IDS, CHARACTERS, fitOf } from '../rules/characters.ts';
 import { ctxOf, derive } from '../rules/rules.ts';
+import { neutralModel, withModelOverrides } from '../rules/world-model.ts';
 import { STYLE_ORDERS, styleOrders, DEFAULT_ORDERS } from '../sim/batch.ts';
 
-/** A full-rulebook world with some rules forced to a level (0 removes it). */
+/** An old full-rulebook world (no variables) with some rules forced to a level (0 removes it). */
 function worldWith(levels: Partial<Record<RuleId, number>>): World {
-  const w = createWorld(42);
+  const w = createWorld(42, { rulebook: true });
   for (const [r, lv] of Object.entries(levels) as [RuleId, number][]) {
     w.levels = { ...(w.levels ?? {}), [r]: lv };
     if (lv === 0) w.rules = w.rules.filter((x) => x !== r);
@@ -81,12 +82,20 @@ describe('characters that fit worlds (bet 004)', () => {
     expect(s.maxMana).toBe(Math.round(plain.maxMana * 1.5));
   });
 
-  it('fit: a liked rule at Strong is good, absent is a loss; a disliked rule at Strong is hard', () => {
-    expect(fitOf('lamplighter', ctxOf(worldWith({ darkness: 3, weight: 0 }))).verdict).toBe('good');
-    expect(fitOf('lamplighter', ctxOf(worldWith({ darkness: 1, weight: 3 }))).verdict).toBe('hard');
-    const noHunger = fitOf('forager', ctxOf(worldWith({ hunger: 0, arcana: 0 })));
-    expect(noHunger.reasons.find((r) => r.rule === 'hunger')?.why).toBe('liked-absent');
-    expect(fitOf('scholar', ctxOf(worldWith({ arcana: 3, weight: 0, peril: 1 }))).verdict).toBe('good');
+  it('fit: a liked scale at its end is good, at the other end a loss; a disliked one at its end is hard', () => {
+    const m = (o: string) => ({ model: withModelOverrides(neutralModel(), o) });
+    expect(fitOf('lamplighter', m('light:10,aggression:20,toughness:50')).verdict).toBe('good');
+    expect(fitOf('lamplighter', m('light:90,aggression:90')).verdict).toBe('hard');
+    const fed = fitOf('forager', m('appetite:10,food:50'));
+    expect(fed.reasons.find((r) => r.scale === 'appetite')?.why).toBe('liked-absent');
+    expect(fitOf('scholar', m('potions:90,toughness:20')).verdict).toBe('good');
+    expect(fitOf('fighter', m('')).verdict).toBe('mixed');
+  });
+
+  it('the scholar gets more out of a potion', () => {
+    const g = Game.start(createWorld(5));
+    g.chooseCharacter('scholar');
+    expect(g.stats.potion).toBe(1.5);
   });
 
   it('the same world rates different characters differently', () => {

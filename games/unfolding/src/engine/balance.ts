@@ -21,6 +21,12 @@ export const BALANCE = {
      * here) gives the old start, where rules arrive one by one.
      */
     rulebook: true,
+    /**
+     * New worlds are made of variables (bet 008): descriptors, 0–100 scales,
+     * shares and flags, every rule on at level 2. `?rulebook=1` gives the old
+     * rolled rulebook instead.
+     */
+    model: true,
   },
   player: {
     hp: 20,

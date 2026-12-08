@@ -6,11 +6,14 @@ import { createWorld, openRulebook, worldOptsFromUrl } from '../engine/world.ts'
 import { DIALLED, OPTIONAL_RULES, RULEBOOK_ORDER, rulebookRows } from '../rules/dials.ts';
 import { ctxOf, RULES } from '../rules/rules.ts';
 
-describe('full rulebook from the start (bet 003)', () => {
-  it('is the default for new worlds; ?rulebook=0 gives the old bare start', () => {
-    const w = createWorld(5);
+describe('full rulebook from the start (bet 003, now behind ?rulebook=1)', () => {
+  it('?rulebook=1 gives the rolled rulebook; ?rulebook=0 the old bare start; neither, a world of variables', () => {
+    const w = createWorld(5, { rulebook: true });
     expect(w.rulebook).toBe(true);
     expect(w.dials).toBe(true);
+    expect(w.model).toBeUndefined();
+    expect(createWorld(5).model).toBeDefined();
+    expect(worldOptsFromUrl('?rulebook=1').opts.rulebook).toBe(true);
     expect(w.rules.length).toBeGreaterThanOrEqual(10);
     const old = createWorld(5, { rulebook: false });
     expect(old.rulebook).toBeUndefined();
@@ -35,7 +38,7 @@ describe('full rulebook from the start (bet 003)', () => {
   });
 
   it('rows come in one fixed order with the normal level, absent and off-normal marked', () => {
-    const w = createWorld(21);
+    const w = createWorld(21, { rulebook: true });
     const rows = rulebookRows(ctxOf(w));
     expect(rows.map((r) => r.rule)).toEqual(RULEBOOK_ORDER);
     expect([...RULEBOOK_ORDER].sort()).toEqual([...DIALLED].sort());
@@ -63,13 +66,13 @@ describe('full rulebook from the start (bet 003)', () => {
   });
 
   it('URL overrides pin a level in the book (almanac=hunger:4)', () => {
-    const w = createWorld(11, { almanac: 'hunger:4,weight:0' });
+    const w = createWorld(11, { almanac: 'hunger:4,weight:0', rulebook: true });
     expect(w.levels!.hunger).toBe(4);
     expect(w.rules).not.toContain('weight' as RuleId);
   });
 
   it('floor 1 is a full floor with foes, and the opening story reads out the book', () => {
-    const w = createWorld(21);
+    const w = createWorld(21, { rulebook: true });
     const g = Game.start(w, true);
     expect(g.run.depth).toBe(1);
     expect(g.run.monsters.length).toBeGreaterThan(0);

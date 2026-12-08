@@ -259,7 +259,7 @@ describe('world genome and the rule graph', () => {
     const kv = memoryKV();
     const v2 = { ...newWorld(78, { premise: 'old-stone' }), version: 2 } as Partial<World>;
     delete v2.genome;
-    kv.setItem('unfolding.worlds.v1', JSON.stringify([v2]));
+    kv.setItem('unfolding.worlds.v2', JSON.stringify([v2]));
     const [w] = new Store(kv).worlds();
     expect(w.genome.premise).toBe('old-stone');
     // And a run resumed in it still speaks The Old Stone.

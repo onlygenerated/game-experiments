@@ -1,6 +1,7 @@
 import type { HarmId } from '../rules/harm.ts';
 import type { PremiseId } from '../theme/premise.ts';
 import type { Almanac } from './almanac.ts';
+import type { WorldModel } from '../rules/world-model.ts';
 import type { CharacterId, StyleId } from '../rules/characters.ts';
 import type { Orders } from '../sim/batch.ts';
 
@@ -292,6 +293,12 @@ export interface World {
   rulebook?: boolean;
   /** What the world is made of (engine/almanac.ts). Missing: today's odds. */
   almanac?: Almanac;
+  /**
+   * World variables (bet 008, rules/world-model.ts): descriptors, 0–100 scales,
+   * shares and flags. When present they set the numbers and `almanac` is made
+   * from them. Missing: an older kind of world (levels and almanac as rolled).
+   */
+  model?: WorldModel;
   /** The depth each rule last changed level on (one move per floor). */
   tunedAt?: Partial<Record<RuleId, number>>;
 }

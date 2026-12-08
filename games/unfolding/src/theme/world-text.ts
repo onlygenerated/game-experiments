@@ -1,0 +1,116 @@
+/**
+ * Words for world variables (bet 008): descriptor values, scale names and the
+ * words at each end, shares and flags. Behaviour lives in rules/world-model.ts.
+ *
+ * For the world card: `worldCard(model)` gives every row with its words and
+ * numbers, in display order. Modifiers are plain numbers (DECISIONS 2026-12-08).
+ */
+import type { MonsterKind } from '../engine/types.ts';
+import {
+  SCALE_EFFECT,
+  worldSheet,
+  type FlagId,
+  type GoalId,
+  type LayoutId,
+  type PotionId,
+  type ScaleId,
+  type SettingId,
+  type WorldModel,
+  type WorldSheet,
+} from '../rules/world-model.ts';
+import { plus, times } from './numbers.ts';
+
+export const DESCRIPTOR_NAMES = { setting: 'Setting', family: 'Ruling family', layout: 'Layout', goal: 'Goal' } as const;
+
+export const SETTING_WORDS: Record<SettingId, string> = { caves: 'Caves', crypt: 'Crypt', fortress: 'Fortress', mines: 'Mines', sewers: 'Sewers' };
+export const FAMILY_WORDS: Record<MonsterKind, string> = { rat: 'Rats', bat: 'Bats', goblin: 'Goblins', slime: 'Slimes' };
+export const LAYOUT_WORDS: Record<LayoutId, string> = { rooms: 'Rooms and corridors', caverns: 'Caverns' };
+export const GOAL_WORDS: Record<GoalId, string> = { bottom: 'Reach the bottom' };
+
+/** A number from SCALE_EFFECT, at 0 or 100, as plain text. */
+const ends = <S extends ScaleId>(s: S, key: keyof (typeof SCALE_EFFECT)[S], fmt: (n: number) => string) => {
+  const [a, , c] = SCALE_EFFECT[s][key] as readonly [number, number, number];
+  return `${fmt(a)} to ${fmt(c)}`;
+};
+const tiles = (n: number) => `${n}`;
+const pctOf = (n: number) => `${Math.round(n * 100)}%`;
+
+export interface ScaleWords {
+  name: string;
+  /** The word at 0 and at 100. */
+  low: string;
+  high: string;
+  /** What it changes, with its range in plain numbers. */
+  does: string;
+}
+
+export const SCALE_WORDS: Record<ScaleId, ScaleWords> = {
+  density: { name: 'Density', low: 'Sparse', high: 'Swarming', does: `Foes per floor ${ends('density', 'foes', times)}` },
+  toughness: { name: 'Toughness', low: 'Weak', high: 'Brutal', does: `Foe HP ${ends('toughness', 'hp', times)}, foe attack ${ends('toughness', 'atk', plus)}` },
+  ramp: { name: 'Ramp', low: 'Gentle', high: 'Steep', does: `How fast foes grow with depth ${ends('ramp', 'foeScale', times)}` },
+  aggression: {
+    name: 'Aggression',
+    low: 'Docile',
+    high: 'Relentless',
+    does: `Foes notice you from ${ends('aggression', 'notice', tiles)} tiles and lose you ${ends('aggression', 'lose', pctOf)} of turns out of sight`,
+  },
+  abundance: { name: 'Abundance', low: 'Scarce', high: 'Plentiful', does: `Items per floor ${ends('abundance', 'items', times)}` },
+  weapons: { name: 'Weapons', low: 'Few', high: 'Many', does: `Weapons' share of items ${ends('weapons', 'share', times)}` },
+  armour: { name: 'Armour', low: 'Few', high: 'Many', does: `Armour's share of items ${ends('armour', 'share', times)}` },
+  potions: { name: 'Potions', low: 'Few', high: 'Many', does: `Potions' share of items ${ends('potions', 'share', times)}` },
+  food: { name: 'Food', low: 'Little', high: 'Lots', does: `Food's share of items ${ends('food', 'share', times)}` },
+  appetite: { name: 'Appetite', low: 'Slow', high: 'Fast', does: `Hunger ${ends('appetite', 'drain', times)}` },
+  light: { name: 'Light', low: 'Dark', high: 'Bright', does: `Sight ${ends('light', 'sight', tiles)} tiles` },
+  growth: { name: 'Growth', low: 'Slow', high: 'Fast', does: `XP ${ends('growth', 'xp', times)}` },
+};
+
+export const POTION_WORDS: Record<PotionId, { name: string; does: string }> = {
+  healing: { name: 'Healing', does: 'Restores health' },
+  speed: { name: 'Speed', does: 'You act twice per turn for a while' },
+  detection: { name: 'Detection', does: 'Shows every monster on the floor for a while' },
+  juice: { name: 'Juice', does: 'Fills some of your hunger bar' },
+  experience: { name: 'Experience', does: 'Enough XP for the next level' },
+};
+
+export const FLAG_WORDS: Record<FlagId, { name: string; does: string }> = {
+  hunted: { name: 'Hunted', does: 'One unique monster follows you down, floor after floor.' },
+  'locked-stairs': { name: 'Locked stairs', does: 'The way down opens only when the key on the floor is found.' },
+};
+
+/** A world card's rows: the sheet's numbers with their words. */
+export interface WorldCard {
+  descriptors: { key: keyof typeof DESCRIPTOR_NAMES; label: string; value: string }[];
+  scales: (WorldSheet['scales'][number] & ScaleWords)[];
+  families: (WorldSheet['families'][number] & { name: string })[];
+  potions: (WorldSheet['potions'][number] & { name: string; does: string })[];
+  flags: { id: FlagId; name: string; does: string }[];
+}
+
+/** Everything the world card shows, words and numbers, in display order. */
+export function worldCard(m: WorldModel): WorldCard {
+  const sheet = worldSheet(m);
+  const d = sheet.descriptors;
+  return {
+    descriptors: [
+      { key: 'setting', label: DESCRIPTOR_NAMES.setting, value: SETTING_WORDS[d.setting] },
+      { key: 'family', label: DESCRIPTOR_NAMES.family, value: FAMILY_WORDS[d.family] },
+      { key: 'layout', label: DESCRIPTOR_NAMES.layout, value: LAYOUT_WORDS[d.layout] },
+      { key: 'goal', label: DESCRIPTOR_NAMES.goal, value: GOAL_WORDS[d.goal] },
+    ],
+    scales: sheet.scales.map((r) => ({ ...r, ...SCALE_WORDS[r.id] })),
+    families: sheet.families.map((r) => ({ ...r, name: FAMILY_WORDS[r.id] })),
+    potions: sheet.potions.map((r) => ({ ...r, ...POTION_WORDS[r.id] })),
+    flags: sheet.flags.map((id) => ({ id, ...FLAG_WORDS[id] })),
+  };
+}
+
+/** The world in a few short lines, for the opening story and the log. */
+export function worldLines(m: WorldModel): string[] {
+  const c = worldCard(m);
+  const out = [c.descriptors.map((x) => x.value).join(' · ')];
+  const odd = c.scales.filter((s) => s.outlier);
+  if (odd.length) out.push(odd.map((s) => `${s.name} ${s.value} (${s.outlier === 'low' ? s.low : s.high})`).join(', '));
+  else out.push('Nothing far from the usual.');
+  for (const f of c.flags) out.push(`${f.name}: ${f.does}`);
+  return out;
+}

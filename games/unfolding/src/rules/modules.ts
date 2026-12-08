@@ -314,6 +314,7 @@ export function baseDerived(ctx: RuleCtx): Derived {
     range: MEANS[ctx.harm].range,
     appetite: 1,
     mend: 1,
+    potion: 1,
   };
 }
 

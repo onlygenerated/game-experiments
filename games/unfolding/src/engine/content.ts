@@ -111,8 +111,12 @@ export function makeMonster(kind: MonsterKind, depth: number, g: GenCtx, x: numb
   const growth = has(g.ctx, 'growth');
   // Growth's level scales how fast foes outgrow the shallows.
   const scale = growth ? dial(g.ctx, 'growth').foeScale : 1;
-  const hp = def.hp + Math.floor((depth - 1) * B.monsters.hpPerDepth[growth ? 0 : 1] * scale);
-  const atk = def.atk + Math.floor(((depth - 1) * scale) / B.monsters.atkEveryDepths[growth ? 0 : 1]);
+  let hp = def.hp + Math.floor((depth - 1) * B.monsters.hpPerDepth[growth ? 0 : 1] * scale);
+  let atk = def.atk + Math.floor(((depth - 1) * scale) / B.monsters.atkEveryDepths[growth ? 0 : 1]);
+  // Toughness (world variables): foes' own HP and attack. 1 and +0 everywhere else.
+  const T = dial(g.ctx, 'peril');
+  if (T.foeHp !== 1) hp = Math.max(1, Math.round(hp * T.foeHp));
+  if (T.foeAtk !== 0) atk = Math.max(1, atk + T.foeAtk);
   const m: Monster = {
     id: g.nextId(),
     kind,

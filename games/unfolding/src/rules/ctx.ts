@@ -2,6 +2,7 @@
 import type { Item, Player, RuleId, SpaceId, TimeId, World } from '../engine/types.ts';
 import type { HarmId } from './harm.ts';
 import type { Almanac } from '../engine/almanac.ts';
+import type { WorldModel } from './world-model.ts';
 
 export interface RuleCtx {
   rules: ReadonlySet<RuleId>;
@@ -15,9 +16,11 @@ export interface RuleCtx {
   levels?: Partial<Record<RuleId, number>>;
   /** The world almanac (engine/almanac.ts): missing means today's odds. */
   almanac?: Almanac;
+  /** World variables (bet 008, rules/world-model.ts): when present, they set the numbers `dial()` returns. */
+  model?: WorldModel;
 }
 
-export function ctxOf(world: Pick<World, 'rules' | 'variants'> & Partial<Pick<World, 'genome' | 'levels' | 'almanac'>>): RuleCtx {
+export function ctxOf(world: Pick<World, 'rules' | 'variants'> & Partial<Pick<World, 'genome' | 'levels' | 'almanac' | 'model'>>): RuleCtx {
   const ax = world.genome?.axioms;
   return {
     rules: new Set(world.rules),
@@ -27,6 +30,7 @@ export function ctxOf(world: Pick<World, 'rules' | 'variants'> & Partial<Pick<Wo
     time: ax?.time ?? 'turns',
     levels: world.levels,
     almanac: world.almanac,
+    model: world.model,
   };
 }
 
@@ -70,6 +74,8 @@ export interface Derived {
   appetite: number;
   /** Hunger: multiplies the turns between regeneration ticks (a character's trait). */
   mend: number;
+  /** Healing from potions, × (a character's trait). 1 for everyone else. */
+  potion: number;
 }
 
 export type { Player };

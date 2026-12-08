@@ -41,6 +41,7 @@ import { heirName, openRulebook, rollHeart } from './world.ts';
 import { SPACE, SPACES, TIME, TIMES } from '../rules/axioms.ts';
 import { dial, isDialled, levelOf, rulebookRows, type Level } from '../rules/dials.ts';
 import { dialMessage, gauge } from '../theme/dials-text.ts';
+import { worldLines } from '../theme/world-text.ts';
 
 export type Action =
   | { type: 'move'; dx: number; dy: number }
@@ -611,7 +612,7 @@ export class Game implements RuleHost {
     const item = p.inventory.find((i) => i.id === id);
     if (!item) return 0;
     if (item.kind === 'potion') {
-      const heal = Math.round((item.heal ?? 0) * (alt(this.ctx, 'things') ? B.potion.generousMult : 1));
+      const heal = Math.round((item.heal ?? 0) * (alt(this.ctx, 'things') ? B.potion.generousMult : 1) * this.stats.potion);
       const before = p.hp;
       p.hp = Math.min(this.stats.maxHp, p.hp + heal);
       this.count('healPotion', p.hp - before);
@@ -827,6 +828,8 @@ export class Game implements RuleHost {
    * reads `rulebookRows` directly.
    */
   rulebookLines(): string[] {
+    // Bet 008: a world of variables reads out its descriptors and outliers instead.
+    if (this.world.model) return worldLines(this.world.model);
     return rulebookRows(this.ctx).map((r) =>
       dialMessage(r.absent ? 'bookAbsent' : 'book', { rule: this.lex.rule(r.rule).name, gauge: gauge(r.level), n: r.level }),
     );

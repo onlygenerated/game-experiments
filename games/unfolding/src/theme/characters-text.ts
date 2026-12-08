@@ -2,7 +2,8 @@
  * Words for the starting characters and play styles (bet 004). Behaviour lives
  * in rules/characters.ts.
  */
-import type { RuleId } from '../engine/types.ts';
+import type { ScaleId } from '../rules/world-model.ts';
+import { SCALE_WORDS } from './world-text.ts';
 import { TRAIT, type CharacterId, type Fit, type FitReason, type StyleId } from '../rules/characters.ts';
 import { plus, times } from './numbers.ts';
 
@@ -12,44 +13,46 @@ export interface CharacterWords {
   name: string;
   /** Stats and trait in one short line. */
   blurb: string;
-  /** What the trait does with each rule it cares about. */
-  rules: Partial<Record<RuleId, string>>;
+  /** What the trait does with each scale it cares about (bet 008). */
+  scales: Partial<Record<ScaleId, string>>;
 }
 
 export const CHARACTER_WORDS: Record<CharacterId, CharacterWords> = {
   fighter: {
     name: 'Fighter',
-    blurb: `STR 5 · AGI 2 · VIT 3. Wears heavy gear, hits hard; clanks in the dark, hunger ${times(F.appetite)}.`,
-    rules: {
-      weight: 'heavy gear sits easy on STR 5',
-      durability: `keeps a weapon sharp (${plus(F.forge)} damage)`,
-      darkness: `too loud to sneak, sight ${plus(-F.sightLoss)}`,
-      hunger: `hunger ${times(F.appetite)}`,
+    blurb: `STR 5 · AGI 2 · VIT 3. Hits hard (${plus(F.forge)} damage with a weapon); clanks in the dark (sight ${plus(-F.sightLoss)}), hunger ${times(F.appetite)}.`,
+    scales: {
+      weapons: `${plus(F.forge)} damage with any weapon, and STR 5 swings the heavy ones`,
+      armour: 'STR 5 wears heavy armour easily',
+      light: `too loud to sneak, sight ${plus(-F.sightLoss)}`,
+      appetite: `hunger ${times(F.appetite)}`,
     },
   },
   lamplighter: {
     name: 'Lamplighter',
-    blurb: 'STR 2 · AGI 5 · VIT 3. Quick, carries a lamp; heavy gear is too much for them.',
-    rules: {
-      darkness: `lamp: sight ${plus(L.sight)}, sneak attack multiplier ${plus(L.sneak)}`,
-      weight: 'STR 2 struggles with heavy gear',
+    blurb: `STR 2 · AGI 5 · VIT 3. Carries a lamp: sight ${plus(L.sight)}, sneak attacks ${plus(L.sneak)}; light blows.`,
+    scales: {
+      light: `the lamp: sight ${plus(L.sight)}, sneak attacks ${plus(L.sneak)}`,
+      aggression: 'lives by sneaking; foes that hunt hard find them anyway',
+      toughness: 'STR 2: light blows against tough foes',
     },
   },
   forager: {
     name: 'Forager',
-    blurb: 'STR 3 · AGI 3 · VIT 4. Hardy, lives off the land; no head for spells.',
-    rules: {
-      hunger: `hunger ${times(G.appetite)}, regeneration ${times(1 / G.regenEvery)}`,
-      arcana: `max HP ${plus(-G.arcanaHp)} extra`,
+    blurb: `STR 3 · AGI 3 · VIT 4. Lives off the land: hunger ${times(G.appetite)}, regeneration ${times(1 / G.regenEvery)}.`,
+    scales: {
+      appetite: `hunger ${times(G.appetite)}, regeneration ${times(1 / G.regenEvery)}`,
+      food: `hunger ${times(G.appetite)}: little food goes further`,
+      weapons: 'STR 3: needs a weapon to hit hard',
     },
   },
   scholar: {
     name: 'Scholar',
-    blurb: `STR 2 · AGI 4 · VIT 4. Book-learned: mana ${times(S.mana)}, Arcana's HP cost ${times(S.arcanaHpCost)}.`,
-    rules: {
-      arcana: `mana ${times(S.mana)}; Arcana's HP cost ${times(S.arcanaHpCost)}`,
-      weight: 'STR 2 struggles with heavy gear',
-      peril: 'weak blows when every fight is deadly',
+    blurb: `STR 2 · AGI 4 · VIT 4. Book-learned: potions heal ${times(S.potion)}, mana ${times(S.mana)}; frail in a crowd.`,
+    scales: {
+      potions: `potions heal ${times(S.potion)}`,
+      toughness: 'STR 2: light blows against tough foes',
+      density: 'frail when foes come in crowds',
     },
   },
 };
@@ -62,11 +65,12 @@ export const STYLE_WORDS: Record<StyleId, { name: string; line: string }> = {
 
 export const FIT_WORDS: Record<Fit['verdict'], string> = { good: 'Good fit', mixed: 'Mixed', hard: 'Hard here' };
 
-/** One reason as a short phrase: "Darkness 3: the lamp sees 2 further". */
-export function reasonLine(id: CharacterId, r: FitReason, ruleName: (id: RuleId) => string): string {
-  const name = ruleName(r.rule);
-  const what = CHARACTER_WORDS[id].rules[r.rule] ?? '';
-  if (r.why === 'liked-absent') return `No ${name}: their knack is wasted`;
-  if (r.why === 'disliked-absent') return `No ${name}: one less worry`;
-  return `${name} ${r.level}: ${what}`;
+/** One reason as a short phrase: "Light 18: the lamp: sight +2, sneak attacks +0.5". */
+export function reasonLine(id: CharacterId, r: FitReason, _ruleName?: unknown): string {
+  const w = SCALE_WORDS[r.scale];
+  const what = CHARACTER_WORDS[id].scales[r.scale] ?? '';
+  const endWord = r.value >= 50 ? w.high : w.low;
+  if (r.why === 'liked-absent') return `${w.name} ${r.value} (${endWord}): their knack is wasted`;
+  if (r.why === 'disliked-absent') return `${w.name} ${r.value} (${endWord}): one less worry`;
+  return `${w.name} ${r.value} (${endWord}): ${what}`;
 }

@@ -10,6 +10,7 @@
  */
 import type { RuleId } from '../engine/types.ts';
 import type { RuleCtx } from './ctx.ts';
+import { effect, type WorldModel } from './world-model.ts';
 
 export type Level = 0 | 1 | 2 | 3 | 4;
 export const LEVELS: Level[] = [0, 1, 2, 3, 4];
@@ -114,11 +115,12 @@ const row = <T>(l1: T, l2: T, l3: T, l4: T): T[] => [l2, l1, l2, l3, l4];
 export const DIAL = {
   peril: row(
     // dmg: every blow, yours and theirs, hazards too. foes: count on a floor.
-    { dmg: 0.8, xp: 0.8, foes: 0.75, crit: 0, firstBlow: 1 },
-    { dmg: 1, xp: 1, foes: 1, crit: 0, firstBlow: 1 },
-    { dmg: 1.25, xp: 1.3, foes: 1.25, crit: 0.1, firstBlow: 1 },
+    // foeHp, foeAtk: foes' own toughness (only the Toughness scale moves them).
+    { dmg: 0.8, xp: 0.8, foes: 0.75, crit: 0, firstBlow: 1, foeHp: 1, foeAtk: 0 },
+    { dmg: 1, xp: 1, foes: 1, crit: 0, firstBlow: 1, foeHp: 1, foeAtk: 0 },
+    { dmg: 1.25, xp: 1.3, foes: 1.25, crit: 0.1, firstBlow: 1, foeHp: 1, foeAtk: 0 },
     // Absolute: whoever strikes an unhurt target first lands double.
-    { dmg: 1.5, xp: 1.6, foes: 1.25, crit: 0.1, firstBlow: 2 },
+    { dmg: 1.5, xp: 1.6, foes: 1.25, crit: 0.1, firstBlow: 2, foeHp: 1, foeAtk: 0 },
   ),
   hunger: row(
     { drain: 0.5, regenEvery: 12, starveEvery: 5, mealHeal: 0, corpse: 0 },
@@ -195,9 +197,35 @@ export const DIAL = {
 
 export type DialRule = keyof typeof DIAL;
 
-/** This rule's row for the level it has here (level 2's row when inactive, so callers still check `has`). */
-export function dial<R extends DialRule>(ctx: Pick<RuleCtx, 'rules' | 'levels'>, id: R): (typeof DIAL)[R][number] {
-  return DIAL[id][levelOf(ctx, id)] as (typeof DIAL)[R][number];
+type Row<R extends DialRule> = (typeof DIAL)[R][number];
+
+/**
+ * This rule's numbers here: the single way engine code reads a tunable number.
+ * A world with variables (bet 008) starts from level 2's row and lets its
+ * scales move the numbers they own; at 50 every scale gives level 2 exactly.
+ * Otherwise the row for the rule's level (level 2's when inactive, so callers
+ * still check `has`).
+ */
+export function dial<R extends DialRule>(ctx: Pick<RuleCtx, 'rules' | 'levels' | 'model'>, id: R): Row<R> {
+  if (ctx.model) return modelRow(ctx.model, id);
+  return DIAL[id][levelOf(ctx, id)] as Row<R>;
+}
+
+/** Level 2's row with the scales' numbers in it. Rows are rebuilt per call; they're tiny. */
+function modelRow<R extends DialRule>(m: WorldModel, id: R): Row<R> {
+  const base = DIAL[id][DEFAULT_LEVEL] as Row<R>;
+  switch (id) {
+    case 'peril':
+      return { ...base, foeHp: effect(m, 'toughness', 'hp'), foeAtk: Math.round(effect(m, 'toughness', 'atk')) } as Row<R>;
+    case 'growth':
+      return { ...base, xp: effect(m, 'growth', 'xp'), foeScale: effect(m, 'ramp', 'foeScale') } as Row<R>;
+    case 'darkness':
+      return { ...base, sight: Math.round(effect(m, 'light', 'sight')), notice: Math.round(effect(m, 'aggression', 'notice')), lose: effect(m, 'aggression', 'lose') } as Row<R>;
+    case 'hunger':
+      return { ...base, drain: effect(m, 'appetite', 'drain') } as Row<R>;
+    default:
+      return base;
+  }
 }
 
 /** Scale a count by a factor, rounding the fraction by chance. Factor 1 draws nothing, so level 2 keeps today's random stream. */
