@@ -25,6 +25,13 @@ enchant scrolls and found items.
 caves and lakes.
 **Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03.
 
+### Cataclysm: Dark Days Ahead
+**Genres:** survival roguelike, open world.
+**How it works:** Survive a post-apocalyptic open world, scavenging, crafting and building.
+**Defining:** Huge crafting tree; world options set per world, such as monster and item spawn
+density and how fast monsters evolve.
+**Cited in:** U bet [008](../games/unfolding/bets/008-world-variables.md) (world options).
+
 ### Caves of Qud
 **Genres:** roguelike RPG, science fantasy.
 **How it works:** An open world of mutants and ruins, part handmade, part generated, with deep
@@ -86,7 +93,7 @@ controlling follow their tactics.
 on their own while you set jobs and orders.
 **Defining:** Enormous simulation; emergent stories; per-announcement settings (pause, recentre,
 pop-up, log) for what interrupts you.
-**Cited in:** U I-06, bet [007](../games/unfolding/bets/007-alerts.md) (announcements).
+**Cited in:** U I-06, bet [007](../games/unfolding/bets/007-alerts.md) (announcements); bet [008](../games/unfolding/bets/008-world-variables.md) (world generation parameters).
 
 ### Dungeon Crawl Stone Soup (DCSS)
 **Genres:** classic roguelike.
@@ -94,7 +101,7 @@ pop-up, log) for what interrupts you.
 win by bringing back the Orb of Zot. Free and open source; playable in a browser.
 **Defining:** Species/background aptitudes; branches with their own layouts (caves, a maze);
 gods with followers; a WebTiles lobby where anyone can watch live games.
-**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), I-01, I-02, I-03, I-05, I-06 (`explore_stop`); bet [006](../games/unfolding/bets/006-many-worlds-at-once.md), bet [007](../games/unfolding/bets/007-alerts.md) (explore_stop).
+**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), I-01, I-02, I-03, I-05, I-06 (`explore_stop`); bet [006](../games/unfolding/bets/006-many-worlds-at-once.md), bet [007](../games/unfolding/bets/007-alerts.md) (explore_stop); bet [008](../games/unfolding/bets/008-world-variables.md) (themed branches).
 
 ### Factorio: Space Age
 **Genres:** factory building, automation.
@@ -149,7 +156,7 @@ planar die can move everyone to the next plane.
 interacts with everything.
 **Defining:** Enormous depth of interactions; the player's knowledge is the progression; its
 deepest region, Gehennom, is mostly mazes.
-**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03.
+**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03; bet [008](../games/unfolding/bets/008-world-variables.md) (potion types).
 
 ### Noita
 **Genres:** roguelite, action, falling-sand physics.
@@ -157,6 +164,14 @@ deepest region, Gehennom, is mostly mazes.
 burns, melts and flows.
 **Defining:** Pixel physics; wand crafting; hidden parallel worlds past the map's edges.
 **Cited in:** U bet [005](../games/unfolding/bets/005-two-worlds-and-a-portal.md); [roguelike-design](reference/roguelike-design.md).
+
+### Path of Exile
+**Genres:** action RPG.
+**How it works:** Fight through areas and endgame maps, building a character from a vast passive
+tree and socketed skill gems.
+**Defining:** Maps roll modifiers that each change one thing about the area (burning ground,
+extra monster damage) and add loot in return.
+**Cited in:** U bet [008](../games/unfolding/bets/008-world-variables.md) (map modifiers).
 
 ### Persona 3
 **Genres:** JRPG, social sim.
@@ -202,7 +217,7 @@ decide.
 **Genres:** roguelike, platformer.
 **How it works:** Short runs through levels assembled from hand-made room templates.
 **Defining:** Constrained generation; systemic interactions; mastery as progression.
-**Cited in:** [roguelike-design](reference/roguelike-design.md).
+**Cited in:** [roguelike-design](reference/roguelike-design.md); bet [008](../games/unfolding/bets/008-world-variables.md) (level feelings).
 
 ### Vampire Survivors
 **Genres:** roguelite, auto-attacker ("bullet heaven").
