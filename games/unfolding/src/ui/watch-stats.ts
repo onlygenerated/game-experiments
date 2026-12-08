@@ -87,21 +87,46 @@ function sparkPath(samples: Sample[], w: number, h: number): { line: string; are
   return { line, area: `${line}L${w},${h}L${x0.toFixed(1)},${h}Z` };
 }
 
-export function watchStatsHTML(game: Game, stats: WatchStats): string {
+/** Whether the card is shown large (saved per browser). */
+const BIG_KEY = 'unfolding.statsBig';
+export function loadStatsBig(): boolean {
+  try {
+    return localStorage.getItem(BIG_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+export function saveStatsBig(on: boolean) {
+  try {
+    localStorage.setItem(BIG_KEY, on ? '1' : '0');
+  } catch {
+    /* private mode: the size just isn't remembered */
+  }
+}
+
+/**
+ * The card's contents. Small: three rows of glyph, graphic and number. Large
+ * (tap the card): wider graphics, bigger numbers and a word under each row.
+ */
+export function watchStatsHTML(game: Game, stats: WatchStats, big = false): string {
   const s = stats.summary();
   const p = game.run.player;
   const max = Math.max(1, game.stats.maxHp);
   const now = Math.max(0, Math.min(1, p.hp / max));
-  const W = 72;
-  const H = 20;
+  const W = big ? 180 : 110;
+  const H = big ? 44 : 26;
   const spark = stats.samples.length ? sparkPath(stats.samples, W, H) : null;
+  const dangerY = (H - 1 - 0.3 * (H - 2)).toFixed(1);
+  const avg = s.n ? s.hp : now;
+  const note = (t: string) => (big ? `<small class="ws-note">${t}</small>` : '');
   const hpRow = `<div class="ws-row" title="Health: average over the last ${s.n} turns (now ${p.hp}/${max})">
       <span class="ws-ico ws-hp">♥</span>
       <svg class="ws-spark ${tone(now)}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">
-        <line x1="0" x2="${W}" y1="${(H - 1 - 0.3 * (H - 2)).toFixed(1)}" y2="${(H - 1 - 0.3 * (H - 2)).toFixed(1)}" class="ws-danger"/>
+        <line x1="0" x2="${W}" y1="${dangerY}" y2="${dangerY}" class="ws-danger"/>
         ${spark ? `<path d="${spark.area}" class="ws-area"/><path d="${spark.line}" class="ws-line"/>` : ''}
       </svg>
-      <b class="ws-num ${tone(s.n ? s.hp : now)}">${Math.round((s.n ? s.hp : now) * 100)}%</b>
+      <b class="ws-num ${tone(avg)}">${Math.round(avg * 100)}%</b>
+      ${note(`Health, last ${WINDOW} turns · now ${p.hp}/${max}`)}
     </div>`;
   // Dealt vs taken share one scale, so the longer bar is who's winning.
   const top = Math.max(s.dealt, s.taken, 0.5);
@@ -110,6 +135,7 @@ export function watchStatsHTML(game: Game, stats: WatchStats): string {
       <span class="ws-ico">⚔</span>
       <span class="ws-bars">${bar(s.dealt, 'out')}${bar(s.taken, 'in')}</span>
       <span class="ws-pair"><b class="out">${fmt(s.dealt)}</b><b class="in">${fmt(s.taken)}</b></span>
+      ${note('Damage per turn: <span class="out">dealt</span> · <span class="in">taken</span>')}
     </div>`;
   const used = p.inventory.length;
   const cells = Array.from({ length: INVENTORY_CAP }, (_, i) => `<i${i < used ? ' class="on"' : ''}></i>`).join('');
@@ -117,6 +143,8 @@ export function watchStatsHTML(game: Game, stats: WatchStats): string {
       <span class="ws-ico">▣</span>
       <span class="ws-pack${used >= INVENTORY_CAP ? ' full' : ''}">${cells}</span>
       <b class="ws-num">${used}/${INVENTORY_CAP}</b>
+      ${note('Pack slots filled')}
     </div>`;
-  return hpRow + dmgRow + packRow;
+  const toggle = `<span class="ws-toggle" aria-hidden="true">${big ? '−' : '+'}</span>`;
+  return toggle + hpRow + dmgRow + packRow;
 }

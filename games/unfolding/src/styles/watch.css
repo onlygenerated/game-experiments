@@ -88,78 +88,104 @@
 }
 
 /* ============================================================= watch stats
-   Live stats while the hero plays (idea I-04): a small card in the map's
-   top-left corner. Health sparkline, damage dealt vs taken per turn, pack
-   slots. Glanceable, no taps. */
+   Live stats while the hero plays (idea I-04): a card in the map's top-left
+   corner. Health sparkline, damage dealt vs taken per turn, pack slots.
+   Tap it to switch between small and large (large adds a word per row). */
 .watch-stats {
   position: absolute;
   top: 10px;
   left: max(10px, env(safe-area-inset-left, 0px));
   z-index: 2;
   display: grid;
-  gap: 5px;
-  padding: 7px 9px;
-  border-radius: 10px;
-  background: rgba(14, 10, 10, 0.72);
-  border: 1px solid rgba(201, 162, 92, 0.35);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
-  pointer-events: none;
-  font: 700 11px/1 var(--mono, monospace);
-  color: #e8dcc4;
-  --ws-good: #8fd694;
-  --ws-warn: #e8c071;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 26px 10px 12px;
+  border-radius: 12px;
+  background: rgba(14, 10, 10, 0.86);
+  border: 1px solid rgba(232, 192, 113, 0.55);
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.55);
+  font: 700 14px/1 var(--mono, monospace);
+  color: #f2e8d4;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  --ws-good: #8fe39a;
+  --ws-warn: #f2c66e;
   --ws-bad: #ff7a6a;
   --ws-out: #ffd36b;
   --ws-in: #ff8a7a;
+  --ws-w: 110px;
+}
+.watch-stats.big {
+  gap: 12px;
+  padding: 14px 30px 14px 14px;
+  font-size: 17px;
+  --ws-w: 180px;
 }
 .watch-stats[hidden] { display: none; }
 .board:has(.lookcard) .watch-stats { display: none; }
+.watch-stats:focus-visible { outline: 2px solid #e8c071; outline-offset: 2px; }
+.watch-stats .ws-toggle {
+  position: absolute;
+  top: 5px;
+  right: 7px;
+  font: 700 14px/1 system-ui, sans-serif;
+  color: rgba(232, 192, 113, 0.85);
+}
 .watch-stats .ws-row {
   display: grid;
-  grid-template-columns: 14px 72px 34px;
+  grid-template-columns: 18px var(--ws-w) auto;
   align-items: center;
-  gap: 6px;
+  column-gap: 8px;
 }
-.watch-stats .ws-ico { text-align: center; color: rgba(232, 220, 196, 0.7); }
+.watch-stats .ws-note {
+  grid-column: 2 / -1;
+  margin-top: 4px;
+  font: 500 12px/1.2 system-ui, sans-serif;
+  color: rgba(242, 232, 212, 0.7);
+}
+.watch-stats .ws-ico { text-align: center; font-size: 1.05em; color: rgba(242, 232, 212, 0.8); }
 .watch-stats .ws-hp { color: var(--ws-bad); }
-.watch-stats .ws-num { text-align: right; }
+.watch-stats .ws-num { text-align: right; min-width: 3.2em; }
 .watch-stats .good { color: var(--ws-good); }
 .watch-stats .warn { color: var(--ws-warn); }
 .watch-stats .bad { color: var(--ws-bad); }
 .watch-stats .ws-spark { display: block; overflow: visible; }
-.watch-stats .ws-spark .ws-line { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
-.watch-stats .ws-spark .ws-area { fill: currentColor; opacity: 0.18; }
-.watch-stats .ws-spark .ws-danger { stroke: rgba(255, 122, 106, 0.45); stroke-width: 1; stroke-dasharray: 2 2; }
-.watch-stats .ws-bars { display: grid; gap: 3px; }
+.watch-stats .ws-spark .ws-line { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.watch-stats .ws-spark .ws-area { fill: currentColor; opacity: 0.22; }
+.watch-stats .ws-spark .ws-danger { stroke: rgba(255, 122, 106, 0.5); stroke-width: 1; stroke-dasharray: 3 3; }
+.watch-stats .ws-bars { display: grid; gap: 4px; }
 .watch-stats .ws-bar {
   display: block;
-  height: 5px;
-  border-radius: 3px;
-  background: rgba(255, 255, 255, 0.08);
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.1);
   overflow: hidden;
 }
+.watch-stats.big .ws-bar { height: 11px; }
 .watch-stats .ws-bar > i {
   display: block;
   height: 100%;
-  border-radius: 3px;
+  border-radius: 4px;
   transition: width 0.4s ease-out;
 }
 .watch-stats .ws-bar.out > i { background: var(--ws-out); }
 .watch-stats .ws-bar.in > i { background: var(--ws-in); }
-.watch-stats .ws-pair { display: grid; gap: 1px; text-align: right; font-size: 9.5px; }
-.watch-stats .ws-pair .out { color: var(--ws-out); }
-.watch-stats .ws-pair .in { color: var(--ws-in); }
+.watch-stats .ws-pair { display: grid; gap: 3px; text-align: right; font-size: 0.85em; min-width: 3.2em; }
+.watch-stats .out { color: var(--ws-out); }
+.watch-stats .in { color: var(--ws-in); }
 .watch-stats .ws-pack {
   display: grid;
   grid-template-columns: repeat(12, 1fr);
-  gap: 1.5px;
-  height: 8px;
+  gap: 2px;
+  height: 12px;
 }
+.watch-stats.big .ws-pack { height: 16px; gap: 3px; }
 .watch-stats .ws-pack i {
-  border-radius: 1.5px;
-  background: rgba(255, 255, 255, 0.1);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.12);
 }
-.watch-stats .ws-pack i.on { background: #c9a25c; }
+.watch-stats .ws-pack i.on { background: #d9b064; }
 .watch-stats .ws-pack.full i.on { background: var(--ws-warn); }
 @media (prefers-reduced-motion: reduce) {
   .watch-stats .ws-bar > i { transition: none; }

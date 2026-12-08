@@ -42,7 +42,7 @@ import * as clicks from './input/clicks.ts';
 import * as gestures from './input/map-gestures.ts';
 import { loadZoom } from './input/map-gestures.ts';
 import * as keys from './input/keys.ts';
-import { WatchStats, watchStatsHTML } from './watch-stats.ts';
+import { loadStatsBig, WatchStats, watchStatsHTML } from './watch-stats.ts';
 
 export type Overlay =
   | { kind: 'banner'; rule: RuleId; how: 'shrine' | 'mastery' | 'milestone' }
@@ -91,6 +91,8 @@ export class App {
   /** Watch mode's live stats: rolling health, damage and pack (src/ui/watch-stats.ts). */
   liveStats = new WatchStats();
   liveStatsAt = 0;
+  /** The stats card shown large (tap it to switch). */
+  liveStatsBig = loadStatsBig();
   /** When the game was last saved, the sidebar last rebuilt, and whether the animation loop is running. */
   savedAt = 0;
   sideAt = 0;
@@ -246,7 +248,7 @@ export class App {
         <button data-cmd="stairs" class="stairs-fab" hidden></button>
         <div class="spells"></div>
         <div class="depth-gauge" hidden aria-hidden="true"></div>
-        <div class="watch-stats" hidden></div>
+        <button class="watch-stats" data-cmd="watch-stats-size" hidden aria-label="Live stats: tap to show larger or smaller"></button>
         <div class="lookslot"></div></main>
       <nav class="pad" aria-label="Controls">
         <div class="dpad">
@@ -661,9 +663,11 @@ export class App {
       ws.hidden = !this.watch;
       // A few updates a second is plenty to read, and stays cheap at 10×.
       const now = performance.now();
-      if (this.watch && (ws.hidden !== wasHidden || now - this.liveStatsAt >= 300)) {
+      ws.classList.toggle('big', this.liveStatsBig);
+      if (this.watch && (ws.hidden !== wasHidden || ws.dataset.big !== String(this.liveStatsBig) || now - this.liveStatsAt >= 300)) {
+        ws.dataset.big = String(this.liveStatsBig);
         this.liveStatsAt = now;
-        const html = watchStatsHTML(game, this.liveStats);
+        const html = watchStatsHTML(game, this.liveStats, this.liveStatsBig);
         if (ws.dataset.html !== html) {
           ws.innerHTML = html;
           ws.dataset.html = html;
