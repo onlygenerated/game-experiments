@@ -1,5 +1,5 @@
 # 006 Many worlds at once
-Status: Slices 1–3 built, awaiting play · Stream: UI (dashboard, look-in view), small mechanics if needed · Opened 2026-12-08
+Status: Kept 2026-12-08; decision points need more work · Stream: UI (dashboard, look-in view), small mechanics if needed · Opened 2026-12-08
 Draws on: roguelike-design, "Decisions under uncertainty". Grows from [I-01](../IDEAS.md#i-01-many-worlds-running-at-once).
 Needs 003 (worlds born whole) and 004 (characters, play styles). Comes before 005: portals are
 much easier once worlds already run side by side.
@@ -85,16 +85,6 @@ your decisions) become the play.
   another world yourself. A world has one hero: a fallen or winning hero ends it (the list
   shows how), so "Send the next heir" and the totals bar are gone; the per-world totals went
   with the heirs.
-- Preview: https://claude.ai/artifact/VytmNv4SbNdLkabv4PKzut
-
-## Fun test
-- With three worlds running, did you keep glancing at the dashboard, or only at one world?
-- Did a card ever make you want to look in? What made you?
-- Did taking control feel like a choice you wanted, or a chore the AI left you?
-
-## Results
-
-## Verdict
 - **Approve a hero, pin to the top, rows you can scan** (Phil, 2026-12-08; DECISIONS.md): a new
   world starts **without a hero**: its row says "Build your hero", which opens the World and
   Character screens and ends with **Approve this hero** (no Descend). Only then can you Play it
@@ -104,3 +94,21 @@ your decisions) become the play.
   "Stop: the hero waits", or "Stay here". Each row has two parts: **World** (a strip of all 13
   rules, shaded by level 0–4, with the level printed) and **Hero** (name, character, fit, style,
   level, STR/AGI/VIT bars), so "heavy world, weak hero" reads at a glance.
+- Preview: https://claude.ai/artifact/VytmNv4SbNdLkabv4PKzut
+
+## Fun test
+- With three worlds running, did you keep glancing at the dashboard, or only at one world?
+- Did a card ever make you want to look in? What made you?
+- Did taking control feel like a choice you wanted, or a chore the AI left you?
+
+## Results
+**Phil, 2026-12-08:** "This was satisfying, but we will need to do more investigations to find
+the best places to bring in the player for decisions." He proposed per-world settings for when
+a world pauses and calls you (a health threshold, a boss, a special room, a store, a rare item),
+with defaults in Options, a setup screen per world, and edits at any time: filed as
+[I-06 Alerts](../IDEAS.md).
+
+## Verdict
+**Keep** (Phil, 2026-12-08). Several live worlds with a dashboard, look-in and take control stay.
+Learned: watching several worlds is satisfying; the open problem is *when* to bring the player
+in. Next step: [I-06 Alerts](../IDEAS.md), which Phil can open as a bet or a fourth slice.

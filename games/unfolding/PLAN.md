@@ -22,17 +22,17 @@ and [phil-taste](../../docs/reference/phil-taste.md). Mobile first. Last scored 
 
 | # | Bet | Stream | Status |
 |---|---|---|---|
-| 004 | [Characters that fit worlds](bets/004-characters-that-fit-worlds.md) | mechanics, then UI | Built: four characters with fit badges and three AI play styles on every opening card; awaiting play |
-| 006 | [Many worlds at once](bets/006-many-worlds-at-once.md) | UI | Built: home lists every world (sortable), up to 3 live at once with look-in, take control and decisions that wait; one hero per world, built and approved before play; pin to the top, then Run; awaiting play |
+| — | None active | — | Phil picks next: 005 (portals, now "visitors help a world") or [I-06 Alerts](IDEAS.md) |
 
 ## Next up (ranked; Phil reorders)
 
 Unranked candidates live in [IDEAS.md](IDEAS.md); bugs and minor fixes in [BACKLOG.md](BACKLOG.md).
 
-1. [005 Two worlds and a portal](bets/005-two-worlds-and-a-portal.md): crossing between worlds that already run side by side.
-2. Later: parties across worlds ([I-02](IDEAS.md)) and map shape as a world variable ([I-03](IDEAS.md)).
-3. Run stories: every run shows what happened along the way and ends in a varied outcome, not pass/fail.
-4. Goals that need portals (a key, an ally or a relic found in another world).
+1. [005 Two worlds and a portal](bets/005-two-worlds-and-a-portal.md): heroes visit other worlds to help finish them (Phil's direction from 004).
+2. [I-06 Alerts](IDEAS.md): when a live world pauses and calls you, set per world (follow-up to 006).
+3. Later: parties across worlds ([I-02](IDEAS.md)) and map shape as a world variable ([I-03](IDEAS.md)).
+4. Run stories: every run shows what happened along the way and ends in a varied outcome, not pass/fail.
+5. Goals that need portals (a key, an ally or a relic found in another world).
 
 ## Parked
 
@@ -47,6 +47,8 @@ Unranked candidates live in [IDEAS.md](IDEAS.md); bugs and minor fixes in [BACKL
 | 001 | [Expedition as the front door](bets/001-expedition-front-door.md) | Kill: too little player choice and learning, Boons are raw power, a progress bar hides the run's story |
 | 002 | [Rule dials in the game](bets/002-rule-dials-in-game.md) | Reshape into 003: starting with nothing isn't fun |
 | 003 | [Full rulebook from the start](bets/003-full-rulebook-from-the-start.md) | Keep: worlds read as different on the opening card; whether levels change play needs longer play |
+| 004 | [Characters that fit worlds](bets/004-characters-that-fit-worlds.md) | Reshape into 005: characters, fit badges and Behaviour stay; replaying a world with other characters dropped; visitors through portals instead |
+| 006 | [Many worlds at once](bets/006-many-worlds-at-once.md) | Keep: satisfying to watch; when to call the player needs work (I-06 Alerts). Built: home of worlds, approve a hero, pin up to 3, look-in, take control, decisions that wait |
 
 Before bets: Phases 0–3 of the [old roadmap](archive/ROADMAP-2026-12.md), the branch
 simulator, run batches and expeditions, phone UI, illustrated map, Watch mode.
