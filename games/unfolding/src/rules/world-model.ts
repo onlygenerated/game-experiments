@@ -229,6 +229,13 @@ export const SCALE_EFFECT = {
 
 /** A family's or potion's share: weight × its usual weight (0 is nearly none). */
 export const SHARE_EFFECT = [0.1, 1, 3] as const;
+/** A potion type's share: 0 is never found. */
+export const POTION_SHARE_EFFECT = [0, 1, 3] as const;
+
+/** Each potion type's weight in this world's potion mix. */
+export function potionWeights(m: WorldModel): [PotionId, number][] {
+  return POTION_IDS.map((id) => [id, along(m.potions[id], ...POTION_SHARE_EFFECT)] as [PotionId, number]);
+}
 
 /** Read one of a scale's effects at its value in this model. */
 export function effect<S extends ScaleId>(m: WorldModel, s: S, key: keyof (typeof SCALE_EFFECT)[S]): number {
@@ -290,7 +297,8 @@ const outlier = (v: number) => (v < OUTLIER_LOW ? 'low' : v > OUTLIER_HIGH ? 'hi
 export function worldSheet(m: WorldModel): WorldSheet {
   const d = m.descriptors;
   const shares = <K extends string>(ids: readonly K[], vals: Record<K, number>, key: (k: K) => TiltKey): ShareRow<K>[] => {
-    const w = ids.map((k) => along(vals[k], ...SHARE_EFFECT));
+    const curve: readonly [number, number, number] = (ids as readonly string[]) === POTION_IDS ? POTION_SHARE_EFFECT : SHARE_EFFECT;
+    const w = ids.map((k) => along(vals[k], curve[0], curve[1], curve[2]));
     const sum = w.reduce((a, b) => a + b, 0) || 1;
     return ids.map((k, i) => ({ id: k, value: vals[k], centre: centreOf(d, key(k)), part: w[i] / sum }));
   };

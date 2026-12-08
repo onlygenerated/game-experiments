@@ -41,7 +41,7 @@ import { heirName, openRulebook, rollHeart } from './world.ts';
 import { SPACE, SPACES, TIME, TIMES } from '../rules/axioms.ts';
 import { dial, isDialled, levelOf, rulebookRows, type Level } from '../rules/dials.ts';
 import { dialMessage, gauge } from '../theme/dials-text.ts';
-import { worldLines } from '../theme/world-text.ts';
+import { potionMessage, worldLines } from '../theme/world-text.ts';
 
 export type Action =
   | { type: 'move'; dx: number; dy: number }
@@ -341,6 +341,8 @@ export class Game implements RuleHost {
     const { floor, player } = this.run;
     this.visible = computeVisible(floor, player, this.stats.sight);
     for (const i of this.visible) floor.explored[i] = 1;
+    // Detection (bet 008): every monster's tile shows, without exploring it.
+    if (player.detect) for (const m of this.run.monsters) this.visible.add(idx(floor, m.x, m.y));
   }
 
   genCtx(tag: string | number): GenCtx {
@@ -498,7 +500,17 @@ export class Game implements RuleHost {
       default:
         return false;
     }
-    if (cost > 0) this.passTime(cost);
+    if (cost > 0) {
+      // Speed (bet 008): every other action is free; the world doesn't move.
+      const p = run.player;
+      if (p.haste && !p.hasteSpent) {
+        p.hasteSpent = true;
+        this.refreshVision();
+      } else {
+        if (p.haste) p.hasteSpent = false;
+        this.passTime(cost);
+      }
+    }
     this.settlePending();
     return cost > 0 || run.pending !== null;
   }
@@ -611,7 +623,9 @@ export class Game implements RuleHost {
     const p = this.run.player;
     const item = p.inventory.find((i) => i.id === id);
     if (!item) return 0;
-    if (item.kind === 'potion') {
+    if (item.kind === 'potion' && item.potion) {
+      this.drinkTyped(item);
+    } else if (item.kind === 'potion') {
       const heal = Math.round((item.heal ?? 0) * (alt(this.ctx, 'things') ? B.potion.generousMult : 1) * this.stats.potion);
       const before = p.hp;
       p.hp = Math.min(this.stats.maxHp, p.hp + heal);
@@ -641,6 +655,57 @@ export class Game implements RuleHost {
     }
     p.inventory = p.inventory.filter((i) => i !== item);
     return 1;
+  }
+
+  /** Bet 008: one of the five potion types of a world of variables (numbers in BALANCE.potions). */
+  private drinkTyped(item: Item) {
+    const p = this.run.player;
+    const P = B.potions;
+    this.count('potionsDrunk');
+    this.count(`potion:${item.potion}`);
+    switch (item.potion) {
+      case 'healing': {
+        const before = p.hp;
+        p.hp = Math.min(this.stats.maxHp, p.hp + Math.round(Math.max(B.potion.heal, this.stats.maxHp * P.healing) * this.stats.potion));
+        this.count('healPotion', p.hp - before);
+        this.log(potionMessage('healing', p.hp - before), 'good');
+        break;
+      }
+      case 'speed':
+        p.haste = P.speedTurns;
+        p.hasteSpent = false;
+        this.log(potionMessage('speed'), 'good');
+        break;
+      case 'detection':
+        p.detect = P.detectTurns;
+        this.log(potionMessage('detection'), 'good');
+        break;
+      case 'juice': {
+        const before = p.satiety;
+        p.satiety = Math.min(MAX_SATIETY, p.satiety + Math.round(MAX_SATIETY * P.juice));
+        p.starveClock = 0;
+        this.log(potionMessage('juice', Math.round(p.satiety - before)), 'good');
+        break;
+      }
+      case 'experience':
+        this.log(potionMessage('experience'), 'good');
+        p.xp = Math.max(p.xp, xpNeeded(p.level, this.ctx));
+        this.levelUps();
+        break;
+    }
+  }
+
+  /** Every level the hero's XP has reached. */
+  private levelUps() {
+    const run = this.run;
+    const p = run.player;
+    while (p.xp >= xpNeeded(p.level, this.ctx)) {
+      p.xp -= xpNeeded(p.level, this.ctx);
+      p.level += 1;
+      p.hp += 2;
+      run.pendingLevelUps += dial(this.ctx, 'growth').points;
+      this.log(this.lex.t('levelup.reached', { n: p.level }), 'rule', true);
+    }
   }
 
   private equip(id: number): number {
@@ -1741,13 +1806,7 @@ export class Game implements RuleHost {
         run.pendingLevelUps += 1;
         this.log(dialMessage('lesson'), 'rule');
       }
-      while (p.xp >= xpNeeded(p.level, this.ctx)) {
-        p.xp -= xpNeeded(p.level, this.ctx);
-        p.level += 1;
-        p.hp += 2;
-        run.pendingLevelUps += dial(this.ctx, 'growth').points;
-        this.log(this.lex.t('levelup.reached', { n: p.level }), 'rule', true);
-      }
+      this.levelUps();
     }
     const drops: Item[] = [];
     const g: GenCtx = { rng: this.rng, ctx: this.ctx, lex: this.lex, nextId: () => run.nextId++ };
@@ -1813,6 +1872,11 @@ export class Game implements RuleHost {
     const run = this.run;
     const p = run.player;
     run.turn += 1;
+    if (p.haste && --p.haste === 0) {
+      p.hasteSpent = false;
+      this.log(potionMessage('speedEnds'), 'dim');
+    }
+    if (p.detect && --p.detect === 0) this.log(potionMessage('detectEnds'), 'dim');
     const dist = distanceMap(run.floor, p);
     for (const m of [...run.monsters]) {
       if (!run.monsters.includes(m)) continue;
@@ -1923,7 +1987,7 @@ export class Game implements RuleHost {
     if (!m.aware && sees) m.aware = true;
     else if (m.aware && dark && !sees && this.rng.chance(Dk.lose)) m.aware = false;
     // Things at 3+: a hurt foe drinks the potion it carries.
-    if (m.carry?.kind === 'potion' && m.hp <= m.maxHp / 2) {
+    if (m.carry?.kind === 'potion' && (m.carry.potion ?? 'healing') === 'healing' && m.hp <= m.maxHp / 2) {
       m.hp = Math.min(m.maxHp, m.hp + (m.carry.heal ?? 0));
       m.carry = null;
       if (this.isVisible(m.x, m.y)) this.log(dialMessage('foeDrinks', { foe: this.monsterName(m) }), 'bad');
