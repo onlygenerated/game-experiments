@@ -1,12 +1,16 @@
 # Unfolding
 
-A roguelike that starts almost too simple — one quiet room, a shrine, stairs down; no
-foes, not even HP — and grows
-its own rulebook as you play. You draft which rules each world adopts at Rule Shrines, and
-every rule cuts both ways, so the right pick depends on your build and your loot.
+A roguelike dungeon crawler about many worlds. Each world is born with its own full rulebook
+(every rule at a level from 0 to 4, a few missing) and gets one hero. You pick the character
+and how the AI plays them; the AI plays by default and you can take control at any time. Keep
+as many worlds as you like, with up to three playing themselves live at once. When the hero
+falls or reaches the Heart, that world is over.
 
-Plan: [PLAN.md](PLAN.md) (current bets), [DECISIONS.md](DECISIONS.md), [CHECKUP.md](CHECKUP.md). Design: [DESIGN.md](DESIGN.md). Playable build: https://claude.ai/artifact/NyhdTzivmYsKK66g5xS9N3
-(republish with `npm run single`, then publish `dist/artifact.html` to that URL).
+Plan: [PLAN.md](PLAN.md) (current bets), [DECISIONS.md](DECISIONS.md), [CHECKUP.md](CHECKUP.md),
+[BACKLOG.md](BACKLOG.md). Design: [DESIGN.md](DESIGN.md). Play it on the site:
+https://onlygenerated.github.io/game-experiments/unfolding/ . Playable build:
+https://claude.ai/artifact/NyhdTzivmYsKK66g5xS9N3 (republish with `npm run single`, then
+publish `dist/artifact.html` to that URL).
 
 ```bash
 npm install
@@ -34,49 +38,25 @@ or locked, and a legend fixes one icon, colour and plain name per kind of thing 
 Means of Harm, foes, floor shapes, time, hazards). Code: `src/sim/`; tests:
 `src/__tests__/sim.test.ts`.
 
-## Run batches (experiment)
+## Watch mode and the AI
 
-`batch.html` (on the site: `unfolding/batch.html`) tests the idea of watching the bot play
-the hero, as an **expedition**. Each batch is a new dungeon; ten heirs go down it in turn,
-each inheriting the rules earlier heirs drafted. Beat the rung's quota (rung 1: 3 of 10
-past depth 6, rising each rung) to climb and pick one of three **Boons**, which last for
-the rest of the expedition: unlock a locked Order (Retreat, Dive, Train), heirloom
-potions, more potions per dungeon, +2 VIT, fewer foes, an eleventh heir. A Full house
-earns a second pick. Miss the quota and the expedition ends. Patterns across the batch
-(Triplets, Nemesis, Staircase, Abstainer, Hearthbound, Full house) score Renown.
+The AI is the explorer bot (`src/sim/batch.ts`), playing under the **Orders** set on a world's
+Behaviour screen (heal below, flee, eat, arms, level-ups, dive from depth…; Cautious, Balanced
+and Bold are presets). **Watch** in the action row hands the hero to it at 1×–10×; moving,
+waiting, firing, taking the stairs or tapping the map takes the wheel back. It pauses for
+level-ups so you choose; "Let the hero decide … from now on" hands that kind of decision over.
+While watching, the camera follows the hero and a depth marker runs down the map's right edge.
+A fallen hero's screen replays the last few seconds.
 
-The **Orders** are the explorer bot's habits with their numbers exposed (heal below, flee,
-eat, arms, shrines, level-ups, merchants, dive from depth); with the defaults it plays
-exactly as before. Logic: `src/sim/batch.ts` (tested in `batch.test.ts`); page:
-`src/sim/batch-main.ts`.
+**Live worlds** (`src/ui/many-worlds.ts`, `src/ui/dashboard.ts`): the home screen lists every
+world and holds up to three live ones, each card with a mini map (`src/ui/mini-view.ts`).
 
-**Watch mode** (in the game itself): the Watch button in the action row hands the hero to the
-bot, playing under the Orders saved on the Run batches page (same browser) at 1×–10×.
-It pauses for rule shrines, schism shrines and level-ups so you choose; "Let the hero
-decide … from now on" hands that kind of decision over for the session. Moving, waiting,
-firing, taking the stairs or tapping the map takes the wheel back. While watching, the
-camera zooms in and glides after the hero, and a depth marker down the map's right edge
-shows the current depth, the world's record and where earlier heirs fell. Every death
-screen replays the last few seconds before the heir fell.
-
-**Expeditions in the game**: "Begin an expedition" on the title screen. Each rung is a new
-dungeon (saved like any world); you watch each heir with Watch mode, or play the rest
-instantly. Clear the quota, pick a Boon, and it applies to every later heir in the game.
-The expedition screen holds the Orders editor, the shaft chart and the ladder. Logic:
-`src/sim/expedition.ts` (tested in `expedition.test.ts`); screen: `src/ui/expedition.ts`.
-Orders are shared with the batch page through `src/sim/orders-ui.ts`.
-
-The expedition is the front door: a first visit (no worlds of your own) opens straight into
-one, with a three-line intro before heir 1. Once you have made a world yourself, the title
-screen comes first, with the expedition on top and "Or play a hero yourself" below.
-
-Open: is it fun to tune Orders and climb? Which Orders and Boons are missing? Measured
-2026-12-03 with default Orders: one world passes "5 of 10 past depth 10" about 93% of
-batches, ten fresh worlds about 43%.
+**Run batches** (`batch.html`) and **expeditions** (ten heirs per dungeon, quotas and Boons) are
+parked: the code and the batch page stay, but they are not the direction (bet 001).
 
 ### Rule dials and the world almanac
 
-Every dialled rule has a level, 0 (dormant) to 4 (absolute); **level 2 is the game as it
+Every dialled rule has a level, 0 (off) to 4; **level 2 is the game as it
 was**, so golden tests and probes still describe it. Numbers per level: `src/rules/dials.ts`;
 words: `src/theme/dials-text.ts`. Monsters obey the same dials (Peril hits them and you
 alike, Darkness shrinks how far they see, Things lets them carry and drink potions).
@@ -85,30 +65,23 @@ The **almanac** (`src/engine/almanac.ts`) is what a world is made of: item mix, 
 floor, foe mix and density, hazard stones, ember share, gold, and the starting rulebook.
 Rule levels multiply it. A world with no almanac uses today's odds.
 
-A **dials world** (`world.dials`, on by default in the simulator, off in the game until it
-has UI for it) rolls an almanac and a starting rulebook from its seed; its rules arrive at
-level 1 or their starting level (the starting rules wake by themselves after floor 1);
-shrines add raise and lower cards (raising heals, lowering doesn't); Peril and Bestiary
-creep up with depth.
-
 A **full-rulebook world** (bet 003; `world.rulebook`, on by default in the game and the
 simulator via `BALANCE.world.rulebook`) is a dials world born whole: every dialled rule has
 a level rolled from the seed (`rollRulebook`: two or three of the optional rules absent, two
 at 3, the rest at 1 or 2; `OPTIONAL_RULES` and the fixed reading order `RULEBOOK_ORDER`
 live in `src/rules/dials.ts`, and `rulebookRows` gives the opening card its rows), and every rule is on from floor 1. The opening story reads the book out.
-There are no shrines (removed for now, 2026-12-07). A new Age opens the same book again. `?rulebook=0` on the game or the
-simulator gives the old bare start; `?almanac=hunger:4,weight:0` pins levels in the book.
+There are no shrines (removed for now, 2026-12-07); Peril and Bestiary creep up with depth.
+`?rulebook=0` on the game or the simulator gives the old bare start (rules drafted at shrines); `?almanac=hunger:4,weight:0` pins levels in the book.
 
 In the simulator: **Rule dials** (− / + set any level as a step in the tree),
-**World almanac** (sliders; change from here or restart the seed), **Autopilot to the
-next shrine decision**, and the **Low / high probe**. URLs pin a world:
+**World almanac** (sliders; change from here or restart the seed) and the **Low / high probe**. URLs pin a world:
 `sim.html?seed=123&almanac=food:40,goblin:2,hunger:3` (rule names set starting levels;
 `&dials=0` turns dials worlds off). The game takes `?seed=` and `?almanac=` too.
 `npx vite-node tools/dial-probe.ts 12` runs the probe for every dial and almanac line.
 
 New worlds are the classic dungeon (The Old Stone, Strike, rooms and corridors, plain
-turns) while `BALANCE.world.classic` is on; the other premises and axioms stay in the
-code and in old saves.
+turns) while `BALANCE.world.classic` is on. Themed premises, other Means of Harm, heirs,
+graves, repeals and Ages stay in the code and in old saves; new worlds don't use them.
 
 ## Controls and options
 
@@ -142,11 +115,11 @@ part in one small PR and the UI part in another.
 
 | Path | What |
 |---|---|
-| `src/engine/game.ts` | Turn loop, combat, shrines, rule adoption, death and graves |
+| `src/engine/game.ts` | Turn loop, combat, rule adoption, death |
 | `src/engine/dungeon.ts` | Floor layout, a pure function of world seed and depth |
 | `src/engine/content.ts` | Item and monster catalogues, floor population |
 | `src/engine/balance.ts` | Every tuning number |
-| `src/engine/world.ts` | World creation, heir names, persistence |
+| `src/engine/world.ts` | World creation, hero names, persistence |
 | `src/engine/travel.ts`, `aim.ts`, `fov.ts` | Pathing for auto-travel, aiming lines, sight |
 | `src/rules/` | Each rule's behaviour (`modules.ts`), the rule graph (`rules.ts`), Means of Harm (`harm.ts`), dials and axioms |
 | `src/theme/` | Every word a player sees: lexicon, premises, *The Old Stone* and *The Plain* |
@@ -168,7 +141,11 @@ part in one small PR and the UI part in another.
 | `src/ui/hud.ts` | HTML for the sidebar, top bar, log and modals |
 | `src/ui/describe.ts` | What Look mode and hover say about a tile |
 | `src/ui/options.ts` | Play options: definitions, defaults, storage |
-| `src/ui/expedition.ts` | The expedition front door |
+| `src/ui/dashboard.ts` | The home screen: your worlds and the live worlds |
+| `src/ui/many-worlds.ts` | Live worlds: lanes, state, decisions that wait (tested) |
+| `src/ui/mini-view.ts` | The mini map on each live card |
+| `src/ui/opening.ts` | The World, Character and Behaviour screens |
+| `src/ui/expedition.ts` | Expeditions (parked) |
 | `src/style.css` → `src/styles/*.css` | Styles, one file per screen area (order matters, later files win) |
 
 The one seam both sides touch is `GameEvent` in `src/engine/game.ts`: the
@@ -185,7 +162,7 @@ and commit the result.
 
 The map is drawn, not typed: three-quarter-view walls with brick faces,
 flagstone floors in the premise's palette, soft lighting from the player's
-lantern (tight pools under Darkness), and glowing shrines, Hearts and hazards.
+lantern (tight pools under Darkness), and the glowing Heart and hazards.
 Everything is procedural shapes, so there are no image files and it stays crisp
 at any zoom. Reduce motion turns off the idle bobbing, sliding and flicker.
 
@@ -214,27 +191,18 @@ bigger shields for more defence.
 Every item and the player carry their full property set from the start (weight,
 durability, element, STR/AGI/VIT…). Rules decide what gets read:
 
-- `derive(player, ctx)` turns character + active rules into the numbers combat uses.
-  The shrine preview is `derive` with the candidate rule minus `derive` without it.
-- `Game.adopt(rule)` brings a rule in mid-run and reinterprets the current floor
-  (objects appear, the lights go out, glimmering stones awaken).
-- Content generation reads the active rules; floor geography never does, so heirs walk
-  the same halls and find graves where their predecessors fell.
+- `derive(player, ctx)` turns character + rules and their levels into the numbers combat uses.
+- `Game.adopt(rule)` brings a rule in mid-run and reinterprets the current floor (used by
+  the parked shrine start).
+- Content generation reads the rules; floor geography never does: layout is a pure
+  function of world seed and depth.
 
 ## Status
 
-MVP: twelve rules (Halls, Peril, Things, Growth, Arms, Weight, Durability, Elements,
-Darkness, Hunger, Arcana, Bestiary), shrines with personal previews on every floor,
-per-world emergence depths (basic rules usually arrive early, occasionally very late),
-mastery and imposed arrivals, rolled world variants, new world / new heir with one repeal, graves and a chronicle, keyboard
-and touch controls. Every world rolls one of seven premises — an office mid-merger, a
-singing garden, a society season, a tide pool, a bureaucracy, a dream — so no two worlds
-share a noun; Plain labels turns the costume off. Each premise also has its own
-tileset (palette, floor pattern, a scatter of cosmetic decorations), and the story is
-put up front: a run opens with a card to read, and kills, level-ups, finds and new
-floors flash over the map as headlines (they're in the log too). And worlds fight differently: each
-rolls (or settles at a schism shrine) a Means of Harm — strike up close, shoot along a
-line with shots you have to collect, pierce lines with mana, or say things that carry
-around corners — with its own words in every premise. Commerce puts a merchant on
-every floor. `npx vite-node tools/probe.ts 160 harm` measures parity between the means. Every tuning number is in `src/engine/balance.ts`; see DESIGN.md §8
-for what the probe measures and the targets.
+Built: the home screen with your worlds and up to three live ones (bet 006); new worlds born
+with their full rulebook, levels shown as 0–4 (bet 003); four characters with fit badges and
+a Behaviour screen of Orders (bet 004); Watch mode, take control, decisions that wait; the
+illustrated map and phone UI. Eleven dialled rules (Peril, Things, Growth, Darkness, Bestiary,
+plus some of Hunger, Durability, Weight, Elements, Arcana, Commerce), with Halls and Arms as
+fixed structure. Every tuning number is in `src/engine/balance.ts`; see DESIGN.md §7 for what
+the probes measure.
