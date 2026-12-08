@@ -8,6 +8,19 @@ entry names the principle.
 
 ---
 
+**2026-12-08 — World variables replace the rules (bet 008).** A world is described by
+descriptors you'd guess at once (Setting, Ruling family, Layout), which combine to tilt the
+generator, and 0–100 scales that roll around that tilt (50 = today's game); a few rare flags add
+twists. Show up front whatever a player would guess on starting a run. A flag that overlaps a
+scale is a scale instead. No optional systems for now, only optional categories or flags. Item
+kinds get their own abundance scales. Ruling families are the four monsters we have. Every scale
+is shown for now (hiding comes later). Five drink-only, labelled potion types are added (no
+identification or throwing yet). Characters are re-pointed at the new scales or replaced. Old
+saved worlds are dropped. *Why:* Phil, 2026-12-08: the 13 rules came from the premise that
+whole rulesets don't exist and then do; "Peril" names an outcome, not a world variable.
+*Overrides:* the 13 rules and their levels 0–4, OPTIONAL_RULES (absent rules), the rulebook
+card, and keeping saved worlds.
+
 **2026-12-08 — Alerts decide when a world calls you.** Each world has its own alerts (Pause,
 Flag or Off per trigger, a low-health line), copied from New world defaults in Options when its
 hero is approved; Alerts is the fourth setup screen and Edit setup reopens it. "Wait for my
