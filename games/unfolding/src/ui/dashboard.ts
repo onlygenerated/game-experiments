@@ -63,6 +63,7 @@ export class Dashboard {
         </div>
       </header>
       <p class="muted dash-lede">Each world plays itself. A world that needs your call stops and lights up its card. Tap a card to look in (you can take control there). Start or stop any world; a fallen hero's world can send its next heir.</p>
+      <div class="dash-totals" aria-live="off"></div>
       <ul class="dash-grid"></ul>
       <section class="dash-add"></section>
     </div>`;
@@ -115,6 +116,7 @@ export class Dashboard {
     lane.watched = false;
     lane.running = ai && !lane.game.run.over;
     const run = lane.game.run;
+    if (run.over) this.many.bank(lane);
     if (run.over) lane.last = run.won ? `${run.player.name} reached the Heart.` : `${run.player.name} fell: ${run.cause ?? 'the run ended'}.`;
     else {
       const said = [...run.log].reverse().find((l) => l.tone !== 'dim');
@@ -262,6 +264,8 @@ export class Dashboard {
       this.miniMs += performance.now() - t0;
       this.miniDraws++;
     }
+    const totals = this.app.root.querySelector<HTMLElement>('.dash-totals');
+    if (totals) totals.innerHTML = totalsHTML(this.many);
     for (const lane of this.many.lanes) {
       const card = this.app.root.querySelector<HTMLElement>(`.dash-card[data-lane="${lane.worldId}"]`);
       if (!card) continue;
@@ -274,7 +278,7 @@ export class Dashboard {
         head.innerHTML = headHTML(lane, this.app.options.plainLabels);
       }
       card.querySelector<HTMLElement>('.dc-live')!.innerHTML = liveHTML(lane);
-      card.querySelector<HTMLElement>('.dc-more')!.innerHTML = moreHTML(lane);
+      card.querySelector<HTMLElement>('.dc-more')!.innerHTML = moreHTML(lane, this.many);
       const btns = card.querySelector<HTMLElement>('.dc-btns')!;
       const btnKey = `${state}|${lane.waiting ?? ''}`;
       if (btns.dataset.key !== btnKey) {
@@ -310,8 +314,19 @@ function liveHTML(lane: Lane): string {
     <div class="dc-nums muted small">Level ${p.level} · ${p.kills} kills · turn ${g.run.turn}</div>`;
 }
 
-function moreHTML(lane: Lane): string {
-  return `<div class="watch-stats in-card">${watchStatsHTML(lane.game, lane.stats)}</div>
+const num = (n: number) => Math.round(n).toLocaleString('en-US');
+
+/** The dashboard's running totals across every world on it. */
+function totalsHTML(many: ManyWorlds): string {
+  const t = many.total();
+  const cell = (v: string, label: string) => `<div><b>${v}</b><span>${label}</span></div>`;
+  return cell(num(t.kills), 'monsters slain') + cell(num(t.xp), 'XP earned') + cell(num(t.heirs), t.heirs === 1 ? 'heir fallen' : 'heirs fallen') + cell(t.deepest ? String(t.deepest) : '—', 'deepest') + cell(num(t.turns), 'turns played');
+}
+
+function moreHTML(lane: Lane, many: ManyWorlds): string {
+  const t = many.tally(lane);
+  return `<div class="dc-tally" title="This world's totals since it joined the dashboard, across all its heirs"><span>Σ</span> <b>${num(t.kills)}</b> slain · <b>${num(t.xp)}</b> XP · <b>${num(t.heirs)}</b> ${t.heirs === 1 ? 'heir' : 'heirs'} fallen · <b>${num(t.turns)}</b> turns</div>
+    <div class="watch-stats in-card">${watchStatsHTML(lane.game, lane.stats)}</div>
     <p class="dc-last small">${esc(lane.last)}</p>`;
 }
 

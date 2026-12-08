@@ -32,6 +32,9 @@ your decisions) become the play.
   control of any character at any time, and the rest keep following their gambits. The
   closest match to "AI plays by default, take over when you want".
   https://finalfantasy.fandom.com/wiki/Gambit
+- **Running totals.** Cookie Clicker's Stats menu keeps all-time totals (cookies baked
+  across every ascension) next to this run's (https://cookieclicker.wiki.gg/wiki/Cookie_Clicker);
+  Football Manager keeps season totals for every player and club beside each match's stats.
 
 ## Built
 - **Slice 1** ([PR 31](https://github.com/onlygenerated/game-experiments/pull/31)): "Watch several
@@ -56,6 +59,12 @@ your decisions) become the play.
 - **Mini view** ([I-05](../IDEAS.md#i-05-live-mini-view-on-each-world-card)): each card shows a
   live 9×7-tile crop of the map around its hero, so you can see fights and finds without
   looking in.
+- **Running totals** (Phil, 2026-12-08: "add some accumulating stats, like total monsters
+  killed, or xp earned"): a totals bar over the dashboard (monsters slain, XP earned, heirs
+  fallen, deepest, turns played, across every world on it) and a Σ line on each card with the
+  same totals for that world across all its heirs since it joined the dashboard. XP earned
+  counts what level-ups spent, not just the XP held now. Saved per browser
+  (`unfolding.dashboard.tally.v1`).
 - Preview: https://claude.ai/artifact/VytmNv4SbNdLkabv4PKzut
 
 ## Fun test

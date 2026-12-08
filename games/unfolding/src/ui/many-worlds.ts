@@ -4,7 +4,7 @@
  * Orders (the same as Watch). No DOM here, so it can be tested; the dashboard
  * screen is src/ui/dashboard.ts.
  */
-import { Game } from '../engine/game.ts';
+import { Game, xpNeeded } from '../engine/game.ts';
 import { Rng } from '../engine/rng.ts';
 import { createWorld, randomSeed, type KV, type Store } from '../engine/world.ts';
 import { explorerAction } from '../__tests__/bot.ts';
@@ -22,6 +22,28 @@ export const MAX_LANES = 4;
 const SAVE_MS = 2000;
 /** Which worlds are on the dashboard, in order (saved per browser). */
 const LANES_KEY = 'unfolding.dashboard.v1';
+/** Running totals per world, kept across heirs (saved per browser). */
+const TALLY_KEY = 'unfolding.dashboard.tally.v1';
+
+/** What a world's heirs have done while on the dashboard, added up across heirs. */
+export interface Tally {
+  kills: number;
+  xp: number;
+  turns: number;
+  /** Heirs whose runs ended here. */
+  heirs: number;
+}
+
+const ZERO: Tally = { kills: 0, xp: 0, turns: 0, heirs: 0 };
+
+/** All the XP this hero has earned: what each level-up spent, plus what they hold now. */
+export function runXp(game: Game): number {
+  const p = game.run.player;
+  let xp = p.xp;
+  for (let l = 1; l < p.level; l++) xp += xpNeeded(l, game.ctx);
+  return xp;
+}
+
 /** Whether worlds wait for your decisions (saved per browser). */
 const ASKS_KEY = 'unfolding.dashboard.asks.v1';
 
@@ -63,6 +85,8 @@ export class ManyWorlds {
   lanes: Lane[] = [];
   /** Which decisions make a world stop and wait for you (on by default: your calls are the play). */
   asks: Record<AskKind, boolean> = { levelup: true, shrine: true, schism: true };
+  /** Finished heirs' totals per world, and the last heir counted, so none is counted twice. */
+  private banked: Record<string, Tally & { gen: number }> = {};
   private clock: () => number;
 
   constructor(
@@ -77,6 +101,46 @@ export class ManyWorlds {
       if (saved && typeof saved === 'object') this.asks = { ...this.asks, ...saved };
     } catch {
       /* keep the defaults */
+    }
+    try {
+      this.banked = JSON.parse(this.kv.getItem(TALLY_KEY) ?? '{}') ?? {};
+    } catch {
+      this.banked = {};
+    }
+  }
+
+  /** A world's running totals: every finished heir since it joined the dashboard, plus the current one. */
+  tally(lane: Lane): Tally {
+    const b = this.banked[lane.worldId] ?? { ...ZERO, gen: 0 };
+    const run = lane.game.run;
+    if (run.gen <= b.gen) return { kills: b.kills, xp: b.xp, turns: b.turns, heirs: b.heirs };
+    return { kills: b.kills + run.player.kills, xp: b.xp + runXp(lane.game), turns: b.turns + run.turn, heirs: b.heirs + (run.over ? 1 : 0) };
+  }
+
+  /** Every world on the dashboard added together. */
+  total(): Tally & { deepest: number } {
+    const t = { ...ZERO, deepest: 0 };
+    for (const l of this.lanes) {
+      const x = this.tally(l);
+      t.kills += x.kills;
+      t.xp += x.xp;
+      t.turns += x.turns;
+      t.heirs += x.heirs;
+      t.deepest = Math.max(t.deepest, l.game.world.deepest, l.game.run.depth);
+    }
+    return t;
+  }
+
+  /** A finished heir's numbers join the world's totals (once). */
+  bank(lane: Lane) {
+    const run = lane.game.run;
+    const b = this.banked[lane.worldId] ?? { ...ZERO, gen: 0 };
+    if (!run.over || run.gen <= b.gen) return;
+    this.banked[lane.worldId] = { ...this.tally(lane), gen: run.gen };
+    try {
+      this.kv.setItem(TALLY_KEY, JSON.stringify(this.banked));
+    } catch {
+      /* private mode */
     }
   }
 
@@ -177,6 +241,7 @@ export class ManyWorlds {
     const lane = this.lane(worldId);
     if (!lane || !lane.game.run.over) return null;
     const prev = lane.game;
+    this.bank(lane);
     const game = Game.start(prev.world, this.plain);
     game.chooseCharacter(prev.run.player.character ?? bestFit(game));
     game.chooseStyle(prev.run.style ?? 'balanced');
@@ -231,6 +296,7 @@ export class ManyWorlds {
       if (e.type === 'say' && e.tone !== 'dim') lane.last = e.text;
     }
     if (game.run.over) {
+      this.bank(lane);
       lane.running = false;
       lane.last = game.run.won ? `${p.name} reached the Heart.` : `${p.name} fell: ${game.run.cause ?? 'the run ended'}.`;
       this.save(lane);

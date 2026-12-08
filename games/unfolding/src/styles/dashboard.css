@@ -82,3 +82,11 @@
 .dc-ask { flex-basis: 100%; margin: 0; font-weight: 700; color: var(--gold); }
 .dash-backfab.waiting { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 14px color-mix(in srgb, var(--gold) 45%, transparent); }
 @media (prefers-reduced-motion: reduce) { .dash-card[data-state='waiting'] { animation: none; } }
+/* Running totals: across every world on the dashboard, and per world across its heirs. */
+.dash-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin: 0 0 12px; }
+.dash-totals > div { display: grid; padding: 8px 10px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); }
+.dash-totals b { font: 700 1.35rem/1.1 var(--mono, monospace); color: var(--gold); font-variant-numeric: tabular-nums; }
+.dash-totals span { font-size: 0.75rem; color: var(--muted); }
+.dc-tally { font-size: 0.8rem; color: var(--muted); }
+.dc-tally b { color: var(--text); font-variant-numeric: tabular-nums; }
+.dc-tally > span { color: var(--gold); }

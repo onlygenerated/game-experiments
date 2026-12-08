@@ -32,6 +32,13 @@ character building.
 **Defining:** Physical and mental mutations; simulated factions and liquids; long, deep runs.
 **Cited in:** [roguelike-design](reference/roguelike-design.md) (desktop reference).
 
+### Cookie Clicker
+**Genres:** idle / incremental.
+**How it works:** Click a cookie, buy buildings that bake for you, and "ascend" to restart with
+bonuses.
+**Defining:** Numbers that grow while you watch; a Stats menu with this-run and all-time totals.
+**Cited in:** U bet [006](../games/unfolding/bets/006-many-worlds-at-once.md).
+
 ### Cultist Simulator
 **Genres:** card-based narrative, management.
 **How it works:** Drop cards into "verbs" on a table; each verb runs a timer and stops to wait
