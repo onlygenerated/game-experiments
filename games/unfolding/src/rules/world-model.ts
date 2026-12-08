@@ -1,0 +1,304 @@
+/**
+ * World variables (bet 008): what a world is made of, rolled from its seed.
+ *
+ *   Descriptors: Setting, Ruling family, Layout (and Goal, fixed for now). You
+ *     could guess them the moment a run starts; the first three tilt the scales.
+ *   Scales: twelve numbers from 0 to 100, each rolled around 50 plus the
+ *     descriptors' tilts. 50 is today's game exactly (the golden tests hold).
+ *   Shares: how the monster mix and the potion mix split, 0–100 each.
+ *   Flags: rare twists no scale can express (none roll until they are built).
+ *
+ * Engine code never reads a scale directly: `dial()` in rules/dials.ts turns
+ * the model into the numbers the rules use, and `almanacOf()` turns it into
+ * the item and foe mix. Words for all of this live in theme/world-text.ts.
+ *
+ * Spec: "Roguelike world variables", first cut for testing
+ * (claude.ai artifact NccFcvUrupELDiamws622m).
+ */
+import { NEUTRAL, type Almanac } from '../engine/almanac.ts';
+import { hashSeed, Rng } from '../engine/rng.ts';
+import type { MonsterKind } from '../engine/types.ts';
+
+// ---------------------------------------------------------------------------
+// The variables
+// ---------------------------------------------------------------------------
+
+export const SCALE_IDS = ['density', 'toughness', 'ramp', 'aggression', 'abundance', 'weapons', 'armour', 'potions', 'food', 'appetite', 'light', 'growth'] as const;
+export type ScaleId = (typeof SCALE_IDS)[number];
+
+/** The four monster families the game has; the Ruling family is one of them. */
+export const FAMILY_IDS: MonsterKind[] = ['rat', 'bat', 'goblin', 'slime'];
+
+/** Potion types (bet 008, PR B gives them effects): each world splits its potions among them. */
+export const POTION_IDS = ['healing', 'speed', 'detection', 'juice', 'experience'] as const;
+export type PotionId = (typeof POTION_IDS)[number];
+
+export const SETTING_IDS = ['caves', 'crypt', 'fortress', 'mines', 'sewers'] as const;
+export type SettingId = (typeof SETTING_IDS)[number];
+
+/** Layouts the engine can build (Maze is on the spec but not built yet). */
+export const LAYOUT_IDS = ['rooms', 'caverns'] as const;
+export type LayoutId = (typeof LAYOUT_IDS)[number];
+
+export const GOAL_IDS = ['bottom'] as const;
+export type GoalId = (typeof GOAL_IDS)[number];
+
+export const FLAG_IDS = ['hunted', 'locked-stairs'] as const;
+export type FlagId = (typeof FLAG_IDS)[number];
+
+/** Anything a descriptor can tilt: a scale, a family's share, or a potion's share. */
+export type TiltKey = ScaleId | `family:${MonsterKind}` | `potion:${PotionId}`;
+
+export interface Descriptors {
+  setting: SettingId;
+  family: MonsterKind;
+  layout: LayoutId;
+  goal: GoalId;
+}
+
+export interface WorldModel {
+  descriptors: Descriptors;
+  scales: Record<ScaleId, number>;
+  /** Each family's share of the monsters, 0–100 (relative to the others). */
+  families: Record<MonsterKind, number>;
+  /** Each potion type's share of the potions, 0–100 (relative to the others). */
+  potions: Record<PotionId, number>;
+  flags: FlagId[];
+}
+
+// ---------------------------------------------------------------------------
+// Tilts: each descriptor value moves the centre of a few scales
+// ---------------------------------------------------------------------------
+
+type Tilt = Partial<Record<TiltKey, number>>;
+
+export const SETTING_TILT: Record<SettingId, Tilt> = {
+  caves: { light: -10, food: 10, abundance: 10 },
+  crypt: { light: -20, food: -15, aggression: 10, 'potion:detection': 10 },
+  fortress: { weapons: 15, armour: 15, light: 15, 'potion:healing': 15 },
+  mines: { light: -10, toughness: 10, abundance: 10, 'potion:detection': 15 },
+  sewers: { density: 15, food: -10, appetite: 10 },
+};
+
+export const FAMILY_TILT: Record<MonsterKind, Tilt> = {
+  rat: { density: 25, toughness: -15, 'family:rat': 40 },
+  bat: { aggression: 15, food: 10, 'potion:juice': 10, 'family:bat': 40 },
+  goblin: { weapons: 10, toughness: 10, 'family:goblin': 40 },
+  slime: { ramp: 10, light: -10, aggression: -10, 'family:slime': 40 },
+};
+
+export const LAYOUT_TILT: Record<LayoutId, Tilt> = {
+  rooms: {},
+  caverns: { light: -5, density: 5 },
+};
+
+/** Tilts add up; the centre stays inside 10–90 so no roll is ever certain. */
+export const CENTRE_MIN = 10;
+export const CENTRE_MAX = 90;
+/** How far a roll can land from its centre (the sum of three dice, so most land near it). */
+export const SPREAD = 35;
+/** Outliers: values the overview calls out. */
+export const OUTLIER_LOW = 25;
+export const OUTLIER_HIGH = 75;
+
+/** Chance per world of each flag. Zero until the flag's mechanics are built. */
+export const FLAG_ODDS: Record<FlagId, number> = { hunted: 0, 'locked-stairs': 0 };
+
+export function tiltsOf(d: Pick<Descriptors, 'setting' | 'family' | 'layout'>): Tilt {
+  const out: Tilt = {};
+  for (const t of [SETTING_TILT[d.setting], FAMILY_TILT[d.family], LAYOUT_TILT[d.layout]]) {
+    for (const [k, v] of Object.entries(t) as [TiltKey, number][]) out[k] = (out[k] ?? 0) + v;
+  }
+  return out;
+}
+
+/** Where a variable's roll is centred in a world with these descriptors. */
+export function centreOf(d: Pick<Descriptors, 'setting' | 'family' | 'layout'>, key: TiltKey): number {
+  return clamp(50 + (tiltsOf(d)[key] ?? 0), CENTRE_MIN, CENTRE_MAX);
+}
+
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+
+// ---------------------------------------------------------------------------
+// Rolling a world
+// ---------------------------------------------------------------------------
+
+/** Every variable at 50: today's game. */
+export function neutralModel(d: Partial<Descriptors> = {}): WorldModel {
+  return {
+    descriptors: { setting: 'caves', family: 'rat', layout: 'rooms', goal: 'bottom', ...d },
+    scales: Object.fromEntries(SCALE_IDS.map((k) => [k, 50])) as Record<ScaleId, number>,
+    families: Object.fromEntries(FAMILY_IDS.map((k) => [k, 50])) as Record<MonsterKind, number>,
+    potions: Object.fromEntries(POTION_IDS.map((k) => [k, 50])) as Record<PotionId, number>,
+    flags: [],
+  };
+}
+
+/** A new world's variables, from its seed alone (on a stream of their own). */
+export function rollModel(seed: number): WorldModel {
+  const rng = new Rng(hashSeed(seed, 'world-model'));
+  const descriptors: Descriptors = {
+    setting: rng.pick([...SETTING_IDS]),
+    family: rng.pick([...FAMILY_IDS]),
+    layout: rng.weighted<LayoutId>([['rooms', 65], ['caverns', 35]]),
+    goal: 'bottom',
+  };
+  const roll = (key: TiltKey) => {
+    const centre = centreOf(descriptors, key);
+    const dice = (rng.next() + rng.next() + rng.next() - 1.5) / 1.5;
+    return Math.round(clamp(centre + dice * SPREAD, 0, 100));
+  };
+  const m = neutralModel(descriptors);
+  for (const k of SCALE_IDS) m.scales[k] = roll(k);
+  for (const k of FAMILY_IDS) m.families[k] = roll(`family:${k}`);
+  for (const k of POTION_IDS) m.potions[k] = roll(`potion:${k}`);
+  // At most one flag per world.
+  for (const f of rng.shuffle([...FLAG_IDS])) {
+    if (FLAG_ODDS[f] > 0 && rng.chance(FLAG_ODDS[f])) {
+      m.flags = [f];
+      break;
+    }
+  }
+  return m;
+}
+
+/**
+ * Overrides for testing, as `light:10,density:90,setting:crypt,family:goblin,
+ * potion:speed:80,family:bat:70`. Unknown names are ignored, so the same
+ * string can carry almanac overrides too.
+ */
+export function withModelOverrides(m: WorldModel, s: string | null | undefined): WorldModel {
+  if (!s) return m;
+  const out: WorldModel = { ...m, descriptors: { ...m.descriptors }, scales: { ...m.scales }, families: { ...m.families }, potions: { ...m.potions }, flags: [...m.flags] };
+  const num = (v: string | undefined) => (v !== undefined && Number.isFinite(Number(v)) ? clamp(Math.round(Number(v)), 0, 100) : null);
+  for (const part of s.split(',')) {
+    const bits = part.split(':').map((x) => x.trim());
+    const [k, a, b] = bits;
+    if ((SCALE_IDS as readonly string[]).includes(k) && num(a) !== null) out.scales[k as ScaleId] = num(a)!;
+    else if (k === 'setting' && (SETTING_IDS as readonly string[]).includes(a)) out.descriptors.setting = a as SettingId;
+    else if (k === 'layout' && (LAYOUT_IDS as readonly string[]).includes(a)) out.descriptors.layout = a as LayoutId;
+    else if (k === 'family' && FAMILY_IDS.includes(a as MonsterKind)) {
+      if (bits.length === 2) out.descriptors.family = a as MonsterKind;
+      else if (num(b) !== null) out.families[a as MonsterKind] = num(b)!;
+    } else if (k === 'potion' && (POTION_IDS as readonly string[]).includes(a) && num(b) !== null) out.potions[a as PotionId] = num(b)!;
+    else if (k === 'flag' && (FLAG_IDS as readonly string[]).includes(a) && !out.flags.includes(a as FlagId)) out.flags.push(a as FlagId);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// From a scale to a number the engine uses
+// ---------------------------------------------------------------------------
+
+/**
+ * A scale read as a number: `at0` at 0, `at50` at 50 (today's value), `at100`
+ * at 100, in a straight line on each side. 50 returns `at50` exactly.
+ */
+export function along(v: number, at0: number, at50: number, at100: number): number {
+  if (v === 50) return at50;
+  return v < 50 ? at50 + ((at0 - at50) * (50 - v)) / 50 : at50 + ((at100 - at50) * (v - 50)) / 50;
+}
+
+/**
+ * What each scale does, as numbers at 0, 50 and 100. 50 is today's game:
+ * every `at50` is the level-2 number from DIAL or the neutral almanac.
+ */
+export const SCALE_EFFECT = {
+  /** Foes per floor, ×. */
+  density: { foes: [0.5, 1, 2] },
+  /** Foe max HP, ×, and foe attack, +. */
+  toughness: { hp: [0.6, 1, 1.6], atk: [-2, 0, 2] },
+  /** How fast foes strengthen with depth, ×. */
+  ramp: { foeScale: [0.5, 1, 1.8] },
+  /** How far away a foe notices you (tiles), and its chance per turn to lose you once out of sight. */
+  aggression: { notice: [2, 4, 7], lose: [0.35, 0.15, 0.03] },
+  /** Items per floor, ×. */
+  abundance: { items: [0.4, 1, 2] },
+  /** Each item kind's share of the items, × its usual share. */
+  weapons: { share: [0.15, 1, 2.5] },
+  armour: { share: [0.15, 1, 2.5] },
+  potions: { share: [0.15, 1, 2.5] },
+  food: { share: [0.15, 1, 2.5] },
+  /** How fast you get hungry, ×. */
+  appetite: { drain: [0.5, 1, 2] },
+  /** How far you see in the dark (tiles). */
+  light: { sight: [2, 5, 9] },
+  /** XP you earn, ×. */
+  growth: { xp: [0.6, 1, 1.6] },
+} as const satisfies Record<ScaleId, Record<string, readonly [number, number, number]>>;
+
+/** A family's or potion's share: weight × its usual weight (0 is nearly none). */
+export const SHARE_EFFECT = [0.1, 1, 3] as const;
+
+/** Read one of a scale's effects at its value in this model. */
+export function effect<S extends ScaleId>(m: WorldModel, s: S, key: keyof (typeof SCALE_EFFECT)[S]): number {
+  const [a, b, c] = SCALE_EFFECT[s][key] as readonly [number, number, number];
+  return along(m.scales[s], a, b, c);
+}
+
+/** The item and foe mix this model makes (rule levels still multiply it, as with any almanac). */
+export function almanacOf(m: WorldModel): Almanac {
+  const share = (v: number) => along(v, ...SHARE_EFFECT);
+  return {
+    ...NEUTRAL,
+    weapon: NEUTRAL.weapon * effect(m, 'weapons', 'share'),
+    armor: NEUTRAL.armor * effect(m, 'armour', 'share'),
+    potion: NEUTRAL.potion * effect(m, 'potions', 'share'),
+    food: NEUTRAL.food * effect(m, 'food', 'share'),
+    items: effect(m, 'abundance', 'items'),
+    density: effect(m, 'density', 'foes'),
+    rat: share(m.families.rat),
+    bat: share(m.families.bat),
+    goblin: share(m.families.goblin),
+    slime: share(m.families.slime),
+    start: {},
+  };
+}
+
+// ---------------------------------------------------------------------------
+// The data the world card shows (UI renders it; words in theme/world-text.ts)
+// ---------------------------------------------------------------------------
+
+export interface ScaleRow {
+  id: ScaleId;
+  value: number;
+  /** Where the descriptors centred the roll. */
+  centre: number;
+  /** Outside 25–75: worth calling out. */
+  outlier: 'low' | 'high' | null;
+}
+
+export interface ShareRow<K extends string> {
+  id: K;
+  value: number;
+  centre: number;
+  /** This one's part of the whole mix, 0–1 (what a player would actually meet). */
+  part: number;
+}
+
+export interface WorldSheet {
+  descriptors: Descriptors;
+  scales: ScaleRow[];
+  families: ShareRow<MonsterKind>[];
+  potions: ShareRow<PotionId>[];
+  flags: FlagId[];
+}
+
+const outlier = (v: number) => (v < OUTLIER_LOW ? 'low' : v > OUTLIER_HIGH ? 'high' : null);
+
+/** Everything about a world's variables, in display order, for the world card. */
+export function worldSheet(m: WorldModel): WorldSheet {
+  const d = m.descriptors;
+  const shares = <K extends string>(ids: readonly K[], vals: Record<K, number>, key: (k: K) => TiltKey): ShareRow<K>[] => {
+    const w = ids.map((k) => along(vals[k], ...SHARE_EFFECT));
+    const sum = w.reduce((a, b) => a + b, 0) || 1;
+    return ids.map((k, i) => ({ id: k, value: vals[k], centre: centreOf(d, key(k)), part: w[i] / sum }));
+  };
+  return {
+    descriptors: { ...d },
+    scales: SCALE_IDS.map((id) => ({ id, value: m.scales[id], centre: centreOf(d, id), outlier: outlier(m.scales[id]) })),
+    families: shares(FAMILY_IDS, m.families, (k) => `family:${k}`),
+    potions: shares(POTION_IDS, m.potions, (k) => `potion:${k}`),
+    flags: [...m.flags],
+  };
+}

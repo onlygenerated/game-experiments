@@ -13,6 +13,7 @@ import type { Almanac } from '../engine/almanac.ts';
 import { makeItem } from '../engine/content.ts';
 import { explorerAction, type ExplorerOpts } from '../__tests__/bot.ts';
 import type { StyleId } from '../rules/characters.ts';
+import { times } from '../theme/numbers.ts';
 
 export interface Orders {
   /** Drink a healing potion below this share of HP. */
@@ -282,12 +283,15 @@ export interface Boon {
   unlocks?: LockedOrder;
 }
 
+/** Stocked halls: potion odds multiplier per stack. */
+const STOCKED = 1.5;
+
 export const BOONS: Boon[] = [
   { id: 'retreat', name: 'Order: Retreat', text: 'Unlocks the "run for the stairs when hurt and out of potions" Order.', stacks: false, unlocks: 'fleeBelow' },
   { id: 'dive', name: 'Order: Dive', text: 'Unlocks the "stop exploring from depth N" Order.', stacks: false, unlocks: 'diveFrom' },
   { id: 'train', name: 'Order: Train', text: 'Unlocks choosing which stat every heir raises at a level-up.', stacks: false, unlocks: 'levelStat' },
   { id: 'heirloom', name: 'Heirloom potion', text: 'Every heir sets out carrying one more healing potion.', stacks: true },
-  { id: 'stocked', name: 'Stocked halls', text: 'Healing potions turn up half as often again in every dungeon.', stacks: true },
+  { id: 'stocked', name: 'Stocked halls', text: `Healing potions turn up ${times(STOCKED)} as often in every dungeon.`, stacks: true },
   { id: 'hardy', name: 'Hardy blood', text: 'Every heir starts with +2 VIT (more HP once Growth arrives).', stacks: true },
   { id: 'thinned', name: 'Thinned ranks', text: '15% fewer foes on every floor.', stacks: true },
   { id: 'extra', name: 'Eleventh heir', text: 'One more heir in every batch; the quota stays the same.', stacks: true },
@@ -308,7 +312,7 @@ export const NO_EFFECTS: Effects = { heirs: 0, almanac: {}, potions: 0, vit: 0, 
 export function effects(boons: BoonId[]): Effects {
   const n = (id: BoonId) => boons.filter((b) => b === id).length;
   const almanac: Partial<Almanac> = {};
-  if (n('stocked')) almanac.potion = Math.round(20 * 1.5 ** n('stocked'));
+  if (n('stocked')) almanac.potion = Math.round(20 * STOCKED ** n('stocked'));
   if (n('thinned')) almanac.density = Math.round(0.85 ** n('thinned') * 100) / 100;
   const unlocked = new Set(BOONS.filter((b) => b.unlocks && boons.includes(b.id)).map((b) => b.unlocks!));
   return { heirs: n('extra'), almanac, potions: n('heirloom'), vit: 2 * n('hardy'), unlocked };

@@ -477,7 +477,7 @@ export const BASE_RULE_TEXT: Record<RuleId, { upside: string; downside: string; 
   halls: {
     upside: 'Bigger {floor}s hold more to find.',
     downside: 'The way on is no longer in plain sight.',
-    variant: 'Up to three more rooms on each {floor}.',
+    variant: 'Up to 3 more rooms on each {floor}.',
   },
   peril: {
     upside: '{Foes} open the way to {r_growth}, {r_arms}, {r_darkness} and {r_hunger}.',
@@ -487,18 +487,18 @@ export const BASE_RULE_TEXT: Record<RuleId, { upside: string; downside: string; 
   things: {
     upside: '{Restoratives} to heal you; {foes} drop {currency}.',
     downside: 'Nothing yet. This one is a gift.',
-    variant: '{Restoratives} heal half again as much.',
+    variant: '{Restoratives} heal {generousMult}.',
     earned: 'Also arrives once you have seen off five {foes}.',
   },
   growth: {
     upside: 'Choose a stat each {level}; {hp} grows.',
     downside: 'You can miss now. {Foes} grow faster as you go deeper.',
-    variant: 'Each {level} needs 30% less {xp}.',
+    variant: 'Each {level} needs {quickPct} less {xp}.',
   },
   arms: {
     upside: '{Weapons} add attack; {armor} subtracts damage taken.',
     downside: '{Fists} weaken (2 → 1).',
-    variant: 'Twice as many {arms} appear.',
+    variant: '{Arms} appear {smithRolls} as often.',
   },
   weight: {
     upside: '{A:weapon} within your {str} staggers {foes} (weight × 8%). {Armor} within your {str} absorbs +1 per 3 weight.',
@@ -506,39 +506,39 @@ export const BASE_RULE_TEXT: Record<RuleId, { upside: string; downside: string; 
     variant: 'Everything weighs 1 more.',
   },
   durability: {
-    upside: '{Weapons} +2 attack, {armor} +1 defense while they last. A breaking {weapon} strikes for triple.',
+    upside: '{Weapons} +{forge} attack, {armor} +{armorForge} defense while they last. A breaking {weapon} strikes for {finalBlow} damage.',
     downside: 'Your {arms} will break.',
-    variant: '{Arms} wear twice as fast.',
+    variant: '{Arms} wear {brittleWear} as fast.',
   },
   elements: {
-    upside: '{Ember} and {frost} {weapons} deal double to the opposite kind. Lure {foes} onto {stones}.',
-    downside: '{Stones} hurt you too. {Foes} of the same kind take half.',
+    upside: '{Ember} and {frost} {weapons} deal {elementWeak} damage to the opposite kind. Lure {foes} onto {stones}.',
+    downside: '{Stones} hurt you too. {Foes} of the same kind take {elementResist} damage.',
     variant: '{Ember} {stones} hurt for {wildfireBurn} instead of {emberBurn}.',
   },
   darkness: {
-    upside: 'Unaware {foes} take double damage. Every {foe} loses track of you now.',
+    upside: 'Unaware {foes} take {sneakMult} damage. Every {foe} loses track of you now.',
     downside: 'You can no longer see the whole {floor}.',
     variant: 'Sight radius 3 instead of 5.',
   },
   hunger: {
     upside: 'While at least {regenPct}% {fed}, regenerate 1 {hp} every {regenEvery} turns. Nothing else regenerates.',
     downside: '{Satiety} drains every turn, and {food} will be hard to find. At zero, lose 1 {hp} every {starveEvery} turns.',
-    variant: '{Satiety} drains half again as fast.',
+    variant: '{Satiety} drains {leanMult} as fast.',
   },
   arcana: {
     upside: 'Two abilities.',
-    downside: '−4 max {hp}.',
-    variant: '{Mana} returns twice as fast.',
+    downside: '−{arcanaHpCost} max {hp}.',
+    variant: '{Mana} returns {leyMult} as fast.',
   },
   commerce: {
     upside: 'A {merchant} on every {floor}: buy what you need, sell what you don’t. Pay a {shrine} to show other offers.',
     downside: 'Fewer {restoratives} lie about for free, and prices rise as you go deeper.',
-    variant: 'Everything costs a quarter less.',
+    variant: 'Everything costs {discountPct} less.',
   },
   bestiary: {
     upside: 'More {xp} and more drops.',
     downside: 'More dangerous {foes}.',
-    variant: 'Two more {foes} on every {floor}.',
+    variant: '+{swarmExtra} {foes} on every {floor}.',
     imposed: 'Never offered at shrines: it arrives on its own as you go deeper.',
   },
 };

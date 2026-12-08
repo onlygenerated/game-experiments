@@ -80,9 +80,10 @@ try {
       const off = rows.filter((r) => !r.classList.contains('usual')).length;
       const absent = rows.filter((r) => r.classList.contains('absent')).length;
       const missing = ['peril', 'hunger', 'weight', 'durability', 'darkness', 'growth', 'things', 'elements', 'arcana', 'bestiary', 'commerce'].filter((r) => !g.world.rules.includes(r) || g.level(r) === 0).length;
-      return { n: rows.length, off, absent, missing };
+      return { n: rows.length, off, absent, missing, model: !!g.world.model };
     });
-    ok(`${vp.name}: the card shows all 11 dialled rules (${book.n}), ${book.off} off the usual level, ${book.absent} absent of ${book.missing}`, book.n === 11 && book.off >= 2 && book.absent === book.missing);
+    // Bet 008: a world of variables has every rule at level 2 (its scales do the varying) until the UI's world card replaces this one.
+    ok(`${vp.name}: the card shows all 11 dialled rules (${book.n}), ${book.off} off the usual level, ${book.absent} absent of ${book.missing}`, book.n === 11 && (book.model ? book.off === 0 : book.off >= 2) && book.absent === book.missing);
     await shot(page, `${vp.name}-1b-opening`);
     // Bet 004: three screens, world → character → behaviour, with Back and Next.
     await page.click('.modal.opening [data-cmd="opening-step"][data-step="hero"]');

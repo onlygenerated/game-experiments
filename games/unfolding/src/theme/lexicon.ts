@@ -1,4 +1,6 @@
 import { BALANCE } from '../engine/balance.ts';
+import { DIAL } from '../rules/dials.ts';
+import { pct, times } from './numbers.ts';
 import type { Element, Item, MonsterKind, RuleId, SpaceId, TimeId, World } from '../engine/types.ts';
 import type { HarmId } from '../rules/harm.ts';
 import { BASE_MEANS_RULE, BASE_MEANS_TEXT, BASE_RULE_TEXT, BASE_TEXT, BUNDLES, type BundleId, type MessageKey } from './base.ts';
@@ -43,6 +45,22 @@ export interface Intrusion {
 export const RULE_TEXT_VARS: Vars = {
   baseHp: BALANCE.player.hp,
   frailHp: BALANCE.player.frailHp,
+  // Modifiers, written as numbers (×1.5, 25%), at level 2 where a rule has a dial.
+  generousMult: times(BALANCE.potion.generousMult),
+  leanMult: times(BALANCE.hunger.leanMult),
+  quickPct: pct(1 - BALANCE.growth.quickMult),
+  smithRolls: times(BALANCE.loot.smithRolls),
+  brittleWear: times(BALANCE.durability.brittleWear),
+  forge: DIAL.durability[2].forge,
+  armorForge: DIAL.durability[2].armorForge,
+  finalBlow: times(DIAL.durability[2].finalBlow),
+  elementWeak: times(DIAL.elements[2].weak),
+  elementResist: times(BALANCE.elements.resist),
+  sneakMult: times(DIAL.darkness[2].sneak),
+  leyMult: times(BALANCE.arcana.manaEvery / BALANCE.arcana.leyManaEvery),
+  arcanaHpCost: DIAL.arcana[2].hpCost,
+  discountPct: pct(1 - BALANCE.commerce.discount),
+  swarmExtra: BALANCE.monsters.swarmExtra,
   wildfireBurn: BALANCE.elements.wildfireBurn,
   emberBurn: BALANCE.elements.emberBurn,
   regenPct: Math.round(BALANCE.hunger.regenAbove * 100),

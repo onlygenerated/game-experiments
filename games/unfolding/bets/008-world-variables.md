@@ -56,14 +56,23 @@ systems (stealth, morale, elements and so on), hiding scales.
   https://nethackwiki.com/wiki/Potion
 
 ## Built
-- **Slice 1, docs** (this PR): this file, the PLAN.md line, the DECISIONS.md entry.
-- **Slice 2, world model** (mechanics): descriptors, tilts, 12 scales from the seed, driving
-  today's dial and almanac call sites; characters re-pointed; old worlds dropped.
+- **Slice 1, docs** ([PR 42](https://github.com/onlygenerated/game-experiments/pull/42)): this file, the PLAN.md line, the DECISIONS.md entry.
+- **Slice 2, world model** ([PR 43](https://github.com/onlygenerated/game-experiments/pull/43)): built.
+  `src/rules/world-model.ts` rolls the descriptors, tilts (centre kept in 10–90, spread ±35 on
+  three dice), the 12 scales and the family and potion shares from the seed. `dial()` returns
+  level 2's row with the scales' numbers in it; `almanacOf()` gives the item and foe mix; every
+  rule is on at level 2 with no hidden variants. What each scale moves at 0 / 50 / 100 is in
+  `SCALE_EFFECT` (e.g. Light: sight 2 / 5 / 9; Density: foes ×0.5 / ×1 / ×2). Characters' likes
+  and dislikes are scales (Lamplighter: low Light; Scholar: high Potions, potions heal ×1.5).
+  Old saves dropped (storage v2). `?rulebook=1` keeps the old 13-rule world; testing overrides
+  in `?almanac=light:10,setting:crypt,family:goblin`. The UI reads `worldCard()` in
+  `src/theme/world-text.ts`. Not built: Maze layout (Rooms and Caverns only); flags roll at
+  odds 0 until slice 5.
 - **Slice 3, potions** (mechanics): five types, share scales, the AI learns when to drink.
 - **Slice 4, world card** (UI): descriptors up front, only outlier scales (under 25 or over
   75) in the summary, an arrow that expands all of them with big icons; Create goes straight
   to setup. Can run alongside slice 3.
-- **Later:** flags Hunted and Locked stairs.
+- **Later (slice 5):** flags Hunted and Locked stairs; Maze layout.
 
 ## Fun test
 - Looking at a world's card, can you guess how the run will feel, and were you right?

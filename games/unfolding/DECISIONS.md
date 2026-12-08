@@ -21,6 +21,13 @@ whole rulesets don't exist and then do; "Peril" names an outcome, not a world va
 *Overrides:* the 13 rules and their levels 0–4, OPTIONAL_RULES (absent rules), the rulebook
 card, and keeping saved worlds.
 
+**2026-12-08 — Modifiers are written as numbers.** Player-facing text states every modifier as
+a plain number: ×1.5, ×0.5, +2, −1, 25%. Never words like "half again", "twice as often" or "a
+quarter less". Where possible the number is quoted from `BALANCE`, `DIAL` or the character
+`TRAIT` table (helpers in `src/theme/numbers.ts`, rule text vars in `RULE_TEXT_VARS`), so the
+words can't drift from the behaviour. *Why:* Phil found "half again the mana" awkward; numbers read
+at a glance on a phone.
+
 **2026-12-08 — Alerts decide when a world calls you.** Each world has its own alerts (Pause,
 Flag or Off per trigger, a low-health line), copied from New world defaults in Options when its
 hero is approved; Alerts is the fourth setup screen and Edit setup reopens it. "Wait for my

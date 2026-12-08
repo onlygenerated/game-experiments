@@ -259,11 +259,21 @@ describe('world genome and the rule graph', () => {
     const kv = memoryKV();
     const v2 = { ...newWorld(78, { premise: 'old-stone' }), version: 2 } as Partial<World>;
     delete v2.genome;
-    kv.setItem('unfolding.worlds.v1', JSON.stringify([v2]));
+    kv.setItem('unfolding.worlds.v2', JSON.stringify([v2]));
     const [w] = new Store(kv).worlds();
     expect(w.genome.premise).toBe('old-stone');
     // And a run resumed in it still speaks The Old Stone.
     const g = Game.start(w);
     expect(g.lex.premise).toBe(OLD_STONE);
+  });
+});
+
+describe('modifiers are numbers (DECISIONS 2026-12-08)', () => {
+  it('rule and character text has no wordy multipliers', async () => {
+    const { BASE_RULE_TEXT } = await import('../theme/base.ts');
+    const { OLD_STONE } = await import('../theme/old-stone.ts');
+    const { CHARACTER_WORDS } = await import('../theme/characters-text.ts');
+    const text = JSON.stringify([BASE_RULE_TEXT, OLD_STONE.rules, CHARACTER_WORDS]);
+    expect(text).not.toMatch(/half again|twice|double|triple|thrice|a quarter|a third|half as|half the|eats for two/i);
   });
 });
