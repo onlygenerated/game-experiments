@@ -1,4 +1,4 @@
-# 009 Bosses
+# 010 Bosses
 Status: Open · Stream: mechanics (UI for alerts and drawing) · Opened 2026-12-08
 Draws on: roguelike-design, "Decisions under uncertainty". Fills the *Boss in sight* trigger
 that bet [007](007-alerts.md) left greyed.

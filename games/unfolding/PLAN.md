@@ -24,7 +24,7 @@ and [phil-taste](../../docs/reference/phil-taste.md). Mobile first. Last scored 
 |---|---|---|---|
 | 007 | [Alerts: when a live world calls you](bets/007-alerts.md) | UI | Building: per-world Pause/Flag alerts (low health, shop, level-up, shrine), Alerts setup screen, Edit setup, defaults in Options |
 | 008 | [World variables](bets/008-world-variables.md) | mechanics, UI | Played: first time Phil felt like playing; loves Maze. Keep suggested; next: [I-07 floor types by floor](IDEAS.md) |
-| 009 | [Bosses](bets/009-bosses.md) | mechanics, UI | Building: a Ruling-family boss guards the stairs on every 5th floor and the Heart; the AI fights or slips past; `boss` event for Alerts |
+| 010 | [Bosses](bets/010-bosses.md) | mechanics, UI | Building: a Ruling-family boss guards the stairs on every 5th floor and the Heart; the AI fights or slips past; `boss` event for Alerts |
 
 ## Next up (ranked; Phil reorders)
 
