@@ -143,3 +143,12 @@
 .modal.home-ask { max-width: 460px; }
 .modal.home-ask .home-go { display: grid; gap: 8px; margin-top: 12px; }
 .modal.home-ask .home-go button { width: 100%; }
+
+/* Bet 007: alerts. A Flag lights the card without stopping it; rows the engine can't report yet are greyed. */
+.dash-card.flagged { border-color: var(--accent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent); }
+.dc-flag { flex-basis: 100%; margin: 0; display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--accent); }
+.dc-flag button { padding: 2px 8px; min-height: 28px; margin-left: auto; }
+.alert-row { list-style: none; }
+.alert-row.soon { opacity: 0.55; }
+.alert-row .oslider { margin-top: 4px; }
+.alert-defaults .orders.alerts { padding-left: 0; }

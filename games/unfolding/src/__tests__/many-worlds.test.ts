@@ -16,7 +16,6 @@ function live(many: ManyWorlds, seed: number) {
   return many.pin(id)!;
 }
 
-const NO_ASKS = { levelup: false, shrine: false, schism: false };
 
 describe('many worlds (bet 006)', () => {
   it('starts with no worlds; a created world is listed but not live', () => {
@@ -36,7 +35,7 @@ describe('many worlds (bet 006)', () => {
 
   it('plays only the live worlds that are running, each on its own', () => {
     const { many } = setup();
-    many.setAsks(NO_ASKS);
+    many.setAlerting(false);
     const a = live(many, 11);
     const b = live(many, 22);
     expect(a.game.run.player.character).toBeTruthy();
@@ -49,7 +48,7 @@ describe('many worlds (bet 006)', () => {
 
   it('leaves a world alone while you look in on it', () => {
     const { many } = setup();
-    many.setAsks(NO_ASKS);
+    many.setAlerting(false);
     const a = live(many, 31);
     many.setRunning(a.worldId, true);
     a.watched = true;
@@ -62,17 +61,19 @@ describe('many worlds (bet 006)', () => {
 
   it('stops a world at a level-up until you decide, or let the AI pick', () => {
     const { many } = setup();
+    const only = many.book.defaults();
+    many.book.setDefaults({ ...only, on: { ...only.on, lowhp: 'off', shop: 'off' } });
     const lane = live(many, 5);
     many.setRunning(lane.worldId, true);
     for (let i = 0; i < 20000 && !lane.waiting && !lane.game.run.over; i++) many.stepAll();
-    expect(lane.waiting).toBe('levelup');
+    expect(lane.waiting?.id).toBe('levelup');
     const turn = lane.game.run.turn;
     for (let i = 0; i < 10; i++) many.stepAll();
     expect(lane.game.run.turn).toBe(turn);
     expect(many.waiting).toEqual([lane]);
     many.aiDecides(lane.worldId);
     expect(lane.game.run.pending?.kind).not.toBe('levelup');
-    many.setAsks(NO_ASKS);
+    many.setAlerting(false);
     for (let i = 0; i < 300; i++) many.stepAll();
     expect(lane.waiting).toBe(null);
     expect(lane.game.run.turn).toBeGreaterThan(turn);
@@ -80,7 +81,7 @@ describe('many worlds (bet 006)', () => {
 
   it('keeps at most three live, any number listed, and remembers which are live', () => {
     const { kv, many } = setup();
-    many.setAsks(NO_ASKS);
+    many.setAlerting(false);
     const ids = Array.from({ length: 5 }, (_, i) => many.create(100 + i).id);
     for (const id of ids) { many.quickHero(id); many.pin(id); }
     expect(MAX_LANES).toBe(3);
@@ -103,7 +104,7 @@ describe('many worlds (bet 006)', () => {
 
   it('gives a world one hero: once they fall, the world is over and cannot go live again', () => {
     const { many } = setup();
-    many.setAsks(NO_ASKS);
+    many.setAlerting(false);
     const lane = live(many, 7);
     many.setRunning(lane.worldId, true);
     for (let i = 0; i < 20000 && !lane.game.run.over; i++) many.step(lane);

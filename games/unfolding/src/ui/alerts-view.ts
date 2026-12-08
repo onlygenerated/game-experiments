@@ -1,0 +1,52 @@
+/**
+ * Bet 007: the Alerts editor, shown as the fourth setup screen, in Edit setup,
+ * and (for New world defaults) in Options. Taps go to the dashboard as
+ * dash-alert / dash-alert-hp with a scope: "world" (the world on screen) or
+ * "defaults".
+ */
+import { ALERT_IDS, ALERT_SOON, ALERT_WORDS, HP_STEPS, type AlertResponse, type Alerts } from './alerts.ts';
+import { esc } from './hud.ts';
+
+const RESPONSES: { id: AlertResponse; name: string }[] = [
+  { id: 'pause', name: 'Pause' },
+  { id: 'flag', name: 'Flag' },
+  { id: 'off', name: 'Off' },
+];
+
+function hpNotchOf(p: number): number {
+  let best = 0;
+  HP_STEPS.forEach((x, i) => {
+    if (Math.abs(x - p) < Math.abs(HP_STEPS[best] - p)) best = i;
+  });
+  return best;
+}
+
+export function alertsEditorHTML(a: Alerts, scope: 'world' | 'defaults'): string {
+  const rows = ALERT_IDS.map((id) => {
+    const w = ALERT_WORDS[id];
+    if (ALERT_SOON.has(id)) {
+      return `<li class="alert-row soon"><div class="ohead"><b>${esc(w.name)}</b><span class="oval">Not in worlds yet</span></div><p class="muted small">${esc(w.line)}</p></li>`;
+    }
+    const r = a.on[id];
+    const choice = `<span class="ochoice">${RESPONSES.map(
+      (x) => `<button class="${x.id === r ? 'on' : ''}" data-cmd="dash-alert" data-scope="${scope}" data-id="${id}" data-r="${x.id}" aria-pressed="${x.id === r}">${x.name}</button>`,
+    ).join('')}</span>`;
+    let extra = '';
+    if (id === 'lowhp') {
+      const at = hpNotchOf(a.hpPct);
+      extra = `<div class="ohead"><span class="muted small">Below</span><span class="oval">${Math.round(HP_STEPS[at] * 100)}% HP</span></div><span class="oslider" style="--n:${HP_STEPS.length};--lv:${at}">${HP_STEPS.map(
+        (p, i) => `<button class="notch${i <= at ? ' fill' : ''}${i === at ? ' knob' : ''}" data-cmd="dash-alert-hp" data-scope="${scope}" data-i="${i}" aria-label="${Math.round(p * 100)}% HP" aria-pressed="${i === at}"></button>`,
+      ).join('')}</span>`;
+    }
+    return `<li class="alert-row order-row choice"><div class="ohead"><b>${esc(w.name)}</b></div>${choice}<p class="muted small">${esc(w.line)}</p>${extra}</li>`;
+  }).join('');
+  return `<ol class="orders alerts">${rows}</ol>`;
+}
+
+/** The New world defaults section of Options. */
+export function alertDefaultsHTML(a: Alerts): string {
+  return `<section class="opt-group alert-defaults"><h3>New world defaults: alerts</h3>
+    <p class="muted small">When a pinned world calls you. <b>Pause</b> stops it until you decide; <b>Flag</b> lights up its card and it keeps going. Each new hero copies these; change a world's own on its Alerts screen.</p>
+    ${alertsEditorHTML(a, 'defaults')}
+  </section>`;
+}
