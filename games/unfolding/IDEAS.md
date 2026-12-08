@@ -20,6 +20,7 @@ the stream(s) it would touch, and how it fits the galaxy/portals north star and 
 -->
 
 ## I-01 Many worlds running at once
+*Promoted 2026-12-08 to bet [006](bets/006-many-worlds-at-once.md).*
 *Added 2026-12-07.* Phil: "I'd like to explore the idea of having multiple worlds running at
 once. The user could peer in to watch what's happening in any one world at a time. Each world
 would notify the player when there is a decision to be made. When not watching a particular

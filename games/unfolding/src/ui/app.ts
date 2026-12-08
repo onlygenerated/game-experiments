@@ -35,6 +35,7 @@ import { Fx, type MissileKind } from './fx.ts';
 import { ICON } from './icons.ts';
 import { Rng } from '../engine/rng.ts';
 import { Expedition } from './expedition.ts';
+import { Dashboard } from './dashboard.ts';
 import { openingHTML, type OpeningStep } from './opening.ts';
 import * as autoplay from './autoplay.ts';
 import { TAKES_WHEEL, WATCH_LABEL, type AskKind } from './autoplay.ts';
@@ -102,6 +103,8 @@ export class App {
   options: Options;
   /** Expeditions: rungs of ten heirs, quotas and Boons (src/ui/expedition.ts). */
   exp!: Expedition;
+  /** Bet 006: several worlds playing at once (src/ui/dashboard.ts). */
+  dash!: Dashboard;
   /** Look mode: the tile under the inspection cursor. */
   look: Pos | null = null;
   /** Mouse hover inspection (when Look mode is off). */
@@ -128,6 +131,7 @@ export class App {
       },
       title: () => this.title(),
     });
+    this.dash = new Dashboard(this);
     // A new world is the front door (bet 003). Expeditions are parked: the title
     // only links one that is still going.
     this.title();
@@ -171,6 +175,7 @@ export class App {
       ${cont}
       <section class="start-new front-door">
         <button class="primary big" data-cmd="new-world">Begin a new world</button>
+        <button class="primary" data-cmd="dash-open">Watch several worlds at once</button>
         <p class="muted">Every rule is on from the first room. Some rules hit hard, some go easy, and a few are missing. No two worlds play alike.</p>
         <button class="ghost" data-cmd="options">Options</button>
       </section>
@@ -401,6 +406,7 @@ export class App {
   }
 
   teardownPlay() {
+    this.dash?.close();
     cancelAnimationFrame(this.ambientFrame);
     this.resizeObs?.disconnect();
     this.resizeObs = null;

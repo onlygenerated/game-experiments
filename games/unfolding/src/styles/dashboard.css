@@ -1,0 +1,53 @@
+/* ============================================================= dashboard
+   Bet 006: several worlds playing at once, one card each (src/ui/dashboard.ts). */
+.dash-screen { max-width: 1100px; margin: 0 auto; padding: 12px max(12px, env(safe-area-inset-left, 0px)) 32px; }
+.dash-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.dash-head h1 { margin: 0; font-size: 1.4rem; flex: 1; }
+.dash-ctl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.dash-speed { display: inline-flex; gap: 2px; }
+.dash-speed button { min-width: 2.8em; padding-inline: 6px; }
+.dash-speed button[aria-pressed='true'] { border-color: var(--gold); color: var(--gold); }
+.dash-lede { margin: 6px 0 12px; }
+.dash-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+}
+.dash-card {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+}
+.dash-card[data-state='running'] { border-color: color-mix(in srgb, var(--good) 60%, transparent); }
+.dash-card[data-state='over'] { opacity: 0.85; border-style: dashed; }
+.dc-head h3 { margin: 0 0 2px; font-size: 1.05rem; }
+.dc-who { display: block; color: var(--muted); font-size: 0.85rem; }
+.dc-who .fit { margin-left: 2px; padding: 0 5px; border-radius: 4px; font-size: 0.8em; border: 1px solid currentColor; }
+.dc-who .fit.good { color: var(--good); }
+.dc-who .fit.mixed { color: var(--warn); }
+.dc-who .fit.hard { color: var(--bad); }
+.dc-rules { margin-top: 6px; gap: 4px; }
+.dc-rules .chip { font-size: 0.72rem; padding: 1px 6px; }
+.dc-live { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: center; }
+.dc-depth { grid-row: span 2; display: grid; justify-items: center; min-width: 3.4em; }
+.dc-depth b { font: 700 2rem/1 var(--mono, monospace); color: var(--gold); }
+.dc-depth span { font-size: 0.72rem; color: var(--muted); }
+.dc-hp { position: relative; height: 18px; border-radius: 9px; background: var(--bg-2); overflow: hidden; border: 1px solid var(--line); }
+.dc-hp i { position: absolute; inset: 0 auto 0 0; background: var(--good); opacity: 0.55; transition: width 0.15s linear; }
+.dc-hp.warn i { background: var(--warn); }
+.dc-hp.bad i { background: var(--bad); }
+.dc-hp span { position: relative; display: block; padding-left: 8px; font: 700 12px/16px var(--mono, monospace); }
+.dc-live .watch-stats.in-card { position: static; grid-column: 1 / -1; justify-self: start; cursor: default; box-shadow: none; padding-right: 12px; }
+.dc-live .watch-stats.in-card .ws-toggle { display: none; }
+.dc-last { grid-column: 1 / -1; margin: 0; min-height: 2.6em; color: var(--text); opacity: 0.85; }
+.dc-btns { display: flex; gap: 8px; }
+.dc-btns .primary, .dc-btns .ghost:first-child { flex: 1; }
+.dash-add { margin-top: 16px; display: grid; gap: 8px; justify-items: start; }
+.dash-others { display: flex; flex-wrap: wrap; gap: 6px; }
+.front-door [data-cmd='dash-open'] { margin-top: 8px; }
