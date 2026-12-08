@@ -1,19 +1,21 @@
 /**
  * Bet 006: the home screen. A sortable list of every world you have (create as
- * many as you like; play one yourself, or put it live), and the live view: up
- * to three worlds playing themselves, one card each (mini map, depth, health,
- * Watch's live stats, the last line of its log), with start and stop. Live
- * worlds keep playing while you play another or look in on one. The worlds
+ * many as you like), each in two parts you can scan down the list: the world
+ * (its rule levels, always in the same columns) and its one hero (character and
+ * stats). A new world needs a hero you build and approve before it can be
+ * played or run. Up to three worlds can be pinned to the top; a pinned world's
+ * card shows how its hero is doing, and Run sets the AI playing it. Pinned
+ * worlds keep running while you play another or look in on one. The worlds
  * themselves are src/ui/many-worlds.ts.
  */
 import { Game } from '../engine/game.ts';
+import type { Player, RuleId, World } from '../engine/types.ts';
 import { randomSeed, worldOptsFromUrl } from '../engine/world.ts';
-import type { World } from '../engine/types.ts';
 import { esc } from './hud.ts';
 import { RULE_ORDER } from '../rules/rules.ts';
 import { lexiconFor } from '../theme/lexicon.ts';
 import { CHARACTER_WORDS, FIT_WORDS, STYLE_WORDS } from '../theme/characters-text.ts';
-import { fitOf } from '../rules/characters.ts';
+import { fitOf, type CharacterId, type StyleId } from '../rules/characters.ts';
 import { levelOf } from '../rules/dials.ts';
 import { WATCH_LABEL, WATCH_MS } from './autoplay.ts';
 import { ASK_WORDS, endLine, ManyWorlds, MAX_LANES, worldState, type Lane, type WorldState } from './many-worlds.ts';
@@ -34,7 +36,10 @@ const SORTS: { id: SortId; label: string }[] = [
   { id: 'deepest', label: 'Deepest' },
   { id: 'status', label: 'Status' },
 ];
-const STATUS_ORDER: Record<WorldState | 'live', number> = { live: 0, going: 1, new: 2, won: 3, fallen: 4 };
+const STATUS_ORDER: Record<WorldState | 'pinned', number> = { pinned: 0, going: 1, ready: 2, new: 3, won: 4, fallen: 5 };
+const STATE_WORDS: Record<WorldState, string> = { new: 'No hero yet', ready: 'Hero ready at the top', going: 'On the way down', fallen: 'Fallen', won: 'Reached the Heart' };
+/** Stats run 1 to about 8; bars are drawn against this. */
+const STAT_TOP = 8;
 
 export class Dashboard {
   many: ManyWorlds;
@@ -44,12 +49,14 @@ export class Dashboard {
   private listedAt = 0;
   private open = false;
   sort: SortId = 'newest';
-  /** Slice 2: the world you are looking in on, full screen. The other worlds keep playing. */
+  /** A world you are looking in on, full screen, while the AI plays it. The other worlds keep playing. */
   looking: Lane | null = null;
+  /** A world whose hero you are building on the opening screens (Approve ends it). */
+  building: string | null = null;
   /** Time spent drawing mini views, and how many, for checking their cost (read from the console). */
   miniMs = 0;
   miniDraws = 0;
-  /** Watch's decision pauses, put back when you return to the dashboard. */
+  /** Watch's decision pauses, put back when you return home. */
   private savedAsk: App['watchAsk'] | null = null;
 
   constructor(private app: App) {
@@ -58,9 +65,10 @@ export class Dashboard {
     if (saved && SORTS.some((x) => x.id === saved)) this.sort = saved;
   }
 
-  /** The home screen: every world, and the live ones. Live worlds carry on where they were. */
+  /** The home screen: every world, and the pinned ones. Pinned worlds carry on where they were. */
   show() {
     this.looking = null;
+    this.building = null;
     this.app.teardownPlay();
     this.app.game = null;
     this.many.load();
@@ -68,7 +76,6 @@ export class Dashboard {
     this.screen();
   }
 
-  /** Draw the home screen around the worlds already loaded. */
   private screen() {
     const exp = this.app.exp.live() ? `<p class="muted small old-exp">An old expedition is still going. <button class="ghost" data-cmd="exp-open">Open it</button></p>` : '';
     this.app.root.innerHTML = `<div class="screen dash-screen">
@@ -77,12 +84,12 @@ export class Dashboard {
         <button class="primary" data-cmd="dash-new">Create a new world</button>
         <button class="ghost" data-cmd="options">Options</button>
       </header>
-      <p class="muted dash-lede">Every world is born with its own rulebook and gets one hero. Play a world yourself, or put up to ${MAX_LANES} live and watch the AI play them. A live world that needs your call stops and lights up its card.</p>
+      <p class="muted dash-lede">Every world is born with its own rulebook and gets one hero, whom you build. Play a world yourself, or pin up to ${MAX_LANES} to the top and tap Run to let the AI play them. A running world that needs your call stops and lights up its card.</p>
       <section class="dash-live-sec">
         <div class="dash-sec-head">
-          <h2>Live <span class="muted dash-count"></span></h2>
+          <h2>Pinned <span class="muted dash-count"></span></h2>
           <div class="dash-ctl">
-            <button class="ghost" data-cmd="dash-all" data-on="1">Start all</button>
+            <button class="ghost" data-cmd="dash-all" data-on="1">Run all</button>
             <button class="ghost" data-cmd="dash-all" data-on="0">Stop all</button>
             <button class="ghost dash-asks" data-cmd="dash-asks" aria-pressed="${this.asking}" title="When on, a world stops for level-ups and shrines until you decide">Wait for my calls</button>
             <span class="dash-speed" role="group" aria-label="Speed">${WATCH_LABEL.map((l, i) => `<button class="ghost" data-cmd="dash-speed" data-i="${i}" aria-pressed="${i === this.speed}">${l}</button>`).join('')}</span>
@@ -104,9 +111,57 @@ export class Dashboard {
     this.schedule();
   }
 
+  // ---------------------------------------------------------------------------
+  // Building a hero, playing, looking in, coming home
+  // ---------------------------------------------------------------------------
+
+  /** Build this world's hero on the opening screens (world, character, behaviour), ending in Approve. */
+  buildHero(worldId: string) {
+    const world = this.app.store.world(worldId);
+    if (!world || worldState(world, this.app.store) !== 'new') return;
+    const run = this.app.store.run(worldId);
+    // A hero left half-built keeps their name and picks; otherwise the world's one hero is born now.
+    const game = run && !run.over && run.turn === 0 ? new Game(world, run, this.app.options.plainLabels) : Game.start(world, this.app.options.plainLabels, this.app.options.testing);
+    if (!world.rulebook) {
+      // The old bare start (?rulebook=0, a test and tuning tool) has no hero screens: straight in.
+      this.many.approve(worldId);
+      this.app.play(game);
+      this.app.save();
+      return;
+    }
+    this.building = worldId;
+    this.app.play(game);
+    if (!this.app.overlays.some((o) => o.kind === 'opening')) {
+      this.app.overlays.unshift({ kind: 'opening' });
+      this.app.renderOverlay();
+    }
+    this.app.save();
+  }
+
+  /** Approve the hero you built: saved, ready to play or pin. Back home. */
+  approve() {
+    const id = this.building;
+    const game = this.app.game;
+    if (!id || !game || !game.run.player.character) return;
+    game.run.style ??= 'balanced';
+    this.many.approve(id);
+    this.app.save();
+    this.show();
+  }
+
+  /** Play a world yourself (a pinned one opens as Look in). */
+  private playYourself(id: string) {
+    if (this.many.lane(id)) return this.lookIn(id);
+    const world = this.app.store.world(id);
+    if (!world) return;
+    const state = worldState(world, this.app.store);
+    if (state === 'new') return this.buildHero(id);
+    if (state === 'ready' || state === 'going') this.app.play(new Game(world, this.app.store.run(id)!, this.app.options.plainLabels));
+  }
+
   /**
-   * Look in on one world: the game screen plays it under Watch (the AI plays;
-   * any move of yours takes control, Watch hands it back). The others keep going.
+   * Look in on a pinned world: the game screen plays it under Watch if it was
+   * running (any move of yours takes control, Watch hands it back).
    */
   lookIn(worldId: string) {
     const lane = this.many.lane(worldId);
@@ -115,41 +170,70 @@ export class Dashboard {
     this.looking = lane;
     lane.watched = true;
     this.app.play(lane.game);
-    this.app.root.querySelector('.board')?.insertAdjacentHTML('beforeend', '<button class="dash-backfab" data-cmd="dash-back" aria-label="Back to all worlds">‹ All worlds</button>');
     this.app.liveStats = lane.stats;
-    // Slice 1 rules: the AI makes every call (slice 3 will pause for them).
-    // Watch pauses for the same decisions the dashboard does.
+    // Watch pauses for the same decisions the home screen does.
     this.savedAsk = { ...this.app.watchAsk };
     this.app.watchAsk = { ...this.many.asks };
     lane.waiting = null;
     this.app.watchSpeed = this.speed;
-    if (wasRunning || lane.game.run.turn === 0) this.app.startWatch();
+    if (wasRunning) this.app.startWatch();
     this.schedule();
   }
 
-  /** Back from a world you looked in on. It keeps running if the AI was playing it. */
-  back() {
+  /** "‹ All worlds" while playing: straight home if nothing is at stake, else ask whether the AI keeps playing. */
+  askHome() {
+    const game = this.app.game;
+    if (this.building) return this.show(); // a half-built hero waits, unapproved
+    if (!game || game.run.over) return this.leavePlay(false);
+    this.app.openOverlay({ kind: 'home' });
+  }
+
+  /** The question on the way home, for the overlay. */
+  homeHTML(): string {
+    const game = this.app.game!;
+    const pinned = !!this.looking;
+    const room = pinned || !this.many.full;
+    const name = esc(game.run.player.name);
+    return `<div class="modal home-ask" role="dialog" aria-label="Back to all worlds">
+      <header><span class="eyebrow">${esc(game.world.name)}</span><h1>Back to all worlds</h1></header>
+      <p>Should the AI keep playing ${name} while you're away?</p>
+      <div class="home-go">
+        <button class="primary big" data-cmd="dash-home-go" data-run="1"${room ? '' : ' disabled'}>Keep the AI playing${pinned ? '' : ' (pins it to the top)'}</button>
+        <button class="big" data-cmd="dash-home-go" data-run="0">Stop: ${name} waits</button>
+        <button class="ghost" data-cmd="dismiss">Stay here</button>
+      </div>
+      ${room ? '' : `<p class="muted small">${MAX_LANES} worlds are pinned already. Unpin one to keep this one running.</p>`}
+    </div>`;
+  }
+
+  /** Leave the game screen for home. `run`: the AI keeps playing this world (pinning it if it isn't). */
+  leavePlay(run: boolean) {
+    const game = this.app.game;
     const lane = this.looking;
-    if (!lane) return;
-    const ai = !!this.app.watch;
-    this.app.teardownPlay(); // stops Watch, which saves (the dashboard stays open while `looking` is set)
-    this.looking = null;
+    this.app.overlays = [];
+    this.app.teardownPlay(); // stops Watch, which saves (home stays open while `looking` is set)
     this.app.save();
+    this.looking = null;
     this.app.game = null;
     this.app.liveStats = new WatchStats();
-    // A "let the hero decide from now on" made while looking in carries over to the dashboard.
-    this.many.setAsks(this.app.watchAsk);
-    if (this.savedAsk) this.app.watchAsk = this.savedAsk;
-    lane.watched = false;
-    lane.running = ai && !lane.game.run.over;
-    const run = lane.game.run;
-    if (run.over) lane.last = endLine(lane.game);
-    else {
-      const said = [...run.log].reverse().find((l) => l.tone !== 'dim');
-      if (said) lane.last = said.text;
+    if (lane) {
+      // A "let the hero decide from now on" made while looking in carries over.
+      this.many.setAsks(this.app.watchAsk);
+      if (this.savedAsk) this.app.watchAsk = this.savedAsk;
+      lane.watched = false;
+      lane.running = run && !lane.game.run.over;
+      const r = lane.game.run;
+      if (r.over) lane.last = endLine(lane.game);
+      else {
+        const said = [...r.log].reverse().find((l) => l.tone !== 'dim');
+        if (said) lane.last = said.text;
+      }
+      this.many.save(lane);
+    } else if (run && game && !game.run.over) {
+      const pinned = this.many.pin(game.world.id);
+      if (pinned) pinned.running = true;
     }
-    this.many.save(lane);
-    this.screen();
+    this.show();
     this.schedule();
   }
 
@@ -158,7 +242,7 @@ export class Dashboard {
     return Object.values(this.many.asks).some(Boolean);
   }
 
-  /** Another screen is taking over: save the live worlds. They keep playing in the background. */
+  /** Another screen is taking over: save the pinned worlds. Running ones keep playing in the background. */
   close() {
     if (this.open) this.many.saveAll();
   }
@@ -168,8 +252,14 @@ export class Dashboard {
     switch (cmd) {
       case 'dash-look':
         return this.lookIn(id);
-      case 'dash-back':
-        return this.back();
+      case 'dash-home':
+        return this.askHome();
+      case 'dash-home-go':
+        return this.leavePlay(d.run === '1');
+      case 'dash-approve':
+        return this.approve();
+      case 'dash-build':
+        return this.buildHero(id);
       case 'dash-ai':
         this.many.aiDecides(id);
         break;
@@ -185,20 +275,17 @@ export class Dashboard {
       case 'dash-stop':
         this.many.setRunning(id, false);
         break;
-      case 'dash-remove':
+      case 'dash-unpin':
         this.many.remove(id);
+        return this.build();
+      case 'dash-pin':
+        this.many.pin(id);
         return this.build();
       case 'dash-new': {
         // ?seed= and ?almanac= pin a new world; ?rulebook=0 gives the old bare start.
         const url = worldOptsFromUrl(location.search);
         this.many.create(url.seed ?? randomSeed(), { almanac: url.opts.almanac, rulebook: url.opts.rulebook });
         return this.build();
-      }
-      case 'dash-live': {
-        const lane = this.many.goLive(id);
-        if (lane) lane.running = true;
-        this.build();
-        break;
       }
       case 'dash-play':
         return this.playYourself(id);
@@ -232,10 +319,15 @@ export class Dashboard {
         break;
     }
     this.paint(true);
+    this.buildList(false);
     this.schedule();
   }
 
-  /** The clock: one move in every running world per tick, at Watch's speeds. */
+  // ---------------------------------------------------------------------------
+  // The clock and drawing
+  // ---------------------------------------------------------------------------
+
+  /** One move in every running world per tick, at Watch's speeds. */
   private schedule() {
     window.clearTimeout(this.timer);
     if (!this.open || !this.many.lanes.some((l) => l.running)) return;
@@ -244,7 +336,7 @@ export class Dashboard {
 
   private tick() {
     if (!this.open) return;
-    // At 10× one tick can carry two moves per world, so four worlds still keep up.
+    // At 10× one tick carries two moves per world.
     const moves = this.speed === WATCH_MS.length - 1 ? 2 : 1;
     for (let i = 0; i < moves; i++) this.many.stepAll();
     this.paint(false);
@@ -253,9 +345,8 @@ export class Dashboard {
     this.schedule();
   }
 
-  /** While you look in on one world, the way back shows how many others wait for you. */
+  /** While you play one world, the way home shows how many pinned worlds wait for you. */
   private flagBack() {
-    if (!this.looking) return;
     const fab = this.app.root.querySelector<HTMLElement>('.dash-backfab');
     if (!fab) return;
     const n = this.many.waiting.filter((l) => l !== this.looking).length;
@@ -266,7 +357,7 @@ export class Dashboard {
     }
   }
 
-  /** Rebuild the grid (worlds added or removed) and the add-a-world panel. */
+  /** Rebuild the pinned cards (pinned or unpinned) and the list. */
   private build() {
     const grid = this.app.root.querySelector<HTMLElement>('.dash-grid');
     if (!grid) return;
@@ -285,19 +376,9 @@ export class Dashboard {
     const count = this.app.root.querySelector('.dash-count');
     if (count) count.textContent = `${this.many.lanes.length} of ${MAX_LANES}`;
     this.app.root.querySelector('.dash-live-sec')?.classList.toggle('empty', !this.many.lanes.length);
-    if (!this.many.lanes.length) grid.innerHTML = `<li class="dash-empty muted">No worlds are live. Put one live from the list below${this.app.store.worlds().length ? '' : ', after you create one'}.</li>`;
+    if (!this.many.lanes.length) grid.innerHTML = `<li class="dash-empty muted">Nothing pinned. Pin a world from the list below to watch it here, then tap Run.</li>`;
     this.buildList();
     this.paint(true);
-  }
-
-  /** Play a world yourself: resume its hero, or (a world never entered) choose its hero first. A live world opens as Look in. */
-  private playYourself(id: string) {
-    if (this.many.lane(id)) return this.lookIn(id);
-    const world = this.app.store.world(id);
-    if (!world) return;
-    const state = worldState(world, this.app.store);
-    if (state === 'going') this.app.play(new Game(world, this.app.store.run(id)!, this.app.options.plainLabels));
-    else if (state === 'new') this.app.begin(world, null);
   }
 
   /** The list of every world, sorted. Rebuilt only when something in it has changed (a tap never lands on a vanished button). */
@@ -309,8 +390,10 @@ export class Dashboard {
     const rows = worlds.map((w) => {
       const lane = this.many.lane(w.id);
       const state = worldState(w, this.app.store);
+      const player = lane ? lane.game.run.player : (this.app.store.run(w.id)?.player ?? null);
+      const style = lane ? lane.game.run.style : this.app.store.run(w.id)?.style;
       const depth = lane ? lane.game.run.depth : (this.app.store.run(w.id)?.depth ?? 0);
-      return { w, lane, state, depth, rank: lane && !lane.game.run.over ? STATUS_ORDER.live : STATUS_ORDER[state] };
+      return { w, lane, state, player, style, depth, rank: lane && !lane.game.run.over ? STATUS_ORDER.pinned : STATUS_ORDER[state] };
     });
     const deepest = (r: (typeof rows)[number]) => Math.max(r.w.deepest, r.depth);
     rows.sort((a, b) =>
@@ -322,17 +405,17 @@ export class Dashboard {
             ? a.rank - b.rank || b.w.created - a.w.created
             : b.w.created - a.w.created,
     );
-    const key = `${this.sort}|${this.many.full}|${rows.map((r) => `${r.w.id}:${r.rank}:${r.depth}:${r.w.deepest}:${r.lane?.game.run.over ?? ''}`).join(',')}`;
+    const key = `${this.sort}|${this.many.full}|${rows.map((r) => `${r.w.id}:${r.state}:${r.rank}:${r.depth}:${r.player?.level ?? ''}:${r.lane?.running ?? ''}`).join(',')}`;
     if (!force && list.dataset.key === key) return;
     list.dataset.key = key;
     const wc = this.app.root.querySelector('.dash-wcount');
     if (wc) wc.textContent = String(rows.length);
     list.innerHTML = rows.length
-      ? rows.map((r) => rowHTML(r.w, r.state, r.lane, r.depth, this.many.full, this.app.options.plainLabels)).join('')
+      ? rows.map((r) => rowHTML(r.w, r.state, r.lane, r.player, r.style, r.depth, this.many.full, this.app.options.plainLabels)).join('')
       : `<li class="dash-empty muted">No worlds yet. Tap <b>Create a new world</b> to make one.</li>`;
   }
 
-  /** Redraw each card's live part; heads and buttons only when they change (so a tap never lands on a vanished button). */
+  /** Redraw each card's live part; heads and buttons only when they change. */
   private paint(force: boolean) {
     const now = performance.now();
     if (this.looking || !this.app.root.querySelector('.dash-screen') || (!force && now - this.paintedAt < PAINT_MS)) return;
@@ -353,11 +436,12 @@ export class Dashboard {
       if (!card) continue;
       const state = lane.game.run.over ? 'over' : lane.running && lane.waiting ? 'waiting' : lane.running ? 'running' : 'stopped';
       card.dataset.state = state;
-      const headKey = `${lane.game.run.gen}|${lane.game.run.player.character ?? ''}`;
+      const p = lane.game.run.player;
+      const headKey = `${p.level}|${p.str}|${p.agi}|${p.vit}|${lane.game.run.style ?? ''}`;
       const head = card.querySelector<HTMLElement>('.dc-head')!;
       if (head.dataset.key !== headKey) {
         head.dataset.key = headKey;
-        head.innerHTML = headHTML(lane, this.app.options.plainLabels);
+        head.innerHTML = `<h3>${esc(lane.game.world.name)}</h3>${twoPartsHTML(lane.game.world, p, lane.game.run.style, this.app.options.plainLabels)}`;
       }
       card.querySelector<HTMLElement>('.dc-live')!.innerHTML = liveHTML(lane);
       card.querySelector<HTMLElement>('.dc-more')!.innerHTML = moreHTML(lane);
@@ -371,17 +455,50 @@ export class Dashboard {
   }
 }
 
-function headHTML(lane: Lane, plain: boolean): string {
-  const g = lane.game;
-  const w = g.world;
+// ---------------------------------------------------------------------------
+// HTML
+// ---------------------------------------------------------------------------
+
+/** Short column labels for the rule strip, so every world's levels line up and read at a glance. */
+function shortName(name: string): string {
+  return name.length <= 4 ? name : name.slice(0, 3);
+}
+
+/**
+ * The world part: one cell per rule, always in the same order, shaded by level
+ * (blank when the world doesn't have the rule). Down a list, the columns line
+ * up, so "the heavy one" is the row with a dark Weight cell.
+ */
+function ruleStripHTML(w: World, plain: boolean): string {
   const L = lexiconFor(w, plain);
-  const p = g.run.player;
-  const ch = p.character;
-  const fit = ch ? fitOf(ch, g.ctx) : null;
-  const rules = RULE_ORDER.filter((r) => w.rules.includes(r));
-  return `<h3>${esc(w.name)}</h3>
-    <span class="dc-who">${esc(p.name)}${ch ? ` · ${esc(CHARACTER_WORDS[ch].name)} <span class="fit ${fit!.verdict}">${esc(FIT_WORDS[fit!.verdict])}</span>` : ''} · ${esc(STYLE_WORDS[g.run.style ?? 'balanced'].name)}</span>
-    <div class="chips dc-rules">${rules.map((r) => `<span class="chip">${esc(L.rule(r).name)} ${levelOf(g.ctx, r)}</span>`).join('')}</div>`;
+  const ctx = { rules: new Set(w.rules), levels: w.levels };
+  const cells = RULE_ORDER.map((r: RuleId) => {
+    const name = L.rule(r).name;
+    const lv = levelOf(ctx, r);
+    return `<li class="rs-cell lv${lv}" title="${esc(name)}: ${lv ? `level ${lv}` : 'off'}"><span>${esc(shortName(name))}</span><b>${lv || '–'}</b></li>`;
+  }).join('');
+  return `<ol class="rule-strip" aria-label="Rule levels, 0 to 4">${cells}</ol>`;
+}
+
+/** The hero part: character, fit, style, and STR/AGI/VIT as bars. */
+function heroPartHTML(w: World, p: Player | null, style: StyleId | undefined): string {
+  if (!p?.character) return `<div class="dl-hero none"><span class="dl-label">Hero</span><span class="muted">No hero yet</span></div>`;
+  const ch = p.character as CharacterId;
+  const fit = fitOf(ch, { rules: new Set(w.rules), levels: w.levels });
+  const bar = (k: string, v: number) => `<span class="hs-stat"><i>${k}</i><span class="hs-bar"><span style="width:${Math.min(100, (v / STAT_TOP) * 100).toFixed(0)}%"></span></span><b>${v}</b></span>`;
+  return `<div class="dl-hero">
+      <span class="dl-label">Hero</span>
+      <span class="dl-who"><b>${esc(p.name)}</b> · ${esc(CHARACTER_WORDS[ch].name)} <span class="fit ${fit.verdict}">${esc(FIT_WORDS[fit.verdict])}</span> · ${esc(STYLE_WORDS[style ?? 'balanced'].name)} · level ${p.level}</span>
+      <span class="hero-stats">${bar('STR', p.str)}${bar('AGI', p.agi)}${bar('VIT', p.vit)}</span>
+    </div>`;
+}
+
+/** World details and hero details, side by side (stacked on a phone). */
+function twoPartsHTML(w: World, p: Player | null, style: StyleId | undefined, plain: boolean): string {
+  return `<div class="dl-parts">
+      <div class="dl-world"><span class="dl-label">World</span>${ruleStripHTML(w, plain)}</div>
+      ${heroPartHTML(w, p, style)}
+    </div>`;
 }
 
 function liveHTML(lane: Lane): string {
@@ -393,7 +510,7 @@ function liveHTML(lane: Lane): string {
   const best = g.world.deepest;
   return `<div class="dc-depth"><b>${g.run.depth}</b><span>depth${best > g.run.depth ? ` · best ${best}` : ''}</span></div>
     <div class="dc-hp ${tone}" title="Health ${p.hp}/${max}"><i style="width:${(share * 100).toFixed(0)}%"></i><span>♥ ${p.hp}/${max}</span></div>
-    <div class="dc-nums muted small">Level ${p.level} · ${p.kills} kills · turn ${g.run.turn}</div>`;
+    <div class="dc-nums muted small">${p.kills} kills · turn ${g.run.turn}</div>`;
 }
 
 function moreHTML(lane: Lane): string {
@@ -409,44 +526,34 @@ function buttonsHTML(lane: Lane, state: string): string {
       <button class="ghost" data-cmd="dash-ai" data-world="${id}">Let the AI pick</button>
       <button class="ghost" data-cmd="dash-stop" data-world="${id}">Stop</button>`;
   }
-  if (state === 'over') return `<button class="ghost" data-cmd="dash-remove" data-world="${id}">Take off live</button>`;
-  const main =
-    state === 'running'
-        ? `<button class="ghost" data-cmd="dash-stop" data-world="${id}">Stop</button>`
-        : `<button class="primary" data-cmd="dash-start" data-world="${id}">Start</button>`;
-  return `${main}<button class="ghost" data-cmd="dash-look" data-world="${id}">Look in</button><button class="ghost" data-cmd="dash-remove" data-world="${id}" title="Take it off the live view; it stays in your worlds, its hero where they were">Take off live</button>`;
+  if (state === 'over') return `<button class="ghost" data-cmd="dash-unpin" data-world="${id}">Unpin</button>`;
+  const main = state === 'running' ? `<button class="ghost" data-cmd="dash-stop" data-world="${id}">Stop</button>` : `<button class="primary" data-cmd="dash-start" data-world="${id}">▶ Run</button>`;
+  return `${main}<button class="ghost" data-cmd="dash-look" data-world="${id}">Look in</button><button class="ghost" data-cmd="dash-unpin" data-world="${id}" title="Take it off the top; it stays in your worlds, its hero where they were">Unpin</button>`;
 }
 
-const STATE_WORDS: Record<WorldState, string> = { new: 'Not entered yet', going: 'On the way down', fallen: 'Fallen', won: 'Reached the Heart' };
-
-/** One world in the list: its rules, where its hero is or how it ended, and what you can do with it. */
-function rowHTML(w: World, state: WorldState, lane: Lane | undefined, depth: number, full: boolean, plain: boolean): string {
-  const L = lexiconFor(w, plain);
-  const rules = RULE_ORDER.filter((r) => w.rules.includes(r));
+/** One world in the list: the world part, the hero part, where it stands, and what you can do. */
+function rowHTML(w: World, state: WorldState, lane: Lane | undefined, p: Player | null, style: StyleId | undefined, depth: number, full: boolean, plain: boolean): string {
   const end = w.history[w.history.length - 1];
-  const live = !!lane && !lane.game.run.over;
-  const where =
-    live
-      ? `<b class="dl-live">Live</b> · ${esc(lane!.game.run.player.name)} on depth ${lane!.game.run.depth}`
-      : state === 'going'
-        ? `${esc(STATE_WORDS.going)} · depth ${depth}`
-        : (state === 'fallen' || state === 'won') && end
-          ? `${esc(STATE_WORDS[state])} · ${esc(end.name)}, depth ${end.depth}${state === 'fallen' ? ` (${esc(end.cause.replace(/ on depth \d+$/, ''))})` : ''}`
-          : esc(STATE_WORDS[state]);
+  const pinned = !!lane && !lane.game.run.over;
+  const where = pinned
+    ? `<b class="dl-live">📌 Pinned${lane!.running ? ' · running' : ''}</b> · depth ${lane!.game.run.depth}`
+    : state === 'going'
+      ? `${esc(STATE_WORDS.going)} · depth ${depth}`
+      : (state === 'fallen' || state === 'won') && end
+        ? `${esc(STATE_WORDS[state])} on depth ${end.depth}${state === 'fallen' ? ` (${esc(end.cause.replace(/ on depth \d+$/, ''))})` : ''}`
+        : esc(STATE_WORDS[state]);
   const id = w.id;
-  const over = state === 'fallen' || state === 'won';
-  const btns = live
-    ? `<button class="primary" data-cmd="dash-look" data-world="${id}">Look in</button><button class="ghost" data-cmd="dash-remove" data-world="${id}">Take off live</button>`
-    : over
-      ? ''
-      : `<button class="primary" data-cmd="dash-play" data-world="${id}">${state === 'going' ? 'Play on' : 'Play'}</button>
-         <button class="ghost" data-cmd="dash-live" data-world="${id}" ${full ? `disabled title="${MAX_LANES} worlds are live; take one off first"` : ''}>Run live</button>`;
-  return `<li class="dash-row" data-state="${live ? 'live' : state}">
-      <div class="dl-main">
-        <h3>${esc(w.name)}</h3>
-        <span class="dl-where">${where}</span>
-        <div class="chips dc-rules">${rules.map((r) => `<span class="chip">${esc(L.rule(r).name)} ${levelOf({ rules: new Set(w.rules), levels: w.levels }, r)}</span>`).join('')}</div>
-      </div>
+  const pin = `<button class="ghost" data-cmd="dash-pin" data-world="${id}" ${full ? `disabled title="${MAX_LANES} worlds are pinned; unpin one first"` : ''}>📌 Pin</button>`;
+  const btns = pinned
+    ? `<button class="primary" data-cmd="dash-look" data-world="${id}">Look in</button><button class="ghost" data-cmd="dash-unpin" data-world="${id}">Unpin</button>`
+    : state === 'new'
+      ? `<button class="primary" data-cmd="dash-build" data-world="${id}">Build your hero</button>`
+      : state === 'ready' || state === 'going'
+        ? `<button class="primary" data-cmd="dash-play" data-world="${id}">${state === 'going' ? 'Play on' : 'Play'}</button>${pin}`
+        : '';
+  return `<li class="dash-row" data-state="${pinned ? 'pinned' : state}">
+      <div class="dl-top"><h3>${esc(w.name)}</h3><span class="dl-where">${where}</span></div>
+      ${twoPartsHTML(w, p, style, plain)}
       <div class="dl-btns">${btns}<button class="ghost danger" data-cmd="dash-forget" data-world="${id}">Forget</button></div>
     </li>`;
 }

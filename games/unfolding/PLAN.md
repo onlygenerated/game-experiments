@@ -48,7 +48,7 @@ Unranked candidates live in [IDEAS.md](IDEAS.md); bugs and minor fixes in [BACKL
 | 002 | [Rule dials in the game](bets/002-rule-dials-in-game.md) | Reshape into 003: starting with nothing isn't fun |
 | 003 | [Full rulebook from the start](bets/003-full-rulebook-from-the-start.md) | Keep: worlds read as different on the opening card; whether levels change play needs longer play |
 | 004 | [Characters that fit worlds](bets/004-characters-that-fit-worlds.md) | Reshape into 005: characters, fit badges and Behaviour stay; replaying a world with other characters dropped; visitors through portals instead |
-| 006 | [Many worlds at once](bets/006-many-worlds-at-once.md) | Keep: satisfying to watch; when to call the player needs work (I-06 Alerts) |
+| 006 | [Many worlds at once](bets/006-many-worlds-at-once.md) | Keep: satisfying to watch; when to call the player needs work (I-06 Alerts). Built: home of worlds, approve a hero, pin up to 3, look-in, take control, decisions that wait |
 
 Before bets: Phases 0–3 of the [old roadmap](archive/ROADMAP-2026-12.md), the branch
 simulator, run batches and expeditions, phone UI, illustrated map, Watch mode.

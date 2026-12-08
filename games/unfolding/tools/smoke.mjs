@@ -40,7 +40,19 @@ const shot = async (page, name) => OUT && page.screenshot({ path: `${OUT}/${name
 /** Home's way to start a world: create it (it lands first in the list, newest first), then Play it. */
 async function newWorld(page) {
   await page.click('[data-cmd="dash-new"]');
+  await page.click('.dash-row:first-child [data-cmd="dash-build"]');
+}
+
+/** Approve the hero built on the opening screens, then play them from home. */
+async function approveAndPlay(page) {
+  await page.click('[data-cmd="dash-approve"]');
   await page.click('.dash-row:first-child [data-cmd="dash-play"]');
+}
+
+/** From the game screen to home; if asked, the hero waits. */
+async function goHome(page) {
+  await page.click('.dash-backfab');
+  if (await page.isVisible('.home-ask')) await page.click('[data-cmd="dash-home-go"][data-run="0"]');
 }
 
 try {
@@ -89,9 +101,14 @@ try {
     await page.click('.modal.opening .opening-go [data-step="hero"]');
     ok(`${vp.name}: Back returns to the character screen, pick kept`, await page.isVisible('.modal.opening .hero-chip.on[data-char="lamplighter"]'));
     await page.click('.modal.opening .opening-steps [data-step="style"]');
-    if (vp.isMobile) await page.click('.modal.opening [data-cmd="dismiss"]');
+    ok(`${vp.name}: building a hero ends in Approve, not Descend`, (await page.isVisible('.modal.opening [data-cmd="dash-approve"]')) && !(await page.isVisible('.modal.opening [data-cmd="descend-watch"]')));
+    if (vp.isMobile) await page.click('.modal.opening [data-cmd="dash-approve"]');
     else await page.keyboard.press('Enter');
-    ok(`${vp.name}: the opening card closes`, !(await page.isVisible('.modal.opening')));
+    ok(`${vp.name}: approving goes home with the hero ready to play or pin`, (await page.isVisible('.dash-row[data-state="ready"] [data-cmd="dash-play"]')) && (await page.isVisible('.dash-row[data-state="ready"] [data-cmd="dash-pin"]')));
+    ok(`${vp.name}: the row shows the world's rule strip and the hero's stats`, (await page.locator('.dash-row .rule-strip .rs-cell').count()) === 13 && /Lamplighter/.test((await page.textContent('.dash-row .dl-hero')) ?? ''));
+    await shot(page, `${vp.name}-1e-home`);
+    await page.click('.dash-row [data-cmd="dash-play"]');
+    ok(`${vp.name}: Play opens the approved hero's world`, await page.isVisible('.board canvas'));
     // The walk-through below grows a world rule by rule, so it uses the old bare start.
     await page.goto(`${ORIGIN}/?rulebook=0`);
     await page.waitForTimeout(300);
@@ -573,7 +590,9 @@ try {
       ok(`${vp.name}: codex opens`, await page.isVisible('.modal.codex'));
       await page.keyboard.press('Escape');
     }
-    await page.click('.tb-leave');
+    await page.click('.dash-backfab');
+    ok(`${vp.name}: going home asks whether the AI keeps playing`, await page.isVisible('.home-ask [data-cmd="dash-home-go"][data-run="1"]'));
+    await page.click('[data-cmd="dash-home-go"][data-run="0"]');
     ok(`${vp.name}: home lists the world with a resumable run`, await page.isVisible('.dash-row [data-cmd="dash-play"] >> text=Play on'));
     await page.click('.dash-row [data-cmd="dash-play"] >> text=Play on');
     ok(`${vp.name}: resumed run keeps the rules`, (await page.evaluate(() => window.unfolding.game.world.rules.length)) === 6);
@@ -773,7 +792,7 @@ try {
     // Old Stone instead: make a few and check none comes up as anything else.
     const seen = new Set();
     for (let i = 0; i < (CLASSIC ? 4 : 80) && seen.size < 7; i++) {
-      if (await page.isVisible('[data-cmd="leave"]')) await page.click('[data-cmd="leave"]');
+      if (await page.isVisible('.dash-backfab')) await goHome(page);
       await newWorld(page);
       const info = await page.evaluate(() => {
         const a = window.unfolding;
