@@ -152,3 +152,33 @@
 .alert-row.soon { opacity: 0.55; }
 .alert-row .oslider { margin-top: 4px; }
 .alert-defaults .orders.alerts { padding-left: 0; }
+
+/* Bet 008: a world of variables. Descriptors up front, outliers as chips, every scale behind an arrow. */
+.wv-desc { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px; margin: 2px 0 8px; }
+.wv-desc > div { background: var(--bg-2); border-radius: 8px; padding: 6px 10px; }
+.wv-desc dt { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.wv-desc dd { margin: 0; font-weight: 700; font-size: 1rem; }
+.wv-desc.big dd { font-size: 1.15rem; }
+.wv-ico { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.wv-odd { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.wv-odd.none { margin: 0 0 6px; }
+.wv-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1.5px solid var(--bad); color: var(--text); font-size: 0.95rem; }
+.wv-chip.low { border-style: dashed; }
+.wv-chip .wv-ico { color: var(--bad); }
+.wv-chip i { font-style: normal; color: var(--muted); }
+.wv-more summary { cursor: pointer; color: var(--muted); padding: 6px 0; font-size: 0.95rem; min-height: 32px; }
+.wv-scales { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; gap: 10px; }
+.wv-scale { display: grid; grid-template-columns: 24px 7.5em minmax(0, 1fr) 2.4em; grid-template-areas: 'ico name bar val' '. ends ends ends' '. does does does'; gap: 2px 10px; align-items: center; }
+.wv-scale > .wv-ico { grid-area: ico; color: var(--muted); }
+.wv-name { grid-area: name; font-size: 1.05rem; }
+.wv-bar { grid-area: bar; position: relative; height: 12px; border-radius: 6px; background: var(--bg-2); }
+.wv-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 6px; background: var(--accent); }
+.wv-bar::after { content: ''; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; background: var(--muted); opacity: 0.6; }
+.wv-val { grid-area: val; text-align: right; font: 700 1.05rem/1 var(--mono, monospace); }
+.wv-ends { grid-area: ends; font-size: 0.8rem; }
+.wv-does { grid-area: does; font-size: 0.8rem; }
+.wv-scale.odd > .wv-ico, .wv-scale.odd .wv-val { color: var(--bad); }
+.wv-scale.odd .wv-bar i { background: var(--bad); }
+.wv-share { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0; font-size: 0.9rem; }
+.wv-flags { margin: 6px 0; padding-left: 18px; }
+.wv-head { font-size: 1rem; margin: 14px 0 6px; }

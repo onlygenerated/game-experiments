@@ -37,10 +37,9 @@ const ok = (label, v) => {
 };
 const shot = async (page, name) => OUT && page.screenshot({ path: `${OUT}/${name}.png` });
 
-/** Home's way to start a world: create it (it lands first in the list, newest first), then Play it. */
+/** Home's way to start a world: Create goes straight into its setup screens (bet 008). */
 async function newWorld(page) {
   await page.click('[data-cmd="dash-new"]');
-  await page.click('.dash-row:first-child [data-cmd="dash-build"]');
 }
 
 /** Approve the hero built on the opening screens, then play them from home. */
@@ -74,16 +73,15 @@ try {
     await newWorld(page);
     await page.waitForTimeout(200);
     ok(`${vp.name}: a new world opens on its rulebook card`, await page.isVisible('.modal.opening'));
-    const book = await page.evaluate(() => {
-      const rows = [...document.querySelectorAll('.modal.opening .book-rule')];
-      const g = window.unfolding.game;
-      const off = rows.filter((r) => !r.classList.contains('usual')).length;
-      const absent = rows.filter((r) => r.classList.contains('absent')).length;
-      const missing = ['peril', 'hunger', 'weight', 'durability', 'darkness', 'growth', 'things', 'elements', 'arcana', 'bestiary', 'commerce'].filter((r) => !g.world.rules.includes(r) || g.level(r) === 0).length;
-      return { n: rows.length, off, absent, missing, model: !!g.world.model };
-    });
-    // Bet 008: a world of variables has every rule at level 2 (its scales do the varying) until the UI's world card replaces this one.
-    ok(`${vp.name}: the card shows all 11 dialled rules (${book.n}), ${book.off} off the usual level, ${book.absent} absent of ${book.missing}`, book.n === 11 && (book.model ? book.off === 0 : book.off >= 2) && book.absent === book.missing);
+    // Bet 008: Create goes straight into setup; the World screen shows the descriptors and every scale.
+    const card = await page.evaluate(() => ({
+      desc: document.querySelectorAll('.modal.opening .wv-desc > div').length,
+      scales: document.querySelectorAll('.modal.opening .wv-scale').length,
+      odd: document.querySelectorAll('.modal.opening .wv-scale.odd').length,
+      chips: document.querySelectorAll('.modal.opening .wv-chip').length,
+      model: !!window.unfolding.game.world.model,
+    }));
+    ok(`${vp.name}: the World screen shows 4 descriptors and 12 scales, outliers called out (${card.odd} odd, ${card.chips} chips)`, card.model && card.desc === 4 && card.scales === 12 && card.odd === card.chips);
     await shot(page, `${vp.name}-1b-opening`);
     // Bet 004: three screens, world → character → behaviour, with Back and Next.
     await page.click('.modal.opening [data-cmd="opening-step"][data-step="hero"]');
@@ -115,7 +113,9 @@ try {
     if (vp.isMobile) await page.click('.modal.opening [data-cmd="dash-approve"]');
     else await page.keyboard.press('Enter');
     ok(`${vp.name}: approving goes home with the hero ready to play or pin`, (await page.isVisible('.dash-row[data-state="ready"] [data-cmd="dash-play"]')) && (await page.isVisible('.dash-row[data-state="ready"] [data-cmd="dash-pin"]')));
-    ok(`${vp.name}: the row shows the world's rule strip and the hero's stats`, (await page.locator('.dash-row .rule-strip .rs-cell').count()) === 13 && /Lamplighter/.test((await page.textContent('.dash-row .dl-hero')) ?? ''));
+    ok(`${vp.name}: the row shows the world's four descriptors and the hero's stats`, (await page.locator('.dash-row .wv-desc > div').count()) === 4 && /Lamplighter/.test((await page.textContent('.dash-row .dl-hero')) ?? ''));
+    await page.click('.dash-row .wv-more summary');
+    ok(`${vp.name}: the arrow opens all twelve scales`, (await page.locator('.dash-row .wv-scale').count()) === 12);
     await shot(page, `${vp.name}-1e-home`);
     const kept = await page.evaluate(() => { const a = window.unfolding; const id = a.store.worlds()[0].id; return a.dash.many.alertsOf(id).on.shop; });
     ok(`${vp.name}: the approved world keeps its alerts`, kept === 'pause');
