@@ -86,7 +86,7 @@ controlling follow their tactics.
 on their own while you set jobs and orders.
 **Defining:** Enormous simulation; emergent stories; per-announcement settings (pause, recentre,
 pop-up, log) for what interrupts you.
-**Cited in:** U I-06.
+**Cited in:** U I-06, bet [007](../games/unfolding/bets/007-alerts.md) (announcements).
 
 ### Dungeon Crawl Stone Soup (DCSS)
 **Genres:** classic roguelike.
@@ -94,7 +94,7 @@ pop-up, log) for what interrupts you.
 win by bringing back the Orb of Zot. Free and open source; playable in a browser.
 **Defining:** Species/background aptitudes; branches with their own layouts (caves, a maze);
 gods with followers; a WebTiles lobby where anyone can watch live games.
-**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), I-01, I-02, I-03, I-05, I-06 (`explore_stop`); bet [006](../games/unfolding/bets/006-many-worlds-at-once.md)
+**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), I-01, I-02, I-03, I-05, I-06 (`explore_stop`); bet [006](../games/unfolding/bets/006-many-worlds-at-once.md), bet [007](../games/unfolding/bets/007-alerts.md) (explore_stop).
 
 ### Factorio: Space Age
 **Genres:** factory building, automation.
@@ -115,7 +115,7 @@ on their own in real time.
 **How it works:** Real-time-with-pause party combat; you lead one character while the others
 follow "gambits".
 **Defining:** Gambits, player-written if/then rules for each ally; switch the leader any time.
-**Cited in:** U I-02, I-06, bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md); bet [006](../games/unfolding/bets/006-many-worlds-at-once.md)
+**Cited in:** U I-02, I-06, bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md); bet [006](../games/unfolding/bets/006-many-worlds-at-once.md), bet [007](../games/unfolding/bets/007-alerts.md) (HP thresholds).
 
 ### Football Manager
 **Genres:** sports management sim.

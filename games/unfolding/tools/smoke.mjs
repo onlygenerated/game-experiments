@@ -45,6 +45,7 @@ async function newWorld(page) {
 
 /** Approve the hero built on the opening screens, then play them from home. */
 async function approveAndPlay(page) {
+  if (!(await page.isVisible('[data-cmd="dash-approve"]'))) await page.click('.modal.opening .opening-steps [data-step="alerts"]');
   await page.click('[data-cmd="dash-approve"]');
   await page.click('.dash-row:first-child [data-cmd="dash-play"]');
 }
@@ -101,12 +102,27 @@ try {
     await page.click('.modal.opening .opening-go [data-step="hero"]');
     ok(`${vp.name}: Back returns to the character screen, pick kept`, await page.isVisible('.modal.opening .hero-chip.on[data-char="lamplighter"]'));
     await page.click('.modal.opening .opening-steps [data-step="style"]');
+    // Bet 007: a fourth screen, Alerts, where building ends.
+    await page.click('.modal.opening .opening-go [data-step="alerts"]');
+    ok(`${vp.name}: the Alerts screen offers Pause, Flag or Off per alert`, (await page.locator('.modal.opening .alert-row:not(.soon) .ochoice button').count()) >= 12);
+    await page.click('.modal.opening [data-cmd="dash-alert"][data-id="shop"][data-r="pause"]');
+    await page.click('.modal.opening [data-cmd="dash-alert-hp"][data-i="3"]');
+    const al = await page.evaluate(() => { const a = window.unfolding; return a.dash.many.alertsOf(a.game.world.id); });
+    ok(`${vp.name}: alert taps set this world's alerts (shop ${al.on.shop}, below ${al.hpPct})`, al.on.shop === 'pause' && al.hpPct === 0.5);
+    await shot(page, `${vp.name}-1d2-alerts`);
     ok(`${vp.name}: building a hero ends in Approve, not Descend`, (await page.isVisible('.modal.opening [data-cmd="dash-approve"]')) && !(await page.isVisible('.modal.opening [data-cmd="descend-watch"]')));
     if (vp.isMobile) await page.click('.modal.opening [data-cmd="dash-approve"]');
     else await page.keyboard.press('Enter');
     ok(`${vp.name}: approving goes home with the hero ready to play or pin`, (await page.isVisible('.dash-row[data-state="ready"] [data-cmd="dash-play"]')) && (await page.isVisible('.dash-row[data-state="ready"] [data-cmd="dash-pin"]')));
     ok(`${vp.name}: the row shows the world's rule strip and the hero's stats`, (await page.locator('.dash-row .rule-strip .rs-cell').count()) === 13 && /Lamplighter/.test((await page.textContent('.dash-row .dl-hero')) ?? ''));
     await shot(page, `${vp.name}-1e-home`);
+    const kept = await page.evaluate(() => { const a = window.unfolding; const id = a.store.worlds()[0].id; return a.dash.many.alertsOf(id).on.shop; });
+    ok(`${vp.name}: the approved world keeps its alerts`, kept === 'pause');
+    await page.click('.dash-row [data-cmd="dash-setup"]');
+    ok(`${vp.name}: Edit setup opens Behaviour, then Alerts ends in Done`, (await page.isVisible('.modal.opening .orders')) && /Edit setup/.test((await page.textContent('.modal.opening .eyebrow')) ?? ''));
+    await page.click('.modal.opening .opening-go [data-step="alerts"]');
+    await page.click('.modal.opening [data-cmd="dash-setup-done"]');
+    ok(`${vp.name}: Done goes back home`, await page.isVisible('.dash-screen .dash-row'));
     await page.click('.dash-row [data-cmd="dash-play"]');
     ok(`${vp.name}: Play opens the approved hero's world`, await page.isVisible('.board canvas'));
     // The walk-through below grows a world rule by rule, so it uses the old bare start.
