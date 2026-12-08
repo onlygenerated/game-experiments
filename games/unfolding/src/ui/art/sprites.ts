@@ -986,3 +986,65 @@ export function drawGrave(ctx: Ctx, cx: number, cy: number, c: number, color: st
   ctx.lineTo(cx + w * 0.5, top + w * 1.1);
   ctx.stroke();
 }
+
+/** Locked stairs (bet 008): the floor's key, a gold key with a slow bob. */
+export function drawKey(ctx: Ctx, cx: number, cy: number, c: number, color: string, t: number, still: boolean) {
+  const bob = still ? 0 : Math.sin(t * 2.2) * c * 0.03;
+  shadow(ctx, cx, cy + c * 0.3, c * 0.2);
+  ctx.save();
+  ctx.translate(cx, cy + bob);
+  ctx.rotate(-0.6);
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = Math.max(1.5, c * 0.08);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(-c * 0.18, 0, c * 0.12, 0, TAU);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-c * 0.06, 0);
+  ctx.lineTo(c * 0.3, 0);
+  ctx.moveTo(c * 0.2, 0);
+  ctx.lineTo(c * 0.2, c * 0.1);
+  ctx.moveTo(c * 0.28, 0);
+  ctx.lineTo(c * 0.28, c * 0.08);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Locked stairs (bet 008): a padlock over the stairs until the key is found. */
+export function drawLock(ctx: Ctx, sx: number, sy: number, c: number, color: string) {
+  const w = c * 0.34;
+  const h = c * 0.26;
+  const x = sx + c / 2 - w / 2;
+  const y = sy + c * 0.5;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(1.5, c * 0.06);
+  ctx.beginPath();
+  ctx.arc(sx + c / 2, y, w * 0.32, Math.PI, 0);
+  ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = '#1a1410';
+  ctx.beginPath();
+  ctx.arc(sx + c / 2, y + h * 0.42, Math.max(1, c * 0.035), 0, TAU);
+  ctx.fill();
+}
+
+/** Hunted (bet 008): a red ring under the hunter and a mark over its head, so it reads as the one that follows you. */
+export function drawHunterMark(ctx: Ctx, cx: number, cy: number, c: number, color: string, t: number, still: boolean) {
+  const pulse = still ? 1 : 0.75 + 0.25 * Math.sin(t * 4);
+  ctx.strokeStyle = alpha(color, 0.9 * pulse);
+  ctx.lineWidth = Math.max(1.5, c * 0.06);
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + c * 0.3, c * 0.36, c * 0.14, 0, 0, TAU);
+  ctx.stroke();
+  const y = cy - c * 0.52;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(cx - c * 0.13, y - c * 0.1);
+  ctx.lineTo(cx + c * 0.13, y - c * 0.1);
+  ctx.lineTo(cx, y + c * 0.06);
+  ctx.closePath();
+  ctx.fill();
+}
