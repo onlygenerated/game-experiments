@@ -11,7 +11,7 @@ import { CHARACTER_WORDS, FIT_WORDS, STYLE_WORDS } from '../theme/characters-tex
 import { fitOf } from '../rules/characters.ts';
 import { levelOf } from '../rules/dials.ts';
 import { WATCH_LABEL, WATCH_MS } from './autoplay.ts';
-import { ManyWorlds, MAX_LANES, type Lane } from './many-worlds.ts';
+import { ASK_WORDS, ManyWorlds, MAX_LANES, type Lane } from './many-worlds.ts';
 import { WatchStats, watchStatsHTML } from './watch-stats.ts';
 import type { App } from './app.ts';
 
@@ -54,10 +54,11 @@ export class Dashboard {
         <div class="dash-ctl">
           <button class="ghost" data-cmd="dash-all" data-on="1">Start all</button>
           <button class="ghost" data-cmd="dash-all" data-on="0">Stop all</button>
+          <button class="ghost dash-asks" data-cmd="dash-asks" aria-pressed="${this.asking}" title="When on, a world stops for level-ups and shrines until you decide">Wait for my calls</button>
           <span class="dash-speed" role="group" aria-label="Speed">${WATCH_LABEL.map((l, i) => `<button class="ghost" data-cmd="dash-speed" data-i="${i}" aria-pressed="${i === this.speed}">${l}</button>`).join('')}</span>
         </div>
       </header>
-      <p class="muted dash-lede">Each world plays itself. Tap a card to look in (you can take control there). Start or stop any world; a fallen hero's world can send its next heir.</p>
+      <p class="muted dash-lede">Each world plays itself. A world that needs your call stops and lights up its card. Tap a card to look in (you can take control there). Start or stop any world; a fallen hero's world can send its next heir.</p>
       <ul class="dash-grid"></ul>
       <section class="dash-add"></section>
     </div>`;
@@ -85,8 +86,10 @@ export class Dashboard {
     this.app.root.querySelector('.board')?.insertAdjacentHTML('beforeend', '<button class="dash-backfab" data-cmd="dash-back" aria-label="Back to all worlds">‹ All worlds</button>');
     this.app.liveStats = lane.stats;
     // Slice 1 rules: the AI makes every call (slice 3 will pause for them).
+    // Watch pauses for the same decisions the dashboard does.
     this.savedAsk = { ...this.app.watchAsk };
-    this.app.watchAsk = { shrine: false, schism: false, levelup: false };
+    this.app.watchAsk = { ...this.many.asks };
+    lane.waiting = null;
     this.app.watchSpeed = this.speed;
     if (wasRunning || lane.game.run.turn === 0) this.app.startWatch();
     this.schedule();
@@ -102,6 +105,8 @@ export class Dashboard {
     this.app.save();
     this.app.game = null;
     this.app.liveStats = new WatchStats();
+    // A "let the hero decide from now on" made while looking in carries over to the dashboard.
+    this.many.setAsks(this.app.watchAsk);
     if (this.savedAsk) this.app.watchAsk = this.savedAsk;
     lane.watched = false;
     lane.running = ai && !lane.game.run.over;
@@ -114,6 +119,11 @@ export class Dashboard {
     this.many.save(lane);
     this.screen();
     this.schedule();
+  }
+
+  /** Whether worlds wait for your decisions at all. */
+  get asking(): boolean {
+    return Object.values(this.many.asks).some(Boolean);
   }
 
   /** Stop the clock without drawing anything (another screen is taking over). */
@@ -134,6 +144,15 @@ export class Dashboard {
         return this.lookIn(id);
       case 'dash-back':
         return this.back();
+      case 'dash-ai':
+        this.many.aiDecides(id);
+        break;
+      case 'dash-asks': {
+        const on = !this.asking;
+        this.many.setAsks({ levelup: on, shrine: on, schism: on });
+        this.app.root.querySelector('.dash-asks')?.setAttribute('aria-pressed', String(on));
+        break;
+      }
       case 'dash-start':
         this.many.setRunning(id, true);
         break;
@@ -178,7 +197,21 @@ export class Dashboard {
     const moves = this.speed === WATCH_MS.length - 1 ? 2 : 1;
     for (let i = 0; i < moves; i++) this.many.stepAll();
     this.paint(false);
+    this.flagBack();
     this.schedule();
+  }
+
+  /** While you look in on one world, the way back shows how many others wait for you. */
+  private flagBack() {
+    if (!this.looking) return;
+    const fab = this.app.root.querySelector<HTMLElement>('.dash-backfab');
+    if (!fab) return;
+    const n = this.many.waiting.filter((l) => l !== this.looking).length;
+    const text = n ? `‹ All worlds · ${n} waiting` : '‹ All worlds';
+    if (fab.textContent !== text) {
+      fab.textContent = text;
+      fab.classList.toggle('waiting', n > 0);
+    }
   }
 
   /** Rebuild the grid (worlds added or removed) and the add-a-world panel. */
@@ -216,7 +249,7 @@ export class Dashboard {
     for (const lane of this.many.lanes) {
       const card = this.app.root.querySelector<HTMLElement>(`.dash-card[data-lane="${lane.worldId}"]`);
       if (!card) continue;
-      const state = lane.game.run.over ? 'over' : lane.running ? 'running' : 'stopped';
+      const state = lane.game.run.over ? 'over' : lane.running && lane.waiting ? 'waiting' : lane.running ? 'running' : 'stopped';
       card.dataset.state = state;
       const headKey = `${lane.game.run.gen}|${lane.game.run.player.character ?? ''}`;
       const head = card.querySelector<HTMLElement>('.dc-head')!;
@@ -226,8 +259,9 @@ export class Dashboard {
       }
       card.querySelector<HTMLElement>('.dc-live')!.innerHTML = liveHTML(lane);
       const btns = card.querySelector<HTMLElement>('.dc-btns')!;
-      if (btns.dataset.key !== state) {
-        btns.dataset.key = state;
+      const btnKey = `${state}|${lane.waiting ?? ''}`;
+      if (btns.dataset.key !== btnKey) {
+        btns.dataset.key = btnKey;
         btns.innerHTML = buttonsHTML(lane, state);
       }
     }
@@ -263,6 +297,12 @@ function liveHTML(lane: Lane): string {
 
 function buttonsHTML(lane: Lane, state: string): string {
   const id = lane.worldId;
+  if (state === 'waiting' && lane.waiting) {
+    return `<p class="dc-ask">Your call: ${ASK_WORDS[lane.waiting]}</p>
+      <button class="primary" data-cmd="dash-look" data-world="${id}">Decide</button>
+      <button class="ghost" data-cmd="dash-ai" data-world="${id}">Let the AI pick</button>
+      <button class="ghost" data-cmd="dash-stop" data-world="${id}">Stop</button>`;
+  }
   const main =
     state === 'over'
       ? `<button class="primary" data-cmd="dash-next" data-world="${id}">Send the next heir</button>`

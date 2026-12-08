@@ -69,3 +69,11 @@
   color: #f2e8d4;
   font: 700 14px/1 system-ui, sans-serif;
 }
+/* Slice 3: a world waiting for your call lights up its card. */
+.dash-asks[aria-pressed='true'] { border-color: var(--gold); color: var(--gold); }
+.dash-card[data-state='waiting'] { border-color: var(--gold); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 45%, transparent), 0 0 22px color-mix(in srgb, var(--gold) 30%, transparent); animation: dash-wait 1.6s ease-in-out infinite; }
+@keyframes dash-wait { 50% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 20%, transparent), 0 0 8px transparent; } }
+.dc-btns { flex-wrap: wrap; }
+.dc-ask { flex-basis: 100%; margin: 0; font-weight: 700; color: var(--gold); }
+.dash-backfab.waiting { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 14px color-mix(in srgb, var(--gold) 45%, transparent); }
+@media (prefers-reduced-motion: reduce) { .dash-card[data-state='waiting'] { animation: none; } }
