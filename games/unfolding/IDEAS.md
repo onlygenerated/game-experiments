@@ -168,3 +168,11 @@ intensive."
 - **Fits:** A slice for bet 006, between slice 1 (dashboard) and slice 2 (look in): it answers the
   fun-test question "did a card ever make you want to look in?" with something to see. Could
   replace some of the card's text stats if space is tight on a phone.
+- **Built (2026-12-08, UI):** `src/ui/mini-view.ts` draws a 9×7-tile crop around the hero on
+  each dashboard card (floors, walls, stairs, items, foes with health bars, the hero; darkness
+  dims what the hero can't see now; no lighting, glow, props, animation or effects), at most
+  2× pixel density, redrawn only when that world has moved, about 6 times a second. Measured
+  on a 390×844 phone viewport, four worlds at 10×: about 24 mini draws a second at 0.3 ms
+  each (1.3 ms with the CPU throttled 4×), page still at 57–60 fps, and the worlds' pace
+  within 2% of the same run with the mini views hidden. Drawing the minis before the card text
+  changes avoids a forced layout that otherwise tripled their cost.

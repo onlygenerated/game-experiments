@@ -34,8 +34,13 @@
 .dc-who .fit.hard { color: var(--bad); }
 .dc-rules { margin-top: 6px; gap: 4px; }
 .dc-rules .chip { font-size: 0.72rem; padding: 1px 6px; }
-.dc-live { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: center; }
-.dc-depth { grid-row: span 2; display: grid; justify-items: center; min-width: 3.4em; }
+.dc-row { display: grid; grid-template-columns: minmax(0, 46%) minmax(0, 1fr); gap: 10px; align-items: center; }
+/* I-05: the live mini view around the hero. */
+.dc-mini { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line-2); background: #07080c; image-rendering: auto; }
+.dc-live { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; }
+.dc-live .dc-hp, .dc-live .dc-nums { grid-column: 1 / -1; }
+.dc-more { display: grid; gap: 8px; }
+.dc-depth { display: flex; align-items: baseline; gap: 6px; }
 .dc-depth b { font: 700 2rem/1 var(--mono, monospace); color: var(--gold); }
 .dc-depth span { font-size: 0.72rem; color: var(--muted); }
 .dc-hp { position: relative; height: 18px; border-radius: 9px; background: var(--bg-2); overflow: hidden; border: 1px solid var(--line); }
@@ -43,9 +48,9 @@
 .dc-hp.warn i { background: var(--warn); }
 .dc-hp.bad i { background: var(--bad); }
 .dc-hp span { position: relative; display: block; padding-left: 8px; font: 700 12px/16px var(--mono, monospace); }
-.dc-live .watch-stats.in-card { position: static; grid-column: 1 / -1; justify-self: start; cursor: default; box-shadow: none; padding-right: 12px; }
-.dc-live .watch-stats.in-card .ws-toggle { display: none; }
-.dc-last { grid-column: 1 / -1; margin: 0; min-height: 2.6em; color: var(--text); opacity: 0.85; }
+.dc-more .watch-stats.in-card { position: static; justify-self: start; cursor: default; box-shadow: none; padding-right: 12px; }
+.dc-more .watch-stats.in-card .ws-toggle { display: none; }
+.dc-last { margin: 0; min-height: 2.6em; color: var(--text); opacity: 0.85; }
 .dc-btns { display: flex; gap: 8px; }
 .dc-btns .primary, .dc-btns .ghost:first-child { flex: 1; }
 .dash-add { margin-top: 16px; display: grid; gap: 8px; justify-items: start; }

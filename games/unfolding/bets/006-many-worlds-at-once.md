@@ -53,6 +53,9 @@ your decisions) become the play.
   turns the pauses off and on (saved per browser); Watch's "let the hero decide from now on"
   while looking in carries over. While you look in on one world, "‹ All worlds · 2 waiting"
   shows how many others are waiting.
+- **Mini view** ([I-05](../IDEAS.md#i-05-live-mini-view-on-each-world-card)): each card shows a
+  live 9×7-tile crop of the map around its hero, so you can see fights and finds without
+  looking in.
 - Preview: https://claude.ai/artifact/VytmNv4SbNdLkabv4PKzut
 
 ## Fun test

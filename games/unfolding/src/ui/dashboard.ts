@@ -13,6 +13,7 @@ import { levelOf } from '../rules/dials.ts';
 import { WATCH_LABEL, WATCH_MS } from './autoplay.ts';
 import { ASK_WORDS, ManyWorlds, MAX_LANES, type Lane } from './many-worlds.ts';
 import { WatchStats, watchStatsHTML } from './watch-stats.ts';
+import { drawMini, MINI_H, MINI_W } from './mini-view.ts';
 import type { App } from './app.ts';
 
 /** Cards redraw at most this often, however fast the worlds play. */
@@ -26,6 +27,9 @@ export class Dashboard {
   private open = false;
   /** Slice 2: the world you are looking in on, full screen. The other worlds keep playing. */
   looking: Lane | null = null;
+  /** Time spent drawing mini views, and how many, for checking their cost (read from the console). */
+  miniMs = 0;
+  miniDraws = 0;
   /** Watch's decision pauses, put back when you return to the dashboard. */
   private savedAsk: App['watchAsk'] | null = null;
 
@@ -223,7 +227,8 @@ export class Dashboard {
         (l) => `<li class="dash-card" data-lane="${l.worldId}">
           <div class="dc-look" data-cmd="dash-look" data-world="${l.worldId}" role="button" tabindex="0" title="Look in on this world">
             <div class="dc-head"></div>
-            <div class="dc-live"></div>
+            <div class="dc-row"><canvas class="dc-mini" style="aspect-ratio:${MINI_W}/${MINI_H}" aria-hidden="true"></canvas><div class="dc-live"></div></div>
+            <div class="dc-more"></div>
           </div>
           <div class="dc-btns"></div>
         </li>`,
@@ -246,6 +251,17 @@ export class Dashboard {
     const now = performance.now();
     if (this.looking || (!force && now - this.paintedAt < PAINT_MS)) return;
     this.paintedAt = now;
+    // The mini views first (I-05), before any text changes, so reading their size doesn't force
+    // a fresh layout. Each is redrawn only when its world has moved since its last frame.
+    for (const lane of this.many.lanes) {
+      const mini = this.app.root.querySelector<HTMLCanvasElement>(`.dash-card[data-lane="${lane.worldId}"] .dc-mini`);
+      const at = `${lane.game.run.gen}|${lane.game.run.turn}|${lane.game.run.depth}`;
+      if (!mini || mini.dataset.at === at) continue;
+      const t0 = performance.now();
+      if (drawMini(mini, lane.game)) mini.dataset.at = at;
+      this.miniMs += performance.now() - t0;
+      this.miniDraws++;
+    }
     for (const lane of this.many.lanes) {
       const card = this.app.root.querySelector<HTMLElement>(`.dash-card[data-lane="${lane.worldId}"]`);
       if (!card) continue;
@@ -258,6 +274,7 @@ export class Dashboard {
         head.innerHTML = headHTML(lane, this.app.options.plainLabels);
       }
       card.querySelector<HTMLElement>('.dc-live')!.innerHTML = liveHTML(lane);
+      card.querySelector<HTMLElement>('.dc-more')!.innerHTML = moreHTML(lane);
       const btns = card.querySelector<HTMLElement>('.dc-btns')!;
       const btnKey = `${state}|${lane.waiting ?? ''}`;
       if (btns.dataset.key !== btnKey) {
@@ -290,8 +307,11 @@ function liveHTML(lane: Lane): string {
   const best = g.world.deepest;
   return `<div class="dc-depth"><b>${g.run.depth}</b><span>depth${best > g.run.depth ? ` · best ${best}` : ''}</span></div>
     <div class="dc-hp ${tone}" title="Health ${p.hp}/${max}"><i style="width:${(share * 100).toFixed(0)}%"></i><span>♥ ${p.hp}/${max}</span></div>
-    <div class="dc-nums muted small">Level ${p.level} · ${p.kills} kills · turn ${g.run.turn}</div>
-    <div class="watch-stats in-card">${watchStatsHTML(g, lane.stats)}</div>
+    <div class="dc-nums muted small">Level ${p.level} · ${p.kills} kills · turn ${g.run.turn}</div>`;
+}
+
+function moreHTML(lane: Lane): string {
+  return `<div class="watch-stats in-card">${watchStatsHTML(lane.game, lane.stats)}</div>
     <p class="dc-last small">${esc(lane.last)}</p>`;
 }
 
