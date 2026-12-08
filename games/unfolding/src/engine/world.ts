@@ -8,7 +8,7 @@ import type { PremiseId } from '../theme/premise.ts';
 import type { Genome, RuleId, RunState, SpaceId, TimeId, World } from './types.ts';
 import { NEUTRAL, parseAlmanac, rollAlmanac, rollRulebook, withOverrides, type Almanac } from './almanac.ts';
 import { isDialled } from '../rules/dials.ts';
-import { almanacOf, rollModel, withModelOverrides, type WorldModel } from '../rules/world-model.ts';
+import { almanacOf, FLOOR_TYPE_IDS, rollModel, withModelOverrides, type FloorTypeId, type WorldModel } from '../rules/world-model.ts';
 
 export const WORLD_VERSION = 4;
 
@@ -170,7 +170,8 @@ export function newWorld(seed: number, look?: Look, opts: WorldOpts = {}): World
   else delete genome.axioms.time;
   // A world of variables builds its floors in its Layout's shape.
   const model = opts.model ? withModelOverrides(rollModel(seed), typeof opts.almanac === 'string' ? opts.almanac : null) : null;
-  if (model) genome.axioms.space = model.descriptors.layout === 'caverns' ? 'caverns' : 'rooms';
+  // A world of variables picks each floor's shape from its floor shares (I-07), not from Space.
+  if (model) genome.axioms.space = 'rooms';
   const naming = PREMISES[genome.premise].naming;
   return {
     version: WORLD_VERSION,
@@ -368,6 +369,12 @@ export function migrateWorld(w: World): World {
   if (v < 4) {
     // v3: no Heart. Old worlds keep rooms and turns, and get a Heart for their first Age.
     out = { ...out, age: out.age ?? 1, heart: out.heart ?? rollHeart(out.seed, 1), ages: out.ages ?? [] };
+  }
+  if (out.model && !out.model.floors) {
+    // Saved before floor types (I-07): the world's one Layout becomes its only floor type.
+    const layout = (out.model.descriptors as { layout?: string }).layout;
+    const only = (FLOOR_TYPE_IDS as readonly string[]).includes(layout ?? '') ? (layout as FloorTypeId) : 'rooms';
+    out = { ...out, model: { ...out.model, floors: Object.fromEntries(FLOOR_TYPE_IDS.map((t) => [t, t === only ? 100 : 0])) as Record<FloorTypeId, number> } };
   }
   return out.version === WORLD_VERSION ? out : { ...out, version: WORLD_VERSION };
 }

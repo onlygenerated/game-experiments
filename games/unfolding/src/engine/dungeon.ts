@@ -2,6 +2,7 @@ import { almanacFloor, type Almanac } from './almanac.ts';
 import { hashSeed, Rng } from './rng.ts';
 import { BALANCE as B } from './balance.ts';
 import { T_FLOOR, T_HEART, T_STAIRS, T_UP, T_WALL, type Element, type Floor, type Pos, type Rect } from './types.ts';
+import type { FloorTypeId } from '../rules/world-model.ts';
 
 export const MAP_W = 48;
 export const MAP_H = 28;
@@ -82,8 +83,8 @@ export interface LayoutOpts {
   sprawl: boolean;
   /** Shape of Space is Caverns: open caves instead of rooms and corridors. */
   caverns?: boolean;
-  /** Layout is Maze (bet 008): one-tile corridors with a few loops and small chambers. */
-  maze?: boolean;
+  /** A world of variables: this floor's type (I-07). Overrides `caverns`. */
+  type?: FloorTypeId;
   /** The deepest floor of this Age: the way down is the Heart. */
   heart?: boolean;
   /** The world almanac: its hazard lines thin out, add or recolour stones. */
@@ -97,12 +98,32 @@ export interface LayoutOpts {
  * arrives mid-floor the room you're standing in is already part of it.
  */
 export function generateLayout(worldSeed: number, depth: number, opts: LayoutOpts = { halls: true, sprawl: false }): Floor {
-  const full = opts.maze ? mazeLayout(worldSeed, depth) : opts.caverns ? caveLayout(worldSeed, depth, opts.sprawl) : fullLayout(worldSeed, depth, opts.sprawl);
+  const type = opts.type ?? (opts.caverns ? 'caverns' : 'rooms');
+  const full = buildFloor(type, worldSeed, depth, opts.sprawl);
   almanacFloor(full, worldSeed, depth, opts.almanac);
-  const floor = opts.halls ? full : opts.caverns || opts.maze ? soloCave(full) : soloLayout(full);
-  if (opts.caverns) floor.caverns = true;
+  const open = type !== 'rooms' && type !== 'warrens' && type !== 'ruins';
+  const floor = opts.halls ? full : open ? soloCave(full) : soloLayout(full);
+  if (type === 'caverns') floor.caverns = true;
+  if (opts.type) floor.type = type;
   if (opts.heart) markHeart(floor);
   return floor;
+}
+
+function buildFloor(type: FloorTypeId, seed: number, depth: number, sprawl: boolean): Floor {
+  switch (type) {
+    case 'caverns':
+      return caveLayout(seed, depth, sprawl);
+    case 'maze':
+      return mazeLayout(seed, depth);
+    case 'hall':
+      return hallLayout(seed, depth);
+    case 'warrens':
+      return fullLayout(seed, depth, sprawl, WARRENS);
+    case 'ruins':
+      return ruinLayout(seed, depth, sprawl);
+    default:
+      return fullLayout(seed, depth, sprawl);
+  }
 }
 
 /** The way down becomes the Heart. */
@@ -150,14 +171,26 @@ function soloLayout(full: Floor): Floor {
   };
 }
 
-function fullLayout(worldSeed: number, depth: number, sprawl: boolean): Floor {
-  const rng = new Rng(hashSeed(worldSeed, 'layout', depth));
+/** How a rooms-and-corridors floor is drawn: room count, sizes, extra loops. */
+interface RoomShape {
+  tag: string;
+  count: [number, number];
+  w: [number, number];
+  h: [number, number];
+  loops: number;
+}
+const ROOMS: RoomShape = { tag: 'layout', count: [7, 10], w: [4, 10], h: [3, 6], loops: 2 };
+/** Warrens (I-07): many small rooms, packed close, with more loops. */
+const WARRENS: RoomShape = { tag: 'warrens', count: [15, 20], w: [3, 5], h: [3, 4], loops: 6 };
+
+function fullLayout(worldSeed: number, depth: number, sprawl: boolean, shape: RoomShape = ROOMS): Floor {
+  const rng = new Rng(hashSeed(worldSeed, shape.tag, depth));
   const tiles = new Array<number>(MAP_W * MAP_H).fill(T_WALL);
   const rooms: Rect[] = [];
-  const target = rng.int(7, 10) + (sprawl ? 3 : 0);
+  const target = rng.int(shape.count[0], shape.count[1]) + (sprawl ? 3 : 0);
   for (let tries = 0; tries < 300 && rooms.length < target; tries++) {
-    const w = rng.int(4, 10);
-    const h = rng.int(3, 6);
+    const w = rng.int(shape.w[0], shape.w[1]);
+    const h = rng.int(shape.h[0], shape.h[1]);
     const r = { x: rng.int(1, MAP_W - w - 2), y: rng.int(1, MAP_H - h - 2), w, h };
     const overlaps = rooms.some(
       (o) => r.x - 1 < o.x + o.w && r.x + r.w + 1 > o.x && r.y - 1 < o.y + o.h && r.y + r.h + 1 > o.y,
@@ -170,7 +203,7 @@ function fullLayout(worldSeed: number, depth: number, sprawl: boolean): Floor {
   rooms.sort((a, b) => a.x - b.x);
   for (const r of rooms) carveRoom(tiles, r);
   for (let i = 1; i < rooms.length; i++) carveCorridor(tiles, center(rooms[i - 1]), center(rooms[i]), rng);
-  for (let k = 0; k < 2 && rooms.length > 3; k++) {
+  for (let k = 0; k < shape.loops && rooms.length > 3; k++) {
     const a = rng.int(0, rooms.length - 1);
     const b = rng.int(0, rooms.length - 1);
     if (a !== b) carveCorridor(tiles, center(rooms[a]), center(rooms[b]), rng);
@@ -408,6 +441,62 @@ function soloCave(full: Floor): Floor {
     explored: new Array<number>(MAP_W * MAP_H).fill(0),
     solo: true,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Pillared hall (I-07): one great open hall with rows of pillars and a ring of
+// alcoves, so there is cover but no corridor to hold.
+// ---------------------------------------------------------------------------
+
+function hallLayout(worldSeed: number, depth: number): Floor {
+  const rng = new Rng(hashSeed(worldSeed, 'hall', depth));
+  const tiles = new Array<number>(MAP_W * MAP_H).fill(T_WALL);
+  const hall = { x: 3, y: 3, w: MAP_W - 6, h: MAP_H - 6 };
+  carveRoom(tiles, hall);
+  const step = rng.pick([3, 4]);
+  const ox = rng.int(0, step - 1);
+  const oy = rng.int(0, 2);
+  for (let y = hall.y + 1 + oy; y < hall.y + hall.h - 1; y += 3)
+    for (let x = hall.x + 1 + ox; x < hall.x + hall.w - 1; x += step) if (!rng.chance(B.hall.gap)) tiles[y * MAP_W + x] = T_WALL;
+  // Alcoves in the outer wall.
+  for (let k = 0; k < B.hall.alcoves; k++) {
+    const side = rng.int(0, 3);
+    const along = side < 2 ? rng.int(hall.x + 1, hall.x + hall.w - 3) : rng.int(hall.y + 1, hall.y + hall.h - 3);
+    const r = side === 0 ? { x: along, y: 1, w: 2, h: 2 } : side === 1 ? { x: along, y: MAP_H - 3, w: 2, h: 2 } : side === 2 ? { x: 1, y: along, w: 2, h: 2 } : { x: MAP_W - 3, y: along, w: 2, h: 2 };
+    carveRoom(tiles, r);
+  }
+  keepLargest(tiles);
+  return { ...openFloor(tiles, rng, depth), hall: true };
+}
+
+// ---------------------------------------------------------------------------
+// Ruins (I-07): rooms and corridors whose walls have fallen in places.
+// ---------------------------------------------------------------------------
+
+function ruinLayout(worldSeed: number, depth: number, sprawl: boolean): Floor {
+  const f = fullLayout(hashSeed(worldSeed, 'ruins-plan'), depth, sprawl);
+  const rng = new Rng(hashSeed(worldSeed, 'ruins', depth));
+  const t = f.tiles;
+  const open = (i: number) => t[i] !== T_WALL;
+  const fall: number[] = [];
+  for (let y = 2; y < MAP_H - 2; y++)
+    for (let x = 2; x < MAP_W - 2; x++) {
+      const i = y * MAP_W + x;
+      if (open(i)) continue;
+      const n = [i - 1, i + 1, i - MAP_W, i + MAP_W].filter(open).length;
+      if (n >= 2 && rng.chance(B.ruins.fall)) fall.push(i);
+    }
+  for (const i of fall) t[i] = T_FLOOR;
+  // Rubble: fallen stone inside rooms (never in a corridor, so nothing is cut off).
+  const keep = new Set([f.start, f.stairs, ...(f.shrine ? [f.shrine.pos] : [])].map((p) => idx(f, p.x, p.y)));
+  for (const r of f.rooms)
+    for (let y = r.y + 1; y < r.y + r.h - 1; y++)
+      for (let x = r.x + 1; x < r.x + r.w - 1; x++) {
+        const i = y * MAP_W + x;
+        if (!keep.has(i) && DIRS.every((d) => open(i + d.x + d.y * MAP_W)) && rng.chance(B.ruins.rubble)) t[i] = T_WALL;
+      }
+  keepLargest(t);
+  return { ...f, ruins: true };
 }
 
 // ---------------------------------------------------------------------------

@@ -73,7 +73,8 @@ describe('branch simulator', () => {
       expect(tree.nodes.size).toBe(61);
       expect(g.run.depth).toBeGreaterThanOrEqual(1);
     }
-  });
+    // Floor types (bet 009): maze floors make autopilot steps slower, not stuck (~1 s a world).
+  }, 30000);
 });
 
 describe('simulator dials', () => {

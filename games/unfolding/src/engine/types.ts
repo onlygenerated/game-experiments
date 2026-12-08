@@ -1,7 +1,7 @@
 import type { HarmId } from '../rules/harm.ts';
 import type { PremiseId } from '../theme/premise.ts';
 import type { Almanac } from './almanac.ts';
-import type { PotionId, WorldModel } from '../rules/world-model.ts';
+import type { FloorTypeId, PotionId, WorldModel } from '../rules/world-model.ts';
 import type { CharacterId, StyleId } from '../rules/characters.ts';
 import type { Orders } from '../sim/batch.ts';
 
@@ -98,6 +98,11 @@ export interface Floor {
   caverns?: boolean;
   /** Generated as a maze (bet 008 Layout). */
   maze?: boolean;
+  /** Generated as a pillared hall, or as ruins (I-07). */
+  hall?: boolean;
+  ruins?: boolean;
+  /** A world of variables: this floor's type (I-07). */
+  type?: FloorTypeId;
   /** Locked stairs (bet 008 flag): where this floor's key lies; null once found. Absent: the stairs aren't locked. */
   key?: Pos | null;
   /** Drift: turns since this floor last rearranged itself, and how many times it has. */
