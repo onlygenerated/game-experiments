@@ -11,6 +11,10 @@ import { explorerAction } from '../__tests__/bot.ts';
 import { styleOrders, toExplorer, type Orders } from '../sim/batch.ts';
 import { CHARACTER_IDS, fitOf, type CharacterId } from '../rules/characters.ts';
 import { WatchStats } from './watch-stats.ts';
+import type { AskKind } from './autoplay.ts';
+
+/** Slice 3: the decisions a world waits for you on, in words. */
+export const ASK_WORDS: Record<AskKind, string> = { levelup: 'a level-up', shrine: 'a rule shrine', schism: 'a schism shrine' };
 
 /** At most this many worlds on the dashboard at once. */
 export const MAX_LANES = 4;
@@ -18,6 +22,8 @@ export const MAX_LANES = 4;
 const SAVE_MS = 2000;
 /** Which worlds are on the dashboard, in order (saved per browser). */
 const LANES_KEY = 'unfolding.dashboard.v1';
+/** Whether worlds wait for your decisions (saved per browser). */
+const ASKS_KEY = 'unfolding.dashboard.asks.v1';
 
 export interface Lane {
   worldId: string;
@@ -25,6 +31,10 @@ export interface Lane {
   rng: Rng;
   stats: WatchStats;
   running: boolean;
+  /** You are looking in on this world: the game screen plays it, so the dashboard leaves it alone. */
+  watched: boolean;
+  /** Slice 3: the decision this world is waiting on you for, if any. */
+  waiting: AskKind | null;
   savedAt: number;
   /** The last thing worth reading from this world's log. */
   last: string;
@@ -51,6 +61,8 @@ export function laneOrders(game: Game): Orders {
 
 export class ManyWorlds {
   lanes: Lane[] = [];
+  /** Which decisions make a world stop and wait for you (on by default: your calls are the play). */
+  asks: Record<AskKind, boolean> = { levelup: true, shrine: true, schism: true };
   private clock: () => number;
 
   constructor(
@@ -60,6 +72,41 @@ export class ManyWorlds {
     clock?: () => number,
   ) {
     this.clock = clock ?? (() => Date.now());
+    try {
+      const saved = JSON.parse(this.kv.getItem(ASKS_KEY) ?? 'null');
+      if (saved && typeof saved === 'object') this.asks = { ...this.asks, ...saved };
+    } catch {
+      /* keep the defaults */
+    }
+  }
+
+  /** Change which decisions worlds wait for (from the dashboard or from Watch's hand-over). */
+  setAsks(asks: Record<AskKind, boolean>) {
+    this.asks = { ...asks };
+    try {
+      this.kv.setItem(ASKS_KEY, JSON.stringify(this.asks));
+    } catch {
+      /* private mode */
+    }
+  }
+
+  /** Worlds waiting for a decision from you. */
+  get waiting(): Lane[] {
+    return this.lanes.filter((l) => l.waiting && !l.game.run.over);
+  }
+
+  /** The decision this world would wait on you for right now, if any. */
+  askOf(lane: Lane): AskKind | null {
+    const k = lane.game.run.pending?.kind;
+    return k && k in this.asks && this.asks[k as AskKind] ? (k as AskKind) : null;
+  }
+
+  /** Let the AI make the one decision this world is waiting on, and carry on. */
+  aiDecides(worldId: string) {
+    const lane = this.lane(worldId);
+    if (!lane || !lane.waiting) return;
+    lane.waiting = null;
+    this.step(lane, true);
   }
 
   /** Bring back the worlds that were on the dashboard last time (all stopped). */
@@ -153,18 +200,28 @@ export class ManyWorlds {
   stepAll(): boolean {
     let moved = false;
     for (const lane of this.lanes) {
-      if (lane.running) moved = this.step(lane) || moved;
+      if (lane.running && !lane.watched) moved = this.step(lane) || moved;
     }
     return moved;
   }
 
-  /** One move in this world: the bot decides everything, including level-ups (slice 3 will ask you). */
-  step(lane: Lane): boolean {
+  /** One move in this world. A decision you asked to make stops it until you make it (or let the AI). */
+  step(lane: Lane, force = false): boolean {
     const game = lane.game;
     if (game.run.over) {
       lane.running = false;
       return false;
     }
+    const ask = force ? null : this.askOf(lane);
+    if (ask) {
+      if (lane.waiting !== ask) {
+        lane.waiting = ask;
+        lane.last = `${game.run.player.name} waits for your call on ${ASK_WORDS[ask]}.`;
+        this.save(lane);
+      }
+      return false;
+    }
+    lane.waiting = null;
     const p = game.run.player;
     const before = { hp: p.hp, depth: game.run.depth };
     const foesBefore = new Map(game.run.monsters.map((m) => [m.id, { hp: m.hp }]));
@@ -219,6 +276,8 @@ export class ManyWorlds {
       rng: new Rng((game.world.seed ^ (run.gen * 2654435761) ^ run.turn) >>> 0),
       stats: new WatchStats(),
       running: false,
+      watched: false,
+      waiting: null,
       savedAt: 0,
       last: run.over ? (run.cause ?? 'The run is over.') : run.turn ? `${run.player.name} is on depth ${run.depth}.` : `${run.player.name} sets out.`,
     };

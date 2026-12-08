@@ -1,5 +1,5 @@
 # 006 Many worlds at once
-Status: Slice 1 built · Stream: UI (dashboard, look-in view), small mechanics if needed · Opened 2026-12-08
+Status: Slices 1–3 built, awaiting play · Stream: UI (dashboard, look-in view), small mechanics if needed · Opened 2026-12-08
 Draws on: roguelike-design, "Decisions under uncertainty". Grows from [I-01](../IDEAS.md#i-01-many-worlds-running-at-once).
 Needs 003 (worlds born whole) and 004 (characters, play styles). Comes before 005: portals are
 much easier once worlds already run side by side.
@@ -42,7 +42,18 @@ your decisions) become the play.
   when a hero falls, "Send the next heir" (same character and Orders). The bot makes every
   decision for now (slice 3 will pause for them). Worlds stop when you leave and are saved.
   Code: `src/ui/many-worlds.ts` (logic, tested), `src/ui/dashboard.ts`, `src/styles/dashboard.css`.
-  Preview: https://claude.ai/artifact/VytmNv4SbNdLkabv4PKzut
+- **Slice 2**: tap a card (or Look in) to watch that world full screen. The AI plays under
+  Watch at the dashboard's speed; any move of yours takes control, the Watch button hands it
+  back. "‹ All worlds" on the map returns to the dashboard; the other worlds keep playing while
+  you look in, and this one keeps running if the AI had it when you left. A fall in a world
+  you're looking in on returns to the dashboard, where its card offers the next heir.
+- **Slice 3**: a world that reaches a level-up (or a rule or schism shrine) stops and its card
+  lights up: "Your call: a level-up", with **Decide** (look in; the level-up card is waiting),
+  **Let the AI pick** (just this once) and Stop. "Wait for my calls" in the dashboard's header
+  turns the pauses off and on (saved per browser); Watch's "let the hero decide from now on"
+  while looking in carries over. While you look in on one world, "‹ All worlds · 2 waiting"
+  shows how many others are waiting.
+- Preview: https://claude.ai/artifact/VytmNv4SbNdLkabv4PKzut
 
 ## Fun test
 - With three worlds running, did you keep glancing at the dashboard, or only at one world?
