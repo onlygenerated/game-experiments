@@ -1,12 +1,14 @@
 /**
- * Bet 006, slice 1: several worlds playing themselves at once. Each lane is one
- * world with its current hero, played by the explorer bot under that run's
- * Orders (the same as Watch). No DOM here, so it can be tested; the dashboard
- * screen is src/ui/dashboard.ts.
+ * Bet 006: worlds that play themselves, up to MAX_LANES at once. Each lane is a
+ * live world with its hero, played by the explorer bot under that run's Orders
+ * (the same as Watch). Every world has one hero: when the hero falls (or wins),
+ * the world's story is over. No DOM here, so it can be tested; the screens are
+ * src/ui/dashboard.ts.
  */
-import { Game, xpNeeded } from '../engine/game.ts';
+import { Game } from '../engine/game.ts';
 import { Rng } from '../engine/rng.ts';
-import { createWorld, randomSeed, type KV, type Store } from '../engine/world.ts';
+import { createWorld, randomSeed, type KV, type Store, type WorldOpts } from '../engine/world.ts';
+import type { World } from '../engine/types.ts';
 import { explorerAction } from '../__tests__/bot.ts';
 import { styleOrders, toExplorer, type Orders } from '../sim/batch.ts';
 import { CHARACTER_IDS, fitOf, type CharacterId } from '../rules/characters.ts';
@@ -16,34 +18,12 @@ import type { AskKind } from './autoplay.ts';
 /** Slice 3: the decisions a world waits for you on, in words. */
 export const ASK_WORDS: Record<AskKind, string> = { levelup: 'a level-up', shrine: 'a rule shrine', schism: 'a schism shrine' };
 
-/** At most this many worlds on the dashboard at once. */
-export const MAX_LANES = 4;
+/** At most this many worlds live at once (Phil, 2026-12-08). You can keep as many worlds as you like. */
+export const MAX_LANES = 3;
 /** Lanes save their run about this often while playing (and always when stopped). */
 const SAVE_MS = 2000;
-/** Which worlds are on the dashboard, in order (saved per browser). */
+/** Which worlds are live, in order (saved per browser). */
 const LANES_KEY = 'unfolding.dashboard.v1';
-/** Running totals per world, kept across heirs (saved per browser). */
-const TALLY_KEY = 'unfolding.dashboard.tally.v1';
-
-/** What a world's heirs have done while on the dashboard, added up across heirs. */
-export interface Tally {
-  kills: number;
-  xp: number;
-  turns: number;
-  /** Heirs whose runs ended here. */
-  heirs: number;
-}
-
-const ZERO: Tally = { kills: 0, xp: 0, turns: 0, heirs: 0 };
-
-/** All the XP this hero has earned: what each level-up spent, plus what they hold now. */
-export function runXp(game: Game): number {
-  const p = game.run.player;
-  let xp = p.xp;
-  for (let l = 1; l < p.level; l++) xp += xpNeeded(l, game.ctx);
-  return xp;
-}
-
 /** Whether worlds wait for your decisions (saved per browser). */
 const ASKS_KEY = 'unfolding.dashboard.asks.v1';
 
@@ -60,6 +40,18 @@ export interface Lane {
   savedAt: number;
   /** The last thing worth reading from this world's log. */
   last: string;
+}
+
+/** Where a world stands: never entered, a hero on the way down, or over (fallen or won). */
+export type WorldState = 'new' | 'going' | 'fallen' | 'won';
+
+/** One hero per world: once its hero's run has ended, the world's story is over. */
+export function worldState(world: World, store: Store): WorldState {
+  const run = store.run(world.id);
+  if (run && !run.over) return 'going';
+  const end = world.history[world.history.length - 1];
+  if (end) return end.won ? 'won' : 'fallen';
+  return world.generation > 0 ? 'fallen' : 'new';
 }
 
 /** The character that fits this world best (first of equals), for a hero nobody picked. */
@@ -81,12 +73,17 @@ export function laneOrders(game: Game): Orders {
   return game.run.orders ?? styleOrders(game.run.style ?? 'balanced');
 }
 
+/** How a finished run ended, in a line. */
+export function endLine(game: Game): string {
+  const run = game.run;
+  return run.won ? `${run.player.name} reached the Heart.` : `${run.player.name} fell on depth ${run.depth}: ${(run.cause ?? 'the run ended').replace(/ on depth \d+$/, '')}.`;
+}
+
 export class ManyWorlds {
   lanes: Lane[] = [];
   /** Which decisions make a world stop and wait for you (on by default: your calls are the play). */
   asks: Record<AskKind, boolean> = { levelup: true, shrine: true, schism: true };
-  /** Finished heirs' totals per world, and the last heir counted, so none is counted twice. */
-  private banked: Record<string, Tally & { gen: number }> = {};
+  private loaded = false;
   private clock: () => number;
 
   constructor(
@@ -101,46 +98,6 @@ export class ManyWorlds {
       if (saved && typeof saved === 'object') this.asks = { ...this.asks, ...saved };
     } catch {
       /* keep the defaults */
-    }
-    try {
-      this.banked = JSON.parse(this.kv.getItem(TALLY_KEY) ?? '{}') ?? {};
-    } catch {
-      this.banked = {};
-    }
-  }
-
-  /** A world's running totals: every finished heir since it joined the dashboard, plus the current one. */
-  tally(lane: Lane): Tally {
-    const b = this.banked[lane.worldId] ?? { ...ZERO, gen: 0 };
-    const run = lane.game.run;
-    if (run.gen <= b.gen) return { kills: b.kills, xp: b.xp, turns: b.turns, heirs: b.heirs };
-    return { kills: b.kills + run.player.kills, xp: b.xp + runXp(lane.game), turns: b.turns + run.turn, heirs: b.heirs + (run.over ? 1 : 0) };
-  }
-
-  /** Every world on the dashboard added together. */
-  total(): Tally & { deepest: number } {
-    const t = { ...ZERO, deepest: 0 };
-    for (const l of this.lanes) {
-      const x = this.tally(l);
-      t.kills += x.kills;
-      t.xp += x.xp;
-      t.turns += x.turns;
-      t.heirs += x.heirs;
-      t.deepest = Math.max(t.deepest, l.game.world.deepest, l.game.run.depth);
-    }
-    return t;
-  }
-
-  /** A finished heir's numbers join the world's totals (once). */
-  bank(lane: Lane) {
-    const run = lane.game.run;
-    const b = this.banked[lane.worldId] ?? { ...ZERO, gen: 0 };
-    if (!run.over || run.gen <= b.gen) return;
-    this.banked[lane.worldId] = { ...this.tally(lane), gen: run.gen };
-    try {
-      this.kv.setItem(TALLY_KEY, JSON.stringify(this.banked));
-    } catch {
-      /* private mode */
     }
   }
 
@@ -173,8 +130,10 @@ export class ManyWorlds {
     this.step(lane, true);
   }
 
-  /** Bring back the worlds that were on the dashboard last time (all stopped). */
+  /** Bring back the worlds that were live last time (stopped), once per page load. */
   load() {
+    if (this.loaded) return;
+    this.loaded = true;
     this.lanes = [];
     let ids: string[] = [];
     try {
@@ -182,11 +141,9 @@ export class ManyWorlds {
     } catch {
       ids = [];
     }
-    for (const id of ids.slice(0, MAX_LANES)) {
-      const world = this.store.world(id);
-      if (!world) continue;
-      const run = this.store.run(id);
-      const game = run ? new Game(world, run, this.plain) : this.newHero(id);
+    for (const id of ids) {
+      if (this.full) break;
+      const game = this.gameFor(id);
       if (game) this.lanes.push(this.laneFor(game));
     }
     this.remember();
@@ -196,25 +153,17 @@ export class ManyWorlds {
     return this.lanes.length >= MAX_LANES;
   }
 
-  /** A brand-new world with a hero of the best-fitting character, playing Balanced. */
-  addNew(seed = randomSeed()): Lane | null {
-    if (this.full) return null;
-    const world = createWorld(seed);
+  /** A brand-new world, listed but not live. */
+  create(seed = randomSeed(), opts: WorldOpts = {}): World {
+    const world = createWorld(seed, opts);
     this.store.saveWorld(world);
-    const lane = this.laneFor(this.startHero(Game.start(world, this.plain)));
-    this.lanes.push(lane);
-    this.save(lane);
-    this.remember();
-    return lane;
+    return world;
   }
 
-  /** Put one of your existing worlds on the dashboard (resuming its hero, or a new heir). */
-  addExisting(worldId: string): Lane | null {
-    if (this.full || this.lanes.some((l) => l.worldId === worldId)) return null;
-    const world = this.store.world(worldId);
-    if (!world) return null;
-    const run = this.store.run(worldId);
-    const game = run && !run.over ? new Game(world, run, this.plain) : this.newHero(worldId);
+  /** Make a world live: resume its hero, or send its one hero in (best-fit character, Balanced). */
+  goLive(worldId: string): Lane | null {
+    if (this.full || this.lane(worldId)) return null;
+    const game = this.gameFor(worldId);
     if (!game) return null;
     const lane = this.laneFor(game);
     this.lanes.push(lane);
@@ -223,7 +172,7 @@ export class ManyWorlds {
     return lane;
   }
 
-  /** Take a world off the dashboard. The world and its run stay in "Your worlds". */
+  /** Take a world off the live view. It stays in the list, its hero where they were. */
   remove(worldId: string) {
     const lane = this.lane(worldId);
     if (!lane) return;
@@ -232,26 +181,15 @@ export class ManyWorlds {
     this.remember();
   }
 
-  lane(worldId: string): Lane | undefined {
-    return this.lanes.find((l) => l.worldId === worldId);
+  /** Forget a world for good. */
+  forget(worldId: string) {
+    this.lanes = this.lanes.filter((l) => l.worldId !== worldId);
+    this.remember();
+    this.store.deleteWorld(worldId);
   }
 
-  /** The hero fell (or won): send the next heir into the same world, same character and Orders. */
-  nextHeir(worldId: string): Lane | null {
-    const lane = this.lane(worldId);
-    if (!lane || !lane.game.run.over) return null;
-    const prev = lane.game;
-    this.bank(lane);
-    const game = Game.start(prev.world, this.plain);
-    game.chooseCharacter(prev.run.player.character ?? bestFit(game));
-    game.chooseStyle(prev.run.style ?? 'balanced');
-    game.run.orders = { ...laneOrders(prev) };
-    game.events.splice(0);
-    lane.game = game;
-    lane.stats.reset();
-    lane.last = `${game.run.player.name} sets out.`;
-    this.save(lane);
-    return lane;
+  lane(worldId: string): Lane | undefined {
+    return this.lanes.find((l) => l.worldId === worldId);
   }
 
   setRunning(worldId: string, on: boolean) {
@@ -296,9 +234,8 @@ export class ManyWorlds {
       if (e.type === 'say' && e.tone !== 'dim') lane.last = e.text;
     }
     if (game.run.over) {
-      this.bank(lane);
       lane.running = false;
-      lane.last = game.run.won ? `${p.name} reached the Heart.` : `${p.name} fell: ${game.run.cause ?? 'the run ended'}.`;
+      lane.last = endLine(game);
       this.save(lane);
     } else if (this.clock() - lane.savedAt > SAVE_MS) this.save(lane);
     return true;
@@ -315,18 +252,14 @@ export class ManyWorlds {
     for (const lane of this.lanes) this.save(lane);
   }
 
-  stopAll() {
-    for (const lane of this.lanes) {
-      if (lane.running) this.setRunning(lane.worldId, false);
-    }
-  }
-
-  private newHero(worldId: string): Game | null {
+  /** The world's hero: resumed, or (for a world never entered) its one hero, sent in. Null once its story is over. */
+  private gameFor(worldId: string): Game | null {
     const world = this.store.world(worldId);
-    return world ? this.startHero(Game.start(world, this.plain)) : null;
-  }
-
-  private startHero(game: Game): Game {
+    if (!world) return null;
+    const run = this.store.run(worldId);
+    if (run && !run.over) return new Game(world, run, this.plain);
+    if (worldState(world, this.store) !== 'new') return null;
+    const game = Game.start(world, this.plain);
     game.chooseCharacter(bestFit(game));
     game.chooseStyle('balanced');
     game.run.orders = { ...styleOrders('balanced') };
@@ -345,7 +278,7 @@ export class ManyWorlds {
       watched: false,
       waiting: null,
       savedAt: 0,
-      last: run.over ? (run.cause ?? 'The run is over.') : run.turn ? `${run.player.name} is on depth ${run.depth}.` : `${run.player.name} sets out.`,
+      last: run.over ? endLine(game) : run.turn ? `${run.player.name} is on depth ${run.depth}.` : `${run.player.name} sets out.`,
     };
   }
 
@@ -353,7 +286,7 @@ export class ManyWorlds {
     try {
       this.kv.setItem(LANES_KEY, JSON.stringify(this.lanes.map((l) => l.worldId)));
     } catch {
-      /* private mode: the dashboard just starts empty next time */
+      /* private mode: no worlds are live next time */
     }
   }
 }

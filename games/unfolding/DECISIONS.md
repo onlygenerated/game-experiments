@@ -8,6 +8,15 @@ entry names the principle.
 
 ---
 
+**2026-12-08 — One hero per world; home is your worlds, with up to three live.** A world gets
+one hero and no heirs or graves: when the hero falls (or wins), that world's story is over.
+The game opens on a home screen with no worlds: you create worlds (as many as you like), and
+each is listed in a sortable list where you can play it yourself or put it live. At most three
+worlds are live at once, playing themselves on the live view while you do anything else.
+Totals across all worlds are dropped. *Why:* Phil, 2026-12-08. *Overrides:* the title screen
+and "Your worlds" with New heir, the line of heirs per world (and its graves, repeals and
+Ages), and the dashboard's totals bar.
+
 **2026-12-08 — Many worlds come before portals; the AI plays, you can take over.** Next work
 is bet 006: several worlds playing at once on a dashboard, then looking in on one, then
 decisions that pause a world; bet 005 (portals) follows. When you look in on a world the AI

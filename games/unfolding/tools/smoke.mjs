@@ -37,6 +37,12 @@ const ok = (label, v) => {
 };
 const shot = async (page, name) => OUT && page.screenshot({ path: `${OUT}/${name}.png` });
 
+/** Home's way to start a world: create it (it lands first in the list, newest first), then Play it. */
+async function newWorld(page) {
+  await page.click('[data-cmd="dash-new"]');
+  await page.click('.dash-row:first-child [data-cmd="dash-play"]');
+}
+
 try {
   for (const vp of [
     { name: 'desktop', viewport: { width: 1440, height: 900 } },
@@ -49,10 +55,10 @@ try {
     await page.goto(ORIGIN);
     await page.waitForTimeout(300);
     await shot(page, `${vp.name}-1-title`);
-    ok(`${vp.name}: a first visit lands on the title, new world first`, await page.isVisible('.front-door [data-cmd="new-world"]'));
+    ok(`${vp.name}: a first visit lands on home with no worlds and Create first`, (await page.isVisible('.dash-screen [data-cmd="dash-new"]')) && (await page.locator('.dash-row').count()) === 0);
     ok(`${vp.name}: no expedition card on the title`, !(await page.isVisible('.start-expedition')));
 
-    await page.click('text=Begin a new world');
+    await newWorld(page);
     await page.waitForTimeout(200);
     ok(`${vp.name}: a new world opens on its rulebook card`, await page.isVisible('.modal.opening'));
     const book = await page.evaluate(() => {
@@ -89,7 +95,7 @@ try {
     // The walk-through below grows a world rule by rule, so it uses the old bare start.
     await page.goto(`${ORIGIN}/?rulebook=0`);
     await page.waitForTimeout(300);
-    await page.click('text=Begin a new world');
+    await newWorld(page);
     await page.waitForTimeout(200);
     ok(`${vp.name}: ?rulebook=0 opens with the old story`, await page.isVisible('.modal.story'));
     await page.click('.modal.story [data-cmd="dismiss"]');
@@ -568,9 +574,8 @@ try {
       await page.keyboard.press('Escape');
     }
     await page.click('.tb-leave');
-    ok(`${vp.name}: title lists the world with a resumable run`, await page.isVisible('text=Resume'));
-    ok(`${vp.name}: title offers one-tap Continue`, await page.isVisible('.continue-hero [data-cmd="resume"]'));
-    await page.click('text=Resume');
+    ok(`${vp.name}: home lists the world with a resumable run`, await page.isVisible('.dash-row [data-cmd="dash-play"] >> text=Play on'));
+    await page.click('.dash-row [data-cmd="dash-play"] >> text=Play on');
     ok(`${vp.name}: resumed run keeps the rules`, (await page.evaluate(() => window.unfolding.game.world.rules.length)) === 6);
 
     // Die, then continue as an heir.
@@ -597,24 +602,13 @@ try {
     }
     ok(`${vp.name}: death screen`, await page.isVisible('.death-screen'));
     await shot(page, `${vp.name}-6-death`);
-    await page.click('text=Send the next heir');
-    ok(`${vp.name}: heir briefing offers repeal`, await page.isVisible('#repeal-form'));
-    const locked = await page.isDisabled('input[value="arms"]');
-    const free = !(await page.isDisabled('input[value="weight"]'));
-    ok(`${vp.name}: only leaves can be repealed`, locked && free);
-    await shot(page, `${vp.name}-7-heir`);
-    await page.check('input[value="weight"]');
-    await page.click('[data-cmd="begin"]');
-    ok(`${vp.name}: an heir opens with their story too`, await page.isVisible('.modal.story'));
-    await page.click('.modal.story [data-cmd="dismiss"]');
-    const rules = await page.evaluate(() => window.unfolding.game.world.rules);
-    ok(`${vp.name}: repeal removed Weight (${rules})`, !rules.includes('weight') && rules.includes('arms'));
-    const graves = await page.evaluate(() => window.unfolding.game.world.graves.length);
-    ok(`${vp.name}: grave of the first heir exists (${graves})`, graves === 1);
+    // One hero per world (Phil, 2026-12-08): the world's story ends with them.
+    await page.click('.death-screen >> text=Back to your worlds');
+    ok(`${vp.name}: after a death, home lists the world as fallen`, await page.isVisible('.dash-row[data-state="fallen"]'));
+    ok(`${vp.name}: a fallen world can't be played or put live`, (await page.locator('.dash-row[data-state="fallen"] [data-cmd="dash-play"], .dash-row[data-state="fallen"] [data-cmd="dash-live"]').count()) === 0);
 
     // ---- Means of Harm: aim, a schism shrine, a merchant --------------------
-    await page.click('[data-cmd="leave"]');
-    await page.click('text=Begin a new world');
+    await newWorld(page);
     await page.click('.modal.story [data-cmd="dismiss"]');
     const aimed = await page.evaluate(() => {
       const a = window.unfolding, g = a.game;
@@ -770,10 +764,8 @@ try {
     await page.waitForSelector('.victory-screen', { timeout: 3000 }).catch(() => {});
     ok(`${vp.name}: reaching the Heart shows the end of the Age`, await page.isVisible('.victory-screen'));
     await shot(page, `${vp.name}-7e-victory`);
-    await page.click('.victory-screen [data-cmd="heir"]');
-    if (await page.isVisible('.heir-screen')) await page.click('.heir-screen [data-cmd="begin"]');
-    await page.evaluate(() => { const a = window.unfolding; a.overlays = []; a.refresh(); });
-    ok(`${vp.name}: a new Age begins`, await page.evaluate(() => window.unfolding.game?.world.age === 2));
+    await page.click('.victory-screen >> text=Back to your worlds');
+    ok(`${vp.name}: after a win, home lists the world as won`, await page.isVisible('.dash-row[data-state="won"]'));
 
     // ---- Every premise speaks its own words -----------------------------
     // New worlds roll their premise; keep making them until each one has shown up.
@@ -781,8 +773,8 @@ try {
     // Old Stone instead: make a few and check none comes up as anything else.
     const seen = new Set();
     for (let i = 0; i < (CLASSIC ? 4 : 80) && seen.size < 7; i++) {
-      await page.click('[data-cmd="leave"]');
-      await page.click('text=Begin a new world');
+      if (await page.isVisible('[data-cmd="leave"]')) await page.click('[data-cmd="leave"]');
+      await newWorld(page);
       const info = await page.evaluate(() => {
         const a = window.unfolding;
         const g = a.game;

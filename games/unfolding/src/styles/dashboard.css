@@ -2,7 +2,7 @@
    Bet 006: several worlds playing at once, one card each (src/ui/dashboard.ts). */
 .dash-screen { max-width: 1100px; margin: 0 auto; padding: 12px max(12px, env(safe-area-inset-left, 0px)) 32px; }
 .dash-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-.dash-head h1 { margin: 0; font-size: 1.4rem; flex: 1; }
+.dash-head h1 { margin: 0; flex: 1; }
 .dash-ctl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .dash-speed { display: inline-flex; gap: 2px; }
 .dash-speed button { min-width: 2.8em; padding-inline: 6px; }
@@ -82,11 +82,23 @@
 .dc-ask { flex-basis: 100%; margin: 0; font-weight: 700; color: var(--gold); }
 .dash-backfab.waiting { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 14px color-mix(in srgb, var(--gold) 45%, transparent); }
 @media (prefers-reduced-motion: reduce) { .dash-card[data-state='waiting'] { animation: none; } }
-/* Running totals: across every world on the dashboard, and per world across its heirs. */
-.dash-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin: 0 0 12px; }
-.dash-totals > div { display: grid; padding: 8px 10px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); }
-.dash-totals b { font: 700 1.35rem/1.1 var(--mono, monospace); color: var(--gold); font-variant-numeric: tabular-nums; }
-.dash-totals span { font-size: 0.75rem; color: var(--muted); }
-.dc-tally { font-size: 0.8rem; color: var(--muted); }
-.dc-tally b { color: var(--text); font-variant-numeric: tabular-nums; }
-.dc-tally > span { color: var(--gold); }
+/* Home: sections for the live worlds and the list of all worlds. */
+.dash-live-sec, .dash-worlds { margin-top: 18px; }
+.dash-sec-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin-bottom: 10px; }
+.dash-sec-head h2 { margin: 0; font-size: 1.15rem; }
+.dash-sec-head h2 .muted { font-size: 0.85rem; font-weight: 400; }
+.dash-empty { list-style: none; padding: 14px; border: 1px dashed var(--line-2); border-radius: 12px; }
+.dash-sort { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 0.85rem; color: var(--muted); }
+.dash-sort button { min-height: 36px; padding: 4px 10px; }
+.dash-sort button[aria-pressed='true'] { border-color: var(--gold); color: var(--gold); }
+.dash-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.dash-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
+.dash-row[data-state='live'] { border-color: color-mix(in srgb, var(--good) 60%, transparent); }
+.dash-row[data-state='fallen'], .dash-row[data-state='won'] { opacity: 0.7; }
+.dl-main { flex: 1 1 260px; min-width: 0; }
+.dl-main h3 { margin: 0; font-size: 1rem; }
+.dl-where { display: block; font-size: 0.85rem; color: var(--muted); }
+.dl-live { color: var(--good); }
+.dl-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.dl-btns .armed { border-color: var(--bad); color: var(--bad); }
+.dash-live-sec.empty .dash-ctl { display: none; }
