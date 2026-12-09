@@ -80,6 +80,13 @@ export const BALANCE = {
     warden: { hp: 4, atk: 2, xp: 10 },
     relic: { far: 0.5, guards: [2, 3] as [number, number], guardDepth: 1 },
   },
+  /**
+   * Portals (bet 005): every world of variables has one portal, on a floor rolled from
+   * `depth` (inclusive), always above its last floor. It stands at least `far` of the
+   * floor's longest walk from where you arrive. Stepping through takes the hero, with
+   * everything they carry, to another world's portal floor.
+   */
+  portals: { depth: [3, 6] as [number, number], far: 0.35 },
   /** Bet 008 flags. */
   flags: {
     /** Chance a new world has each flag (at most one per world). */

@@ -22,14 +22,14 @@ and [phil-taste](../../docs/reference/phil-taste.md). Mobile first. Last scored 
 
 | # | Bet | Stream | Status |
 |---|---|---|---|
+| 005 | [Two worlds and a portal](bets/005-two-worlds-and-a-portal.md) | Mechanics, then UI | Building: slice 1 (engine) has a portal on floor 3–6 of every world; a hero in it can cross into a world with no hero and carry on its quest. Slice 2 (UI) next |
 | 013 | [Highlights speed](bets/013-highlights-speed.md) | UI | Building: Highlights speed on home's live strip (default) and in Watch at 4× and up (speeds 2×, 4×, 8×, 16×): quiet stretches race, fights, bosses, finds and new floors play at 2× |
 
 ## Next up (ranked; Phil reorders)
 
 Unranked candidates live in [IDEAS.md](IDEAS.md); bugs and minor fixes in [BACKLOG.md](BACKLOG.md).
 
-1. [005 Two worlds and a portal](bets/005-two-worlds-and-a-portal.md): heroes visit other worlds to help finish them (Phil's direction from 004).
-3. Later: parties across worlds ([I-02](IDEAS.md)) and map shape as a world variable ([I-03](IDEAS.md), now I-07).
+1. Later: parties across worlds ([I-02](IDEAS.md)) and map shape as a world variable ([I-03](IDEAS.md), now I-07).
 4. Run stories: every run shows what happened along the way and ends in a varied outcome, not pass/fail.
 5. Goals that need portals (a key, an ally or a relic found in another world). World quests are bet 014.
 
