@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NEUTRAL } from '../engine/almanac.ts';
+import { BALANCE as B } from '../engine/balance.ts';
 import { Game } from '../engine/game.ts';
 import { Rng } from '../engine/rng.ts';
 import type { World } from '../engine/types.ts';
@@ -89,13 +90,22 @@ describe('world variables (bet 008)', () => {
       return out;
     };
     const healingOnly = withModelOverrides(neutralModel(), 'potion:speed:0,potion:detection:0,potion:juice:0,potion:experience:0');
-    for (const seed of [3, 8]) {
-      const base = createWorld(seed, { almanac: 'layout:rooms' });
-      const neutral = { ...base, model: healingOnly, almanac: almanacOf(healingOnly) };
-      const none = { ...base, model: undefined, almanac: undefined };
-      const a = trace(neutral);
-      expect(a.length).toBeGreaterThan(100);
-      expect(a).toEqual(trace(none));
+    // Bet 011's special rooms and rare items are new content, not a scale: switch them off for this comparison.
+    const special = B.special as { chance: number };
+    const rare = B.rare as { chance: number };
+    const was = [special.chance, rare.chance];
+    special.chance = rare.chance = 0;
+    try {
+      for (const seed of [3, 8]) {
+        const base = createWorld(seed, { almanac: 'layout:rooms' });
+        const neutral = { ...base, model: healingOnly, almanac: almanacOf(healingOnly) };
+        const none = { ...base, model: undefined, almanac: undefined };
+        const a = trace(neutral);
+        expect(a.length).toBeGreaterThan(100);
+        expect(a).toEqual(trace(none));
+      }
+    } finally {
+      [special.chance, rare.chance] = was;
     }
   });
 
