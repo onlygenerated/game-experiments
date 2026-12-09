@@ -259,6 +259,8 @@ it should be just one type of floor with varying probability."
 - **Status:** became [bet 009](bets/009-floor-types.md) (2026-12-08).
 
 ## Priorities (groomed 2026-12-08)
+*Superseded 2026-12-09: Phil's current order is PLAN.md's Next up (ranged weapons, ranged magic,
+gated floors first).*
 After the current builds (bet 007 Alerts, bet 008 world variables with floor types and bosses):
 1. **I-15 Start and home screens from the ground up** (Phil, 2026-12-08: next highest priority).
 2. **I-10 World goals and side quests**: gives portals (bet 005) a reason.
@@ -478,3 +480,51 @@ another world. Or they need to unlock a particular skill type by finishing anoth
 - **Fits:** joins bosses (bet 010, every 5th floor today), portals (bet 005), world quests
   (bet 014), enchantments (I-18) and unlocks (I-20). It would give portals and finishing worlds a
   purpose, much like "Goals that need portals" in PLAN.md's Next up.
+
+## I-22 Ranged weapons
+*Added 2026-12-09.* Phil: "Ranged weapons system. This should come before throwing." Priority 1
+(see PLAN.md Next up).
+- **Idea:** bows, crossbows and slings as a kind of weapon you hold: fire along a line at a foe a
+  few tiles away, using ammunition you find, pick back up and sometimes lose. Some foes shoot back.
+- **What exists today:** parked code from the old Means of Harm (off since 2026-12-01). In a
+  *Volley* world every hero fired instead of striking: a **Fire** button (tap a target), range
+  from `BALANCE.harm.volleyRange`, the first body on the line stops the shot, shots land and can
+  be collected or break, piles of ammo on floors, "out of ammo", and goblins that keep their
+  distance and shoot back (skirmishers). Worlds of variables always use Strike, so none of this
+  shows in play now. The idea turns it from a world-level rule into gear a hero can carry.
+- **Prior art:**
+  - Dungeon Crawl Stone Soup — launchers (slings, bows, crossbows) are wielded and fire from a
+    quiver; a shared targeting screen picks the foe; a skill per launcher type
+    ([wiki](https://en.wikipedia.org/wiki/Dungeon_Crawl_Stone_Soup)).
+  - NetHack — wield a launcher (bow, crossbow, sling) and fire matching ammo from a quiver;
+    shots may break, and the rest can be picked back up ([wiki](https://nethackwiki.com/wiki/Projectile)).
+  - DoomRL — a whole roguelike built on ranged weapons, with ammo kinds, reloads and
+    weapon mods ([wiki](https://drl.chaosforge.org/wiki/Weapons)).
+  - Shattered Pixel Dungeon — the Huntress's Spirit Bow never runs out and grows with her
+    level; other heroes use thrown weapons ([wiki](https://pixeldungeon.fandom.com/wiki/Shattered_Pixel_Dungeon/Weapons)).
+- **Streams:** mechanics (weapon kind, ammo, line of fire, foes that shoot), UI (Fire and aim,
+  ammo count), AI (when to shoot or close in).
+- **Fits:** reuses the Volley code. A world scale for ammo could join the abundance scales.
+  Throwing (I-08) comes after it and can share the aim.
+
+## I-23 Ranged magic
+*Added 2026-12-09.* Phil: "Ranged magic attacks. Should work the same as ranged weapons."
+Priority 2.
+- **Idea:** a staff or wand (or a skill) that fires a bolt the same way a bow fires an arrow: same
+  aim, same range rules. It pays in charges or mana instead of ammo.
+- **What exists today:** parked *Arcanum* (a bolt that pierces everything on its line, range
+  `arcanumRange` 4, paid from a mana pool that refills over time) and the old Arcana rule's
+  Cleave and Mend, both off in worlds of variables.
+- **Prior art:**
+  - Brogue — staffs fire bolts (firebolt, lightning, slow, entrancement) and recharge on their own
+    over time; wands have a few charges that don't come back
+    ([wiki](https://brogue.fandom.com/wiki/Category:Staff)).
+  - NetHack — wands are zapped in a direction with the same aiming as throwing; ray wands bounce
+    off walls ([wiki](https://nethackwiki.com/wiki/Wand)).
+  - Dungeon Crawl Stone Soup — spells like Magic Dart and Fireball use the same targeting as
+    firing a launcher and cost magic points.
+  - Shattered Pixel Dungeon — wands recharge over time, and the Mage's staff takes on a wand's
+    bolt.
+- **Streams:** as I-22, plus a charge or mana pool.
+- **Fits:** build right after I-22 on the same firing code. A wand or staff could be one of the
+  things a world doesn't have (I-21 gated floors).
