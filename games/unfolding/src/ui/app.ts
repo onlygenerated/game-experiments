@@ -779,6 +779,7 @@ export class App {
       this.hover = null;
     }
     game.autoPickup = this.options.autoPickup;
+    game.aiPlaying = fromTravel === 'watch';
     game.act(a);
     if (target && this.renderer) {
       this.renderer.flash(target.x, target.y, COLORS.player);

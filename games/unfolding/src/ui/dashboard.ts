@@ -822,7 +822,7 @@ function statusWords(w: World, state: WorldState, lane: Lane | undefined, depth:
   return state === 'new' ? 'New' : 'Ready';
 }
 
-/** The hero in a few words: "Yara · Lamplighter · lvl 3". */
+/** The hero in a few words: "Yara · Rogue · lvl 3". */
 function heroLine(p: Player | null): string {
   if (!p?.character) return 'No hero yet';
   return `${esc(p.name)} · ${esc(CHARACTER_WORDS[p.character as CharacterId].name)} · lvl ${p.level}`;

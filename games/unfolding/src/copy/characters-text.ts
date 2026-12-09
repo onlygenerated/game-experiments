@@ -29,10 +29,10 @@ export const CHARACTER_WORDS: Record<CharacterId, CharacterWords> = {
     },
   },
   lamplighter: {
-    name: 'Lamplighter',
-    blurb: `STR 2 · AGI 5 · VIT 3. Carries a lamp: sight ${plus(L.sight)}, sneak attacks ${plus(L.sneak)}; light blows.`,
+    name: 'Rogue',
+    blurb: `STR 2 · AGI 5 · VIT 3. Keen-eyed and quiet: sight ${plus(L.sight)}, sneak attacks ${plus(L.sneak)}; light blows.`,
     scales: {
-      light: `the lamp: sight ${plus(L.sight)}, sneak attacks ${plus(L.sneak)}`,
+      light: `keen eyes: sight ${plus(L.sight)}, sneak attacks ${plus(L.sneak)}`,
       aggression: 'lives by sneaking; foes that hunt hard find them anyway',
       toughness: 'STR 2: light blows against tough foes',
     },
@@ -65,7 +65,7 @@ export const STYLE_WORDS: Record<StyleId, { name: string; line: string }> = {
 
 export const FIT_WORDS: Record<Fit['verdict'], string> = { good: 'Good fit', mixed: 'Mixed', hard: 'Hard here' };
 
-/** One reason as a short phrase: "Light 18: the lamp: sight +2, sneak attacks +0.5". */
+/** One reason as a short phrase: "Light 18: keen eyes: sight +2, sneak attacks +0.5". */
 export function reasonLine(id: CharacterId, r: FitReason, _ruleName?: unknown): string {
   const w = SCALE_WORDS[r.scale];
   const what = CHARACTER_WORDS[id].scales[r.scale] ?? '';
