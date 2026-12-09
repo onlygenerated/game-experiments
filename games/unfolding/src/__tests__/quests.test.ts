@@ -11,7 +11,7 @@ import { explorerAction } from './bot.ts';
 const enter = (g: Game, depth: number) => (g as unknown as { enterFloor(d: number): void }).enterFloor(depth);
 const quests = (g: Game) => g.events.filter((e): e is Extract<GameEvent, { type: 'quest' }> => e.type === 'quest');
 
-describe('world quests (bet 013)', () => {
+describe('world quests (bet 014)', () => {
   it('every Goal rolls, on its own stream, and sets the last floor from its range', () => {
     const seen = new Set<string>();
     for (let seed = 1; seed <= 60; seed++) {

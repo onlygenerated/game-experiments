@@ -94,7 +94,7 @@ export function rollTime(seed: number): TimeId | null {
 }
 
 /** How deep this Age's Heart lies. Each Age rolls its own, on its own stream. */
-/** The Heart's depth: the world's last floor. A quest world (bet 013) has its own range for its Goal. */
+/** The Heart's depth: the world's last floor. A quest world (bet 014) has its own range for its Goal. */
 export function rollHeart(seed: number, age: number, goal: GoalId = 'bottom'): number {
   const range = goal === 'bottom' ? B.heart.depth : B.quests.depth[goal];
   return new Rng(hashSeed(seed, 'heart', age)).int(...range);

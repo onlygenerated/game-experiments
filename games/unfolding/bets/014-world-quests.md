@@ -1,4 +1,4 @@
-# 013 World quests
+# 014 World quests
 Status: Open · Stream: mechanics (UI to show the quest) · Opened 2026-12-09
 Draws on: roguelike-design, "Every run is its own story" and "Decisions under uncertainty".
 Grows from [I-10](../IDEAS.md#i-10-world-goals-and-side-quests); builds on bet

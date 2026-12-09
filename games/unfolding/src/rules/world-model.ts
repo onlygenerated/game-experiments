@@ -1,7 +1,7 @@
 /**
  * World variables (bet 008): what a world is made of, rolled from its seed.
  *
- *   Descriptors: Setting, Ruling family, Layout and Goal (bet 013). You could
+ *   Descriptors: Setting, Ruling family, Layout and Goal (bet 014). You could
  *     guess them the moment a run starts; the first three tilt the scales.
  *   Scales: twelve numbers from 0 to 100, each rolled around 50 plus the
  *     descriptors' tilts. 50 is today's game exactly (the golden tests hold).
@@ -44,7 +44,7 @@ export type SettingId = (typeof SETTING_IDS)[number];
 export const FLOOR_TYPE_IDS = ['rooms', 'caverns', 'maze', 'hall', 'warrens', 'ruins'] as const;
 export type FloorTypeId = (typeof FLOOR_TYPE_IDS)[number];
 
-/** World quests (bet 013): reach the bottom (the Heart), slay the Warden, or recover the relic. */
+/** World quests (bet 014): reach the bottom (the Heart), slay the Warden, or recover the relic. */
 export const GOAL_IDS = ['bottom', 'slay', 'relic'] as const;
 export type GoalId = (typeof GOAL_IDS)[number];
 
@@ -170,7 +170,7 @@ export function rollModel(seed: number): WorldModel {
   return m;
 }
 
-/** A world's Goal (bet 013), from its seed alone. */
+/** A world's Goal (bet 014), from its seed alone. */
 export function rollGoal(seed: number): GoalId {
   const rng = new Rng(hashSeed(seed, 'goal'));
   const w = BALANCE.quests.goals;

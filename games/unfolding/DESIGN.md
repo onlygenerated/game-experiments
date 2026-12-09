@@ -89,7 +89,7 @@ durability, element, STR/AGI/VIT…); only rules that are on read them.
 
 **Floors.** Layouts are a pure function of world seed and depth. Every floor below the first
 has stairs up; floors you leave are remembered for the rest of the run. Each world's **Goal**
-(bet 013) sets its last floor and how it is won: *Reach the bottom* (the Heart, on a floor
+(bet 014) sets its last floor and how it is won: *Reach the bottom* (the Heart, on a floor
 rolled between 10 and 20), *Slay the Warden* (a named boss by the last stairs, floor 8 to 14)
 or *Recover the relic* (a named relic, guarded, far from the stairs, floor 6 to 12).
 

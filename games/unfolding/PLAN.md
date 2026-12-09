@@ -26,7 +26,8 @@ and [phil-taste](../../docs/reference/phil-taste.md). Mobile first. Last scored 
 | 010 | [Bosses](bets/010-bosses.md) | mechanics, UI | Building: a Ruling-family boss guards the stairs on every 5th floor and the Heart; the AI fights or slips past; `boss` event for Alerts |
 | 011 | [Special rooms and rare items](bets/011-special-rooms-and-rare-items.md) | mechanics, UI | Building: treasury, armoury, larder, den; Masterwork gear (slice 1 built); UI: Special room and Rare item alerts |
 | 012 | [Home screen: what needs me right now?](bets/012-home-screen.md) | UI | Building: quick fixes (Go live, a live world shows once, setup tabs on one line, stale words gone), compact rows that open a world page, finished worlds folded, Needs you at the top, compact live tiles, Create as a reveal (Reroll, Keep), Hero with a name, Habits; next Phil plays it |
-| 013 | [World quests](bets/013-world-quests.md) | mechanics, UI | Building: each world's Goal is Reach the bottom, Slay the Warden or Recover the relic (slice 1 built); UI: show the quest, draw the relic, Quest alert |
+| 013 | [Highlights speed](bets/013-highlights-speed.md) | UI | Building: Highlights speed on home's live strip (default): quiet stretches race, fights, bosses, finds and new floors play at 2× |
+| 014 | [World quests](bets/014-world-quests.md) | mechanics, UI | Building: each world's Goal is Reach the bottom, Slay the Warden or Recover the relic (slice 1 built); UI: show the quest, draw the relic, Quest alert |
 
 ## Next up (ranked; Phil reorders)
 
@@ -35,7 +36,7 @@ Unranked candidates live in [IDEAS.md](IDEAS.md); bugs and minor fixes in [BACKL
 1. [005 Two worlds and a portal](bets/005-two-worlds-and-a-portal.md): heroes visit other worlds to help finish them (Phil's direction from 004).
 3. Later: parties across worlds ([I-02](IDEAS.md)) and map shape as a world variable ([I-03](IDEAS.md), now I-07).
 4. Run stories: every run shows what happened along the way and ends in a varied outcome, not pass/fail.
-5. Goals that need portals (a key, an ally or a relic found in another world). World quests are bet 013.
+5. Goals that need portals (a key, an ally or a relic found in another world). World quests are bet 014.
 
 ## Parked
 

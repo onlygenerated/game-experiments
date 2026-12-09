@@ -44,7 +44,7 @@ export function floorMixWords(rows: { id: FloorTypeId; part: number }[]): string
   const [a, ...rest] = sorted;
   return `${a.part >= 0.5 ? 'Mostly ' : ''}${FLOOR_TYPE_WORDS[a.id].name}, ${a.part >= 0.5 ? 'some ' : ''}${rest.map((r) => FLOOR_TYPE_WORDS[r.id].name).join(', ')}`;
 }
-/** The Goal descriptor (bet 013), as the world card shows it. `questLine()` adds the name and floor. */
+/** The Goal descriptor (bet 014), as the world card shows it. `questLine()` adds the name and floor. */
 export const GOAL_WORDS: Record<GoalId, string> = { bottom: 'Reach the bottom', slay: 'Slay the Warden', relic: 'Recover the relic' };
 
 /** A number from SCALE_EFFECT, at 0 or 100, as plain text. */
@@ -203,7 +203,7 @@ export function worldLines(m: WorldModel): string[] {
 }
 
 // ---------------------------------------------------------------------------
-// World quests (bet 013)
+// World quests (bet 014)
 // ---------------------------------------------------------------------------
 
 /** Each Ruling family's Warden takes one of these names, then its boss title. */

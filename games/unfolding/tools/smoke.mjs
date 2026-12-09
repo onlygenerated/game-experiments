@@ -144,6 +144,7 @@ try {
     ok(`${vp.name}: a waiting world shows at the top under Needs you, with Decide`, (await page.isVisible('.dash-needs .need-row [data-cmd="dash-look"] >> text=Decide')) && /level-up/.test((await page.textContent('.dash-needs')) ?? ''));
     await shot(page, `${vp.name}-1e3-needs-you`);
     await page.evaluate(() => { const d = window.unfolding.dash; d.many.lanes[0].waiting = null; d.paint(true); });
+    ok(`${vp.name}: Highlights is the live strip's default speed`, (await page.getAttribute('.dash-speed button:last-child', 'aria-pressed')) === 'true' && /Highlights/.test((await page.textContent('.dash-speed button:last-child')) ?? ''));
     ok(`${vp.name}: a live tile is compact: name, hero, mini view, health, latest line`, ((await page.locator('.dash-card').boundingBox())?.height ?? 999) < 420 && (await page.isVisible('.dash-card .dc-mini')) && (await page.isVisible('.dash-card .dc-who')));
     await page.click('.dash-card [data-cmd="dash-world"]');
     await page.click('.world-page [data-cmd="dash-unpin"]');

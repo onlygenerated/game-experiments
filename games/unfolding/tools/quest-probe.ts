@@ -1,4 +1,4 @@
-/** World quests probe (bet 013): how far the explorer gets in each kind of world. `npx vite-node tools/quest-probe.ts [worlds per goal]` */
+/** World quests probe (bet 014): how far the explorer gets in each kind of world. `npx vite-node tools/quest-probe.ts [worlds per goal]` */
 import { Game } from '../src/engine/game.ts';
 import { Rng } from '../src/engine/rng.ts';
 import { createWorld } from '../src/engine/world.ts';

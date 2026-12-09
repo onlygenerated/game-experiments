@@ -67,7 +67,7 @@ export const BALANCE = {
    */
   bosses: { every: 5, depth: 3, hp: 3, atk: 1, xp: 6, dropDepth: 2 },
   /**
-   * World quests (bet 013): each world of variables rolls a Goal. `goals`: odds by weight.
+   * World quests (bet 014): each world of variables rolls a Goal. `goals`: odds by weight.
    * `depth`: the quest floor (the world's last floor, its Heart), inclusive, by goal;
    * 'bottom' keeps `heart.depth`. Slay: the Warden is a boss with HP ×`warden.hp`,
    * attack +`warden.atk`, XP ×`warden.xp` (instead of the boss numbers). Relic: it lies far

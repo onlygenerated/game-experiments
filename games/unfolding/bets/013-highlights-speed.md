@@ -1,0 +1,35 @@
+# 013 Highlights speed
+Status: Open · Stream: UI · Opened 2026-12-09
+Grows from [I-11](../IDEAS.md#i-11-highlights-speed) (Phil: "I like the highlight speed idea... I
+already had that idea previously"); Phil picked it next on 2026-12-09.
+
+## Hypothesis
+If live worlds race through quiet stretches and drop to a watchable pace for the moments that
+matter, the live tiles show fights, bosses and finds instead of walking, and three worlds at
+once become worth watching.
+
+## Build
+- **Slice 1 (home's live strip):** a fifth speed, **Highlights**, after 1× 2× 4× 10×, and the
+  default. Each live world takes one move a tick (the 2× pace) while something is worth
+  watching, and 8 moves a tick through a quiet stretch, stopping the moment something comes up.
+  It stays slow for 4 ticks after, so it doesn't flicker. The tile says why ("● fight") or
+  "⏩ fast-forward". Worth watching: a decision, a boss, a foe in sight, a hit of 15% of max HP
+  or more, a rare item in sight, a special room (once per floor), a merchant (once per floor),
+  the first 3 turns of a new floor. Numbers in `HIGHLIGHTS` (src/ui/highlights.ts).
+  Reads only the game (no engine changes).
+- **Later:** Highlights while looking in on one world (Watch), if the live strip proves it.
+
+## Fun test
+Phil watches three live worlds on Highlights: does the strip show the moments that matter,
+and does it feel faster than 4× without missing anything?
+
+## Prior art
+- **Football Manager.** Match highlight levels (key, extended, comprehensive, full match)
+  choose which moments you watch; the rest is simulated.
+  https://ggrecon.com/guides/football-manager-2024-change-highlights
+- **Dungeon Crawl Stone Soup, auto-explore.** Explores at full speed and stops when a monster
+  comes into view or something interesting is found (`explore_stop`).
+  https://github.com/crawl/crawl/blob/master/crawl-ref/docs/options_guide.txt
+
+## Results
+- Slice 1: built.

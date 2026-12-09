@@ -114,7 +114,7 @@ export function bossAction(g: Game, rng: Rng): Action | 'avoid' | null {
   if (!boss) return null;
   const d = Math.max(Math.abs(boss.x - p.x), Math.abs(boss.y - p.y));
   const speed = typed(g, 'speed');
-  // Bet 013: the Warden is the quest, so fight it whatever the odds.
+  // Bet 014: the Warden is the quest, so fight it whatever the odds.
   if (boss.warden || canBeatBoss(g, boss)) {
     if (boss.aware && d <= 3 && speed && !p.haste) return { type: 'use', id: speed.id };
     return null;
@@ -126,7 +126,7 @@ export function bossAction(g: Game, rng: Rng): Action | 'avoid' | null {
   if (p.x === f.stairs.x && p.y === f.stairs.y) return { type: 'descend' };
   return stepToward(g, f.stairs, rng);
 }
-/** Bet 013: on a quest world's last floor the stairs lead nowhere; the Warden or the relic wins it. */
+/** Bet 014: on a quest world's last floor the stairs lead nowhere; the Warden or the relic wins it. */
 export function questHere(g: Game): boolean {
   return g.questFloor(g.run.depth) && g.quest().goal !== 'bottom';
 }
@@ -298,7 +298,7 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
   // Diving: straight for the stairs, past loot, shrines and merchants.
   const target = diving ? undefined : (near(loot) ?? near(shrine) ?? near(shop) ?? (unseen.length ? near(unseen.map(centre)) : undefined));
   if (!target) {
-    // Bet 013: the quest floor's relic, or its Warden.
+    // Bet 014: the quest floor's relic, or its Warden.
     if (f.relic) return stepToward(g, f.relic, rng);
     const warden = g.warden();
     if (warden) {
@@ -382,7 +382,7 @@ export function botAction(g: Game, rng: Rng): Action {
     ...(f.shrine && !f.shrine.used && rng.chance(0.8) ? [f.shrine.pos] : []),
     ...run.items.filter((i) => i.item.kind === 'gold' || p.inventory.length < 12).map((i) => ({ x: i.x, y: i.y })),
     ...(f.key ? [f.key] : []),
-    // Bet 013: a quest world's relic or Warden before its last stairs.
+    // Bet 014: a quest world's relic or Warden before its last stairs.
     ...(f.relic ? [f.relic] : []),
     ...(g.warden() ? [g.warden()!] : []),
     f.stairs,

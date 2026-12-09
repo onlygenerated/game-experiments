@@ -104,7 +104,7 @@ export type GameEvent =
   /** Bet 011: a rare item came into sight for the first time. */
   | { type: 'rare'; id: number; name: string; depth: number }
   /**
-   * World quests (bet 013): 'near' on arriving at the quest floor, 'seen' when the relic
+   * World quests (bet 014): 'near' on arriving at the quest floor, 'seen' when the relic
    * first comes into sight (the Warden fires `boss`), 'done' when the quest is won
    * (a `victory` event follows).
    */
@@ -366,7 +366,7 @@ export class Game implements RuleHost {
       this.log(bossMessage('seen', name), 'bad', true);
       this.events.push({ type: 'boss', id: m.id, name, depth: this.run.depth });
     }
-    // Bet 013: the relic, the first time it comes into sight.
+    // Bet 014: the relic, the first time it comes into sight.
     const relic = floor.relic;
     if (relic && !floor.relicSeen && this.visible.has(idx(floor, relic.x, relic.y))) {
       floor.relicSeen = true;
@@ -654,7 +654,7 @@ export class Game implements RuleHost {
     }
     if (p.x === floor.stairs.x && p.y === floor.stairs.y) {
       const q = floor.heart ? this.quest() : null;
-      // A quest world's last stairs (bet 013): the quest wins it, not the stairs.
+      // A quest world's last stairs (bet 014): the quest wins it, not the stairs.
       if (q && q.goal !== 'bottom') this.log(questMessage(q.goal === 'slay' ? 'slayBlocked' : 'relicBlocked', q.target ?? ''), 'rule');
       else this.log(this.lex.t(floor.heart ? 'heart.here' : 'stairs.down.here'), floor.heart ? 'rule' : 'info');
     }
@@ -806,7 +806,7 @@ export class Game implements RuleHost {
   }
 
   /**
-   * World quests (bet 013): what this world is after. `goal` from the world's Goal
+   * World quests (bet 014): what this world is after. `goal` from the world's Goal
    * descriptor (older worlds: reach the bottom), `target` the Warden's or relic's name,
    * `depth` the quest floor (the world's last, its Heart), `line` and `short` the words for
    * the screens, `done` once won.
@@ -829,7 +829,7 @@ export class Game implements RuleHost {
     return this.run.monsters.find((m) => m.warden);
   }
 
-  /** Bet 013: a Relic world's relic lies far from the stairs, with sleeping guards of the Ruling family around it. */
+  /** Bet 014: a Relic world's relic lies far from the stairs, with sleeping guards of the Ruling family around it. */
   private placeRelic() {
     const run = this.run;
     const f = run.floor;
@@ -886,7 +886,7 @@ export class Game implements RuleHost {
     const g = this.genCtx('boss');
     const m = makeMonster(kind, run.depth + Bo.depth, g, f.stairs.x, f.stairs.y);
     m.boss = true;
-    // Bet 013: on a Slay world's last floor, the boss is the Warden the quest is after.
+    // Bet 014: on a Slay world's last floor, the boss is the Warden the quest is after.
     const W = this.questFloor(run.depth) && this.quest().goal === 'slay' ? B.quests.warden : null;
     if (W) m.warden = true;
     m.maxHp = m.hp = m.maxHp * (W ? W.hp : Bo.hp);
@@ -1926,7 +1926,7 @@ export class Game implements RuleHost {
   }
 
   /**
-   * The world is won: by reaching the Heart, or (bet 013) by slaying the Warden or taking
+   * The world is won: by reaching the Heart, or (bet 014) by slaying the Warden or taking
    * the relic. The run ends in victory and the Age is recorded with its winner.
    */
   private winQuest(line: string, cause: string) {
