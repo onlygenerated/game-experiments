@@ -131,7 +131,7 @@ export function onClick(app: App, e: MouseEvent) {
       app.act({ type: 'equip', id: Number(d.id) });
       break;
     case 'unequip':
-      app.act({ type: 'unequip', slot: d.slot as 'weapon' | 'armor' });
+      app.act({ type: 'unequip', slot: d.slot as 'weapon' | 'armor' | 'bow' });
       break;
     case 'drop':
       app.act({ type: 'drop', id: Number(d.id) });

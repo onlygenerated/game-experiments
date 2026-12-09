@@ -714,6 +714,36 @@ export function drawItem(ctx: Ctx, cx: number, cy: number, c: number, it: Item, 
       ctx.lineCap = 'butt';
       break;
     }
+    case 'bow': {
+      // Bet 017: a bent stave and its string on the diagonal (a sling is a short loop).
+      const sling = it.key === 'bow:0';
+      const r = s * (sling ? 0.13 : 0.24);
+      ctx.save();
+      ctx.translate(cx, y + s * 0.02);
+      ctx.rotate(-Math.PI / 4);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(0, 0, r, -Math.PI * 0.42, Math.PI * 0.42);
+      ctx.lineWidth = Math.max(1.5, s * 0.055);
+      ctx.strokeStyle = color;
+      ctx.stroke();
+      ctx.beginPath();
+      const ex = Math.cos(Math.PI * 0.42) * r;
+      const ey = Math.sin(Math.PI * 0.42) * r;
+      ctx.moveTo(ex, -ey);
+      ctx.lineTo(sling ? -r * 0.6 : ex, sling ? 0 : ey);
+      if (sling) ctx.lineTo(ex, ey);
+      ctx.lineWidth = Math.max(1, s * 0.018);
+      ctx.strokeStyle = '#eee6d2';
+      ctx.stroke();
+      if (it.key === 'bow:3') {
+        ctx.fillStyle = darken(color, 0.4);
+        ctx.fillRect(-s * 0.02, -s * 0.03, r * 1.1, s * 0.06);
+      }
+      ctx.lineCap = 'butt';
+      ctx.restore();
+      break;
+    }
     case 'weapon': {
       // A blade on the diagonal: heavier weapons are longer and broader.
       const atk = it.atk ?? 2;

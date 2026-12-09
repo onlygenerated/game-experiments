@@ -482,8 +482,8 @@ another world. Or they need to unlock a particular skill type by finishing anoth
   purpose, much like "Goals that need portals" in PLAN.md's Next up.
 
 ## I-22 Ranged weapons
-*Added 2026-12-09.* Phil: "Ranged weapons system. This should come before throwing." Priority 1
-(see PLAN.md Next up).
+*Added 2026-12-09.* Phil: "Ranged weapons system. This should come before throwing." Priority 1.
+**Now bet [017](bets/017-ranged-weapons.md)** (2026-12-09), with endless ammo like the Spirit Bow.
 - **Idea:** bows, crossbows and slings as a kind of weapon you hold: fire along a line at a foe a
   few tiles away, using ammunition you find, pick back up and sometimes lose. Some foes shoot back.
 - **What exists today:** parked code from the old Means of Harm (off since 2026-12-01). In a

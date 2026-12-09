@@ -1,4 +1,5 @@
 import { ENCHANTS } from '../engine/enchantments.ts';
+import { bowShot } from '../engine/ranged.ts';
 import { DIRS, distanceMap, idx, passable } from '../engine/dungeon.ts';
 import type { Action, Game } from '../engine/game.ts';
 import type { Rng } from '../engine/rng.ts';
@@ -13,11 +14,22 @@ import { derive } from '../rules/rules.ts';
  * reach, shove what's in the way when there's nothing to aim with, and wait
  * for mana rather than walk into a crowd empty-handed. Null: nothing to fight.
  */
-export function fightAction(g: Game): Action | null {
+export function fightAction(g: Game, avoid?: Monster): Action | null {
   const p = g.run.player;
   const adjacent = DIRS.find((d) => g.monsterAt(p.x + d.x, p.y + d.y));
   const means = g.means;
-  if (means.reach === 'adjacent') return adjacent ? { type: 'move', dx: adjacent.x, dy: adjacent.y } : null;
+  if (means.reach === 'adjacent') {
+    // Bet 017: with a bow, shoot what is coming; up close, swing unless the bow hits harder.
+    const shot = g.shot;
+    if (shot) {
+      const s = g.stats;
+      const bowBetter = shot.dmg / shot.cost > s.attack / s.attackCost;
+      const target = g.targets().find((m) => m !== avoid && (!adjacent || bowBetter || cheb(m, p) <= 1));
+      if (adjacent && !bowBetter) return { type: 'move', dx: adjacent.x, dy: adjacent.y };
+      if (target) return { type: 'fire', x: target.x, y: target.y };
+    }
+    return adjacent ? { type: 'move', dx: adjacent.x, dy: adjacent.y } : null;
+  }
   const loaded = means.cost === 'ammo' ? (p.ammo ?? 0) > 0 : means.cost === 'mana' ? p.mana >= 1 : true;
   const target = g.targets()[0];
   if (target && loaded) return { type: 'fire', x: target.x, y: target.y };
@@ -25,6 +37,15 @@ export function fightAction(g: Game): Action | null {
   // Arcanum, out of mana with foes about: let it come back.
   if (means.cost === 'mana' && target) return { type: 'wait' };
   return null;
+}
+
+const cheb = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+
+/** Bet 017: how good a bow is for this hero: shot damage per turn, plus a little for an enchantment. */
+export function bowScore(g: Game, it: Item | null | undefined): number {
+  if (!it) return 0;
+  const shot = bowShot({ ...g.run.player, bow: it });
+  return shot ? (shot.dmg + (it.enchant ? ENCHANTS.worth : 0)) / shot.cost + shot.range * 0.05 : 0;
 }
 
 /** Answer whatever is pending that isn't a rule shrine or a level-up: schisms and shops. */
@@ -274,6 +295,11 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
     if (w) return { type: 'equip', id: w.id };
     const a = better('armor');
     if (a) return { type: 'equip', id: a.id };
+    // Bet 017: take up a bow, or a better one (never past a curse).
+    if (!p.bow?.curse) {
+      const bow = p.inventory.find((i) => i.kind === 'bow' && bowScore(g, i) > bowScore(g, p.bow) + 0.01);
+      if (bow) return { type: 'equip', id: bow.id };
+    }
   }
   const bossPlan = bossAction(g, rng);
   if (bossPlan && bossPlan !== 'avoid') {
@@ -291,12 +317,12 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
   why('fight');
   const quaff = potionAction(g, 'fight') ?? potionAction(g, 'calm') ?? scrollAction(g);
   if (quaff) return quaff;
-  const fight = fightAction(g);
+  const fight = fightAction(g, boss);
   if (fight) return fight;
   why(run.depth >= (opts.diveFrom ?? Infinity) ? 'dive' : 'explore');
   // Like a person, drop spare arms (keeping one spare weapon) rather than walk past food with a full pack.
   const spares = p.inventory.filter((i) => i.kind === 'weapon' || i.kind === 'armor');
-  const junk = spares.find((i) => i.kind === 'armor') ?? (spares.length > 1 ? spares[0] : undefined);
+  const junk = p.inventory.find((i) => i.kind === 'bow') ?? spares.find((i) => i.kind === 'armor') ?? (spares.length > 1 ? spares[0] : undefined);
   if (junk && p.inventory.length >= 10 && !g.itemsHere().length) return { type: 'drop', id: junk.id };
   // Bet 016: gear for a cursed slot is dead weight until the curse lifts; shed it early so food still fits.
   const useless = spares.find((i) => (i.kind === 'armor' ? p.armor : p.weapon)?.curse);
@@ -336,6 +362,8 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
     .filter((i) => {
       if (i.item.kind === 'gold' || i.item.kind === 'ammo') return true;
       if (p.inventory.length >= 10) return false;
+      // Bet 017: a bow only if it beats the one carried (and the bow slot isn't cursed).
+      if (i.item.kind === 'bow') return g.has('arms') && !p.bow?.curse && bowScore(g, i.item) > bowScore(g, p.bow) + 0.01;
       if (i.item.kind !== 'weapon' && i.item.kind !== 'armor') return true;
       if (!g.has('arms')) return false;
       const kind = i.item.kind;

@@ -8,6 +8,13 @@ entry names the principle.
 
 ---
 
+**2026-12-09 — Ranged weapons never run out of ammo (bet 017).** A bow, sling or crossbow
+sits in its own slot beside the melee weapon and its shots are endless: no counting, no picking
+up, no "out of ammo". Shots hit weaker than a good melee weapon and grow +1 every 2 hero levels.
+*Why:* Phil, 2026-12-09, like Shattered Pixel Dungeon's Spirit Bow: simpler to play and for the
+AI. *Overrides:* I-22's "ammunition you find, pick back up and sometimes lose" (the parked Volley
+ammo stays only in old-rules worlds).
+
 **2026-12-09 — A world without a hero stays open for visitors (bet 005).** When a world's
 hero falls, or walks out through the portal, the world is not over: a hero from another world
 can step through a portal into it and carry on its quest from the portal floor, with the floors

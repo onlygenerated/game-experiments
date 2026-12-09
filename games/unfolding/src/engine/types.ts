@@ -139,7 +139,7 @@ export interface Merchant {
   stock: Item[];
 }
 
-export type ItemKind = 'potion' | 'gold' | 'weapon' | 'armor' | 'food' | 'ammo' | 'scroll';
+export type ItemKind = 'potion' | 'gold' | 'weapon' | 'armor' | 'food' | 'ammo' | 'scroll' | 'bow';
 
 /**
  * Items carry every property for every rule, active or not. Weight, element and
@@ -173,6 +173,8 @@ export interface Item {
   /** Bet 016 slice 2: a curse on this piece. Hidden until wielded or worn (`curseKnown`). */
   curse?: CurseId;
   curseKnown?: boolean;
+  /** Bet 017: how far a bow's shot flies (engine/ranged.ts). */
+  range?: number;
   amount?: number;
   nourish?: number;
   weight: number;
@@ -233,6 +235,8 @@ export interface Player {
   inventory: Item[];
   weapon: Item | null;
   armor: Item | null;
+  /** Bet 017: the ranged weapon carried beside the melee one (absent in older saves). */
+  bow?: Item | null;
   gold: number;
   satiety: number;
   mana: number;

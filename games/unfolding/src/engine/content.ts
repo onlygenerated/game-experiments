@@ -9,6 +9,7 @@ import { potionWeights } from '../rules/world-model.ts';
 import { SCROLL_IDS, SCROLLS, type ScrollId } from './scrolls.ts';
 import { enchantedName } from '../copy/scrolls-text.ts';
 import { rollEnchant } from './enchantments.ts';
+import { BOWS, pickBow } from './ranged.ts';
 import type { Element, Floor, FloorItem, Item, ItemKind, Monster, MonsterKind } from './types.ts';
 
 /** Arms genotypes. Their names come from the premise, index for index. */
@@ -102,6 +103,14 @@ export function makeItem(kind: ItemKind, depth: number, g: GenCtx): Item {
     case 'food': {
       const i = rng.weighted(B.food.kinds.map((k, i) => [i, k[1]] as [number, number]));
       return { ...base, key: `food:${i}`, name: g.lex.premise.items.foods[i], nourish: B.food.kinds[i][0] };
+    }
+    case 'bow': {
+      // Bet 017: a launcher; its shots never run out. Enchanted or cursed like a weapon.
+      const i = pickBow(depth, (w) => rng.weighted(w));
+      const def = BOWS[i];
+      const item: Item = { ...base, key: `bow:${i}`, name: 'bow', atk: def.dmg, range: def.range };
+      if (g.ctx.model) rollEnchant(item, depth, rng.state);
+      return item;
     }
     case 'weapon':
     case 'armor': {
@@ -279,5 +288,5 @@ export function itemLabel(item: Item, ctx: RuleCtx, lex: Lexicon): string {
 }
 
 export function itemGlyph(item: Item): string {
-  return { potion: '!', gold: '$', weapon: ')', armor: '[', food: '%', ammo: '/', scroll: '?' }[item.kind];
+  return { potion: '!', gold: '$', weapon: ')', armor: '[', food: '%', ammo: '/', scroll: '?', bow: '}' }[item.kind];
 }

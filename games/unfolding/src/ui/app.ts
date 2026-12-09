@@ -491,7 +491,8 @@ export class App {
   /** Can the player aim harm right now (a settled means that reaches, with foes in the world)? */
   canAim(): boolean {
     const g = this.game;
-    return !!g && g.has('peril') && g.harmSettled && aims(g.ctx.harm);
+    // Bet 017: a bow lets any hero aim, whatever the world's means.
+    return !!g && g.has('peril') && g.harmSettled && (aims(g.ctx.harm) || !!g.shot);
   }
 
   /** Aimed harm: at a tile, or at the nearest foe in reach. */
