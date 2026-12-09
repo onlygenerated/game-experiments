@@ -32,10 +32,11 @@ Unranked candidates live in [IDEAS.md](IDEAS.md); bugs and minor fixes in [BACKL
 
 1. Gated floors ([I-21](IDEAS.md)): steps of floors with a boss that needs something from another world. Needs world unlocks (I-20) or portals (005) to carry that thing across.
 2. Throwing ([I-08](IDEAS.md)), after ranged weapons.
-3. Synergies ([I-17](IDEAS.md)): multipliers and short buffs.
-4. Race and class stats ([I-16](IDEAS.md)).
-5. World unlocks ([I-20](IDEAS.md)): decide first where unlocks show, since totals across worlds were dropped.
-6. Later: parties across worlds ([I-02](IDEAS.md)); run stories; goals that need portals.
+3. World unlocks ([I-20](IDEAS.md)): decide first where unlocks show, since totals across worlds were dropped.
+4. Limited portal uses ([I-24](IDEAS.md)): each hero crosses only a few times, so they choose where their key item or skill goes.
+5. Synergies ([I-17](IDEAS.md)): multipliers and short buffs.
+6. Race and class stats ([I-16](IDEAS.md)).
+7. Later: parties across worlds ([I-02](IDEAS.md)); run stories; goals that need portals.
 
 ## Parked
 
