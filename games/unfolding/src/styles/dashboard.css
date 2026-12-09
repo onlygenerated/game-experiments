@@ -230,3 +230,6 @@
 .need-what b, .need-what span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .need-row button { min-height: 40px; padding: 4px 12px; }
 .fab-badge { display: inline-block; min-width: 1.4em; margin-left: 4px; padding: 0 5px; border-radius: 999px; background: var(--gold); color: var(--accent-ink, #111); font: 700 0.8rem/1.4 var(--mono, monospace); text-align: center; }
+/* Bet 013: Highlights pace on a live tile. */
+.dc-pace { grid-column: 1 / -1; font-size: 0.75rem; color: var(--muted); }
+.dc-pace.hot { color: var(--gold); }

@@ -12,6 +12,7 @@ import type { World } from '../engine/types.ts';
 import { explorerAction } from '../__tests__/bot.ts';
 import { styleOrders, toExplorer, type Orders } from '../sim/batch.ts';
 import { CHARACTER_IDS, fitOf, type CharacterId } from '../rules/characters.ts';
+import { HIGHLIGHTS, highlightOf, movesThisTick, newPace, type PaceMemo } from './highlights.ts';
 import { WatchStats } from './watch-stats.ts';
 import type { AskKind } from './autoplay.ts';
 import { AlertBook, checkAlerts, newMemo, type AlertHit, type AlertMemo, type Alerts } from './alerts.ts';
@@ -40,6 +41,8 @@ export interface Lane {
   /** Bet 007: the latest Flag alert; the world keeps going, its card lights up until you look. */
   flag: AlertHit | null;
   memo: AlertMemo;
+  /** Bet 013: how fast this world goes under Highlights, and why it slowed. */
+  pace: PaceMemo;
   savedAt: number;
   /** The last thing worth reading from this world's log. */
   last: string;
@@ -257,6 +260,31 @@ export class ManyWorlds {
     return moved;
   }
 
+  /**
+   * Bet 013, Highlights: each running world takes one move this tick while
+   * something is worth watching, or a run of moves through a quiet stretch
+   * (stopping as soon as something comes up).
+   */
+  stepHighlights(): boolean {
+    let moved = false;
+    for (const lane of this.lanes) {
+      if (!lane.running || lane.watched) continue;
+      const n = movesThisTick(lane.game, lane.pace);
+      for (let i = 0; i < n; i++) {
+        if (!this.step(lane)) break;
+        moved = true;
+        // Something came up mid-stretch: stop here so it plays at watch pace.
+        const why = n > 1 ? highlightOf(lane.game, lane.pace) : null;
+        if (why) {
+          lane.pace.why = why;
+          lane.pace.hold = HIGHLIGHTS.hold;
+          break;
+        }
+      }
+    }
+    return moved;
+  }
+
   /** One move in this world. A decision you asked to make stops it until you make it (or let the AI). */
   step(lane: Lane, force = false): boolean {
     const game = lane.game;
@@ -349,6 +377,7 @@ export class ManyWorlds {
       waiting: null,
       flag: null,
       memo: newMemo(),
+      pace: newPace(game),
       savedAt: 0,
       last: run.over ? endLine(game) : run.turn ? `${run.player.name} is on depth ${run.depth}.` : `${run.player.name} sets out.`,
     };

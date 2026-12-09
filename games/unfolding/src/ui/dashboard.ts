@@ -18,6 +18,10 @@ import { CHARACTER_WORDS, FIT_WORDS, STYLE_WORDS } from '../theme/characters-tex
 import { fitOf, type CharacterId, type StyleId } from '../rules/characters.ts';
 import { levelOf } from '../rules/dials.ts';
 import { WATCH_LABEL, WATCH_MS } from './autoplay.ts';
+import { HIGHLIGHTS } from './highlights.ts';
+
+/** The live strip's speeds: Watch's four, then Highlights (bet 013). */
+const SPEED_LABEL = [...WATCH_LABEL, 'Highlights'];
 import { endLine, ManyWorlds, MAX_LANES, worldState, type Lane, type WorldState } from './many-worlds.ts';
 import { WatchStats } from './watch-stats.ts';
 import { drawMini, MINI_H, MINI_W } from './mini-view.ts';
@@ -45,7 +49,8 @@ const STAT_TOP = 8;
 
 export class Dashboard {
   many: ManyWorlds;
-  speed = 1;
+  /** Index into the speed buttons; the last one is Highlights (bet 013), the default. */
+  speed = SPEED_LABEL.length - 1;
   private timer = 0;
   private paintedAt = 0;
   private listedAt = 0;
@@ -104,7 +109,7 @@ export class Dashboard {
           <h2>Live <span class="muted dash-count"></span></h2>
           <div class="dash-ctl">
             <button class="ghost dash-pauseall" data-cmd="dash-all">Pause all</button>
-            <span class="dash-speed" role="group" aria-label="Speed">${WATCH_LABEL.map((l, i) => `<button class="ghost" data-cmd="dash-speed" data-i="${i}" aria-pressed="${i === this.speed}">${l}</button>`).join('')}</span>
+            <span class="dash-speed" role="group" aria-label="Speed">${SPEED_LABEL.map((l, i) => `<button class="ghost" data-cmd="dash-speed" data-i="${i}" aria-pressed="${i === this.speed}">${l}</button>`).join('')}</span>
           </div>
         </div>
         <ul class="dash-grid"></ul>
@@ -264,7 +269,8 @@ export class Dashboard {
     lane.waiting = null;
     lane.flag = null;
     lane.memo.pending = null; // a decision still open when you come home calls again
-    this.app.watchSpeed = this.speed;
+    // Looking in plays at Watch's speeds; from Highlights it opens at 2×.
+    this.app.watchSpeed = this.highlights ? 1 : this.speed;
     if (wasRunning) this.app.startWatch();
     this.schedule();
   }
@@ -540,14 +546,22 @@ export class Dashboard {
   private schedule() {
     window.clearTimeout(this.timer);
     if (!this.open || !this.many.lanes.some((l) => l.running)) return;
-    this.timer = window.setTimeout(() => this.tick(), WATCH_MS[this.speed]);
+    this.timer = window.setTimeout(() => this.tick(), this.highlights ? HIGHLIGHTS.ms : WATCH_MS[this.speed]);
+  }
+
+  /** Bet 013: the Highlights speed is on. */
+  get highlights(): boolean {
+    return this.speed === WATCH_MS.length;
   }
 
   private tick() {
     if (!this.open) return;
     // At 10× one tick carries two moves per world.
-    const moves = this.speed === WATCH_MS.length - 1 ? 2 : 1;
-    for (let i = 0; i < moves; i++) this.many.stepAll();
+    if (this.highlights) this.many.stepHighlights();
+    else {
+      const moves = this.speed === WATCH_MS.length - 1 ? 2 : 1;
+      for (let i = 0; i < moves; i++) this.many.stepAll();
+    }
     this.paint(false);
     if (performance.now() - this.listedAt > LIST_MS) this.buildList(false);
     this.flagBack();
@@ -674,7 +688,7 @@ export class Dashboard {
         head.innerHTML = `<h3>${esc(lane.game.world.name)}</h3><span class="dc-who">${heroLine(p)}</span>`;
         reopen();
       }
-      card.querySelector<HTMLElement>('.dc-live')!.innerHTML = liveHTML(lane);
+      card.querySelector<HTMLElement>('.dc-live')!.innerHTML = liveHTML(lane, this.highlights);
       card.querySelector<HTMLElement>('.dc-more')!.innerHTML = moreHTML(lane);
       const pa = this.app.root.querySelector<HTMLElement>('.dash-pauseall');
       const label = this.many.lanes.some((l) => l.running) ? 'Pause all' : 'Resume all';
@@ -744,7 +758,7 @@ function twoPartsHTML(w: World, p: Player | null, style: StyleId | undefined, pl
     </div>`;
 }
 
-function liveHTML(lane: Lane): string {
+function liveHTML(lane: Lane, highlights = false): string {
   const g = lane.game;
   const p = g.run.player;
   const max = Math.max(1, g.stats.maxHp);
@@ -753,7 +767,13 @@ function liveHTML(lane: Lane): string {
   const best = g.world.deepest;
   return `<div class="dc-depth"><b>${g.run.depth}</b><span>depth${best > g.run.depth ? ` · best ${best}` : ''}</span></div>
     <div class="dc-hp ${tone}" title="Health ${p.hp}/${max}"><i style="width:${(share * 100).toFixed(0)}%"></i><span>♥ ${p.hp}/${max}</span></div>
-    <div class="dc-nums muted small">${p.kills} kills · turn ${g.run.turn}</div>`;
+    <div class="dc-nums muted small">${p.kills} kills · turn ${g.run.turn}</div>${
+      highlights && lane.running && !lane.waiting && !g.run.over
+        ? lane.pace.why || lane.pace.hold
+          ? `<div class="dc-pace hot">● ${esc(lane.pace.why ?? 'watching')}</div>`
+          : `<div class="dc-pace">⏩ fast-forward</div>`
+        : ''
+    }`;
 }
 
 function moreHTML(lane: Lane): string {

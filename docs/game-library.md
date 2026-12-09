@@ -116,7 +116,7 @@ controlling follow their tactics.
 win by bringing back the Orb of Zot. Free and open source; playable in a browser.
 **Defining:** Species/background aptitudes; branches with their own layouts (caves, a maze);
 gods with followers; a WebTiles lobby where anyone can watch live games.
-**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), I-01, I-02, I-03, I-05, I-06 (`explore_stop`); bet [006](../games/unfolding/bets/006-many-worlds-at-once.md), bet [007](../games/unfolding/bets/007-alerts.md) (explore_stop); bet [008](../games/unfolding/bets/008-world-variables.md) (themed branches); I-07 (weighted layout builders); bet [009](../games/unfolding/bets/009-floor-types.md); I-08 (throwing); bet [010](../games/unfolding/bets/010-bosses.md) (uniques).
+**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), I-01, I-02, I-03, I-05, I-06 (`explore_stop`); bet [006](../games/unfolding/bets/006-many-worlds-at-once.md), bet [007](../games/unfolding/bets/007-alerts.md) (explore_stop); bet [008](../games/unfolding/bets/008-world-variables.md) (themed branches); I-07 (weighted layout builders); bet [009](../games/unfolding/bets/009-floor-types.md); I-08 (throwing); bet [010](../games/unfolding/bets/010-bosses.md) (uniques).; bet [013](../games/unfolding/bets/013-highlights-speed.md) (auto-explore stops when a monster comes into view)
 
 ### Dwarf Fortress
 **Genres:** colony simulation, roguelike (adventure mode).
@@ -151,7 +151,7 @@ follow "gambits".
 **Genres:** sports management sim.
 **How it works:** Manage a club's tactics, squad and transfers; watch matches play out.
 **Defining:** Watch your match while other results tick in live; live match stats; tactics set per opponent.
-**Cited in:** U I-01, I-04, bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md); bet [006](../games/unfolding/bets/006-many-worlds-at-once.md); I-11 (highlights).; bet [012](../games/unfolding/bets/012-home-screen.md) (an inbox of decisions beside the live view: Needs you)
+**Cited in:** U I-01, I-04, bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md); bet [006](../games/unfolding/bets/006-many-worlds-at-once.md); I-11 (highlights).; bet [012](../games/unfolding/bets/012-home-screen.md) (an inbox of decisions beside the live view: Needs you); bet [013](../games/unfolding/bets/013-highlights-speed.md) (highlight levels: watch the key moments, simulate the rest)
 
 ### Hades
 **Genres:** roguelite, action.
