@@ -46,7 +46,8 @@ async function newWorld(page) {
 async function approveAndPlay(page) {
   if (!(await page.isVisible('[data-cmd="dash-approve"]'))) await page.click('.modal.opening .opening-steps [data-step="alerts"]');
   await page.click('[data-cmd="dash-approve"]');
-  await page.click('.dash-row:first-child [data-cmd="dash-play"]');
+  await page.click('.dash-row:first-child');
+  await page.click('.world-page [data-cmd="dash-play"]');
 }
 
 /** From the game screen to home; if asked, the hero waits. */
@@ -114,23 +115,29 @@ try {
     ok(`${vp.name}: building a hero ends in Approve, not Descend`, (await page.isVisible('.modal.opening [data-cmd="dash-approve"]')) && !(await page.isVisible('.modal.opening [data-cmd="descend-watch"]')));
     if (vp.isMobile) await page.click('.modal.opening [data-cmd="dash-approve"]');
     else await page.keyboard.press('Enter');
-    ok(`${vp.name}: approving goes home with the hero ready to play or go live`, (await page.isVisible('.dash-row[data-state="ready"] [data-cmd="dash-play"]')) && (await page.isVisible('.dash-row[data-state="ready"] [data-cmd="dash-golive"]')));
-    ok(`${vp.name}: the row shows the world's four descriptors and the hero's stats`, (await page.locator('.dash-row .wv-desc > div').count()) === 4 && /Lamplighter/.test((await page.textContent('.dash-row .dl-hero')) ?? ''));
-    await page.click('.dash-row .wv-more summary');
-    ok(`${vp.name}: the arrow opens all twelve scales`, (await page.locator('.dash-row .wv-scale').count()) === 12);
-    await shot(page, `${vp.name}-1e-home`);
+    const rowH = (await page.locator('.dash-row[data-state="ready"]').boundingBox())?.height ?? 999;
+    ok(`${vp.name}: approving goes home to a compact row (${Math.round(rowH)} px) with the world in a line and the hero`, rowH < 110 && /Lamplighter/.test((await page.textContent('.dash-row .dl-heroline')) ?? '') && /·/.test((await page.textContent('.dash-row .wl-words')) ?? ''));
+    await shot(page, `${vp.name}-1e1-home-row`);
+    await page.click('.dash-row[data-state="ready"]');
+    ok(`${vp.name}: tapping the row opens its page, ready to play or go live`, (await page.isVisible('.world-page [data-cmd="dash-play"]')) && (await page.isVisible('.world-page [data-cmd="dash-golive"]')));
+    ok(`${vp.name}: the page shows the world's four descriptors and the hero's stats`, (await page.locator('.world-page .wv-desc > div').count()) === 4 && /Lamplighter/.test((await page.textContent('.world-page .dl-hero')) ?? ''));
+    await page.click('.world-page .wv-more summary');
+    ok(`${vp.name}: the arrow opens all twelve scales`, (await page.locator('.world-page .wv-scale').count()) === 12);
+    await shot(page, `${vp.name}-1e-world-page`);
     const kept = await page.evaluate(() => { const a = window.unfolding; const id = a.store.worlds()[0].id; return a.dash.many.alertsOf(id).on.shop; });
     ok(`${vp.name}: the approved world keeps its alerts`, kept === 'pause');
-    await page.click('.dash-row [data-cmd="dash-setup"]');
+    await page.click('.world-page [data-cmd="dash-setup"]');
     ok(`${vp.name}: Edit setup opens Behaviour, then Alerts ends in Done`, (await page.isVisible('.modal.opening .orders')) && /Edit setup/.test((await page.textContent('.modal.opening .eyebrow')) ?? ''));
     await page.click('.modal.opening .opening-go [data-step="alerts"]');
     await page.click('.modal.opening [data-cmd="dash-setup-done"]');
     ok(`${vp.name}: Done goes back home`, await page.isVisible('.dash-screen .dash-row'));
-    await page.click('.dash-row [data-cmd="dash-golive"]');
+    await page.click('.dash-row');
+    await page.click('.world-page [data-cmd="dash-golive"]');
     const live = await page.evaluate(() => { const d = window.unfolding.dash; return { lanes: d.many.lanes.length, running: d.many.lanes[0]?.running, rows: document.querySelectorAll('.dash-row').length }; });
     ok(`${vp.name}: Go live puts the world on the live strip, running, and out of the list`, live.lanes === 1 && live.running === true && live.rows === 0 && (await page.isVisible('.dash-card')));
     await page.click('.dash-card [data-cmd="dash-unpin"]');
-    await page.click('.dash-row [data-cmd="dash-play"]');
+    await page.click('.dash-row');
+    await page.click('.world-page [data-cmd="dash-play"]');
     ok(`${vp.name}: Play opens the approved hero's world`, await page.isVisible('.board canvas'));
     // The walk-through below grows a world rule by rule, so it uses the old bare start.
     await page.goto(`${ORIGIN}/?rulebook=0`);
@@ -616,8 +623,9 @@ try {
     await page.click('.dash-backfab');
     ok(`${vp.name}: going home asks whether the AI keeps playing`, await page.isVisible('.home-ask [data-cmd="dash-home-go"][data-run="1"]'));
     await page.click('[data-cmd="dash-home-go"][data-run="0"]');
-    ok(`${vp.name}: home lists the world with a resumable run`, await page.isVisible('.dash-row [data-cmd="dash-play"] >> text=Play on'));
-    await page.click('.dash-row [data-cmd="dash-play"] >> text=Play on');
+    await page.click('.dash-row');
+    ok(`${vp.name}: home lists the world with a resumable run`, await page.isVisible('.world-page [data-cmd="dash-play"] >> text=Play on'));
+    await page.click('.world-page [data-cmd="dash-play"] >> text=Play on');
     ok(`${vp.name}: resumed run keeps the rules`, (await page.evaluate(() => window.unfolding.game.world.rules.length)) === 6);
 
     // Die, then continue as an heir.
@@ -646,8 +654,11 @@ try {
     await shot(page, `${vp.name}-6-death`);
     // One hero per world (Phil, 2026-12-08): the world's story ends with them.
     await page.click('.death-screen >> text=Back to your worlds');
-    ok(`${vp.name}: after a death, home lists the world as fallen`, await page.isVisible('.dash-row[data-state="fallen"]'));
-    ok(`${vp.name}: a fallen world can't be played or put live`, (await page.locator('.dash-row[data-state="fallen"] [data-cmd="dash-play"], .dash-row[data-state="fallen"] [data-cmd="dash-live"]').count()) === 0);
+    ok(`${vp.name}: after a death, home folds the world into Finished as fallen`, (await page.locator('.dash-finished .dash-row[data-state="fallen"]').count()) === 1);
+    await page.click('.dash-finished summary');
+    await page.click('.dash-row[data-state="fallen"]');
+    ok(`${vp.name}: a fallen world can't be played or put live`, (await page.isVisible('.world-page')) && (await page.locator('.world-page [data-cmd="dash-play"], .world-page [data-cmd="dash-golive"]').count()) === 0);
+    await page.click('.world-page [data-cmd="dismiss"]');
 
     // ---- Means of Harm: aim, a schism shrine, a merchant --------------------
     await newWorld(page);
@@ -807,7 +818,7 @@ try {
     ok(`${vp.name}: reaching the Heart shows the end of the Age`, await page.isVisible('.victory-screen'));
     await shot(page, `${vp.name}-7e-victory`);
     await page.click('.victory-screen >> text=Back to your worlds');
-    ok(`${vp.name}: after a win, home lists the world as won`, await page.isVisible('.dash-row[data-state="won"]'));
+    ok(`${vp.name}: after a win, home lists the world as won`, (await page.locator('.dash-finished .dash-row[data-state="won"]').count()) === 1);
 
     // ---- Every premise speaks its own words -----------------------------
     // New worlds roll their premise; keep making them until each one has shown up.

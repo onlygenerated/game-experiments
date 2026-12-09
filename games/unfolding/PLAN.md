@@ -27,7 +27,7 @@ and [phil-taste](../../docs/reference/phil-taste.md). Mobile first. Last scored 
 | 009 | [Floor types that vary by floor](bets/009-floor-types.md) | mechanics, UI | Building: six floor types, each floor rolls its own from world odds (slice 1 built); UI: floor mix on the card |
 | 010 | [Bosses](bets/010-bosses.md) | mechanics, UI | Building: a Ruling-family boss guards the stairs on every 5th floor and the Heart; the AI fights or slips past; `boss` event for Alerts |
 | 011 | [Special rooms and rare items](bets/011-special-rooms-and-rare-items.md) | mechanics, UI | Building: treasury, armoury, larder, den; Masterwork gear (slice 1 built); UI: Special room and Rare item alerts |
-| 012 | [Home screen: what needs me right now?](bets/012-home-screen.md) | UI | Building: slice 1 quick fixes (Go live replaces Pin and Run, a live world shows once, setup tabs on one line, stale words gone); next compact rows and a world page |
+| 012 | [Home screen: what needs me right now?](bets/012-home-screen.md) | UI | Building: quick fixes (Go live, a live world shows once, setup tabs on one line, stale words gone), compact rows that open a world page, finished worlds folded; next Needs you |
 
 ## Next up (ranked; Phil reorders)
 

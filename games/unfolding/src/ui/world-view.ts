@@ -110,3 +110,23 @@ export function worldPartHTML(m: WorldModel): string {
       <details class="wv-more"><summary>All scales</summary>${allScalesHTML(c)}</details>
     </div>`;
 }
+
+/**
+ * Bet 012: a world in one line for the compact home rows: Setting · Ruling family ·
+ * its commonest floor type, any flags, and at most the two scales furthest from the usual.
+ */
+export function worldLineHTML(m: WorldModel): string {
+  const c = worldCard(m);
+  const of = (k: string) => c.descriptors.find((d) => d.key === k)?.value;
+  const top = [...c.floors].sort((a, b) => b.part - a.part)[0]?.name;
+  const words = [of('setting'), of('family'), top].filter(Boolean).join(' · ');
+  const odd = c.scales
+    .filter((s) => s.outlier)
+    .sort((a, b) => Math.abs(b.value - 50) - Math.abs(a.value - 50))
+    .slice(0, 2);
+  const chips = [
+    ...c.flags.map((f) => `<li class="wv-chip flag" title="${esc(f.does)}">⚑ ${esc(f.name)}</li>`),
+    ...odd.map((s) => `<li class="wv-chip ${s.outlier}" title="${esc(s.name)} ${s.value} of 100">${s.outlier === 'high' ? '▲' : '▼'} ${esc(s.name)} <b>${s.value}</b></li>`),
+  ].join('');
+  return `<span class="wl-words">${esc(words)}</span>${chips ? `<ul class="wl-chips">${chips}</ul>` : ''}`;
+}

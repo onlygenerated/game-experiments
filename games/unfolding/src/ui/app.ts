@@ -56,7 +56,9 @@ export type Overlay =
   | { kind: 'options' }
   | { kind: 'confirm-stairs'; dir: 'up' | 'down' }
   /** Bet 006: on the way home, whether the AI keeps playing this world. */
-  | { kind: 'home' };
+  | { kind: 'home' }
+  /** Bet 012: one world's page, opened from its row on home. */
+  | { kind: 'world'; worldId: string };
 
 export class App {
   root: HTMLElement;
@@ -700,6 +702,7 @@ export class App {
     let html = '';
     if (top?.kind === 'options') html = optionsHTML(this.options, alertDefaultsHTML(this.dash.many.book.defaults()));
     else if (top?.kind === 'help') html = helpHTML(game?.lex);
+    else if (top?.kind === 'world') html = this.dash.pageHTML(top.worldId);
     else if (!game) html = '';
     else if (top?.kind === 'banner') html = bannerHTML(top.rule, top.how, game.world, game.lex);
     else if (top?.kind === 'axiom') html = axiomBannerHTML(top.harm, top.how, game.lex);

@@ -43,3 +43,7 @@ and does making a new world feel like a reveal rather than a form?
 
 ## Results
 - Slice 1 (quick fixes): built.
+- Slice 2 (compact rows and world page): built. A row is about 80 px on a phone (name, status pill,
+  Setting · Ruling family · commonest floor type, flags and the two furthest scales, hero in a
+  line); the page holds the full card, the hero and the actions. "Edit setup" keeps its name
+  until slice 4 brings the Habits screen.

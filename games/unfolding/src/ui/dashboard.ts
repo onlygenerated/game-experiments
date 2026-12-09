@@ -22,7 +22,7 @@ import { endLine, ManyWorlds, MAX_LANES, worldState, type Lane, type WorldState 
 import { WatchStats, watchStatsHTML } from './watch-stats.ts';
 import { drawMini, MINI_H, MINI_W } from './mini-view.ts';
 import type { App } from './app.ts';
-import { worldPartHTML } from './world-view.ts';
+import { worldLineHTML, worldPartHTML } from './world-view.ts';
 import { ALERT_IDS, HP_STEPS, type AlertId, type AlertResponse, type Alerts } from './alerts.ts';
 import type { SetupMode } from './opening.ts';
 
@@ -40,7 +40,6 @@ const SORTS: { id: SortId; label: string }[] = [
   { id: 'status', label: 'Status' },
 ];
 const STATUS_ORDER: Record<WorldState | 'pinned', number> = { pinned: 0, going: 1, ready: 2, new: 3, won: 4, fallen: 5 };
-const STATE_WORDS: Record<WorldState, string> = { new: 'No hero yet', ready: 'Ready', going: 'On the way down', fallen: 'Fallen', won: 'Reached the Heart' };
 /** Stats run 1 to about 8; bars are drawn against this. */
 const STAT_TOP = 8;
 
@@ -281,6 +280,57 @@ export class Dashboard {
     </div>`;
   }
 
+  /** Bet 012: one world's page, opened from its row: the full world card, the hero, and what you can do with it. */
+  pageHTML(worldId: string): string {
+    const w = this.app.store.world(worldId);
+    if (!w) return '';
+    const state = worldState(w, this.app.store);
+    const lane = this.many.lane(worldId);
+    const run = lane ? lane.game.run : this.app.store.run(worldId);
+    const p = run?.player ?? null;
+    const depth = run?.depth ?? 0;
+    const live = !!lane && !lane.game.run.over;
+    const id = w.id;
+    const b = (cls: string, cmd: string, label: string, extra = '') => `<button class="${cls}" data-cmd="${cmd}" data-world="${id}"${extra}>${label}</button>`;
+    const forget = b('ghost danger', 'dash-forget', 'Forget');
+    const setup = b('ghost', 'dash-setup', 'Edit setup');
+    let acts = '';
+    if (live && lane!.running && lane!.waiting) {
+      const decision = lane!.waiting.id === 'levelup' || lane!.waiting.id === 'shrine';
+      acts = `<p class="dc-ask">Your call: ${esc(lane!.waiting.detail)}</p>${b('primary big', 'dash-look', decision ? 'Decide' : 'Look in')}${b('ghost', 'dash-ai', decision ? 'Let the AI pick' : 'Carry on')}${b('ghost', 'dash-stop', 'Stop')}`;
+    } else if (live) {
+      acts = `${b('primary big', 'dash-look', 'Look in')}${lane!.running ? b('ghost', 'dash-stop', 'Stop') : b('ghost', 'dash-start', '▶ Resume')}${setup}${b('ghost', 'dash-unpin', 'Remove from live')}`;
+    } else if (state === 'new') {
+      acts = `${b('primary big', 'dash-build', 'Build a hero')}${forget}`;
+    } else if (state === 'ready' || state === 'going') {
+      const full = this.many.full;
+      acts = `${b('primary big', 'dash-play', state === 'going' ? 'Play on' : 'Play')}${b('ghost', 'dash-golive', '▶ Go live', full ? ` disabled title="${MAX_LANES} worlds are live; remove one first"` : '')}${setup}${forget}`;
+    } else {
+      acts = `${lane ? b('ghost', 'dash-unpin', 'Remove from live') : ''}${forget}`;
+    }
+    return `<div class="modal world-page" role="dialog" aria-label="${esc(w.name)}">
+      <header><button class="ghost wp-back" data-cmd="dismiss">‹ Home</button><span class="eyebrow">${esc(statusWords(w, state, lane, depth))}</span><h1>${esc(w.name)}</h1></header>
+      <div class="wp-acts">${acts}</div>
+      ${twoPartsHTML(w, p, run?.style, this.app.options.plainLabels)}
+    </div>`;
+  }
+
+  /** Close the world page (an action on it takes you elsewhere). */
+  private closePage() {
+    if (!this.app.overlays.some((o) => o.kind === 'world')) return;
+    this.app.overlays = this.app.overlays.filter((o) => o.kind !== 'world');
+    this.app.renderOverlay();
+  }
+
+  /** Redraw the world page if it is open, keeping All scales open or shut. */
+  private refreshPage() {
+    if (this.app.overlays[0]?.kind !== 'world') return;
+    const el = this.app.root.querySelector<HTMLElement>('.overlay');
+    const reopen = el ? keepOpen(el) : () => {};
+    this.app.renderOverlay();
+    reopen();
+  }
+
   /** Leave the game screen for home. `run`: the AI keeps playing this world (pinning it if it isn't). */
   leavePlay(run: boolean) {
     const game = this.app.game;
@@ -325,7 +375,11 @@ export class Dashboard {
 
   onCmd(cmd: string, d: DOMStringMap) {
     const id = d.world ?? '';
+    // These leave home or reshape it: the world page closes first.
+    if (['dash-look', 'dash-build', 'dash-play', 'dash-setup', 'dash-golive', 'dash-new'].includes(cmd)) this.closePage();
     switch (cmd) {
+      case 'dash-world':
+        return this.app.openOverlay({ kind: 'world', worldId: id });
       case 'dash-look':
         return this.lookIn(id);
       case 'dash-home':
@@ -366,7 +420,8 @@ export class Dashboard {
         break;
       case 'dash-unpin':
         this.many.remove(id);
-        return this.build();
+        this.build();
+        return this.refreshPage();
       case 'dash-golive':
         // Go live = pin and run in one tap (home screen proposal, quick fix 4).
         if (this.many.pin(id)) this.many.setRunning(id, true);
@@ -395,6 +450,7 @@ export class Dashboard {
           return;
         }
         this.many.forget(id);
+        this.closePage();
         return this.build();
       }
       case 'dash-sort':
@@ -416,6 +472,7 @@ export class Dashboard {
     }
     this.paint(true);
     this.buildList(false);
+    this.refreshPage();
     this.schedule();
   }
 
@@ -514,8 +571,15 @@ export class Dashboard {
     const wc = this.app.root.querySelector('.dash-wcount');
     if (wc) wc.textContent = String(rows.length);
     const open = keepOpen(list);
+    // Finished worlds fold into one group at the bottom (bet 012).
+    const done = (r: (typeof rows)[number]) => r.state === 'fallen' || r.state === 'won';
+    const row = (r: (typeof rows)[number]) => rowHTML(r.w, r.state, r.lane, r.player, r.depth);
+    const going = rows.filter((r) => !done(r));
+    const finished = rows.filter(done);
+    const wasOpen = !!list.querySelector('.dash-finished[open]');
     list.innerHTML = rows.length
-      ? rows.map((r) => rowHTML(r.w, r.state, r.lane, r.player, r.style, r.depth, this.many.full, this.app.options.plainLabels)).join('')
+      ? going.map(row).join('') +
+        (finished.length ? `<li class="dash-finished-li"><details class="dash-finished"${wasOpen ? ' open' : ''}><summary>Finished <span class="muted">(${finished.length})</span></summary><ul class="dash-list">${finished.map(row).join('')}</ul></details></li>` : '')
       : `<li class="dash-empty muted">No worlds yet. Tap <b>Create a new world</b> to make one.</li>`;
     open();
   }
@@ -652,29 +716,28 @@ function buttonsHTML(lane: Lane, state: string): string {
   return `${flag}${main}<button class="ghost" data-cmd="dash-look" data-world="${id}">Look in</button><button class="ghost" data-cmd="dash-setup" data-world="${id}">Edit setup</button><button class="ghost" data-cmd="dash-unpin" data-world="${id}" title="Take it off live; it stays in your worlds, its hero where they were">Remove</button>`;
 }
 
-/** One world in the list: the world part, the hero part, where it stands, and what you can do. */
-function rowHTML(w: World, state: WorldState, lane: Lane | undefined, p: Player | null, style: StyleId | undefined, depth: number, full: boolean, plain: boolean): string {
+/** Where a world stands, as a short pill on its row and its page. */
+function statusWords(w: World, state: WorldState, lane: Lane | undefined, depth: number): string {
   const end = w.history[w.history.length - 1];
-  const pinned = !!lane && !lane.game.run.over;
-  const where = pinned
-    ? `<b class="dl-live">📌 Pinned${lane!.running ? ' · running' : ''}</b> · depth ${lane!.game.run.depth}`
-    : state === 'going'
-      ? `${esc(STATE_WORDS.going)} · depth ${depth}`
-      : (state === 'fallen' || state === 'won') && end
-        ? `${esc(STATE_WORDS[state])} on depth ${end.depth}${state === 'fallen' ? ` (${esc(end.cause.replace(/ on depth \d+$/, ''))})` : ''}`
-        : esc(STATE_WORDS[state]);
-  const id = w.id;
-  const live = `<button class="ghost" data-cmd="dash-golive" data-world="${id}" ${full ? `disabled title="${MAX_LANES} worlds are live; remove one first"` : 'title="Let the AI play it, up to ' + MAX_LANES + ' at once"'}>▶ Go live</button>`;
-  const btns = pinned
-    ? `<button class="primary" data-cmd="dash-look" data-world="${id}">Look in</button><button class="ghost" data-cmd="dash-setup" data-world="${id}">Edit setup</button><button class="ghost" data-cmd="dash-unpin" data-world="${id}">Remove</button>`
-    : state === 'new'
-      ? `<button class="primary" data-cmd="dash-build" data-world="${id}">Build your hero</button>`
-      : state === 'ready' || state === 'going'
-        ? `<button class="primary" data-cmd="dash-play" data-world="${id}">${state === 'going' ? 'Play on' : 'Play'}</button>${live}<button class="ghost" data-cmd="dash-setup" data-world="${id}">Edit setup</button>`
-        : '';
-  return `<li class="dash-row" data-world-id="${id}" data-state="${pinned ? 'pinned' : state}">
-      <div class="dl-top"><h3>${esc(w.name)}</h3><span class="dl-where">${where}</span></div>
-      ${twoPartsHTML(w, p, style, plain)}
-      <div class="dl-btns">${btns}<button class="ghost danger" data-cmd="dash-forget" data-world="${id}">Forget</button></div>
+  if (lane && !lane.game.run.over) return `Live · depth ${lane.game.run.depth}`;
+  if (state === 'going') return `Depth ${depth}`;
+  if (state === 'fallen') return end ? `Fallen at ${end.depth}` : 'Fallen';
+  if (state === 'won') return 'Won';
+  return state === 'new' ? 'New' : 'Ready';
+}
+
+/** The hero in a few words: "Yara · Lamplighter · lvl 3". */
+function heroLine(p: Player | null): string {
+  if (!p?.character) return 'No hero yet';
+  return `${esc(p.name)} · ${esc(CHARACTER_WORDS[p.character as CharacterId].name)} · lvl ${p.level}`;
+}
+
+/** One world in the list, compact (bet 012): name, status, the world in a line, the hero in a few words. Tap opens its page. */
+function rowHTML(w: World, state: WorldState, lane: Lane | undefined, p: Player | null, depth: number): string {
+  const live = !!lane && !lane.game.run.over;
+  return `<li class="dash-row compact" data-world-id="${w.id}" data-state="${live ? 'pinned' : state}" data-cmd="dash-world" data-world="${w.id}" role="button" tabindex="0" aria-label="Open ${esc(w.name)}">
+      <div class="dl-top"><h3>${esc(w.name)}</h3><span class="dl-pill ${live ? 'live' : state}">${esc(statusWords(w, state, lane, depth))}</span></div>
+      <div class="dl-line">${w.model ? worldLineHTML(w.model) : '<span class="wl-words muted">Old-style world</span>'}</div>
+      <div class="dl-heroline muted small">${heroLine(p)}</div>
     </li>`;
 }

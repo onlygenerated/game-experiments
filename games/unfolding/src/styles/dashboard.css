@@ -190,3 +190,34 @@
 .wv-potions .wv-bar::after { display: none; }
 .wv-potions .wv-val { grid-area: val; font-size: 0.95rem; }
 .wv-potions .wv-does { grid-area: does; font-size: 0.8rem; }
+
+/* ============================================================ bet 012
+   Compact world rows (about 72 px on a phone) that open a world page. */
+.dash-row.compact { display: grid; gap: 3px; padding: 8px 12px; cursor: pointer; }
+.dash-row.compact:hover { border-color: var(--line-2); }
+.dash-row.compact .dl-top { flex-wrap: nowrap; justify-content: space-between; align-items: center; }
+.dash-row.compact .dl-top h3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.dl-pill { flex: none; padding: 1px 8px; border-radius: 999px; font-size: 0.75rem; border: 1px solid var(--line-2); color: var(--muted); }
+.dl-pill.ready { color: var(--text); }
+.dl-pill.live { border-color: var(--gold); color: var(--gold); }
+.dl-pill.new { border-style: dashed; }
+.dl-pill.fallen { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 50%, transparent); }
+.dl-pill.won { color: var(--good); border-color: color-mix(in srgb, var(--good) 50%, transparent); }
+.dl-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 0.85rem; min-width: 0; }
+.wl-words { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.wl-chips { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; flex-wrap: wrap; }
+.wl-chips .wv-chip { padding: 0 7px; font-size: 0.75rem; border-width: 1px; }
+.wl-chips .wv-chip.flag { border-color: var(--gold); color: var(--gold); }
+.dl-heroline { font-size: 0.8rem; }
+.dash-finished-li { list-style: none; }
+.dash-finished > summary { cursor: pointer; padding: 6px 2px; color: var(--muted); }
+.dash-finished > .dash-list { margin-top: 6px; }
+/* The world page. */
+.modal.world-page { max-width: 640px; }
+.modal.world-page header { display: grid; gap: 2px; }
+.modal.world-page .wp-back { justify-self: start; min-height: 36px; padding: 4px 10px; margin-bottom: 6px; }
+.modal.world-page h1 { margin: 0; }
+.wp-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+.wp-acts .primary.big { flex: 1 1 100%; }
+.wp-acts .dc-ask { flex-basis: 100%; margin: 0; }
+.wp-acts .armed { border-color: var(--bad); color: var(--bad); }
