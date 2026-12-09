@@ -8,7 +8,7 @@ import { MONSTERS } from '../engine/content.ts';
 import { idx } from '../engine/dungeon.ts';
 import type { Game } from '../engine/game.ts';
 import { T_HEART, T_STAIRS, T_UP, T_WALL } from '../engine/types.ts';
-import { drawFoe, drawHeart, drawHunterMark, drawItem, drawKey, drawLock, drawPlayer, drawStairs } from './art/sprites.ts';
+import { drawBossMark, drawFoe, drawHeart, drawHunterMark, drawRareSparkle, drawItem, drawKey, drawLock, drawPlayer, drawStairs } from './art/sprites.ts';
 import { strataPalette } from './art/strata.ts';
 import { drawFloor, drawWall, palette, tileHash } from './art/tiles.ts';
 import { foeTraits } from './art/traits.ts';
@@ -87,7 +87,8 @@ export function drawMini(canvas: HTMLCanvasElement, game: Game): boolean {
   for (const fi of run.items) {
     if (!inCrop(fi.x, fi.y) || !sees(fi.x, fi.y)) continue;
     const el = fi.item.element && elements ? game.lex.element(fi.item.element).color : null;
-    drawItem(ctx, cx(fi.x), cy(fi.y), c, fi.item, COLORS[fi.item.kind], el, 0, true);
+    drawItem(ctx, cx(fi.x), cy(fi.y), c, fi.item, fi.item.rare ? COLORS.rare : COLORS[fi.item.kind], el, 0, true);
+    if (fi.item.rare) drawRareSparkle(ctx, cx(fi.x), cy(fi.y), c, COLORS.rare, 0, true);
   }
   const key = run.floor.key;
   if (key) {
@@ -112,6 +113,7 @@ export function drawMini(canvas: HTMLCanvasElement, game: Game): boolean {
       still: true,
     });
     if (m.hunter) drawHunterMark(ctx, X, Y, c, COLORS.hunter, 0, true);
+    if (m.boss) drawBossMark(ctx, X, Y, c, COLORS.boss, 0, true);
     if (m.hp < m.maxHp) {
       const w = c * 0.7;
       const by = Y + c / 2 - Math.max(2, c * 0.1);

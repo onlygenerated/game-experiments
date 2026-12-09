@@ -3,12 +3,20 @@ import { idx } from '../engine/dungeon.ts';
 import type { Game } from '../engine/game.ts';
 import { T_HEART, T_STAIRS, T_UP, T_WALL, type Floor } from '../engine/types.ts';
 import { alpha, rgb } from './art/color.ts';
-import { drawFoe, drawGrave, drawHeart, drawHunterMark, drawItem, drawKey, drawLock, drawMerchant, drawPlayer, drawSchism, drawShrine, drawStairs, foeGlow, foeRadius, glow, playerGlow, type FoePose, type PlayerLook } from './art/sprites.ts';
+import { drawBossMark, drawFoe, drawGrave, drawHeart, drawHunterMark, drawRareSparkle, drawItem, drawKey, drawLock, drawMerchant, drawPlayer, drawSchism, drawShrine, drawStairs, foeGlow, foeRadius, glow, playerGlow, type FoePose, type PlayerLook } from './art/sprites.ts';
 import { drawProp, drawWallProp, strataPalette, stratum, type PropKind } from './art/strata.ts';
 import { drawDecor, drawFloor, drawHazard, drawWall, palette, tileHash } from './art/tiles.ts';
 import { foeTraits, type FoeTraits } from './art/traits.ts';
 import { Camera, type View } from './camera.ts';
 import { Fx, type MissileKind } from './fx.ts';
+
+/** Bet 011: a found special room's floor tint, by kind. */
+const SPECIAL_TINT: Record<'treasury' | 'armoury' | 'larder' | 'den', string> = {
+  treasury: 'rgba(255,200,61,0.13)',
+  armoury: 'rgba(150,190,255,0.13)',
+  larder: 'rgba(130,220,120,0.13)',
+  den: 'rgba(255,90,70,0.12)',
+};
 
 export const COLORS = {
   void: '#07080c',
@@ -27,6 +35,8 @@ export const COLORS = {
   merchant: '#f2c46d',
   key: '#ffd76a',
   hunter: '#ff4d4d',
+  boss: '#ffc83d',
+  rare: '#ff8cf2',
   /** The trail aimed harm leaves, and the auto-target marker. */
   shot: '#ffe7a3',
   target: '#ff8a7a',
@@ -485,6 +495,14 @@ export class Renderer {
     const cx = (x: number) => sxOf(x) + c / 2;
     const cy = (y: number) => syOf(y) + c / 2;
 
+    // Bet 011: a special room, once found, is tinted by what it holds.
+    const sp = f.special;
+    if (sp?.found) {
+      ctx.fillStyle = SPECIAL_TINT[sp.kind];
+      for (let y = sp.room.y; y < sp.room.y + sp.room.h; y++)
+        for (let x = sp.room.x; x < sp.room.x + sp.room.w; x++) if (f.tiles[idx(f, x, y)] !== T_WALL && remembered(x, y)) ctx.fillRect(cx(x) - c / 2, cy(y) - c / 2, c, c);
+    }
+
     // --- Things on the ground: fixtures, then items --------------------------
     if (heartAt) drawHeart(ctx, cx(heartAt.x), cy(heartAt.y), c, COLORS.heart, t, still);
     if (f.shrine && remembered(f.shrine.pos.x, f.shrine.pos.y)) {
@@ -510,7 +528,8 @@ export class Renderer {
     for (const fi of run.items) {
       if (!canShow(fi.x, fi.y) || occupied.has(idx(f, fi.x, fi.y))) continue;
       const el = fi.item.element && elements ? game.lex.element(fi.item.element).color : null;
-      drawItem(ctx, cx(fi.x), cy(fi.y), c, fi.item, COLORS[fi.item.kind], el, t, still);
+      drawItem(ctx, cx(fi.x), cy(fi.y), c, fi.item, fi.item.rare ? COLORS.rare : COLORS[fi.item.kind], el, t, still);
+      if (fi.item.rare) drawRareSparkle(ctx, cx(fi.x), cy(fi.y), c, COLORS.rare, t, still);
     }
 
     // --- Actors, back to front -----------------------------------------------
@@ -556,6 +575,7 @@ export class Renderer {
           if (hk > 0) this.tinted(c, X, Y, (g, x, y) => drawFoe(g, x, y, c, tr, color, pose), '#ffffff', 0.85 * hk);
           else drawFoe(ctx, X, Y, c, tr, color, pose);
           if (m.hunter) drawHunterMark(ctx, X, Y, c, COLORS.hunter, t, still);
+          if (m.boss) drawBossMark(ctx, X, Y, c, COLORS.boss, t, still);
         },
         glow: () => foeGlow(ctx, X, Y, c, tr, pose),
         bar: () => {

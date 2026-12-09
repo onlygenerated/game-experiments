@@ -1048,3 +1048,49 @@ export function drawHunterMark(ctx: Ctx, cx: number, cy: number, c: number, colo
   ctx.closePath();
   ctx.fill();
 }
+
+/** Bet 010: a boss wears a crown and a gold ring, so it never reads as one of the crowd. */
+export function drawBossMark(ctx: Ctx, cx: number, cy: number, c: number, color: string, t: number, still: boolean) {
+  const pulse = still ? 1 : 0.8 + 0.2 * Math.sin(t * 3);
+  ctx.strokeStyle = alpha(color, 0.85 * pulse);
+  ctx.lineWidth = Math.max(1.5, c * 0.07);
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + c * 0.3, c * 0.42, c * 0.16, 0, 0, TAU);
+  ctx.stroke();
+  const w = c * 0.36;
+  const y = cy - c * 0.5;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(cx - w / 2, y + c * 0.12);
+  ctx.lineTo(cx - w / 2, y);
+  ctx.lineTo(cx - w / 4, y + c * 0.07);
+  ctx.lineTo(cx, y - c * 0.04);
+  ctx.lineTo(cx + w / 4, y + c * 0.07);
+  ctx.lineTo(cx + w / 2, y);
+  ctx.lineTo(cx + w / 2, y + c * 0.12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.lineWidth = Math.max(1, c * 0.03);
+  ctx.strokeStyle = '#2a1d08';
+  ctx.stroke();
+}
+
+/** Bet 011: a sparkle over a rare item. */
+export function drawRareSparkle(ctx: Ctx, cx: number, cy: number, c: number, color: string, t: number, still: boolean) {
+  const k = still ? 1 : 0.6 + 0.4 * Math.sin(t * 4);
+  const r = c * 0.12 * k;
+  const x = cx + c * 0.24;
+  const y = cy - c * 0.22;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x, y - r * 2);
+  ctx.lineTo(x + r * 0.5, y - r * 0.5);
+  ctx.lineTo(x + r * 2, y);
+  ctx.lineTo(x + r * 0.5, y + r * 0.5);
+  ctx.lineTo(x, y + r * 2);
+  ctx.lineTo(x - r * 0.5, y + r * 0.5);
+  ctx.lineTo(x - r * 2, y);
+  ctx.lineTo(x - r * 0.5, y - r * 0.5);
+  ctx.closePath();
+  ctx.fill();
+}
