@@ -162,7 +162,7 @@ export const OPTION_DEFS: OptionDef[] = [
     key: 'forceFlags',
     group: 'Testing',
     label: 'Twists on new worlds',
-    help: 'Give every world you create from now on these twists, to try them out. Hunted: from depth 2, a hunter (red ring) comes down the stairs after you. Locked stairs: each floor has a key (gold) to find before the stairs (padlocked) open.',
+    help: 'Give every world you create from now on these twists, to try them out. Hunted: from floor 2, a hunter (red ring) comes down the stairs after you. Locked stairs: each floor has a key (gold) to find before the stairs (padlocked) open.',
     choices: [
       { value: 'none', label: 'As rolled' },
       { value: 'hunted', label: 'Hunted' },
