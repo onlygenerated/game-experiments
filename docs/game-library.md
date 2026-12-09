@@ -80,7 +80,7 @@ episode bends the dice rules differently.
 shoot demons, pick perks.
 **Defining:** Fast tactical gunplay in turns; special level types (Cave, Arena) that roll in at
 set odds by depth.
-**Cited in:** U I-07.
+**Cited in:** U I-07; bet [009](../games/unfolding/bets/009-floor-types.md).
 
 ### Downwell
 **Genres:** roguelite, vertical action.
@@ -101,7 +101,7 @@ controlling follow their tactics.
 win by bringing back the Orb of Zot. Free and open source; playable in a browser.
 **Defining:** Species/background aptitudes; branches with their own layouts (caves, a maze);
 gods with followers; a WebTiles lobby where anyone can watch live games.
-**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), I-01, I-02, I-03, I-05, I-06 (`explore_stop`); bet [006](../games/unfolding/bets/006-many-worlds-at-once.md), bet [007](../games/unfolding/bets/007-alerts.md) (explore_stop); bet [008](../games/unfolding/bets/008-world-variables.md) (themed branches); I-07 (weighted layout builders); bet [010](../games/unfolding/bets/010-bosses.md) (uniques).
+**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), I-01, I-02, I-03, I-05, I-06 (`explore_stop`); bet [006](../games/unfolding/bets/006-many-worlds-at-once.md), bet [007](../games/unfolding/bets/007-alerts.md) (explore_stop); bet [008](../games/unfolding/bets/008-world-variables.md) (themed branches); I-07 (weighted layout builders); bet [009](../games/unfolding/bets/009-floor-types.md); bet [010](../games/unfolding/bets/010-bosses.md) (uniques).
 
 ### Dwarf Fortress
 **Genres:** colony simulation, roguelike (adventure mode).
@@ -194,7 +194,7 @@ hero is directly controlled in battle.
 from: a 26-floor dive in five regions.
 **Defining:** Phone-first design; per-floor special terrain (Chasm, Flooded, Vegetation) rolled
 by chance.
-**Cited in:** U I-07; bet [010](../games/unfolding/bets/010-bosses.md) (boss every 5th floor).
+**Cited in:** U I-07; bet [009](../games/unfolding/bets/009-floor-types.md); bet [010](../games/unfolding/bets/010-bosses.md) (boss every 5th floor).
 
 ### Pokémon Mystery Dungeon
 **Genres:** roguelike, monster collecting.
@@ -233,7 +233,7 @@ decide.
 **Genres:** roguelike, platformer.
 **How it works:** Short runs through levels assembled from hand-made room templates.
 **Defining:** Constrained generation; systemic interactions; mastery as progression.
-**Cited in:** [roguelike-design](reference/roguelike-design.md); bet [008](../games/unfolding/bets/008-world-variables.md) (level feelings); I-07.
+**Cited in:** [roguelike-design](reference/roguelike-design.md); bet [008](../games/unfolding/bets/008-world-variables.md) (level feelings); I-07; bet [009](../games/unfolding/bets/009-floor-types.md).
 
 ### Vampire Survivors
 **Genres:** roguelite, auto-attacker ("bullet heaven").

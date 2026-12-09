@@ -11,7 +11,7 @@ import {
   worldSheet,
   type FlagId,
   type GoalId,
-  type LayoutId,
+  type FloorTypeId,
   type PotionId,
   type ScaleId,
   type SettingId,
@@ -21,11 +21,28 @@ import {
 import { BALANCE } from '../engine/balance.ts';
 import { pct, plus, times } from './numbers.ts';
 
-export const DESCRIPTOR_NAMES = { setting: 'Setting', family: 'Ruling family', layout: 'Layout', goal: 'Goal' } as const;
+export const DESCRIPTOR_NAMES = { setting: 'Setting', family: 'Ruling family', layout: 'Floors', goal: 'Goal' } as const;
 
 export const SETTING_WORDS: Record<SettingId, string> = { caves: 'Caves', crypt: 'Crypt', fortress: 'Fortress', mines: 'Mines', sewers: 'Sewers' };
 export const FAMILY_WORDS: Record<MonsterKind, string> = { rat: 'Rats', bat: 'Bats', goblin: 'Goblins', slime: 'Slimes' };
-export const LAYOUT_WORDS: Record<LayoutId, string> = { rooms: 'Rooms and corridors', caverns: 'Caverns', maze: 'Maze' };
+/** Floor types (I-07): name, and the line logged when you arrive on one. */
+export const FLOOR_TYPE_WORDS: Record<FloorTypeId, { name: string; arrive: string }> = {
+  rooms: { name: 'Rooms and corridors', arrive: 'Rooms joined by corridors.' },
+  caverns: { name: 'Caverns', arrive: 'Open caverns, no doors.' },
+  maze: { name: 'Maze', arrive: 'A maze of narrow passages.' },
+  hall: { name: 'Pillared hall', arrive: 'One great hall, held up by pillars.' },
+  warrens: { name: 'Warrens', arrive: 'Warrens: many small rooms, packed close.' },
+  ruins: { name: 'Ruins', arrive: 'Ruins: the walls have fallen in places.' },
+};
+
+/** The floor mix in words: "Mostly Caverns, some Maze" (types under 10% left out). */
+export function floorMixWords(rows: { id: FloorTypeId; part: number }[]): string {
+  const sorted = rows.filter((r) => r.part >= 0.1).sort((a, b) => b.part - a.part);
+  if (!sorted.length) return FLOOR_TYPE_WORDS.rooms.name;
+  if (sorted.length === 1 || sorted[0].part >= 0.85) return `${FLOOR_TYPE_WORDS[sorted[0].id].name} only`;
+  const [a, ...rest] = sorted;
+  return `${a.part >= 0.5 ? 'Mostly ' : ''}${FLOOR_TYPE_WORDS[a.id].name}, ${a.part >= 0.5 ? 'some ' : ''}${rest.map((r) => FLOOR_TYPE_WORDS[r.id].name).join(', ')}`;
+}
 export const GOAL_WORDS: Record<GoalId, string> = { bottom: 'Reach the bottom' };
 
 /** A number from SCALE_EFFECT, at 0 or 100, as plain text. */
@@ -134,6 +151,8 @@ export interface WorldCard {
   scales: (WorldSheet['scales'][number] & ScaleWords)[];
   families: (WorldSheet['families'][number] & { name: string })[];
   potions: (WorldSheet['potions'][number] & { name: string; does: string })[];
+  /** Floor types (I-07): each one's share and its part of the floors. */
+  floors: (WorldSheet['floors'][number] & { name: string })[];
   flags: { id: FlagId; name: string; does: string }[];
 }
 
@@ -145,12 +164,13 @@ export function worldCard(m: WorldModel): WorldCard {
     descriptors: [
       { key: 'setting', label: DESCRIPTOR_NAMES.setting, value: SETTING_WORDS[d.setting] },
       { key: 'family', label: DESCRIPTOR_NAMES.family, value: FAMILY_WORDS[d.family] },
-      { key: 'layout', label: DESCRIPTOR_NAMES.layout, value: LAYOUT_WORDS[d.layout] },
+      { key: 'layout', label: DESCRIPTOR_NAMES.layout, value: floorMixWords(sheet.floors) },
       { key: 'goal', label: DESCRIPTOR_NAMES.goal, value: GOAL_WORDS[d.goal] },
     ],
     scales: sheet.scales.map((r) => ({ ...r, ...SCALE_WORDS[r.id] })),
     families: sheet.families.map((r) => ({ ...r, name: FAMILY_WORDS[r.id] })),
     potions: sheet.potions.map((r) => ({ ...r, ...POTION_WORDS[r.id] })),
+    floors: sheet.floors.map((r) => ({ ...r, name: FLOOR_TYPE_WORDS[r.id].name })),
     flags: sheet.flags.map((id) => ({ id, ...FLAG_WORDS[id] })),
   };
 }

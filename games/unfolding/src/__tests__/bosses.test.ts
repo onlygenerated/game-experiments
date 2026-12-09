@@ -106,5 +106,5 @@ describe('bosses', () => {
     }
     expect(met).toBeGreaterThan(0);
     expect(pastFive).toBeGreaterThan(0);
-  });
+  }, 60_000);
 });

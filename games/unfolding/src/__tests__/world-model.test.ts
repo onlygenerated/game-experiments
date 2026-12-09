@@ -65,8 +65,7 @@ describe('world variables (bet 008)', () => {
     }
     expect(ruled / 399).toBeGreaterThan(0.75);
     expect(crypt / nc).toBeLessThan(fort / nf - 20);
-    expect(centreOf({ setting: 'crypt', family: 'slime', layout: 'caverns' }, 'light')).toBe(15);
-    expect(centreOf({ setting: 'crypt', family: 'slime', layout: 'caverns' }, 'light')).toBeGreaterThanOrEqual(10);
+    expect(centreOf({ setting: 'crypt', family: 'slime' }, 'light')).toBe(20);
   });
 
   it('at 50, every scale gives level 2 numbers exactly, and the almanac is today\'s', () => {
@@ -125,7 +124,7 @@ describe('world variables (bet 008)', () => {
     expect(m.families.bat).toBe(80);
     expect(m.potions.speed).toBe(90);
     const w = createWorld(4, { almanac: 'layout:caverns' });
-    expect(w.genome.axioms.space).toBe('caverns');
+    expect(Game.start(w, true).run.floor.caverns).toBe(true);
   });
 
   it('the world card lists every descriptor, scale, share and flag with words', () => {

@@ -183,7 +183,7 @@ export function monsterCount(floor: Floor, ctx: RuleCtx): number {
   const f = (has(ctx, 'peril') ? dial(ctx, 'peril').foes : 1) * (ctx.almanac?.density ?? 1);
   if (f !== 1) count = Math.min(M.countCap, Math.round(count * f));
   if (has(ctx, 'bestiary')) count += dial(ctx, 'bestiary').extra;
-  if (ctx.space === 'caverns') count = Math.ceil(count * B.space.caveFoes);
+  if (ctx.space === 'caverns' || floor.caverns) count = Math.ceil(count * B.space.caveFoes);
   if (floor.solo) {
     const r = floor.rooms[0];
     count = Math.min(count, Math.max(2, Math.floor((r.w * r.h) / M.soloTilesPerFoe)));
