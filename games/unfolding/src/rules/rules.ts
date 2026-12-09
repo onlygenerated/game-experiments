@@ -3,6 +3,7 @@
  * modules.ts; every word a player sees lives in the world's premise.
  */
 import { enchantDerive } from '../engine/enchantments.ts';
+import { buffDerive } from '../engine/buffs.ts';
 import type { Item, Player, RuleId, World } from '../engine/types.ts';
 import type { Lexicon } from '../copy/lexicon.ts';
 import type { MessageKey } from '../copy/base.ts';
@@ -94,6 +95,8 @@ export function derive(p: Player, ctx: RuleCtx): Derived {
   if (p.character) CHARACTERS[p.character].derive?.(d, p, ctx);
   // Bet 016: worn enchantments, once every rule (Darkness's sight included) has had its say.
   if (has(ctx, 'arms')) enchantDerive(d, p);
+  // I-17: temporary buffs, last.
+  buffDerive(d, p);
   d.attack = Math.max(1, d.attack);
   return d;
 }

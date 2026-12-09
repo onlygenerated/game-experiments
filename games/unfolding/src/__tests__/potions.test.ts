@@ -30,7 +30,7 @@ describe('potions (bet 008)', () => {
     const g = Game.start(createWorld(9, { almanac: 'potion:speed:0' }), true);
     const seen = new Set(Array.from({ length: 300 }, (_, i) => makeItem('potion', 1, g.genCtx(i)).potion));
     expect(seen.has('speed')).toBe(false);
-    expect(seen.size).toBe(4);
+    expect(seen.size).toBe(POTION_IDS.length - 1);
     const j = Game.start(createWorld(9, { almanac: only('juice') }), true);
     j.world.potionsKnown = ['juice'];
     expect(j.lex.itemName(makeItem('potion', 1, j.genCtx(1)))).toBe('Fruit Juice');

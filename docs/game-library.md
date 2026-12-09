@@ -104,7 +104,7 @@ games differ in what they ask of you.
 **How it works:** Kill monsters across four (later five) acts for randomly rolled gear.
 **Defining:** Item quality tiers (Normal, Superior, Magic, Rare, Unique, Set) shown by the
 name's colour, so a good drop reads at a glance.
-**Cited in:** U bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (rare items); I-18, bet [016](../games/unfolding/bets/016-enchantments.md) (affixes).
+**Cited in:** U bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (rare items); I-18, bet [016](../games/unfolding/bets/016-enchantments.md) (affixes).; bet [020](../games/unfolding/bets/020-temporary-buffs.md) (shrines with timed bonuses)
 
 ### Dicey Dungeons
 **Genres:** roguelike deckbuilder, dice.
@@ -140,7 +140,7 @@ controlling follow their tactics.
 win by bringing back the Orb of Zot. Free and open source; playable in a browser.
 **Defining:** Species/background aptitudes; branches with their own layouts (caves, a maze);
 gods with followers; a WebTiles lobby where anyone can watch live games.
-**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), I-01, I-02, I-03, I-05, I-06 (`explore_stop`); bet [006](../games/unfolding/bets/006-many-worlds-at-once.md), bet [007](../games/unfolding/bets/007-alerts.md) (explore_stop); bet [008](../games/unfolding/bets/008-world-variables.md) (themed branches); I-07 (weighted layout builders); bet [009](../games/unfolding/bets/009-floor-types.md); I-08 (throwing); bet [010](../games/unfolding/bets/010-bosses.md) (uniques).; bet [013](../games/unfolding/bets/013-highlights-speed.md) (auto-explore stops when a monster comes into view); bet [014](../games/unfolding/bets/014-world-quests.md) (runes and the Orb); I-16 (species sets the body, background the skills and gear); I-22, bet [017](../games/unfolding/bets/017-ranged-weapons.md) (launchers and quiver; shared targeting); I-23, bet [018](../games/unfolding/bets/018-ranged-magic.md) (spells share targeting).
+**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), I-01, I-02, I-03, I-05, I-06 (`explore_stop`); bet [006](../games/unfolding/bets/006-many-worlds-at-once.md), bet [007](../games/unfolding/bets/007-alerts.md) (explore_stop); bet [008](../games/unfolding/bets/008-world-variables.md) (themed branches); I-07 (weighted layout builders); bet [009](../games/unfolding/bets/009-floor-types.md); I-08 (throwing); bet [010](../games/unfolding/bets/010-bosses.md) (uniques).; bet [013](../games/unfolding/bets/013-highlights-speed.md) (auto-explore stops when a monster comes into view); bet [014](../games/unfolding/bets/014-world-quests.md) (runes and the Orb); I-16 (species sets the body, background the skills and gear); I-22, bet [017](../games/unfolding/bets/017-ranged-weapons.md) (launchers and quiver; shared targeting); I-23, bet [018](../games/unfolding/bets/018-ranged-magic.md) (spells share targeting).; bet [020](../games/unfolding/bets/020-temporary-buffs.md) (potions of Might and Haste)
 
 ### Dungeons & Dragons (5th edition, 2024 rules)
 **Genres:** tabletop RPG.
@@ -295,7 +295,7 @@ genetic traits; gold buys permanent upgrades.
 **How it works:** Climb a branching map, fight with a deck you build one card pick at a time.
 **Defining:** Pick one of three; enemy intent shown in advance; Ascension ladder; Custom and
 Daily modifiers.
-**Cited in:** U bet [003](../games/unfolding/bets/003-full-rulebook-from-the-start.md); [roguelike-design](reference/roguelike-design.md); I-14 (Daily Climb); I-17 (Strength, Vulnerable); I-20 (unlocks, Ascension).
+**Cited in:** U bet [003](../games/unfolding/bets/003-full-rulebook-from-the-start.md); [roguelike-design](reference/roguelike-design.md); I-14 (Daily Climb); I-17 (Strength, Vulnerable); I-20 (unlocks, Ascension).; bet [020](../games/unfolding/bets/020-temporary-buffs.md) (temporary Strength)
 
 ### Slice & Dice
 **Genres:** roguelike, dice, party.

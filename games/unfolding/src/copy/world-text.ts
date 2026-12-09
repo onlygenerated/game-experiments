@@ -5,6 +5,8 @@
  * For the world card: `worldCard(model)` gives every row with its words and
  * numbers, in display order. Modifiers are plain numbers (DECISIONS 2026-12-08).
  */
+import { BUFF_WORDS } from './buff-text.ts';
+import { BUFFS } from '../engine/buffs.ts';
 import type { MonsterKind, SpecialKind } from '../engine/types.ts';
 import {
   SCALE_EFFECT,
@@ -92,6 +94,10 @@ export const POTION_WORDS: Record<PotionId, { name: string; item: string; does: 
   detection: { name: 'Detection', item: 'Potion of Detection', does: `Shows every monster on the floor for ${P.detectTurns} turns` },
   juice: { name: 'Juice', item: 'Fruit Juice', does: `Fills ${pct(P.juice)} of your hunger bar` },
   experience: { name: 'Experience', item: 'Potion of Experience', does: 'Gives enough XP for the next level' },
+  // I-17: temporary buffs.
+  might: { name: 'Might', item: 'Potion of Might', does: BUFF_WORDS.might.does },
+  stoneskin: { name: 'Stoneskin', item: 'Potion of Stoneskin', does: BUFF_WORDS.stoneskin.does },
+  regeneration: { name: 'Regeneration', item: 'Potion of Regeneration', does: BUFF_WORDS.regeneration.does },
 };
 
 /** Log lines when a potion is drunk ({n}: HP or hunger regained). */
@@ -101,6 +107,9 @@ export const POTION_MESSAGES: Record<PotionId | 'speedEnds' | 'detectEnds', stri
   detection: `You sense every monster on this floor for ${P.detectTurns} turns.`,
   juice: 'You drink the Fruit Juice. Hunger +{n}.',
   experience: 'Knowledge floods in.',
+  might: `Power surges through your arms: attack ${BUFFS.might}x for ${BUFFS.turns.might} turns.`,
+  stoneskin: `Your skin hardens like stone: defence +${BUFFS.stoneskin} for ${BUFFS.turns.stoneskin} turns.`,
+  regeneration: `Warmth spreads through you: +1 HP every ${BUFFS.regenEvery} turns for ${BUFFS.turns.regeneration} turns.`,
   speedEnds: 'The world catches up with you.',
   detectEnds: 'Your sense of the monsters fades.',
 };

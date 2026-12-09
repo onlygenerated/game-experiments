@@ -92,7 +92,7 @@ describe('world variables (bet 008)', () => {
       }
       return out;
     };
-    const healingOnly = withModelOverrides(neutralModel(), 'potion:speed:0,potion:detection:0,potion:juice:0,potion:experience:0');
+    const healingOnly = withModelOverrides(neutralModel(), 'potion:speed:0,potion:detection:0,potion:juice:0,potion:experience:0,potion:might:0,potion:stoneskin:0,potion:regeneration:0');
     // Bet 011's special rooms and rare items are new content, not a scale: switch them off for this comparison.
     const special = B.special as { chance: number };
     const rare = B.rare as { chance: number };

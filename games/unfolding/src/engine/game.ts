@@ -42,6 +42,8 @@ import { T_FLOOR, T_UP, type FloorItem, type MonsterKind, type Rect, type Schism
 import { floorTypeAt, floorWeights, POTION_IDS, type FlagId, type GoalId, type PotionId } from '../rules/world-model.ts';
 import { heirName, openRulebook, rollHeart } from './world.ts';
 import { openToVisitors, portalDepth } from './portal.ts';
+import { giveBuff, tickBuffs } from './buffs.ts';
+import { buffEnds } from '../copy/buff-text.ts';
 import { carriesSlayer, GATES, gateOf, giftOf, holdsHelp, needsHelp, onHardStep, type Gate } from './gates.ts';
 import { gateMessage } from '../copy/gate-text.ts';
 import { portalMessage } from '../copy/portal-text.ts';
@@ -1439,6 +1441,13 @@ export class Game implements RuleHost {
         p.xp = Math.max(p.xp, xpNeeded(p.level, this.ctx));
         this.levelUps();
         break;
+      // I-17: temporary buffs.
+      case 'might':
+      case 'stoneskin':
+      case 'regeneration':
+        giveBuff(p, item.potion);
+        this.log(potionMessage(item.potion), 'good');
+        break;
     }
     if (learned && item.potion !== 'healing' && item.potion !== 'juice') this.log(potionLearned(this.lex.itemName(item)), 'dim');
   }
@@ -2797,6 +2806,8 @@ export class Game implements RuleHost {
     }
     if (p.detect && --p.detect === 0) this.log(potionMessage('detectEnds'), 'dim');
     if (p.light && --p.light === 0) this.log(scrollMessage('lightEnds'), 'dim');
+    // I-17: buffs count down (Regeneration heals as it goes).
+    for (const id of tickBuffs(p, run.turn, this.stats.maxHp)) this.log(buffEnds(id), 'dim');
     // Bet 016: armour of Mending knits you back together.
     rechargeStaffs(p, run.turn);
     if (p.armor?.enchant === 'mending' && run.turn % ENCHANTS.mendEvery === 0 && p.hp > 0 && p.hp < this.stats.maxHp) p.hp += 1;

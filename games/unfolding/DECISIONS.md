@@ -8,6 +8,11 @@ entry names the principle.
 
 ---
 
+**2026-12-09 — Temporary buffs are a feature of their own; the first ones are potions (bet
+020).** Might, Stoneskin and Regeneration potions join every world's potion mix. *Why:* Phil:
+buffs are "its own feature, not just through portal travel"; he picked potions over buff altars
+(card, 2026-12-09) since they plug into world odds, unknown looks and the AI right away.
+
 **2026-12-09 — Gates are soft: a hard step of floors, eased by help from another world (bet
 019).** Floors 7–9 are much harder (the Ruling family's stronghold); nothing is locked. A weapon
 slaying that family helps and is never found in its own world. Bosses now come every 3rd floor
