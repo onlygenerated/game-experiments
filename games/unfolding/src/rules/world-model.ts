@@ -31,7 +31,9 @@ export type ScaleId = (typeof SCALE_IDS)[number];
 export const FAMILY_IDS: MonsterKind[] = ['rat', 'bat', 'goblin', 'slime'];
 
 /** Potion types (bet 008, PR B gives them effects): each world splits its potions among them. */
-export const POTION_IDS = ['healing', 'speed', 'detection', 'juice', 'experience'] as const;
+export const POTION_IDS = ['healing', 'speed', 'detection', 'juice', 'experience', 'might', 'stoneskin', 'regeneration'] as const;
+/** I-17: the buff potions, added later; their shares roll on a stream of their own so older worlds keep their rolls. */
+export const BUFF_POTIONS: readonly PotionId[] = ['might', 'stoneskin', 'regeneration'];
 export type PotionId = (typeof POTION_IDS)[number];
 
 export const SETTING_IDS = ['caves', 'crypt', 'fortress', 'mines', 'sewers'] as const;
@@ -149,15 +151,17 @@ export function rollModel(seed: number): WorldModel {
     // The Goal rolls on a stream of its own, so the scales below roll as they always have.
     goal: rollGoal(seed),
   };
-  const roll = (key: TiltKey) => {
+  const roll = (key: TiltKey, r = rng) => {
     const centre = centreOf(descriptors, key);
-    const dice = (rng.next() + rng.next() + rng.next() - 1.5) / 1.5;
+    const dice = (r.next() + r.next() + r.next() - 1.5) / 1.5;
     return Math.round(clamp(centre + dice * SPREAD, 0, 100));
   };
   const m = neutralModel(descriptors);
   for (const k of SCALE_IDS) m.scales[k] = roll(k);
   for (const k of FAMILY_IDS) m.families[k] = roll(`family:${k}`);
-  for (const k of POTION_IDS) m.potions[k] = roll(`potion:${k}`);
+  for (const k of POTION_IDS) if (!BUFF_POTIONS.includes(k)) m.potions[k] = roll(`potion:${k}`);
+  const buffs = new Rng(hashSeed(seed, 'buff-potions'));
+  for (const k of BUFF_POTIONS) m.potions[k] = roll(`potion:${k}`, buffs);
   // Floor types roll lower than other shares (centre 50 − FLOOR_DIP), so most worlds lean on two or three.
   for (const k of FLOOR_TYPE_IDS) m.floors[k] = Math.max(0, roll(`floor:${k}`) - FLOOR_DIP);
   // At most one flag per world.

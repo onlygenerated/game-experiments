@@ -1,5 +1,6 @@
 import { ENCHANTS } from '../engine/enchantments.ts';
 import { GATES } from '../engine/gates.ts';
+import { hasBuff } from '../engine/buffs.ts';
 import { bowShot } from '../engine/ranged.ts';
 import { DIRS, distanceMap, idx, passable } from '../engine/dungeon.ts';
 import type { Action, Game } from '../engine/game.ts';
@@ -103,8 +104,17 @@ export function potionAction(g: Game, phase: 'fight' | 'calm'): Action | null {
     const adjacent = near.some((m) => Math.max(Math.abs(m.x - p.x), Math.abs(m.y - p.y)) <= 1);
     const speed = typed(g, 'speed');
     if (speed && (near.length >= 2 || (adjacent && p.hp < g.stats.maxHp * 0.7))) return { type: 'use', id: speed.id };
+    // I-17: Might and Stoneskin for a boss or a crowd, once it's close.
+    const big = near.some((m) => m.boss) || near.length >= 3;
+    const might = typed(g, 'might');
+    if (big && might && !hasBuff(p, 'might')) return { type: 'use', id: might.id };
+    const stone = typed(g, 'stoneskin');
+    if (big && stone && !hasBuff(p, 'stoneskin')) return { type: 'use', id: stone.id };
     return null;
   }
+  // I-17: Regeneration while badly hurt, with no healing at hand.
+  const regen = typed(g, 'regeneration');
+  if (regen && !hasBuff(p, 'regeneration') && p.hp < g.stats.maxHp * 0.5 && !p.inventory.some(healingFor(g))) return { type: 'use', id: regen.id };
   if (near.length) return null;
   // I-09: try an untried potion in a quiet moment once hurt, so a Healing one isn't wasted at full HP.
   const unknown = untried(g);

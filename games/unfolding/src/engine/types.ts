@@ -2,6 +2,7 @@ import type { HarmId } from '../rules/harm.ts';
 import type { PremiseId } from '../copy/premise.ts';
 import type { Almanac } from './almanac.ts';
 import type { FloorTypeId, PotionId, WorldModel } from '../rules/world-model.ts';
+import type { BuffId } from './buffs.ts';
 import type { ScrollId } from './scrolls.ts';
 import type { CurseId, EnchantId } from './enchantments.ts';
 import type { CharacterId, StyleId } from '../rules/characters.ts';
@@ -249,6 +250,8 @@ export interface Player {
    * `family` (the home world's hard step); cleared when they walk back into `home`.
    */
   errand?: { home: string; family: MonsterKind };
+  /** Temporary buffs (I-17): turns left on each running buff (engine/buffs.ts). */
+  buffs?: Partial<Record<BuffId, number>>;
   /** Bet 019 slice 2: worlds this hero has already been to for help (not tried again). */
   helpTried?: string[];
   gold: number;
