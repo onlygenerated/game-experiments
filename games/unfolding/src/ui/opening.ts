@@ -84,7 +84,7 @@ interface OrderDial {
 }
 
 export const ORDER_DIALS: OrderDial[] = [
-  { key: 'healBelow', label: 'Drink a potion below', values: [0.2, 0.3, 0.4, 0.5, 0.6, 0.8], names: ['20% HP', '30% HP', '40% HP', '50% HP', '60% HP', '80% HP'], note: 'Or cast Mend, under Arcana.' },
+  { key: 'healBelow', label: 'Drink a potion below', values: [0.2, 0.3, 0.4, 0.5, 0.6, 0.8], names: ['20% HP', '30% HP', '40% HP', '50% HP', '60% HP', '80% HP'], },
   { key: 'fleeBelow', label: 'No potion left: run for the stairs below', values: [0, 0.15, 0.25, 0.35, 0.5], names: ['Never', '15% HP', '25% HP', '35% HP', '50% HP'] },
   { key: 'diveFrom', label: 'Skip unexplored rooms from', values: [2, 3, 5, 8, 12, 99], names: ['Depth 2', 'Depth 3', 'Depth 5', 'Depth 8', 'Depth 12', 'Never'], note: 'From there on, straight for the stairs.' },
   { key: 'eatBelow', label: 'Eat when satiety is below', values: [100, 150, 250, 400, 500], names: ['100', '150', '250', '400', 'Always topped up'], when: (g) => g.has('hunger') },
@@ -232,7 +232,7 @@ function alertsHTML(game: Game, alerts: Alerts, mode: SetupMode): string {
     </div>`;
   return `<section class="hero-pick" aria-label="Alerts">
       <h2>When ${esc(game.world.name)} calls you</h2>
-      <p class="muted small style-line">While this world runs pinned, these make it call you. <b>Pause</b> stops it until you decide; <b>Flag</b> lights up its card and it keeps going. "Wait for my calls" on the home screen turns them all off and on.</p>
+      <p class="muted small style-line">While this world is live, these make it call you. <b>Pause</b> stops it until you decide; <b>Flag</b> lights up its card and it keeps going. "Wait for my calls" on the home screen turns them all off and on.</p>
       ${alertsEditorHTML(alerts, 'world')}
     </section>
     ${go}`;

@@ -307,7 +307,7 @@
 /* The three screens: World, Character, Behaviour. Tap a step to jump back or forth. */
 .opening-steps {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 4px;
   margin: 4px 0 10px;
 }
@@ -321,6 +321,15 @@
   background: none;
   color: var(--muted);
   font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Four steps on one line on a phone: the numbers go, the names stay. */
+@media (max-width: 480px) {
+  .opening-steps .num {
+    display: none;
+  }
 }
 .opening-steps button.on {
   color: var(--text);

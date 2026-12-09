@@ -39,6 +39,14 @@ character building.
 **Defining:** Physical and mental mutations; simulated factions and liquids; long, deep runs.
 **Cited in:** [roguelike-design](reference/roguelike-design.md) (desktop reference); I-10.
 
+### Civilization VI
+**Genres:** 4X, turn-based strategy.
+**How it works:** Lead a civilization from the ancient era on, one turn at a time, across
+research, cities, units and diplomacy.
+**Defining:** One big button always names the next thing that needs you ("Choose research",
+"Units need orders") before you can end the turn.
+**Cited in:** U bet [012](../games/unfolding/bets/012-home-screen.md) (the model for Needs you).
+
 ### Cookie Clicker
 **Genres:** idle / incremental.
 **How it works:** Click a cookie, buy buildings that bake for you, and "ascend" to restart with
@@ -58,7 +66,7 @@ for you when it needs input.
 **How it works:** Keep a roster of heroes, send parties of four on expeditions into regions,
 manage their stress and quirks back in town.
 **Defining:** Stress as a second health bar; quirks tied to regions; heroes as expendable.
-**Cited in:** U bets [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), [005](../games/unfolding/bets/005-two-worlds-and-a-portal.md), [006](../games/unfolding/bets/006-many-worlds-at-once.md) (embark: confirm the party first).
+**Cited in:** U bets [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), [005](../games/unfolding/bets/005-two-worlds-and-a-portal.md), [006](../games/unfolding/bets/006-many-worlds-at-once.md) (embark: confirm the party first).; bet [012](../games/unfolding/bets/012-home-screen.md) (roster rows open a full sheet: compact world rows plus a world page)
 
 ### Dead Cells
 **Genres:** roguelite, action platformer ("roguevania").
@@ -130,7 +138,7 @@ resources and hazards.
 **How it works:** Run an underground vault; send dwellers into the Wasteland, where they explore
 on their own in real time.
 **Defining:** Explorers with live logs and alerts; recall anyone at any time; the vault as a grid of small live rooms.
-**Cited in:** U I-01, I-05, bet [006](../games/unfolding/bets/006-many-worlds-at-once.md).; bet [006](../games/unfolding/bets/006-many-worlds-at-once.md)
+**Cited in:** U I-01, I-05, bet [006](../games/unfolding/bets/006-many-worlds-at-once.md).; bet [006](../games/unfolding/bets/006-many-worlds-at-once.md); bet [012](../games/unfolding/bets/012-home-screen.md) (glanceable live scenes)
 
 ### Final Fantasy XII
 **Genres:** RPG.
@@ -143,7 +151,7 @@ follow "gambits".
 **Genres:** sports management sim.
 **How it works:** Manage a club's tactics, squad and transfers; watch matches play out.
 **Defining:** Watch your match while other results tick in live; live match stats; tactics set per opponent.
-**Cited in:** U I-01, I-04, bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md); bet [006](../games/unfolding/bets/006-many-worlds-at-once.md); I-11 (highlights).
+**Cited in:** U I-01, I-04, bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md); bet [006](../games/unfolding/bets/006-many-worlds-at-once.md); I-11 (highlights).; bet [012](../games/unfolding/bets/012-home-screen.md) (an inbox of decisions beside the live view: Needs you)
 
 ### Hades
 **Genres:** roguelite, action.
@@ -227,7 +235,7 @@ genetic traits; gold buys permanent upgrades.
 **Genres:** classic roguelike, mobile.
 **How it works:** A 26-floor dive in five regions, built for phones; free and open source.
 **Defining:** Phone scale and small-screen UI; quick start; tap to move, long-press to inspect.
-**Cited in:** [phil-taste](reference/phil-taste.md), [roguelike-design](reference/roguelike-design.md), U DECISIONS (UI line), I-03; bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (special rooms); I-10 (quest-givers); bet [010](../games/unfolding/bets/010-bosses.md) (boss floors).
+**Cited in:** [phil-taste](reference/phil-taste.md), [roguelike-design](reference/roguelike-design.md), U DECISIONS (UI line), I-03; bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (special rooms); I-10 (quest-givers); bet [010](../games/unfolding/bets/010-bosses.md) (boss floors).; bet [012](../games/unfolding/bets/012-home-screen.md) (pick a hero, then one tap in: four-tap Create)
 
 ### Slay the Spire
 **Genres:** roguelike deckbuilder.

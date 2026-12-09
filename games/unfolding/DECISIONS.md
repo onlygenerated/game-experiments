@@ -8,6 +8,13 @@ entry names the principle.
 
 ---
 
+**2026-12-09 — Go live replaces Pin then Run (bet 012).** One tap takes a live slot and
+starts the AI; a live world shows once, as its card at the top, not again in the list.
+Answers taken from the home screen proposal: a world can be rerolled only before Keep,
+finished worlds fold into the list, the hero's rolled name is editable. *Why:* Phil asked to
+build the proposal (2026-12-09); Pin and Run were two steps for one intent. Overrides PR 38's
+"Pin does not run, Run is a separate button".
+
 **2026-12-08 — World variables replace the rules (bet 008).** A world is described by
 descriptors you'd guess at once (Setting, Ruling family, Layout), which combine to tilt the
 generator, and 0–100 scales that roll around that tilt (50 = today's game); a few rare flags add

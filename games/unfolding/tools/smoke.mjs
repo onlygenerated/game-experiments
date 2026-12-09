@@ -103,6 +103,8 @@ try {
     await page.click('.modal.opening .opening-steps [data-step="style"]');
     // Bet 007: a fourth screen, Alerts, where building ends.
     await page.click('.modal.opening .opening-go [data-step="alerts"]');
+    const tabTops = await page.$$eval('.modal.opening .opening-steps button', (bs) => bs.map((b) => b.getBoundingClientRect().top));
+    ok(`${vp.name}: the four setup steps sit on one line`, tabTops.length === 4 && new Set(tabTops.map(Math.round)).size === 1);
     ok(`${vp.name}: the Alerts screen offers Pause, Flag or Off per alert`, (await page.locator('.modal.opening .alert-row:not(.soon) .ochoice button').count()) >= 12);
     await page.click('.modal.opening [data-cmd="dash-alert"][data-id="shop"][data-r="pause"]');
     await page.click('.modal.opening [data-cmd="dash-alert-hp"][data-i="3"]');
@@ -112,7 +114,7 @@ try {
     ok(`${vp.name}: building a hero ends in Approve, not Descend`, (await page.isVisible('.modal.opening [data-cmd="dash-approve"]')) && !(await page.isVisible('.modal.opening [data-cmd="descend-watch"]')));
     if (vp.isMobile) await page.click('.modal.opening [data-cmd="dash-approve"]');
     else await page.keyboard.press('Enter');
-    ok(`${vp.name}: approving goes home with the hero ready to play or pin`, (await page.isVisible('.dash-row[data-state="ready"] [data-cmd="dash-play"]')) && (await page.isVisible('.dash-row[data-state="ready"] [data-cmd="dash-pin"]')));
+    ok(`${vp.name}: approving goes home with the hero ready to play or go live`, (await page.isVisible('.dash-row[data-state="ready"] [data-cmd="dash-play"]')) && (await page.isVisible('.dash-row[data-state="ready"] [data-cmd="dash-golive"]')));
     ok(`${vp.name}: the row shows the world's four descriptors and the hero's stats`, (await page.locator('.dash-row .wv-desc > div').count()) === 4 && /Lamplighter/.test((await page.textContent('.dash-row .dl-hero')) ?? ''));
     await page.click('.dash-row .wv-more summary');
     ok(`${vp.name}: the arrow opens all twelve scales`, (await page.locator('.dash-row .wv-scale').count()) === 12);
@@ -124,6 +126,10 @@ try {
     await page.click('.modal.opening .opening-go [data-step="alerts"]');
     await page.click('.modal.opening [data-cmd="dash-setup-done"]');
     ok(`${vp.name}: Done goes back home`, await page.isVisible('.dash-screen .dash-row'));
+    await page.click('.dash-row [data-cmd="dash-golive"]');
+    const live = await page.evaluate(() => { const d = window.unfolding.dash; return { lanes: d.many.lanes.length, running: d.many.lanes[0]?.running, rows: document.querySelectorAll('.dash-row').length }; });
+    ok(`${vp.name}: Go live puts the world on the live strip, running, and out of the list`, live.lanes === 1 && live.running === true && live.rows === 0 && (await page.isVisible('.dash-card')));
+    await page.click('.dash-card [data-cmd="dash-unpin"]');
     await page.click('.dash-row [data-cmd="dash-play"]');
     ok(`${vp.name}: Play opens the approved hero's world`, await page.isVisible('.board canvas'));
     // The walk-through below grows a world rule by rule, so it uses the old bare start.

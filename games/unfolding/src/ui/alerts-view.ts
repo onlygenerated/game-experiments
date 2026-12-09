@@ -22,7 +22,8 @@ function hpNotchOf(p: number): number {
 }
 
 export function alertsEditorHTML(a: Alerts, scope: 'world' | 'defaults'): string {
-  const rows = ALERT_IDS.map((id) => {
+  // Shrines only exist in old-style test worlds (?rulebook=0), so their alert stays out of sight.
+  const rows = ALERT_IDS.filter((id) => id !== 'shrine').map((id) => {
     const w = ALERT_WORDS[id];
     if (ALERT_SOON.has(id)) {
       return `<li class="alert-row soon"><div class="ohead"><b>${esc(w.name)}</b><span class="oval">Not in worlds yet</span></div><p class="muted small">${esc(w.line)}</p></li>`;
@@ -46,7 +47,7 @@ export function alertsEditorHTML(a: Alerts, scope: 'world' | 'defaults'): string
 /** The New world defaults section of Options. */
 export function alertDefaultsHTML(a: Alerts): string {
   return `<section class="opt-group alert-defaults"><h3>New world defaults: alerts</h3>
-    <p class="muted small">When a pinned world calls you. <b>Pause</b> stops it until you decide; <b>Flag</b> lights up its card and it keeps going. Each new hero copies these; change a world's own on its Alerts screen.</p>
+    <p class="muted small">When a live world calls you. <b>Pause</b> stops it until you decide; <b>Flag</b> lights up its card and it keeps going. Each new hero copies these; change a world's own on its Alerts screen.</p>
     ${alertsEditorHTML(a, 'defaults')}
   </section>`;
 }

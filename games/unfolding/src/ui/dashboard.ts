@@ -3,7 +3,7 @@
  * many as you like), each in two parts you can scan down the list: the world
  * (its rule levels, always in the same columns) and its one hero (character and
  * stats). A new world needs a hero you build and approve before it can be
- * played or run. Up to three worlds can be pinned to the top; a pinned world's
+ * played or run. Up to three worlds can be live at the top; a live world's
  * card shows how its hero is doing, and Run sets the AI playing it. Pinned
  * worlds keep running while you play another or look in on one. The worlds
  * themselves are src/ui/many-worlds.ts.
@@ -40,7 +40,7 @@ const SORTS: { id: SortId; label: string }[] = [
   { id: 'status', label: 'Status' },
 ];
 const STATUS_ORDER: Record<WorldState | 'pinned', number> = { pinned: 0, going: 1, ready: 2, new: 3, won: 4, fallen: 5 };
-const STATE_WORDS: Record<WorldState, string> = { new: 'No hero yet', ready: 'Hero ready at the top', going: 'On the way down', fallen: 'Fallen', won: 'Reached the Heart' };
+const STATE_WORDS: Record<WorldState, string> = { new: 'No hero yet', ready: 'Ready', going: 'On the way down', fallen: 'Fallen', won: 'Reached the Heart' };
 /** Stats run 1 to about 8; bars are drawn against this. */
 const STAT_TOP = 8;
 
@@ -90,10 +90,10 @@ export class Dashboard {
         <button class="primary" data-cmd="dash-new">Create a new world</button>
         <button class="ghost" data-cmd="options">Options</button>
       </header>
-      <p class="muted dash-lede">Every world is born with its own rulebook and gets one hero, whom you build. Play a world yourself, or pin up to ${MAX_LANES} to the top and tap Run to let the AI play them. A running world that needs your call stops and lights up its card.</p>
+      ${this.app.store.worlds().length ? '' : `<p class="muted dash-lede">Every world is rolled from its own scales and gets one hero, whom you build. Play a world yourself, or tap Go live to let the AI play it (up to ${MAX_LANES} at once). A live world that needs your call stops and lights up its card.</p>`}
       <section class="dash-live-sec">
         <div class="dash-sec-head">
-          <h2>Pinned <span class="muted dash-count"></span></h2>
+          <h2>Live <span class="muted dash-count"></span></h2>
           <div class="dash-ctl">
             <button class="ghost" data-cmd="dash-all" data-on="1">Run all</button>
             <button class="ghost" data-cmd="dash-all" data-on="0">Stop all</button>
@@ -273,11 +273,11 @@ export class Dashboard {
       <header><span class="eyebrow">${esc(game.world.name)}</span><h1>Back to all worlds</h1></header>
       <p>Should the AI keep playing ${name} while you're away?</p>
       <div class="home-go">
-        <button class="primary big" data-cmd="dash-home-go" data-run="1"${room ? '' : ' disabled'}>Keep the AI playing${pinned ? '' : ' (pins it to the top)'}</button>
+        <button class="primary big" data-cmd="dash-home-go" data-run="1"${room ? '' : ' disabled'}>Keep the AI playing${pinned ? '' : ' (goes live)'}</button>
         <button class="big" data-cmd="dash-home-go" data-run="0">Stop: ${name} waits</button>
         <button class="ghost" data-cmd="dismiss">Stay here</button>
       </div>
-      ${room ? '' : `<p class="muted small">${MAX_LANES} worlds are pinned already. Unpin one to keep this one running.</p>`}
+      ${room ? '' : `<p class="muted small">${MAX_LANES} worlds are live already. Remove one to keep this one running.</p>`}
     </div>`;
   }
 
@@ -367,9 +367,11 @@ export class Dashboard {
       case 'dash-unpin':
         this.many.remove(id);
         return this.build();
-      case 'dash-pin':
-        this.many.pin(id);
-        return this.build();
+      case 'dash-golive':
+        // Go live = pin and run in one tap (home screen proposal, quick fix 4).
+        if (this.many.pin(id)) this.many.setRunning(id, true);
+        this.build();
+        return this.schedule();
       case 'dash-new': {
         // ?seed= and ?almanac= pin a new world; ?rulebook=0 gives the old bare start.
         const url = worldOptsFromUrl(location.search);
@@ -470,9 +472,15 @@ export class Dashboard {
     const count = this.app.root.querySelector('.dash-count');
     if (count) count.textContent = `${this.many.lanes.length} of ${MAX_LANES}`;
     this.app.root.querySelector('.dash-live-sec')?.classList.toggle('empty', !this.many.lanes.length);
-    if (!this.many.lanes.length) grid.innerHTML = `<li class="dash-empty muted">Nothing pinned. Pin a world from the list below to watch it here, then tap Run.</li>`;
+    if (!this.many.lanes.length) grid.innerHTML = `<li class="dash-empty muted">Nothing live. Tap <b>Go live</b> on a world below to let the AI play it.</li>`;
     this.buildList();
     this.paint(true);
+  }
+
+  /** On the live strip and still going: such a world's card is at the top. */
+  private isLive(worldId: string): boolean {
+    const lane = this.many.lane(worldId);
+    return !!lane && !lane.game.run.over;
   }
 
   /** The list of every world, sorted. Rebuilt only when something in it has changed (a tap never lands on a vanished button). */
@@ -480,7 +488,8 @@ export class Dashboard {
     this.listedAt = performance.now();
     const list = this.app.root.querySelector<HTMLElement>('.dash-list');
     if (!list) return;
-    const worlds = this.app.store.worlds().filter((w) => !this.app.exp.owns(w.id));
+    // A live world shows once, as its card at the top, not again in the list.
+    const worlds = this.app.store.worlds().filter((w) => !this.app.exp.owns(w.id) && !this.isLive(w.id));
     const rows = worlds.map((w) => {
       const lane = this.many.lane(w.id);
       const state = worldState(w, this.app.store);
@@ -635,12 +644,12 @@ function buttonsHTML(lane: Lane, state: string): string {
       <button class="ghost" data-cmd="dash-ai" data-world="${id}">${decision ? 'Let the AI pick' : 'Carry on'}</button>
       <button class="ghost" data-cmd="dash-stop" data-world="${id}">Stop</button>`;
   }
-  if (state === 'over') return `<button class="ghost" data-cmd="dash-unpin" data-world="${id}">Unpin</button>`;
+  if (state === 'over') return `<button class="ghost" data-cmd="dash-unpin" data-world="${id}">Remove</button>`;
   const flag = lane.flag
     ? `<p class="dc-flag">⚑ ${esc(lane.flag.detail[0].toUpperCase() + lane.flag.detail.slice(1))} <button class="ghost" data-cmd="dash-flag-ok" data-world="${id}" aria-label="Dismiss">✕</button></p>`
     : '';
-  const main = state === 'running' ? `<button class="ghost" data-cmd="dash-stop" data-world="${id}">Stop</button>` : `<button class="primary" data-cmd="dash-start" data-world="${id}">▶ Run</button>`;
-  return `${flag}${main}<button class="ghost" data-cmd="dash-look" data-world="${id}">Look in</button><button class="ghost" data-cmd="dash-setup" data-world="${id}">Edit setup</button><button class="ghost" data-cmd="dash-unpin" data-world="${id}" title="Take it off the top; it stays in your worlds, its hero where they were">Unpin</button>`;
+  const main = state === 'running' ? `<button class="ghost" data-cmd="dash-stop" data-world="${id}">Stop</button>` : `<button class="primary" data-cmd="dash-start" data-world="${id}">▶ Resume</button>`;
+  return `${flag}${main}<button class="ghost" data-cmd="dash-look" data-world="${id}">Look in</button><button class="ghost" data-cmd="dash-setup" data-world="${id}">Edit setup</button><button class="ghost" data-cmd="dash-unpin" data-world="${id}" title="Take it off live; it stays in your worlds, its hero where they were">Remove</button>`;
 }
 
 /** One world in the list: the world part, the hero part, where it stands, and what you can do. */
@@ -655,13 +664,13 @@ function rowHTML(w: World, state: WorldState, lane: Lane | undefined, p: Player 
         ? `${esc(STATE_WORDS[state])} on depth ${end.depth}${state === 'fallen' ? ` (${esc(end.cause.replace(/ on depth \d+$/, ''))})` : ''}`
         : esc(STATE_WORDS[state]);
   const id = w.id;
-  const pin = `<button class="ghost" data-cmd="dash-pin" data-world="${id}" ${full ? `disabled title="${MAX_LANES} worlds are pinned; unpin one first"` : ''}>📌 Pin</button>`;
+  const live = `<button class="ghost" data-cmd="dash-golive" data-world="${id}" ${full ? `disabled title="${MAX_LANES} worlds are live; remove one first"` : 'title="Let the AI play it, up to ' + MAX_LANES + ' at once"'}>▶ Go live</button>`;
   const btns = pinned
-    ? `<button class="primary" data-cmd="dash-look" data-world="${id}">Look in</button><button class="ghost" data-cmd="dash-setup" data-world="${id}">Edit setup</button><button class="ghost" data-cmd="dash-unpin" data-world="${id}">Unpin</button>`
+    ? `<button class="primary" data-cmd="dash-look" data-world="${id}">Look in</button><button class="ghost" data-cmd="dash-setup" data-world="${id}">Edit setup</button><button class="ghost" data-cmd="dash-unpin" data-world="${id}">Remove</button>`
     : state === 'new'
       ? `<button class="primary" data-cmd="dash-build" data-world="${id}">Build your hero</button>`
       : state === 'ready' || state === 'going'
-        ? `<button class="primary" data-cmd="dash-play" data-world="${id}">${state === 'going' ? 'Play on' : 'Play'}</button>${pin}<button class="ghost" data-cmd="dash-setup" data-world="${id}">Edit setup</button>`
+        ? `<button class="primary" data-cmd="dash-play" data-world="${id}">${state === 'going' ? 'Play on' : 'Play'}</button>${live}<button class="ghost" data-cmd="dash-setup" data-world="${id}">Edit setup</button>`
         : '';
   return `<li class="dash-row" data-world-id="${id}" data-state="${pinned ? 'pinned' : state}">
       <div class="dl-top"><h3>${esc(w.name)}</h3><span class="dl-where">${where}</span></div>
