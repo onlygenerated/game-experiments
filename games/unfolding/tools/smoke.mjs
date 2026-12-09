@@ -44,9 +44,8 @@ async function newWorld(page) {
 
 /** Approve the hero built on the opening screens, then play them from home. */
 async function approveAndPlay(page) {
-  if (!(await page.isVisible('[data-cmd="dash-approve"]'))) await page.click('.modal.opening .opening-steps [data-step="alerts"]');
-  await page.click('[data-cmd="dash-approve"]');
-  await page.click('.dash-row:first-child [data-cmd="dash-play"]');
+  if (!(await page.isVisible('[data-cmd="dash-approve"]'))) await page.click('.modal.opening .opening-steps [data-step="style"]');
+  await page.click('[data-cmd="dash-approve"][data-then="play"]');
 }
 
 /** From the game screen to home; if asked, the hero waits. */
@@ -83,48 +82,74 @@ try {
     }));
     ok(`${vp.name}: the World screen shows 4 descriptors and 12 scales, outliers called out (${card.odd} odd, ${card.chips} chips)`, card.model && card.desc === 4 && card.scales === 12 && card.odd === card.chips);
     await shot(page, `${vp.name}-1b-opening`);
-    // Bet 004: three screens, world → character → behaviour, with Back and Next.
-    await page.click('.modal.opening [data-cmd="opening-step"][data-step="hero"]');
-    ok(`${vp.name}: Next opens the character screen with four fit badges`, (await page.locator('.modal.opening .hero-chip .fit').count()) === 4);
-    ok(`${vp.name}: Next to behaviour waits until a character is picked`, await page.isDisabled('.modal.opening .opening-go [data-step="style"]'));
+    // Bet 012: a new world is a reveal. Reroll swaps it for another; nothing is kept until Keep.
+    ok(`${vp.name}: a new world shows with Reroll and Keep`, (await page.isVisible('.modal.opening [data-cmd="dash-reroll"]')) && (await page.isVisible('.modal.opening [data-cmd="dash-keep"]')));
+    const firstId = await page.evaluate(() => window.unfolding.game.world.id);
+    await page.click('.modal.opening [data-cmd="dash-reroll"]');
+    const rerolled = await page.evaluate(() => { const a = window.unfolding; return { id: a.game.world.id, n: a.store.worlds().length, reveal: a.dash.revealing === a.game.world.id }; });
+    ok(`${vp.name}: Reroll replaces the world (still one world, still on show)`, rerolled.id !== firstId && rerolled.n === 1 && rerolled.reveal);
+    await page.click('.modal.opening [data-cmd="dash-keep"]');
+    ok(`${vp.name}: Keep opens the Hero screen with four fit badges`, (await page.locator('.modal.opening .hero-chip .fit').count()) === 4 && (await page.evaluate(() => window.unfolding.dash.revealing === null)));
+    ok(`${vp.name}: Choose waits until a character is picked`, await page.isDisabled('.modal.opening .opening-go [data-step="style"]'));
     await page.click('.modal.opening [data-char="lamplighter"]');
+    await page.fill('.modal.opening [data-input="hero-name"]', 'Smoke Test');
     await shot(page, `${vp.name}-1c-hero-pick`);
     await page.click('.modal.opening .opening-go [data-step="style"]');
+    ok(`${vp.name}: the typed name is the hero's`, (await page.evaluate(() => window.unfolding.game.run.player.name)) === 'Smoke Test');
+    const tabTops = await page.$$eval('.modal.opening .opening-steps button', (bs) => bs.map((b) => b.getBoundingClientRect().top));
+    ok(`${vp.name}: three setup steps sit on one line`, tabTops.length === 3 && new Set(tabTops.map(Math.round)).size === 1);
     const rows = await page.locator('.modal.opening .order-row').count();
-    ok(`${vp.name}: the behaviour screen shows presets and a control per setting (${rows})`, rows >= 4 && (await page.locator('.modal.opening .style-chip').count()) === 3);
+    ok(`${vp.name}: Habits shows presets up front and a control per setting behind Fine-tune (${rows})`, rows >= 4 && (await page.locator('.modal.opening .style-chip').count()) === 3 && !(await page.isVisible('.modal.opening .fine-tune .order-row')));
     await page.click('.modal.opening [data-style="cautious"]');
+    await page.click('.modal.opening .fine-tune summary');
     await page.click('.modal.opening [data-key="diveFrom"][data-i="2"]');
     await page.waitForTimeout(100);
-    const hero = await page.evaluate(() => { const r = window.unfolding.game.run; return { c: r.player.character, heal: r.orders?.healBelow, dive: r.orders?.diveFrom, custom: /Custom/.test(document.querySelector('.modal.opening .style-line')?.textContent ?? '') }; });
-    ok(`${vp.name}: a preset then a slider set the run's Orders (heal ${hero.heal}, dive ${hero.dive}, custom ${hero.custom})`, hero.c === 'lamplighter' && hero.heal === 0.6 && hero.dive === 5 && hero.custom);
+    const hero = await page.evaluate(() => { const r = window.unfolding.game.run; return { c: r.player.character, heal: r.orders?.healBelow, dive: r.orders?.diveFrom, custom: /Custom/.test(document.querySelector('.modal.opening .style-line')?.textContent ?? ''), open: !!document.querySelector('.modal.opening .fine-tune[open]') }; });
+    ok(`${vp.name}: a preset then a slider set the run's Orders, Fine-tune stays open (heal ${hero.heal}, dive ${hero.dive}, custom ${hero.custom})`, hero.c === 'lamplighter' && hero.heal === 0.6 && hero.dive === 5 && hero.custom && hero.open);
     await shot(page, `${vp.name}-1d-behaviour`);
-    await page.click('.modal.opening .opening-go [data-step="hero"]');
-    ok(`${vp.name}: Back returns to the character screen, pick kept`, await page.isVisible('.modal.opening .hero-chip.on[data-char="lamplighter"]'));
+    await page.click('.modal.opening .opening-steps [data-step="hero"]');
+    ok(`${vp.name}: the Hero tab goes back, pick and name kept`, (await page.isVisible('.modal.opening .hero-chip.on[data-char="lamplighter"]')) && (await page.inputValue('.modal.opening [data-input="hero-name"]')) === 'Smoke Test');
     await page.click('.modal.opening .opening-steps [data-step="style"]');
-    // Bet 007: a fourth screen, Alerts, where building ends.
-    await page.click('.modal.opening .opening-go [data-step="alerts"]');
-    ok(`${vp.name}: the Alerts screen offers Pause, Flag or Off per alert`, (await page.locator('.modal.opening .alert-row:not(.soon) .ochoice button').count()) >= 12);
+    ok(`${vp.name}: Habits sums up the alerts in a line`, /Pauses on/.test((await page.textContent('.modal.opening .alerts-line')) ?? ''));
+    await page.click('.modal.opening .alerts-change summary');
+    ok(`${vp.name}: Change opens Pause, Flag or Off per alert`, (await page.locator('.modal.opening .alert-row:not(.soon) .ochoice button').count()) >= 12);
     await page.click('.modal.opening [data-cmd="dash-alert"][data-id="shop"][data-r="pause"]');
     await page.click('.modal.opening [data-cmd="dash-alert-hp"][data-i="3"]');
     const al = await page.evaluate(() => { const a = window.unfolding; return a.dash.many.alertsOf(a.game.world.id); });
-    ok(`${vp.name}: alert taps set this world's alerts (shop ${al.on.shop}, below ${al.hpPct})`, al.on.shop === 'pause' && al.hpPct === 0.5);
+    ok(`${vp.name}: alert taps set this world's alerts (shop ${al.on.shop}, below ${al.hpPct})`, al.on.shop === 'pause' && al.hpPct === 0.5 && /50%/.test((await page.textContent('.modal.opening .alerts-line')) ?? ''));
     await shot(page, `${vp.name}-1d2-alerts`);
-    ok(`${vp.name}: building a hero ends in Approve, not Descend`, (await page.isVisible('.modal.opening [data-cmd="dash-approve"]')) && !(await page.isVisible('.modal.opening [data-cmd="descend-watch"]')));
-    if (vp.isMobile) await page.click('.modal.opening [data-cmd="dash-approve"]');
-    else await page.keyboard.press('Enter');
-    ok(`${vp.name}: approving goes home with the hero ready to play or pin`, (await page.isVisible('.dash-row[data-state="ready"] [data-cmd="dash-play"]')) && (await page.isVisible('.dash-row[data-state="ready"] [data-cmd="dash-pin"]')));
-    ok(`${vp.name}: the row shows the world's four descriptors and the hero's stats`, (await page.locator('.dash-row .wv-desc > div').count()) === 4 && /Lamplighter/.test((await page.textContent('.dash-row .dl-hero')) ?? ''));
-    await page.click('.dash-row .wv-more summary');
-    ok(`${vp.name}: the arrow opens all twelve scales`, (await page.locator('.dash-row .wv-scale').count()) === 12);
-    await shot(page, `${vp.name}-1e-home`);
+    ok(`${vp.name}: building a hero ends in Play, Go live or Later, not Descend`, (await page.isVisible('.modal.opening [data-cmd="dash-approve"][data-then="play"]')) && (await page.isVisible('.modal.opening [data-cmd="dash-approve"][data-then="live"]')) && !(await page.isVisible('.modal.opening [data-cmd="descend-watch"]')));
+    await page.click('.modal.opening [data-cmd="dash-approve"][data-then="home"]');
+    const rowH = (await page.locator('.dash-row[data-state="ready"]').boundingBox())?.height ?? 999;
+    ok(`${vp.name}: Later goes home to a compact row (${Math.round(rowH)} px) with the world in a line and the hero`, rowH < 110 && /Smoke Test · Lamplighter/.test((await page.textContent('.dash-row .dl-heroline')) ?? '') && /·/.test((await page.textContent('.dash-row .wl-words')) ?? ''));
+    await shot(page, `${vp.name}-1e1-home-row`);
+    await page.click('.dash-row[data-state="ready"]');
+    ok(`${vp.name}: tapping the row opens its page, ready to play or go live`, (await page.isVisible('.world-page [data-cmd="dash-play"]')) && (await page.isVisible('.world-page [data-cmd="dash-golive"]')));
+    ok(`${vp.name}: the page shows the world's four descriptors and the hero's stats`, (await page.locator('.world-page .wv-desc > div').count()) === 4 && /Lamplighter/.test((await page.textContent('.world-page .dl-hero')) ?? ''));
+    await page.click('.world-page .wv-more summary');
+    ok(`${vp.name}: the arrow opens all twelve scales`, (await page.locator('.world-page .wv-scale').count()) === 12);
+    await shot(page, `${vp.name}-1e-world-page`);
     const kept = await page.evaluate(() => { const a = window.unfolding; const id = a.store.worlds()[0].id; return a.dash.many.alertsOf(id).on.shop; });
     ok(`${vp.name}: the approved world keeps its alerts`, kept === 'pause');
-    await page.click('.dash-row [data-cmd="dash-setup"]');
-    ok(`${vp.name}: Edit setup opens Behaviour, then Alerts ends in Done`, (await page.isVisible('.modal.opening .orders')) && /Edit setup/.test((await page.textContent('.modal.opening .eyebrow')) ?? ''));
-    await page.click('.modal.opening .opening-go [data-step="alerts"]');
+    await page.click('.world-page [data-cmd="dash-setup"]');
+    ok(`${vp.name}: Edit setup opens Habits, ending in Done`, (await page.isVisible('.modal.opening .habits')) && (await page.isVisible('.modal.opening [data-cmd="dash-setup-done"]')) && /Edit setup/.test((await page.textContent('.modal.opening .eyebrow')) ?? ''));
     await page.click('.modal.opening [data-cmd="dash-setup-done"]');
     ok(`${vp.name}: Done goes back home`, await page.isVisible('.dash-screen .dash-row'));
-    await page.click('.dash-row [data-cmd="dash-play"]');
+    await page.click('.dash-row');
+    await page.click('.world-page [data-cmd="dash-golive"]');
+    const live = await page.evaluate(() => { const d = window.unfolding.dash; return { lanes: d.many.lanes.length, running: d.many.lanes[0]?.running, rows: document.querySelectorAll('.dash-row').length }; });
+    ok(`${vp.name}: Go live puts the world on the live strip, running, and out of the list`, live.lanes === 1 && live.running === true && live.rows === 0 && (await page.isVisible('.dash-card')));
+    ok(`${vp.name}: Needs you stays hidden while nothing waits`, !(await page.isVisible('.dash-needs')));
+    await page.evaluate(() => { const d = window.unfolding.dash; d.many.lanes[0].waiting = { id: 'levelup', response: 'pause', detail: 'a level-up' }; d.paint(true); });
+    ok(`${vp.name}: a waiting world shows at the top under Needs you, with Decide`, (await page.isVisible('.dash-needs .need-row [data-cmd="dash-look"] >> text=Decide')) && /level-up/.test((await page.textContent('.dash-needs')) ?? ''));
+    await shot(page, `${vp.name}-1e3-needs-you`);
+    await page.evaluate(() => { const d = window.unfolding.dash; d.many.lanes[0].waiting = null; d.paint(true); });
+    ok(`${vp.name}: a live tile is compact: name, hero, mini view, health, latest line`, ((await page.locator('.dash-card').boundingBox())?.height ?? 999) < 420 && (await page.isVisible('.dash-card .dc-mini')) && (await page.isVisible('.dash-card .dc-who')));
+    await page.click('.dash-card [data-cmd="dash-world"]');
+    await page.click('.world-page [data-cmd="dash-unpin"]');
+    await page.click('.world-page [data-cmd="dismiss"]');
+    await page.click('.dash-row');
+    await page.click('.world-page [data-cmd="dash-play"]');
     ok(`${vp.name}: Play opens the approved hero's world`, await page.isVisible('.board canvas'));
     // The walk-through below grows a world rule by rule, so it uses the old bare start.
     await page.goto(`${ORIGIN}/?rulebook=0`);
@@ -610,8 +635,9 @@ try {
     await page.click('.dash-backfab');
     ok(`${vp.name}: going home asks whether the AI keeps playing`, await page.isVisible('.home-ask [data-cmd="dash-home-go"][data-run="1"]'));
     await page.click('[data-cmd="dash-home-go"][data-run="0"]');
-    ok(`${vp.name}: home lists the world with a resumable run`, await page.isVisible('.dash-row [data-cmd="dash-play"] >> text=Play on'));
-    await page.click('.dash-row [data-cmd="dash-play"] >> text=Play on');
+    await page.click('.dash-row');
+    ok(`${vp.name}: home lists the world with a resumable run`, await page.isVisible('.world-page [data-cmd="dash-play"] >> text=Play on'));
+    await page.click('.world-page [data-cmd="dash-play"] >> text=Play on');
     ok(`${vp.name}: resumed run keeps the rules`, (await page.evaluate(() => window.unfolding.game.world.rules.length)) === 6);
 
     // Die, then continue as an heir.
@@ -640,8 +666,11 @@ try {
     await shot(page, `${vp.name}-6-death`);
     // One hero per world (Phil, 2026-12-08): the world's story ends with them.
     await page.click('.death-screen >> text=Back to your worlds');
-    ok(`${vp.name}: after a death, home lists the world as fallen`, await page.isVisible('.dash-row[data-state="fallen"]'));
-    ok(`${vp.name}: a fallen world can't be played or put live`, (await page.locator('.dash-row[data-state="fallen"] [data-cmd="dash-play"], .dash-row[data-state="fallen"] [data-cmd="dash-live"]').count()) === 0);
+    ok(`${vp.name}: after a death, home folds the world into Finished as fallen`, (await page.locator('.dash-finished .dash-row[data-state="fallen"]').count()) === 1);
+    await page.click('.dash-finished summary');
+    await page.click('.dash-row[data-state="fallen"]');
+    ok(`${vp.name}: a fallen world can't be played or put live`, (await page.isVisible('.world-page')) && (await page.locator('.world-page [data-cmd="dash-play"], .world-page [data-cmd="dash-golive"]').count()) === 0);
+    await page.click('.world-page [data-cmd="dismiss"]');
 
     // ---- Means of Harm: aim, a schism shrine, a merchant --------------------
     await newWorld(page);
@@ -801,7 +830,7 @@ try {
     ok(`${vp.name}: reaching the Heart shows the end of the Age`, await page.isVisible('.victory-screen'));
     await shot(page, `${vp.name}-7e-victory`);
     await page.click('.victory-screen >> text=Back to your worlds');
-    ok(`${vp.name}: after a win, home lists the world as won`, await page.isVisible('.dash-row[data-state="won"]'));
+    ok(`${vp.name}: after a win, home lists the world as won`, (await page.locator('.dash-finished .dash-row[data-state="won"]').count()) === 1);
 
     // ---- Every premise speaks its own words -----------------------------
     // New worlds roll their premise; keep making them until each one has shown up.

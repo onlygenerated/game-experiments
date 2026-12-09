@@ -251,7 +251,7 @@ export function topbarHTML(game: Game, look: boolean): string {
     ${game.world.rules.length ? '<button data-cmd="codex" class="ghost tb-codex">Codex <kbd>C</kbd></button>' : ''}
     <button data-cmd="help" class="ghost tb-keys">Keys <kbd>?</kbd></button>
     <button data-cmd="options" class="ghost tb-options" aria-label="Options"><span class="tb-long">Options <kbd>O</kbd></span><span class="tb-short" aria-hidden="true">⚙</span></button>
-    <button data-cmd="dash-home" class="ghost tb-leave" aria-label="Back to all worlds"><span class="tb-long">‹ All worlds</span><span class="tb-short" aria-hidden="true">‹ Worlds</span></button>`;
+    <button data-cmd="dash-home" class="ghost tb-leave" aria-label="Back home"><span class="tb-long">‹ Home</span><span class="tb-short" aria-hidden="true">‹ Home</span></button>`;
 }
 
 function floorNameHTML(game: Game): string {

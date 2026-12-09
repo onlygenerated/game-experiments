@@ -74,8 +74,8 @@ export const OPTION_DEFS: OptionDef[] = [
   },
   {
     key: 'confirmShrine',
-    group: 'Gameplay',
-    label: 'Warn before leaving a shrine behind',
+    group: 'Testing',
+    label: 'Old-style worlds: warn before leaving a shrine behind',
     help: 'A shrine is lost once you take the stairs.',
     choices: onOff,
   },

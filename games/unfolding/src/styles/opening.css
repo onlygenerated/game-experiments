@@ -321,6 +321,15 @@
   background: none;
   color: var(--muted);
   font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Four steps on one line on a phone: the numbers go, the names stay. */
+@media (max-width: 480px) {
+  .opening-steps .num {
+    display: none;
+  }
 }
 .opening-steps button.on {
   color: var(--text);
@@ -472,3 +481,9 @@
 .opening-go.three kbd {
   display: none;
 }
+
+/* Bet 012: the hero's name, and Habits' folded parts. */
+.hero-name { display: grid; gap: 4px; margin-top: 12px; font-size: 0.85rem; color: var(--muted); }
+.hero-name input { font: inherit; font-size: 1rem; color: var(--text); background: var(--bg-2); border: 1px solid var(--line-2); border-radius: 8px; padding: 8px 10px; min-height: 44px; }
+.habits details > summary { cursor: pointer; padding: 6px 0; color: var(--accent); }
+.habits .alerts-line { margin: 4px 0 0; }

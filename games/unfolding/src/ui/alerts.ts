@@ -27,7 +27,7 @@ export const ALERT_SOON = new Set<AlertId>([]);
 export const ALERT_WORDS: Record<AlertId, { name: string; line: string; card: string }> = {
   lowhp: { name: 'Low health', line: 'The hero drops below the health you set.', card: 'low health' },
   levelup: { name: 'Level-up', line: 'The hero can raise a stat.', card: 'a level-up' },
-  shrine: { name: 'Shrine', line: 'A rule or schism shrine makes an offer.', card: 'a shrine' },
+  shrine: { name: 'Shrine', line: 'A shrine makes an offer (old-style test worlds only).', card: 'a shrine' },
   shop: { name: 'Shop', line: 'A merchant comes into sight.', card: 'a shop' },
   boss: { name: 'Boss in sight', line: 'A boss comes into sight.', card: 'a boss' },
   room: { name: 'Special room', line: 'The hero finds a special room.', card: 'a special room' },

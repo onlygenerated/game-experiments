@@ -25,6 +25,7 @@ and [phil-taste](../../docs/reference/phil-taste.md). Mobile first. Last scored 
 | 007 | [Alerts: when a live world calls you](bets/007-alerts.md) | UI | Building: per-world Pause/Flag alerts (low health, shop, level-up, shrine), Alerts setup screen, Edit setup, defaults in Options |
 | 010 | [Bosses](bets/010-bosses.md) | mechanics, UI | Building: a Ruling-family boss guards the stairs on every 5th floor and the Heart; the AI fights or slips past; `boss` event for Alerts |
 | 011 | [Special rooms and rare items](bets/011-special-rooms-and-rare-items.md) | mechanics, UI | Building: treasury, armoury, larder, den; Masterwork gear (slice 1 built); UI: Special room and Rare item alerts |
+| 012 | [Home screen: what needs me right now?](bets/012-home-screen.md) | UI | Building: quick fixes (Go live, a live world shows once, setup tabs on one line, stale words gone), compact rows that open a world page, finished worlds folded, Needs you at the top, compact live tiles, Create as a reveal (Reroll, Keep), Hero with a name, Habits; next Phil plays it |
 
 ## Next up (ranked; Phil reorders)
 
