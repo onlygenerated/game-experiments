@@ -225,12 +225,12 @@ export class Lexicon {
   }
 
   /** What an item is called in this world: by its genotype key when it has one. */
-  itemName(item: Pick<Item, 'name' | 'key'> & Partial<Pick<Item, 'rare' | 'kind' | 'enchant' | 'slays'>>): string {
+  itemName(item: Pick<Item, 'name' | 'key'> & Partial<Pick<Item, 'rare' | 'kind' | 'enchant' | 'slays' | 'curse' | 'curseKnown'>>): string {
     if (item.rare) return rareName(this.itemName({ ...item, rare: false }));
-    // Bet 016: an enchantment names the piece ("Keen short sword", "Leather armour of Thorns").
-    if (item.enchant) {
+    // Bet 016: an enchantment, or a curse once known, names the piece ("Keen short sword", "Leather armour of Gloom").
+    if (item.enchant || (item.curse && item.curseKnown)) {
       const kind = item.kind ?? (item.key?.startsWith('armor') ? 'armor' : 'weapon');
-      return enchantName(this.itemName({ ...item, enchant: undefined }), { kind, enchant: item.enchant, slays: item.slays });
+      return enchantName(this.itemName({ ...item, enchant: undefined, curse: undefined }), { kind, enchant: item.enchant, slays: item.slays, curse: item.curse, curseKnown: item.curseKnown });
     }
     const key = item.key;
     if (!key) return item.name;

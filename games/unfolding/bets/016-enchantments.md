@@ -46,16 +46,38 @@ AI's pick tells a small story about the character.
 - Bot numbers (8 worlds, 2,500 actions each, floors 6 to 14): 0 to 5 enchanted pieces picked up
   per run, 1 to 2 worn.
 
+- **Slice 2: curses.** A weapon or armour found on floor 2 or deeper that isn't enchanted has
+  a 12% chance of a curse instead (never Masterwork). It looks plain until you wield or wear
+  it; then its curse shows in its name ("Clumsy short sword", "Leather armour of Gloom") and
+  it won't come off. Reading Enchant Weapon or Enchant Armour on it lifts the curse (and
+  still gives +1); a piece that breaks is gone with its curse.
+  - **Weapons:** Merciful (25% chance a hit heals the foe 2 HP), Clumsy (20% chance a swing
+    misses), Thirsting (25% chance a hit costs you 1 HP, never your last).
+  - **Armour:** Frailty (max HP -5), Vulnerability (+1 damage from every blow that lands),
+    Gloom (sight -2 tiles).
+  - Testing mode also drops one cursed weapon per floor.
+  - AI: stops reaching for gear for a cursed slot and drops what it carries for it when the
+    pack fills (so food still fits); it reads Enchant as soon as it has one, which frees it.
+  - Bot numbers (12 worlds, 2,500 actions): 0 to 4 cursed pieces lie around per run; the AI
+    put one on in 1 run of 12 (it only takes gear that looks better than its own).
+  - Prior art for curses: NetHack (a cursed weapon welds to your hands; remove curse or
+    enchanting frees it, https://nethackwiki.com/wiki/Remove_curse), Shattered Pixel Dungeon
+    (cursed gear can't be unequipped and carries a curse such as Wayward or Fragile; Upgrade
+    and Remove Curse clear it), Brogue (malevolent runics: Mercy heals the foe, Plenty clones
+    it; armour of Burden, Vulnerability, Immolation), Shiren the Wanderer (cursed equipment
+    can't be removed, https://mysterydungeonwiki.com/wiki/Shiren:Curse).
+
 ## Fun test (Phil)
 1. When you find an enchanted piece, do you stop and weigh it against what you have?
 2. Do any of the nine change how you play (Thorns: let them come; Seeing: scout; Slaying: pick
    fights)?
 3. Is 15% about right: rare enough to notice, common enough to see a few per world?
+4. Curses: does the risk make you think twice before putting on unknown gear, and does
+   lifting one with an Enchant scroll feel like a rescue rather than a chore?
 
 ## Results
 
 ## Next (if Keep)
-- Curses: bad enchantments you only learn about once worn (Brogue, SPD), with Remove curse.
 - A world scale for enchantments (Few … Many), and some that appear only in certain worlds
   (I-21).
 - Rings or amulets as a third slot, for ability enchantments (I-17 synergies).

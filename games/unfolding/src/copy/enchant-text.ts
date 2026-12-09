@@ -2,7 +2,7 @@
  * Bet 016: the words for enchantments on weapons and armour. Log lines are second person
  * ("you"); the log retells them about the character when the AI plays (copy/voice.ts).
  */
-import { ENCHANTS as E, type EnchantId } from '../engine/enchantments.ts';
+import { ENCHANTS as E, type CurseId, type EnchantId } from '../engine/enchantments.ts';
 import type { Item, MonsterKind } from '../engine/types.ts';
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -31,8 +31,46 @@ export const ENCHANT_WORDS: Record<EnchantId, { name: string; does: string }> = 
   seeing: { name: 'Seeing', does: `Sight +${E.seeing} tiles` },
 };
 
+/** Curses: weapons wear the name in front, armour after, like enchantments. */
+export const CURSE_WORDS: Record<CurseId, { name: string; does: string }> = {
+  mercy: { name: 'Merciful', does: `${pct(E.mercyChance)} chance a hit heals the foe ${E.mercyHeal} HP` },
+  clumsy: { name: 'Clumsy', does: `${pct(E.clumsyMiss)} chance a swing misses` },
+  thirsting: { name: 'Thirsting', does: `${pct(E.thirstChance)} chance a hit costs you ${E.thirst} HP` },
+  frailty: { name: 'Frailty', does: `Max HP -${E.frailty}` },
+  vulnerability: { name: 'Vulnerability', does: `+${E.vulnerability} damage from every blow that lands on you` },
+  gloom: { name: 'Gloom', does: `Sight -${E.gloom} tiles` },
+};
+
+/** What a known curse does, for the pack and the log. */
+export function curseDoes(item: Pick<Item, 'curse'>): string {
+  return item.curse ? CURSE_WORDS[item.curse].does : '';
+}
+
+/** Log lines for curses. */
+export const CURSE_MESSAGES = {
+  revealed: 'Your {item} is cursed and won’t come off ({does}). An Enchant scroll will lift it.',
+  stuck: 'Your {item} is cursed and won’t come off.',
+  lifted: 'The curse on your {item} lifts.',
+  clumsy: 'Your weapon twists in your grip and misses the {foe}.',
+  thirsting: 'Your weapon drinks from you: -{n} HP.',
+  mercy: 'Your blow mends the {foe}: +{n} HP.',
+} as const;
+
+export function curseMessage(id: keyof typeof CURSE_MESSAGES, vars: { item?: string; foe?: string; n?: number; does?: string } = {}): string {
+  const item = vars.item ? vars.item.charAt(0).toLowerCase() + vars.item.slice(1) : '';
+  return CURSE_MESSAGES[id].replace('{item}', item).replace('{foe}', vars.foe ?? '').replace('{n}', String(vars.n ?? '')).replace('{does}', vars.does ?? '');
+}
+
+/** The pack's note on a known curse. */
+export const CURSED_NOTE = 'Cursed: won’t come off until an Enchant scroll lifts it';
+
 /** An enchanted piece's name: "Keen short sword", "Goblin-slaying mace", "Leather armour of Thorns". */
-export function enchantName(name: string, item: Pick<Item, 'kind' | 'enchant' | 'slays'>): string {
+export function enchantName(name: string, item: Pick<Item, 'kind' | 'enchant' | 'slays'> & Partial<Pick<Item, 'curse' | 'curseKnown'>>): string {
+  // A known curse names the piece the same way: "Clumsy short sword", "Leather armour of Gloom".
+  if (item.curse && item.curseKnown) {
+    const w = CURSE_WORDS[item.curse].name;
+    return item.kind === 'armor' ? `${name} of ${w}` : `${w} ${name.charAt(0).toLowerCase()}${name.slice(1)}`;
+  }
   const id = item.enchant;
   if (!id) return name;
   if (item.kind === 'armor') return `${name} of ${ENCHANT_WORDS[id].name}`;
@@ -42,7 +80,8 @@ export function enchantName(name: string, item: Pick<Item, 'kind' | 'enchant' | 
 }
 
 /** The pack's line for what an enchantment does. */
-export function enchantDoes(item: Pick<Item, 'enchant' | 'slays'>): string | null {
+export function enchantDoes(item: Pick<Item, 'enchant' | 'slays'> & Partial<Pick<Item, 'curse' | 'curseKnown'>>): string | null {
+  if (item.curse && item.curseKnown) return `${CURSED_NOTE}. ${curseDoes(item)}`;
   if (!item.enchant) return null;
   const line = ENCHANT_WORDS[item.enchant].does;
   return line.replace('{foes}', item.slays ? SLAY_FOES[item.slays].many : 'one kind of foe');

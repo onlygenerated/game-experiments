@@ -264,6 +264,8 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
     why('equip');
     // Judge gear by what it actually does under the current rules, as a person would.
     const better = (kind: 'weapon' | 'armor') => {
+      // Bet 016: a cursed piece won't come off, so don't keep trying.
+      if (p[kind]?.curse) return undefined;
       const score = (it: Item | null) => gearScore(g, kind, it);
       const now = score(p[kind]);
       return p.inventory.filter((i) => i.kind === kind).find((i) => score(i) > now + 0.01);
@@ -296,6 +298,9 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
   const spares = p.inventory.filter((i) => i.kind === 'weapon' || i.kind === 'armor');
   const junk = spares.find((i) => i.kind === 'armor') ?? (spares.length > 1 ? spares[0] : undefined);
   if (junk && p.inventory.length >= 10 && !g.itemsHere().length) return { type: 'drop', id: junk.id };
+  // Bet 016: gear for a cursed slot is dead weight until the curse lifts; shed it early so food still fits.
+  const useless = spares.find((i) => (i.kind === 'armor' ? p.armor : p.weapon)?.curse);
+  if (useless && p.inventory.length >= 8 && !g.itemsHere().length) return { type: 'drop', id: useless.id };
 
   let mem = seenRooms.get(g);
   // A floor that rearranged itself (Drift) is a new floor to explore.
@@ -334,6 +339,8 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
       if (i.item.kind !== 'weapon' && i.item.kind !== 'armor') return true;
       if (!g.has('arms')) return false;
       const kind = i.item.kind;
+      // Bet 016: nothing new for a slot held by a curse.
+      if (p[kind]?.curse) return false;
       const spareWeapon = kind === 'weapon' && !p.inventory.some((x) => x.kind === 'weapon');
       return spareWeapon || gearScore(g, kind, i.item) > gearScore(g, kind, p[kind]) + 0.01;
     })
@@ -416,9 +423,9 @@ export function botAction(g: Game, rng: Rng): Action {
     if (food) return { type: 'use', id: food.id };
   }
   if (g.has('arms')) {
-    const w = p.inventory.find((i) => i.kind === 'weapon' && (i.atk ?? 0) > (p.weapon?.atk ?? 0));
+    const w = p.inventory.find((i) => i.kind === 'weapon' && !p.weapon?.curse && (i.atk ?? 0) > (p.weapon?.atk ?? 0));
     if (w) return { type: 'equip', id: w.id };
-    const a = p.inventory.find((i) => i.kind === 'armor' && (i.def ?? 0) > (p.armor?.def ?? 0));
+    const a = p.inventory.find((i) => i.kind === 'armor' && !p.armor?.curse && (i.def ?? 0) > (p.armor?.def ?? 0));
     if (a) return { type: 'equip', id: a.id };
   }
   const fight = fightAction(g);
