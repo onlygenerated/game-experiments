@@ -158,6 +158,8 @@ export interface Item {
   heal?: number;
   /** Bet 011: a rare piece of gear (better numbers, its own name). */
   rare?: boolean;
+  /** Gated floors (bet 019): the weapon left beside a world's portal, carrying its gift enchantment. */
+  gift?: boolean;
   /** Bet 011: a rare item already announced on sight. */
   spotted?: boolean;
   /** Bet 008: which potion this is (rules/world-model.ts). Absent: the plain healing potion. */
@@ -220,6 +222,8 @@ export interface Monster {
   spotted?: boolean;
   /** World quests (bet 014): the Warden a Slay world is after (also a boss). Killing it wins the world. */
   warden?: boolean;
+  /** Gated floors (bet 019): the hard step's boss, tougher than the others. */
+  gatekeeper?: boolean;
 }
 
 export interface Player {

@@ -81,13 +81,13 @@ export function enchantOf(item: Item | null | undefined): EnchantId | undefined 
  * Maybe give a freshly made weapon or armour an enchantment. Its own stream: seeded from the
  * item id and the generator's state (read, never advanced), so no other roll moves.
  */
-export function rollEnchant(item: Item, depth: number, stream: number, force = false): Item {
+export function rollEnchant(item: Item, depth: number, stream: number, force = false, noSlay?: MonsterKind): Item {
   if (item.enchant || item.curse || (item.kind !== 'weapon' && item.kind !== 'armor' && item.kind !== 'bow')) return item;
   const rng = new Rng(hashSeed('enchant', stream, item.id));
   // Bet 017: a bow takes weapon enchantments and curses.
   const weapon = item.kind !== 'armor';
   if (!force && depth < ENCHANTS.fromDepth) return item;
-  if (force || rng.chance(ENCHANTS.chance)) return applyEnchant(item, weapon ? rng.pick(WEAPON_ENCHANTS) : rng.pick(ARMOUR_ENCHANTS), rng);
+  if (force || rng.chance(ENCHANTS.chance)) return applyEnchant(item, weapon ? rng.pick(WEAPON_ENCHANTS) : rng.pick(ARMOUR_ENCHANTS), rng, noSlay);
   // A plain-looking piece may be cursed instead; Masterwork never is.
   if (!item.rare && rng.chance(ENCHANTS.curseChance)) item.curse = weapon ? rng.pick(WEAPON_CURSES) : rng.pick(ARMOUR_CURSES);
   return item;
@@ -98,10 +98,13 @@ export function stuck(item: Item | null | undefined): boolean {
   return !!item?.curse;
 }
 
-/** Put a given enchantment on a piece (Slaying picks its foe from `rng`). */
-export function applyEnchant(item: Item, id: EnchantId, rng: Rng): Item {
+/**
+ * Put a given enchantment on a piece (Slaying picks its foe from `rng`, never `noSlay`: bet 019,
+ * a world's own Ruling family can't be slain by anything found in it).
+ */
+export function applyEnchant(item: Item, id: EnchantId, rng: Rng, noSlay?: MonsterKind): Item {
   item.enchant = id;
-  if (id === 'slaying') item.slays = rng.pick(SLAYABLE);
+  if (id === 'slaying') item.slays = rng.pick(SLAYABLE.filter((k) => k !== noSlay));
   return item;
 }
 

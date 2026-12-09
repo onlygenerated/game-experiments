@@ -27,17 +27,17 @@ and [phil-taste](../../docs/reference/phil-taste.md). Mobile first. Last scored 
 | 016 | [Enchantments on weapons and armour](bets/016-enchantments.md) | Mechanics | Building: 15% of gear on floors 2+ (and all Masterwork) carries one of 4 weapon or 5 armour enchantments (Keen, Vampiric, Stunning, Slaying; Thorns, Vitality, Evasion, Mending, Seeing), working while held or worn. Slice 2: 12% of plain-looking gear is cursed (Merciful, Clumsy, Thirsting; Frailty, Vulnerability, Gloom), shows itself when worn and won't come off until an Enchant scroll lifts it |
 | 017 | [Ranged weapons](bets/017-ranged-weapons.md) | Mechanics, then UI | Playable: slings, bows and crossbows in a slot of their own beside the melee weapon; Fire at a foe in a line; ammo never runs out; shots hit weaker than melee and +1 every 2 levels; weapon enchantments and curses ride along; the AI picks one up and shoots what's coming. Awaiting Phil's play notes |
 | 018 | [Ranged magic](bets/018-ranged-magic.md) | Mechanics, with UI hooks | Playable: Firebolt, Lightning and Frost staffs in the same ranged slot and Fire as bows; 3 charges that refill (+1 every 12–15 turns), never mana; a staff on floor 2 of every world; the AI zaps while charged. Awaiting Phil's play notes |
+| 019 | [Gated floors (soft gates)](bets/019-gated-floors.md) | Mechanics, with UI hooks | Playable: bosses every 3rd floor; floors 7–9 are the Ruling family's stronghold (mostly that family, foes 6 floors deeper, a boss with HP ×8); a weapon slaying that family helps and is only found in other worlds (one lies beside every portal). Awaiting Phil's play notes |
 
 ## Next up (ranked; Phil reorders)
 
 Unranked candidates live in [IDEAS.md](IDEAS.md); bugs and minor fixes in [BACKLOG.md](BACKLOG.md).
 
-1. Gated floors ([I-21](IDEAS.md)): steps of floors with a boss that needs something from another world. Needs world unlocks (I-20) or portals (005) to carry that thing across.
-2. Throwing ([I-08](IDEAS.md)), after ranged weapons.
-3. Synergies ([I-17](IDEAS.md)): multipliers and short buffs.
-4. Race and class stats ([I-16](IDEAS.md)).
-5. World unlocks ([I-20](IDEAS.md)): decide first where unlocks show, since totals across worlds were dropped.
-6. Later: parties across worlds ([I-02](IDEAS.md)); run stories; goals that need portals.
+1. Throwing ([I-08](IDEAS.md)), after ranged weapons.
+2. Synergies ([I-17](IDEAS.md)): multipliers and short buffs.
+3. Race and class stats ([I-16](IDEAS.md)).
+4. World unlocks ([I-20](IDEAS.md)): decide first where unlocks show, since totals across worlds were dropped.
+5. Later: parties across worlds ([I-02](IDEAS.md)); run stories; goals that need portals.
 
 ## Parked
 
@@ -57,7 +57,7 @@ Unranked candidates live in [IDEAS.md](IDEAS.md); bugs and minor fixes in [BACKL
 | 008 | [World variables](bets/008-world-variables.md) | Keep: the first version Phil wanted to play himself; Maze a favourite, floor variety next (009) |
 | 009 | [Floor types that vary by floor](bets/009-floor-types.md) | Keep: each floor rolls its own type from the world's odds |
 | 007 | [Alerts: when a live world calls you](bets/007-alerts.md) | Keep: live worlds pause or flag you (low health, boss, special room, shop, rare item, level-up, shrine), per world, with defaults in Options |
-| 010 | [Bosses](bets/010-bosses.md) | Keep: a Ruling-family boss guards the stairs on every 5th floor; fight it or slip past (the AI wins most fights it picks) |
+| 010 | [Bosses](bets/010-bosses.md) | Keep: a Ruling-family boss guards the stairs on every 5th floor (every 3rd since bet 019); fight it or slip past (the AI wins most fights it picks) |
 | 011 | [Special rooms and rare items](bets/011-special-rooms-and-rare-items.md) | Keep: treasury, armoury, larder and den rooms; Masterwork gear |
 | 012 | [Home screen: what needs me right now?](bets/012-home-screen.md) | Keep: Needs you at the top, compact rows and a world page, Create as a reveal (Reroll, Keep), Hero with a name, Habits |
 | 014 | [World quests](bets/014-world-quests.md) | Keep: each world's Goal is Reach the bottom, Slay the Warden or Recover the relic; UI built (quest on the card, rows and top bar, relic drawn, win screen, Quest alert) |

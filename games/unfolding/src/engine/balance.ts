@@ -65,7 +65,7 @@ export const BALANCE = {
    * Ramp shape it like any foe), then HP ×hp, attack +atk, XP ×xp; it drops one piece of
    * arms made `dropDepth` floors deeper. Only worlds of variables (bet 008) have bosses.
    */
-  bosses: { every: 5, depth: 3, hp: 3, atk: 1, xp: 6, dropDepth: 2 },
+  bosses: { every: 3, depth: 3, hp: 3, atk: 1, xp: 6, dropDepth: 2 },
   /**
    * World quests (bet 014): each world of variables rolls a Goal. `goals`: odds by weight.
    * `depth`: the quest floor (the world's last floor, its Heart), inclusive, by goal;

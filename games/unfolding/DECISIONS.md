@@ -8,6 +8,12 @@ entry names the principle.
 
 ---
 
+**2026-12-09 — Gates are soft: a hard step of floors, eased by help from another world (bet
+019).** Floors 7–9 are much harder (the Ruling family's stronghold); nothing is locked. A weapon
+slaying that family helps and is never found in its own world. Bosses now come every 3rd floor
+so a run reads as steps. *Why:* Phil: "not literal gates like portals, just designated sections
+of the floors that become more difficult to pass." *Overrides:* bosses every 5th floor (bet 010).
+
 **2026-12-09 — Ranged magic is paid in charges that refill, not mana (bet 018).** A staff holds
 a few charges that come back on their own over time, and goes in the same ranged slot as a bow.
 *Why:* Phil's pick, 2026-12-09: it stays close to endless ammo and doesn't compete with Mend for

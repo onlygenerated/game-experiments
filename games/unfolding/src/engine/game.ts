@@ -42,6 +42,8 @@ import { T_FLOOR, T_UP, type FloorItem, type MonsterKind, type Rect, type Schism
 import { floorTypeAt, floorWeights, POTION_IDS, type FlagId, type GoalId, type PotionId } from '../rules/world-model.ts';
 import { heirName, openRulebook, rollHeart } from './world.ts';
 import { openToVisitors, portalDepth } from './portal.ts';
+import { GATES, gateOf, giftOf, onHardStep, type Gate } from './gates.ts';
+import { gateMessage } from '../copy/gate-text.ts';
 import { portalMessage } from '../copy/portal-text.ts';
 import { SPACE, SPACES, TIME, TIMES } from '../rules/axioms.ts';
 import { dial, isDialled, levelOf, rulebookRows, type Level } from '../rules/dials.ts';
@@ -51,7 +53,7 @@ import { mapFloor, potionLooks, scrollIdOf, scrollLabels, SCROLL_IDS, SCROLLS, t
 import { SCROLL_LABELS, scrollMessage, unknownScrollName, withHiddenNames } from '../copy/scrolls-text.ts';
 import { POTION_LOOKS, potionLearned, unknownPotionName } from '../copy/potion-looks.ts';
 import { curseDoes, curseMessage, ENCHANT_NOTES, enchantMessage } from '../copy/enchant-text.ts';
-import { ENCHANTS, rollEnchant, stuck, WEAPON_CURSES } from './enchantments.ts';
+import { applyEnchant, ENCHANTS, rollEnchant, stuck, WEAPON_CURSES } from './enchantments.ts';
 import { BOWS, bowShot, MAGIC, nextCharge, RANGED, rechargeStaffs, STAFFS, staffDef, type Shot } from './ranged.ts';
 import { magicMessage, rangedMessage, shotWord } from '../copy/ranged-text.ts';
 import { BOSS_NAMES, bossMessage, questLine, questMessage, questTarget, flagMessage, FLOOR_TYPE_WORDS, potionMessage, RARE_WORDS, SPECIAL_WORDS, worldLines } from '../copy/world-text.ts';
@@ -409,6 +411,12 @@ export class Game implements RuleHost {
       const name = this.monsterName(m);
       this.log(bossMessage('seen', name), 'bad', true);
       this.events.push({ type: 'boss', id: m.id, name, depth: this.run.depth });
+      // Bet 019: the hard step's boss says what would help.
+      if (m.gatekeeper) {
+        const p = this.run.player;
+        const have = [p.weapon, p.bow, ...p.inventory].some((i) => this.eases(i));
+        this.log(gateMessage(have ? 'bossHave' : 'boss', { boss: name, family: m.kind }), 'rule', true);
+      }
     }
     // Bet 014: the relic, the first time it comes into sight.
     const relic = floor.relic;
@@ -449,7 +457,10 @@ export class Game implements RuleHost {
 
   genCtx(tag: string | number): GenCtx {
     const rng = new Rng(hashSeed(this.world.seed, this.run.gen, this.run.depth, tag));
-    return { rng, ctx: this.ctx, lex: this.lex, nextId: () => this.run.nextId++ };
+    // Bet 019: Slaying found here never slays the Ruling family; the hard step's foes come deeper.
+    const hard = onHardStep(this.world, this.run.depth) && this.has('peril');
+    const family = this.world.model?.descriptors.family;
+    return { rng, ctx: this.ctx, lex: this.lex, nextId: () => this.run.nextId++, noSlay: family, deeper: hard ? GATES.deeper : 0, stronghold: hard ? family : undefined };
   }
 
   /**
@@ -502,6 +513,8 @@ export class Game implements RuleHost {
     if (run.floor.key && !stored) this.log(flagMessage('keyHere'), 'rule');
     if (run.floor.portal && !stored && via !== 'portal') this.log(portalMessage('near'), 'rule');
     if (!stored && run.monsters.some((m) => m.boss)) this.log(bossMessage('near', ''), 'rule');
+    // Bet 019: stepping onto the hard step.
+    if (!stored && via === 'down' && this.gate()?.from === depth) this.log(gateMessage('enter', { family: this.gate()!.family }), 'rule', true);
     this.clearArrival();
     this.world.deepest = Math.max(this.world.deepest, depth);
     this.refreshVision();
@@ -926,6 +939,48 @@ export class Game implements RuleHost {
     }
     const pool = spots.length ? spots : open;
     f.portal = pool.length ? rng.pick(pool) : null;
+    this.placeGift();
+  }
+
+  /**
+   * Bet 019: a weapon lies beside the portal, carrying this world's gift enchantment (never
+   * its key), so a hero locked out of another world's gate has somewhere to look.
+   */
+  private placeGift() {
+    const run = this.run;
+    const f = run.floor;
+    if (!f.portal || !this.has('arms')) return;
+    const g = this.genCtx('gate-gift');
+    const dist = distanceMap(f, f.portal);
+    let best = -1;
+    for (let i = 0; i < dist.length; i++) {
+      if (dist[i] <= 0 || f.tiles[i] !== T_FLOOR) continue;
+      const x = i % f.w;
+      const y = (i - x) / f.w;
+      if ((x === f.stairs.x && y === f.stairs.y) || (x === f.start.x && y === f.start.y) || run.items.some((fi) => fi.x === x && fi.y === y)) continue;
+      if (best < 0 || dist[i] < dist[best]) best = i;
+    }
+    if (best < 0) return;
+    const item = makeItem('weapon', run.depth, g);
+    delete item.curse;
+    applyEnchant(item, 'slaying', g.rng);
+    item.slays = giftOf(this.world);
+    item.gift = true;
+    const x = best % f.w;
+    run.items.push({ item, x, y: (best - x) / f.w });
+    this.countSpawned([item]);
+  }
+
+  /** Bet 019: this world's hard step (its floors and the family a weapon from elsewhere should slay), or null. */
+  gate(): Gate | null {
+    if (!this.has('peril')) return null;
+    return gateOf(this.world);
+  }
+
+  /** Bet 019: is this a weapon (or bow) that slays the hard step's family, the help from another world? */
+  eases(w: Item | null | undefined): boolean {
+    const gate = this.gate();
+    return !!gate && w?.enchant === 'slaying' && w.slays === gate.family;
   }
 
   /**
@@ -1051,8 +1106,11 @@ export class Game implements RuleHost {
     // Bet 014: on a Slay world's last floor, the boss is the Warden the quest is after.
     const W = this.questFloor(run.depth) && this.quest().goal === 'slay' ? B.quests.warden : null;
     if (W) m.warden = true;
-    m.maxHp = m.hp = m.maxHp * (W ? W.hp : Bo.hp);
-    m.atk += W ? W.atk : Bo.atk;
+    // Bet 019: the hard step's boss is tougher still (a Warden keeps its own numbers).
+    const hard = !W && this.gate()?.to === run.depth;
+    if (hard) m.gatekeeper = true;
+    m.maxHp = m.hp = m.maxHp * (W ? W.hp : hard ? GATES.boss.hp : Bo.hp);
+    m.atk += W ? W.atk : hard ? GATES.boss.atk : Bo.atk;
     m.xp *= W ? W.xp : Bo.xp;
     m.element = null;
     m.carry = null;
@@ -1124,12 +1182,12 @@ export class Game implements RuleHost {
     const n = rng.int(B.special.hoard[0], B.special.hoard[1]);
     const arms = (): Item => makeItem(rng.chance(0.5) ? 'weapon' : 'armor', run.depth, g);
     if (kind === 'treasury') {
-      put(makeRare(arms()));
+      put(makeRare(arms(), g.noSlay));
       for (let i = 0; i < n; i++) put(makeItem('gold', run.depth, g));
       const guards = rng.int(B.special.guards[0], B.special.guards[1]);
       for (let i = 0; i < guards; i++) sleeper(monsterKindFor(run.depth, g));
     } else if (kind === 'armoury') {
-      put(makeRare(arms()));
+      put(makeRare(arms(), g.noSlay));
       for (let i = 1; i < n; i++) put(arms());
     } else if (kind === 'larder') {
       for (let i = 0; i < n; i++) put(makeItem(i % 2 ? 'potion' : 'food', run.depth, g));
@@ -2256,7 +2314,7 @@ export class Game implements RuleHost {
     if (this.world.model) for (const id of SCROLL_IDS) items.push({ ...makeItem('scroll', run.depth, g), scroll: id, key: `scroll:${id}` });
     // Bet 016: one enchanted weapon and one enchanted armour, in a world of variables.
     if (this.world.model && this.has('arms')) {
-      for (const kind of ['weapon', 'armor'] as const) items.push(rollEnchant(makeItem(kind, run.depth, g), run.depth, g.rng.state, true));
+      for (const kind of ['weapon', 'armor'] as const) items.push(rollEnchant(makeItem(kind, run.depth, g), run.depth, g.rng.state, true, g.noSlay));
       // And one cursed weapon (it looks plain until you wield it).
       const cursed = makeItem('weapon', run.depth, g);
       if (!cursed.enchant && !cursed.rare) cursed.curse = g.rng.pick(WEAPON_CURSES);

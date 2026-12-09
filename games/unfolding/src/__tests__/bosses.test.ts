@@ -11,17 +11,19 @@ import { bossAction, canBeatBoss, explorerAction } from './bot.ts';
 /** Jump straight to a floor (tests only). */
 const enter = (g: Game, depth: number) => (g as unknown as { enterFloor(d: number): void }).enterFloor(depth);
 const bossOf = (g: Game) => g.run.monsters.find((m) => m.boss);
+/** The first boss floor. */
+const E = B.bosses.every;
 
 describe('bosses', () => {
-  it('guard the stairs down on every 5th floor and the Heart floor, in the Ruling family', () => {
+  it('guard the stairs down on every 3rd floor and the Heart floor, in the Ruling family', () => {
     for (const family of ['rat', 'bat', 'goblin', 'slime'] as const) {
       const g = Game.start(createWorld(11, { almanac: `family:${family}` }));
-      expect(g.bossFloor(4)).toBe(false);
+      expect(g.bossFloor(E - 1)).toBe(false);
       expect(g.bossFloor(B.bosses.every)).toBe(true);
       if (g.world.heart) expect(g.bossFloor(g.world.heart)).toBe(true);
-      enter(g, 4);
+      enter(g, E - 1);
       expect(bossOf(g)).toBeUndefined();
-      enter(g, 5);
+      enter(g, E);
       const boss = bossOf(g)!;
       expect(boss.kind).toBe(family);
       expect(g.monsterName(boss)).toBe(BOSS_NAMES[family]);
@@ -38,12 +40,12 @@ describe('bosses', () => {
   it('only worlds of variables have bosses', () => {
     const g = Game.start(createWorld(11, { rulebook: true }));
     expect(g.world.model).toBeFalsy();
-    expect(g.bossFloor(5)).toBe(false);
+    expect(g.bossFloor(E)).toBe(false);
   });
 
   it('a boss in sight fires one event and a flashed line; killing it drops arms', () => {
     const g = Game.start(createWorld(11, { almanac: 'family:goblin' }));
-    enter(g, 5);
+    enter(g, E);
     const boss = bossOf(g)!;
     g.events = [];
     // Stand beside it.
@@ -56,7 +58,7 @@ describe('bosses', () => {
     g.refreshVision();
     const seen = g.events.filter((e): e is Extract<GameEvent, { type: 'boss' }> => e.type === 'boss');
     expect(seen).toHaveLength(1);
-    expect(seen[0]).toMatchObject({ id: boss.id, name: BOSS_NAMES.goblin, depth: 5 });
+    expect(seen[0]).toMatchObject({ id: boss.id, name: BOSS_NAMES.goblin, depth: E });
     expect(g.events.some((e) => e.type === 'say' && /Goblin Warlord/.test(e.text))).toBe(true);
     expect(g.bossInSight()).toBe(boss);
     // Kill it.
@@ -71,7 +73,7 @@ describe('bosses', () => {
 
   it('the bot fights a boss it can beat and runs past one it cannot', () => {
     const g = Game.start(createWorld(11, { almanac: 'family:slime' }));
-    enter(g, 5);
+    enter(g, E);
     const boss = bossOf(g)! as Monster;
     boss.spotted = true;
     boss.aware = true;

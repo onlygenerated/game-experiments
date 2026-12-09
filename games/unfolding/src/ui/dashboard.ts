@@ -29,7 +29,7 @@ import { endLine, ManyWorlds, MAX_LANES, worldState, type Lane, type WorldState 
 import { WatchStats } from './watch-stats.ts';
 import { drawMini, MINI_H, MINI_W } from './mini-view.ts';
 import type { App } from './app.ts';
-import { questOf, worldLineHTML, worldPartHTML } from './world-view.ts';
+import { gateHTML, questOf, worldLineHTML, worldPartHTML } from './world-view.ts';
 import { ALERT_IDS, ALERT_PRESETS, HP_STEPS, type AlertId, type AlertResponse, type Alerts } from './alerts.ts';
 import { openingStep, type SetupMode } from './opening.ts';
 
@@ -773,7 +773,7 @@ function heroPartHTML(w: World, p: Player | null, style: StyleId | undefined): s
 /** World details and hero details, side by side (stacked on a phone). */
 function twoPartsHTML(w: World, p: Player | null, style: StyleId | undefined, plain: boolean): string {
   return `<div class="dl-parts">
-      ${w.model ? worldPartHTML(w.model, questOf(w)) : `<div class="dl-world"><span class="dl-label">World</span>${ruleStripHTML(w, plain)}</div>`}
+      ${w.model ? worldPartHTML(w.model, questOf(w), gateHTML(w)) : `<div class="dl-world"><span class="dl-label">World</span>${ruleStripHTML(w, plain)}</div>`}
       ${heroPartHTML(w, p, style)}
     </div>`;
 }

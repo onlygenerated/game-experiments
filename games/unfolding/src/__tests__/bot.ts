@@ -1,4 +1,5 @@
 import { ENCHANTS } from '../engine/enchantments.ts';
+import { GATES } from '../engine/gates.ts';
 import { bowShot } from '../engine/ranged.ts';
 import { DIRS, distanceMap, idx, passable } from '../engine/dungeon.ts';
 import type { Action, Game } from '../engine/game.ts';
@@ -163,7 +164,9 @@ export function escapeAction(g: Game): Action | null {
 export function canBeatBoss(g: Game, boss: Monster): boolean {
   const p = g.run.player;
   const s = g.stats;
-  const heroDmg = Math.max(1, Math.ceil(s.attack * BALANCE.harm.power[g.ctx.harm]) - boss.def);
+  let heroDmg = Math.max(1, Math.ceil(s.attack * BALANCE.harm.power[g.ctx.harm]) - boss.def);
+  // Bet 019: a weapon that slays the boss's kind (the help from another world on the hard step).
+  if (p.weapon?.enchant === 'slaying' && p.weapon.slays === boss.kind) heroDmg = Math.ceil(heroDmg * ENCHANTS.slayMult);
   const bossDmg = Math.max(1, boss.atk - s.defense);
   const heals = p.inventory.filter(healingFor(g)).length;
   const hp = p.hp + heals * Math.max(BALANCE.potion.heal, Math.round(s.maxHp * BALANCE.potions.healing));
@@ -189,6 +192,12 @@ export function bossAction(g: Game, rng: Rng): Action | 'avoid' | null {
   if (!boss) return null;
   const d = Math.max(Math.abs(boss.x - p.x), Math.abs(boss.y - p.y));
   const speed = typed(g, 'speed');
+  // Bet 019: carrying a weapon that slays the boss's kind: wield it (unless a curse holds the one you have).
+  const slays = (i: Item | null | undefined) => i?.kind === 'weapon' && i.enchant === 'slaying' && i.slays === boss.kind;
+  if (!slays(p.weapon) && !p.weapon?.curse) {
+    const slayer = p.inventory.find(slays);
+    if (slayer) return { type: 'equip', id: slayer.id };
+  }
   // Bet 014: the Warden is the quest, so fight it whatever the odds.
   if (boss.warden || canBeatBoss(g, boss)) {
     if (boss.aware && d <= 3 && speed && !p.haste) return { type: 'use', id: speed.id };
@@ -431,7 +440,9 @@ function gearScore(g: Game, kind: 'weapon' | 'armor', it: Item | null): number {
   const p = g.run.player;
   const d = derive({ ...p, [kind]: it }, g.ctx);
   // Bet 016: an enchantment counts for a little, as a person would weigh it.
-  const extra = it?.enchant ? ENCHANTS.worth : 0;
+  let extra = it?.enchant ? ENCHANTS.worth : 0;
+  // Bet 019: in a world with a hard step, a weapon that slays its Ruling family is worth much more.
+  if (kind === 'weapon' && g.eases(it)) extra += d.attack * GATES.family;
   return kind === 'weapon' ? ((d.attack + extra) / d.attackCost) * (1 + d.stagger) : (d.defense + extra) / d.moveCost;
 }
 
