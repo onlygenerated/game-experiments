@@ -352,7 +352,7 @@ export class ManyWorlds {
     lane.waiting = null;
     lane.memo = newMemo();
     lane.pace = newPace(game);
-    lane.last = `${game.run.player.name} steps out of the portal on depth ${game.run.depth}.`;
+    lane.last = `${game.run.player.name} steps out of the portal on floor ${game.run.depth}.`;
   }
 
   saveAll() {
