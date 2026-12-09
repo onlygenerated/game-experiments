@@ -405,7 +405,7 @@ export class App {
     if (this.game) {
       this.game.autoPickup = o.autoPickup;
       this.game.testing = o.testing;
-      this.game.lex = lexiconFor(this.game.world, o.plainLabels);
+      this.game.lex = this.game.wordsFor(o.plainLabels);
     }
     if (this.renderer) {
       this.renderer.camera.tileRange = TILE_PX[o.tileSize];

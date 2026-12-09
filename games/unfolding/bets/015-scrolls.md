@@ -11,6 +11,14 @@ gear, map the floor or explore it, keep Teleportation as a way out. Watching the
 adds small stories to a run.
 
 ## Prior art
+- **NetHack and Rogue, scroll labels.** Each game gives every scroll kind a random nonsense
+  title ("ZELGO MER", "ELBIB YLOH"); reading one, or buying one at a known price, names that
+  kind for the rest of the game. https://nethackwiki.com/wiki/Scroll
+- **Brogue, unknown scrolls.** Scrolls are "entitled" with random words until read, and the
+  item list shows which kinds you have yet to find, so you can reason about what's left.
+  https://www.roguebasin.com/index.php/Brogue
+- **Shattered Pixel Dungeon, rune names.** Unknown scrolls carry a rune name (KAUNAN, SOWILO)
+  shuffled every run.
 - **NetHack, scrolls.** Read-once items with shuffled appearances. The commonest are identify,
   light, enchant weapon, enchant armour, remove curse and teleportation; magic mapping shows
   the level's layout. https://nethackwiki.com/wiki/Scroll ·
@@ -43,6 +51,12 @@ adds small stories to a run.
 - Code: `src/engine/scrolls.ts` (ids, numbers, mapping), `Game.read` and `placeScrolls` in
   `src/engine/game.ts`, words in `src/copy/scrolls-text.ts`, AI in `src/__tests__/bot.ts`,
   tests in `src/__tests__/scrolls.test.ts`.
+- **Slice 2, unknown scrolls** (I-09): an unread kind goes by a label, `Scroll labelled
+  "VAREK OSS"`, shuffled per world from 12 made-up titles (`SCROLL_LABELS`). Reading one names
+  that kind for the whole world (`world.scrollsKnown`), and the pack then shows its real name
+  and what it does. Unread ones show "Unknown: read it to find out" and no gloss. The AI tries
+  an unread scroll in any quiet moment, and gambles on one when hurt, out of healing and
+  cornered.
 - Bot numbers (6 worlds, 2,500 actions each, about 9 floors): 4 to 9 scrolls found per run,
   3 to 4 read.
 
@@ -55,6 +69,5 @@ adds small stories to a run.
 ## Results
 
 ## Next (if Keep)
-- Unknown scrolls: shuffled labels per world until read (I-09 identification).
 - A world scale for scrolls (Few … Many) and per-world shares, like potions.
 - Shops sell scrolls; Remove curse once curses exist; Brogue-style "enchant any item".
