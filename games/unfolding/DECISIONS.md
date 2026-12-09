@@ -16,6 +16,9 @@ portal, on a floor from 3 to 6 (above its last floor). *Why:* Phil's direction f
 (2026-12-08): a world's own hero may not be able to finish its quest, so heroes from other
 worlds come to help. *Overrides:* "when the hero falls, that world's story is over" (2026-12-08,
 One hero per world). Still one hero in a world at a time; parties are [I-02](IDEAS.md).
+Crossing: the hero moves over with everything they carry and can come back the same way; the
+world they leave waits for a visitor (Phil's pick, 2026-12-09, over "visit, then return home"
+and "only fallen worlds take visitors").
 
 **2026-12-09 — Go live replaces Pin then Run (bet 012).** One tap takes a live slot and
 starts the AI; a live world shows once, as its card at the top, not again in the list.
