@@ -6,6 +6,7 @@
  * hero is built. No DOM here, so it can be tested.
  */
 import type { Game } from '../engine/game.ts';
+import { SPECIAL_WORDS } from '../theme/world-text.ts';
 import type { KV } from '../engine/world.ts';
 
 export type AlertId = 'lowhp' | 'levelup' | 'shrine' | 'shop' | 'boss' | 'room' | 'rare';
@@ -20,8 +21,8 @@ export interface Alerts {
 /** In the order the Alerts screen lists them. */
 export const ALERT_IDS: AlertId[] = ['lowhp', 'levelup', 'shrine', 'shop', 'boss', 'room', 'rare'];
 
-/** Triggers the engine can't report yet (no bosses, special rooms or rare items in worlds so far). */
-export const ALERT_SOON = new Set<AlertId>(['boss', 'room', 'rare']);
+/** Triggers the engine can't report yet. Bosses (bet 010), special rooms and rare items (bet 011) are in now. */
+export const ALERT_SOON = new Set<AlertId>([]);
 
 export const ALERT_WORDS: Record<AlertId, { name: string; line: string; card: string }> = {
   lowhp: { name: 'Low health', line: 'The hero drops below the health you set.', card: 'low health' },
@@ -132,10 +133,14 @@ export interface AlertMemo {
   shopAt: number;
   /** The pending decision already raised (cleared when it's made). */
   pending: string | null;
+  /** Bosses and rare items already called out (by id), and the floor whose special room was. */
+  bosses: number[];
+  rares: number[];
+  roomAt: number;
 }
 
 export function newMemo(): AlertMemo {
-  return { low: false, shopAt: 0, pending: null };
+  return { low: false, shopAt: 0, pending: null, bosses: [], rares: [], roomAt: 0 };
 }
 
 /** The decision kinds the old "wait for my calls" covered, as alerts. */
@@ -177,6 +182,29 @@ export function checkAlerts(game: Game, alerts: Alerts, memo: AlertMemo): AlertH
     memo.shopAt = run.depth;
     const r = alerts.on.shop;
     if (r !== 'off') hits.push({ id: 'shop', response: r, detail: `a shop on depth ${run.depth}` });
+  }
+
+  // Bet 010: a boss, the first time it comes into sight.
+  const boss = game.bossInSight();
+  if (boss && !memo.bosses.includes(boss.id)) {
+    memo.bosses.push(boss.id);
+    const r = alerts.on.boss;
+    if (r !== 'off') hits.push({ id: 'boss', response: r, detail: `a boss: ${game.monsterName(boss)}, depth ${run.depth}` });
+  }
+
+  // Bet 011: the hero steps into a special room (once per floor), or a rare item comes into sight.
+  const room = game.specialRoomHere();
+  if (room && memo.roomAt !== run.depth) {
+    memo.roomAt = run.depth;
+    const r = alerts.on.room;
+    const name = SPECIAL_WORDS[room.kind].name.toLowerCase();
+    if (r !== 'off') hits.push({ id: 'room', response: r, detail: `${/^[aeiou]/.test(name) ? 'an' : 'a'} ${name} on depth ${run.depth}` });
+  }
+  for (const fi of game.rareInSight()) {
+    if (memo.rares.includes(fi.item.id)) continue;
+    memo.rares.push(fi.item.id);
+    const r = alerts.on.rare;
+    if (r !== 'off') hits.push({ id: 'rare', response: r, detail: `a rare item on depth ${run.depth}` });
   }
 
   return hits.find((h) => h.response === 'pause') ?? hits[0] ?? null;

@@ -65,6 +65,7 @@ export function allScalesHTML(c: WorldCard): string {
       .map((r) => `<span>${esc(r.name)} <b>${Math.round(r.part * 100)}%</b></span>`)
       .join('')}</p>`;
   return `<ol class="wv-scales">${rows}</ol>
+    ${floorMixHTML(c)}
     ${share('Monsters', c.families)}
     ${potionMixHTML(c)}
     <p class="muted small">Each scale runs 0 to 100; the middle is the usual game. Red is below 25 or above 75.</p>`;
@@ -76,16 +77,26 @@ export function flagsHTML(c: WorldCard): string {
   return `<ul class="wv-flags">${c.flags.map((f) => `<li><span class="wv-stamp">${esc(f.name)}</span> <span class="muted small">${esc(f.does)}</span></li>`).join('')}</ul>`;
 }
 
-/** The potion mix: each type's part of the potions you'll find, most common first, with what it does. */
-export function potionMixHTML(c: WorldCard): string {
-  const rows = c.potions
+/** A mix (floor types, potions): each one's part of the whole, most common first, with what it does if known. */
+function mixHTML(title: string, what: string, list: { name: string; part: number; does?: string }[]): string {
+  const rows = list
     .slice()
     .sort((a, b) => b.part - a.part)
     .map(
-      (p) => `<li><b class="wv-pname">${esc(p.name)}</b><span class="wv-bar small" role="img" aria-label="${Math.round(p.part * 100)}% of potions"><i style="width:${Math.round(p.part * 100)}%"></i></span><b class="wv-val">${Math.round(p.part * 100)}%</b><span class="wv-does muted">${esc(p.does)}</span></li>`,
+      (p) => `<li><b class="wv-pname">${esc(p.name)}</b><span class="wv-bar small" role="img" aria-label="${Math.round(p.part * 100)}% of ${what}"><i style="width:${Math.round(p.part * 100)}%"></i></span><b class="wv-val">${Math.round(p.part * 100)}%</b>${p.does ? `<span class="wv-does muted">${esc(p.does)}</span>` : ''}</li>`,
     )
     .join('');
-  return `<div class="wv-potions"><span class="muted">Potion mix</span><ol>${rows}</ol></div>`;
+  return `<div class="wv-potions"><span class="muted">${title}</span><ol>${rows}</ol></div>`;
+}
+
+/** The potion mix: each type's part of the potions you'll find. */
+export function potionMixHTML(c: WorldCard): string {
+  return mixHTML('Potion mix', 'potions', c.potions);
+}
+
+/** The floor mix (bet 009): how often each floor type turns up as you go down. */
+export function floorMixHTML(c: WorldCard): string {
+  return c.floors.length ? mixHTML('Floor mix', 'floors', c.floors) : '';
 }
 
 /** The world part of a row or card: descriptors, outliers, and an arrow to open every scale. */

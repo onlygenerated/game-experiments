@@ -88,6 +88,34 @@ describe('alerts (bet 007)', () => {
     expect(lane.waiting).toBe(null); // once per floor
   });
 
+  it('calls out a boss and a rare item once each when first seen, and a special room once per floor', () => {
+    const { many } = setup();
+    const lane = hero(many, 12);
+    const g = lane.game;
+    const a = only({ boss: 'pause', rare: 'flag', room: 'flag' });
+    const memo = newMemo();
+    const p = g.run.player;
+    const m = g.run.monsters[0] ?? null;
+    expect(m).not.toBe(null);
+    m!.boss = true;
+    m!.x = p.x;
+    m!.y = p.y; // stand-in position: on the hero's own tile, always in sight
+    g.refreshVision();
+    expect(checkAlerts(g, a, memo)).toMatchObject({ id: 'boss', response: 'pause' });
+    expect(checkAlerts(g, a, memo)).toBe(null);
+    m!.boss = false;
+    const fi = g.run.items[0];
+    expect(fi).toBeTruthy();
+    fi.item.rare = true;
+    fi.x = p.x;
+    fi.y = p.y;
+    expect(checkAlerts(g, a, memo)).toMatchObject({ id: 'rare', response: 'flag' });
+    expect(checkAlerts(g, a, memo)).toBe(null);
+    g.run.floor.special = { kind: 'armoury', room: { x: p.x - 1, y: p.y - 1, w: 3, h: 3 }, found: true };
+    expect(checkAlerts(g, a, memo)).toMatchObject({ id: 'room', detail: `an armoury on depth ${g.run.depth}` });
+    expect(checkAlerts(g, a, memo)).toBe(null);
+  });
+
   it('"Wait for my calls" off silences every alert', () => {
     const { many } = setup();
     const lane = hero(many, 9);
@@ -100,7 +128,7 @@ describe('alerts (bet 007)', () => {
     expect(lane.game.run.turn).toBeGreaterThan(0);
   });
 
-  it('defaults pause at low health and decisions, flag shops; boss, room and rare wait on the engine', () => {
+  it('defaults pause at low health and decisions, flag shops', () => {
     expect(DEFAULT_ALERTS.on).toMatchObject({ lowhp: 'pause', levelup: 'pause', shrine: 'pause', shop: 'flag' });
     expect(new AlertBook(memoryKV()).of('nope')).toEqual(DEFAULT_ALERTS);
   });
