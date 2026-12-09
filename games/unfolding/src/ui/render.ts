@@ -3,7 +3,7 @@ import { idx } from '../engine/dungeon.ts';
 import type { Game } from '../engine/game.ts';
 import { T_HEART, T_STAIRS, T_UP, T_WALL, type Floor } from '../engine/types.ts';
 import { alpha, rgb } from './art/color.ts';
-import { drawBossMark, drawFoe, drawGrave, drawHeart, drawHunterMark, drawRareSparkle, drawRelic, drawItem, drawKey, drawLock, drawMerchant, drawPlayer, drawSchism, drawShrine, drawStairs, foeGlow, foeRadius, glow, playerGlow, type FoePose, type PlayerLook } from './art/sprites.ts';
+import { drawBossMark, drawFoe, drawGrave, drawHeart, drawHunterMark, drawRareSparkle, drawRelic, drawPortal, drawItem, drawKey, drawLock, drawMerchant, drawPlayer, drawSchism, drawShrine, drawStairs, foeGlow, foeRadius, glow, playerGlow, type FoePose, type PlayerLook } from './art/sprites.ts';
 import { drawProp, drawWallProp, strataPalette, stratum, type PropKind } from './art/strata.ts';
 import { drawDecor, drawFloor, drawHazard, drawWall, palette, tileHash } from './art/tiles.ts';
 import { foeTraits, type FoeTraits } from './art/traits.ts';
@@ -38,6 +38,7 @@ export const COLORS = {
   boss: '#ffc83d',
   rare: '#ff8cf2',
   relic: '#ffe08a',
+  portal: '#9f7bff',
   /** The trail aimed harm leaves, and the auto-target marker. */
   shot: '#ffe7a3',
   target: '#ff8a7a',
@@ -45,6 +46,8 @@ export const COLORS = {
   /** The stun marker. Foe and hazard colours come from the premise. */
   stun: '#7cc8ff',
   potion: '#ff8fb8',
+  /** Bet 015. */
+  scroll: '#efe2b8',
   gold: '#f2c46d',
   ammo: '#c9d3e0',
   weapon: '#d9dde6',
@@ -524,6 +527,8 @@ export class Renderer {
     }
     // Bet 014: the quest relic, once seen.
     if (f.relic && remembered(f.relic.x, f.relic.y)) drawRelic(ctx, cx(f.relic.x), cy(f.relic.y), c, COLORS.relic, t, still);
+    // Bet 005: the portal to other worlds, once seen.
+    if (f.portal && remembered(f.portal.x, f.portal.y)) drawPortal(ctx, cx(f.portal.x), cy(f.portal.y), c, COLORS.portal, t, still);
     for (const g of game.floorGraves()) {
       if (remembered(g.x, g.y)) drawGrave(ctx, cx(g.x), cy(g.y), c, COLORS.grave, g.looted);
     }

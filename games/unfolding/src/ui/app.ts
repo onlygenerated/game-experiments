@@ -1,3 +1,4 @@
+import { portalChoices, portalHTML } from './portal-view.ts';
 import { Game, type Action, type GameEvent } from '../engine/game.ts';
 import { T_UP, type Pos } from '../engine/types.ts';
 import type { RuleId, World } from '../engine/types.ts';
@@ -57,6 +58,7 @@ export type Overlay =
   | { kind: 'history' }
   | { kind: 'options' }
   | { kind: 'confirm-stairs'; dir: 'up' | 'down' }
+  | { kind: 'portal' }
   /** Bet 006: on the way home, whether the AI keeps playing this world. */
   | { kind: 'home' }
   /** Bet 012: one world's page, opened from its row on home. */
@@ -733,6 +735,7 @@ export class App {
     else if (top?.kind === 'codex') html = codexHTML(game.world, game.lex);
     else if (top?.kind === 'history') html = historyHTML(game);
     else if (top?.kind === 'confirm-stairs') html = confirmDescendHTML(game, top.dir);
+    else if (top?.kind === 'portal') html = game.onPortal() ? portalHTML(game, portalChoices(game, this.store, this.dash.many)) : '';
     else if (game.run.pending?.kind === 'shrine') html = shrineHTML(game);
     else if (game.run.pending?.kind === 'levelup') html = levelupHTML(game);
     else if (game.run.pending?.kind === 'schism') html = schismHTML(game);
@@ -759,8 +762,28 @@ export class App {
     if (!game) return;
     this.savedAt = performance.now();
     this.store.saveWorld(game.world);
-    if (game.run.over) this.store.clearRun(game.world.id);
+    // Bet 005: a world whose hero fell or left keeps its run (floors, graves) for a visitor.
+    if (game.run.over && game.run.won) this.store.clearRun(game.world.id);
     else this.store.saveRun(game.snapshot());
+  }
+
+  /** Bet 005: the hero steps through the portal into another world, and you go with them. */
+  crossPortal(worldId: string) {
+    const game = this.game;
+    const choice = game ? portalChoices(game, this.store, this.dash.many).find((c) => c.world.id === worldId) : null;
+    if (!game || !choice) return;
+    this.stopTravel(null);
+    if (this.watch) this.stopWatch(null);
+    const next = game.crossPortal(choice.world, choice.run, this.options.plainLabels);
+    if (!next) return;
+    this.save();
+    this.store.saveWorld(next.world);
+    this.store.saveRun(next.snapshot());
+    this.dash.many.adopt(next);
+    const events = next.events.splice(0);
+    this.play(next);
+    this.consumeEvents(events);
+    this.renderOverlay();
   }
 
   /** Apply a player action. Anything the player does directly cancels auto-travel. */
@@ -895,6 +918,8 @@ export class App {
         this.overlays.push(born ? { kind: 'opening', lines: g.run.gen > 1 ? e.lines : [] } : { kind: 'story', title: e.title, eyebrow: e.eyebrow, lines: e.lines, hint: e.hint });
       }
       if (e.type === 'axiom') this.overlays.push({ kind: 'axiom', harm: e.harm, how: e.how });
+      // Bet 005: stepping into the portal asks where to go (only when you are playing, not watching).
+      if (e.type === 'portal' && e.step === 'here' && !this.watch) this.overlays.push({ kind: 'portal' });
       const r = this.renderer;
       const g = this.game;
       if (!r || !g) continue;

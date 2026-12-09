@@ -1,0 +1,40 @@
+/**
+ * Bet 015: the words for scrolls. Log lines are second person ("you"); the log retells them
+ * about the character when the AI plays (copy/voice.ts).
+ */
+import { SCROLLS, type ScrollId } from '../engine/scrolls.ts';
+
+const S = SCROLLS;
+
+export const SCROLL_WORDS: Record<ScrollId, { name: string; item: string; does: string }> = {
+  enchantWeapon: { name: 'Enchant Weapon', item: 'Scroll of Enchant Weapon', does: `Your weapon's attack +${S.enchant}, for good` },
+  enchantArmour: { name: 'Enchant Armour', item: 'Scroll of Enchant Armour', does: `Your armour's defence +${S.enchant}, for good` },
+  teleport: { name: 'Teleportation', item: 'Scroll of Teleportation', does: `Moves you to a random spot on this floor, at least ${S.teleportMin} tiles away` },
+  mapping: { name: 'Magic Mapping', item: 'Scroll of Magic Mapping', does: "Shows this floor's whole layout and its stairs (not its monsters or items)" },
+  light: { name: 'Light', item: 'Scroll of Light', does: `Sight +${S.lightSight} tiles for ${S.lightTurns} turns` },
+};
+
+/** Log lines when a scroll is read ({item}: the weapon or armour it touched). */
+export const SCROLL_MESSAGES: Record<ScrollId | 'enchantWeaponNone' | 'enchantArmourNone' | 'teleportFailed' | 'lightEnds', string> = {
+  enchantWeapon: `You read the Scroll of Enchant Weapon. Your {item} glows: attack +${S.enchant}.`,
+  enchantWeaponNone: 'You read the Scroll of Enchant Weapon, but you hold no weapon. The scroll crumbles.',
+  enchantArmour: `You read the Scroll of Enchant Armour. Your {item} glows: defence +${S.enchant}.`,
+  enchantArmourNone: 'You read the Scroll of Enchant Armour, but you wear no armour. The scroll crumbles.',
+  teleport: 'You read the Scroll of Teleportation and land somewhere else on this floor.',
+  teleportFailed: 'You read the Scroll of Teleportation. The air shimmers, but you stay put.',
+  mapping: 'You read the Scroll of Magic Mapping. The whole floor appears on your map.',
+  light: `You read the Scroll of Light. Sight +${S.lightSight} for ${S.lightTurns} turns.`,
+  lightEnds: 'The light around you fades.',
+};
+
+export function scrollMessage(id: keyof typeof SCROLL_MESSAGES, item = ''): string {
+  return SCROLL_MESSAGES[id].replace('{item}', item.charAt(0).toLowerCase() + item.slice(1));
+}
+
+/** An enchanted piece's name: "Long sword +1". */
+export function enchantedName(name: string, plus: number | undefined): string {
+  return plus ? `${name} +${plus}` : name;
+}
+
+/** The button that reads a scroll. */
+export const READ_LABEL = 'Read';

@@ -149,3 +149,33 @@ describe('portals (bet 005)', () => {
     expect(there.run.left?.to).toBe(home.world.id);
   });
 });
+
+describe('portal screen and home (bet 005)', async () => {
+  const { memoryKV, Store } = await import('../engine/world.ts');
+  const { ManyWorlds, worldState } = await import('../ui/many-worlds.ts');
+  const { portalChoices } = await import('../ui/portal-view.ts');
+
+  it('offers only other worlds with no hero; after crossing, home waits and keeps its floors', () => {
+    const kv = memoryKV();
+    const store = new Store(kv);
+    const many = new ManyWorlds(store, kv);
+    const home = atPortal(51);
+    store.saveWorld(home.world);
+    store.saveRun(home.snapshot());
+    const empty = many.create(52);
+    const ready = many.create(53);
+    many.quickHero(ready.id);
+    const won = many.create(54);
+    won.history.push({ gen: 1, name: 'X', depth: 9, level: 5, turns: 900, cause: 'won', rules: [], won: true });
+    store.saveWorld(won);
+    const ids = portalChoices(home, store, many).map((c) => c.world.id);
+    expect(ids).toEqual([empty.id]);
+    const there = home.crossPortal(empty, null)!;
+    store.saveRun(home.snapshot());
+    store.saveWorld(there.world);
+    store.saveRun(there.snapshot());
+    expect(worldState(home.world, store)).toBe('left');
+    expect(worldState(there.world, store)).toBe('going');
+    expect(store.run(home.world.id)?.visited?.[portalDepth(home.world)!]).toBeTruthy();
+  });
+});

@@ -635,6 +635,32 @@ export function drawItem(ctx: Ctx, cx: number, cy: number, c: number, it: Item, 
       ctx.fill();
       break;
     }
+    case 'scroll': {
+      // Bet 015: a parchment sheet with rolled ends and a few lines of writing.
+      const w = s * 0.34;
+      const h = s * 0.26;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.rect(cx - w / 2, y - h / 2, w, h);
+      ctx.fill();
+      outline();
+      for (const ex of [cx - w / 2, cx + w / 2]) {
+        ctx.beginPath();
+        ctx.ellipse(ex, y, s * 0.045, h / 2 + s * 0.03, 0, 0, TAU);
+        ctx.fillStyle = darken(color, 0.85);
+        ctx.fill();
+        outline(0.03);
+      }
+      ctx.strokeStyle = 'rgba(90,60,40,0.7)';
+      ctx.lineWidth = Math.max(1, s * 0.02);
+      for (let k = -1; k <= 1; k++) {
+        ctx.beginPath();
+        ctx.moveTo(cx - w * 0.3, y + k * h * 0.25);
+        ctx.lineTo(cx + w * (k === 1 ? 0.1 : 0.3), y + k * h * 0.25);
+        ctx.stroke();
+      }
+      break;
+    }
     case 'gold': {
       const coin = (x: number, yy: number) => {
         ctx.beginPath();
@@ -1120,4 +1146,27 @@ export function drawRelic(ctx: Ctx, cx: number, cy: number, c: number, color: st
   // A glint
   ctx.fillStyle = alpha('#ffffff', 0.7 * pulse);
   ctx.fillRect(cx - w / 4, top + c * 0.05, c * 0.05, c * 0.12);
+}
+
+/** Bet 005: a portal, an upright swirl of light (it slowly turns unless `still`). */
+export function drawPortal(ctx: Ctx, cx: number, cy: number, c: number, color: string, t: number, still: boolean) {
+  const spin = still ? 0 : t * 1.6;
+  const rx = c * 0.3;
+  const ry = c * 0.44;
+  ctx.fillStyle = alpha(color, 0.18);
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx * 1.35, ry * 1.1, 0, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = alpha('#0b0716', 0.85);
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx, ry, 0, 0, TAU);
+  ctx.fill();
+  ctx.lineWidth = Math.max(1, c * 0.07);
+  for (let i = 0; i < 3; i++) {
+    const k = 1 - i * 0.28;
+    ctx.strokeStyle = alpha(color, 0.95 - i * 0.25);
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx * k, ry * k, 0, spin + i * 2.1, spin + i * 2.1 + TAU * 0.7);
+    ctx.stroke();
+  }
 }
