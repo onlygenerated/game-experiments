@@ -207,9 +207,7 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.topbar .tb-mana::before {
-  content: '\2726  ';
-}
+/* Copy polish: the pill reads "MP 6/6", like "HP 22/22", so it needs no star. */
 /* Descend / Ascend: on the map, bottom centre, only while you stand on stairs. */
 .stairs-fab {
   position: absolute;
@@ -260,4 +258,10 @@
   flex-wrap: wrap;
   gap: 8px;
   justify-content: center;
+}
+/* Copy polish: each ability says what it costs, in the mana pill's words. */
+.spell-need {
+  display: block;
+  font-weight: 400;
+  opacity: 0.8;
 }

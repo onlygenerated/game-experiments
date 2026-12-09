@@ -193,11 +193,13 @@ export function worldCard(m: WorldModel): WorldCard {
 
 /** The world in a few short lines, for the opening story and the log. */
 export function worldLines(m: WorldModel): string[] {
+  // The opening log, read once: setting and ruling family, then only what's unusual and any
+  // twists. The goal follows as its own line, and the floor type when you arrive.
   const c = worldCard(m);
-  const out = [c.descriptors.map((x) => x.value).join(' · ')];
+  const of = (k: string) => c.descriptors.find((d) => d.key === k)?.value;
+  const out = [[of('setting'), of('family')].filter(Boolean).join(' · ')];
   const odd = c.scales.filter((s) => s.outlier);
   if (odd.length) out.push(odd.map((s) => `${s.name} ${s.value} (${s.outlier === 'low' ? s.low : s.high})`).join(', '));
-  else out.push('Nothing unusual.');
   for (const f of c.flags) out.push(`${f.name}: ${f.does}`);
   return out;
 }
