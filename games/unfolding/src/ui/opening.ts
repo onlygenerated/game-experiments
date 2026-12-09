@@ -232,7 +232,7 @@ function alertsHTML(game: Game, alerts: Alerts, mode: SetupMode): string {
     </div>`;
   return `<section class="hero-pick" aria-label="Alerts">
       <h2>When ${esc(game.world.name)} calls you</h2>
-      <p class="muted small style-line">While this world is live, these make it call you. <b>Pause</b> stops it until you decide; <b>Flag</b> lights up its card and it keeps going. "Wait for my calls" on the home screen turns them all off and on.</p>
+      <p class="muted small style-line">While this world is live, these make it call you. <b>Pause</b> stops it until you decide; <b>Flag</b> lights up its card and it keeps going. "Wait for my calls" in Options turns them all off and on.</p>
       ${alertsEditorHTML(alerts, 'world')}
     </section>
     ${go}`;

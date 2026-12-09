@@ -216,7 +216,7 @@ export class App {
         <button data-cmd="stairs" class="stairs-fab" hidden></button>
         <div class="spells"></div>
         <div class="depth-gauge" hidden aria-hidden="true"></div>
-        <button class="dash-backfab" data-cmd="dash-home" aria-label="Back to all worlds">‹ All worlds</button>
+        <button class="dash-backfab" data-cmd="dash-home" aria-label="Back home">‹ Home</button>
         <button class="watch-stats" data-cmd="watch-stats-size" hidden aria-label="Live stats: tap to show larger or smaller"></button>
         <div class="lookslot"></div></main>
       <nav class="pad" aria-label="Controls">
@@ -700,7 +700,7 @@ export class App {
     if (!el) return;
     const top = this.overlays[0];
     let html = '';
-    if (top?.kind === 'options') html = optionsHTML(this.options, alertDefaultsHTML(this.dash.many.book.defaults()));
+    if (top?.kind === 'options') html = optionsHTML(this.options, alertDefaultsHTML(this.dash.many.book.defaults(), this.dash.many.alerting));
     else if (top?.kind === 'help') html = helpHTML(game?.lex);
     else if (top?.kind === 'world') html = this.dash.pageHTML(top.worldId);
     else if (!game) html = '';

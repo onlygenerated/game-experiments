@@ -19,7 +19,7 @@ import { fitOf, type CharacterId, type StyleId } from '../rules/characters.ts';
 import { levelOf } from '../rules/dials.ts';
 import { WATCH_LABEL, WATCH_MS } from './autoplay.ts';
 import { endLine, ManyWorlds, MAX_LANES, worldState, type Lane, type WorldState } from './many-worlds.ts';
-import { WatchStats, watchStatsHTML } from './watch-stats.ts';
+import { WatchStats } from './watch-stats.ts';
 import { drawMini, MINI_H, MINI_W } from './mini-view.ts';
 import type { App } from './app.ts';
 import { worldLineHTML, worldPartHTML } from './world-view.ts';
@@ -90,13 +90,15 @@ export class Dashboard {
         <button class="ghost" data-cmd="options">Options</button>
       </header>
       ${this.app.store.worlds().length ? '' : `<p class="muted dash-lede">Every world is rolled from its own scales and gets one hero, whom you build. Play a world yourself, or tap Go live to let the AI play it (up to ${MAX_LANES} at once). A live world that needs your call stops and lights up its card.</p>`}
+      <section class="dash-needs" hidden aria-live="polite">
+        <h2>Needs you <span class="muted dash-ncount"></span></h2>
+        <ul class="dash-needs-list"></ul>
+      </section>
       <section class="dash-live-sec">
         <div class="dash-sec-head">
           <h2>Live <span class="muted dash-count"></span></h2>
           <div class="dash-ctl">
-            <button class="ghost" data-cmd="dash-all" data-on="1">Run all</button>
-            <button class="ghost" data-cmd="dash-all" data-on="0">Stop all</button>
-            <button class="ghost dash-asks" data-cmd="dash-asks" aria-pressed="${this.asking}" title="When on, each world's alerts can pause it or light up its card (set them on its Alerts screen)">Wait for my calls</button>
+            <button class="ghost dash-pauseall" data-cmd="dash-all">Pause all</button>
             <span class="dash-speed" role="group" aria-label="Speed">${WATCH_LABEL.map((l, i) => `<button class="ghost" data-cmd="dash-speed" data-i="${i}" aria-pressed="${i === this.speed}">${l}</button>`).join('')}</span>
           </div>
         </div>
@@ -253,7 +255,7 @@ export class Dashboard {
     this.schedule();
   }
 
-  /** "‹ All worlds" while playing: straight home if nothing is at stake, else ask whether the AI keeps playing. */
+  /** "‹ Home" while playing: straight home if nothing is at stake, else ask whether the AI keeps playing. */
   askHome() {
     const game = this.app.game;
     if (this.building) return this.show(); // a half-built hero waits, unapproved
@@ -268,8 +270,8 @@ export class Dashboard {
     const pinned = !!this.looking;
     const room = pinned || !this.many.full;
     const name = esc(game.run.player.name);
-    return `<div class="modal home-ask" role="dialog" aria-label="Back to all worlds">
-      <header><span class="eyebrow">${esc(game.world.name)}</span><h1>Back to all worlds</h1></header>
+    return `<div class="modal home-ask" role="dialog" aria-label="Back home">
+      <header><span class="eyebrow">${esc(game.world.name)}</span><h1>Back home</h1></header>
       <p>Should the AI keep playing ${name} while you're away?</p>
       <div class="home-go">
         <button class="primary big" data-cmd="dash-home-go" data-run="1"${room ? '' : ' disabled'}>Keep the AI playing${pinned ? '' : ' (goes live)'}</button>
@@ -313,6 +315,30 @@ export class Dashboard {
       <div class="wp-acts">${acts}</div>
       ${twoPartsHTML(w, p, run?.style, this.app.options.plainLabels)}
     </div>`;
+  }
+
+  /** Bet 012: Needs you, at the top of home: one slim row per live world waiting on your call. */
+  private paintNeeds() {
+    const sec = this.app.root.querySelector<HTMLElement>('.dash-needs');
+    if (!sec) return;
+    const waiting = this.many.waiting.filter((l) => l.running);
+    const key = waiting.map((l) => `${l.worldId}:${l.waiting!.id}:${l.waiting!.detail}`).join(',');
+    if (sec.dataset.key === key) return;
+    sec.dataset.key = key;
+    sec.hidden = !waiting.length;
+    sec.querySelector('.dash-ncount')!.textContent = waiting.length > 1 ? String(waiting.length) : '';
+    sec.querySelector('.dash-needs-list')!.innerHTML = waiting
+      .map((l) => {
+        const w = l.waiting!;
+        const decision = w.id === 'levelup' || w.id === 'shrine';
+        const call = w.detail[0].toUpperCase() + w.detail.slice(1);
+        return `<li class="need-row" data-world-id="${l.worldId}">
+          <div class="need-what"><b>${esc(l.game.world.name)}</b><span>${esc(call)}</span></div>
+          <button class="primary" data-cmd="dash-look" data-world="${l.worldId}">${decision ? 'Decide' : 'Look in'}</button>
+          <button class="ghost" data-cmd="dash-ai" data-world="${l.worldId}">${decision ? 'AI picks' : 'Carry on'}</button>
+        </li>`;
+      })
+      .join('');
   }
 
   /** Close the world page (an action on it takes you elsewhere). */
@@ -409,7 +435,7 @@ export class Dashboard {
         const on = !this.asking;
         this.many.setAlerting(on);
         if (!on) for (const l of this.many.lanes) l.waiting = null;
-        this.app.root.querySelector('.dash-asks')?.setAttribute('aria-pressed', String(on));
+        if (this.app.overlays[0]?.kind === 'options') this.app.renderOverlay();
         break;
       }
       case 'dash-start':
@@ -462,9 +488,12 @@ export class Dashboard {
         }
         this.app.root.querySelectorAll<HTMLElement>('[data-cmd="dash-sort"]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sort === this.sort)));
         return this.buildList();
-      case 'dash-all':
-        for (const l of this.many.lanes) this.many.setRunning(l.worldId, d.on === '1');
+      case 'dash-all': {
+        // One toggle (bet 012): pause every live world, or set them all going again.
+        const on = !this.many.lanes.some((l) => l.running);
+        for (const l of this.many.lanes) this.many.setRunning(l.worldId, on);
         break;
+      }
       case 'dash-speed':
         this.speed = Number(d.i) || 0;
         this.app.root.querySelectorAll<HTMLElement>('[data-cmd="dash-speed"]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.i === String(this.speed))));
@@ -503,9 +532,9 @@ export class Dashboard {
     const fab = this.app.root.querySelector<HTMLElement>('.dash-backfab');
     if (!fab) return;
     const n = this.many.waiting.filter((l) => l !== this.looking).length;
-    const text = n ? `‹ All worlds · ${n} waiting` : '‹ All worlds';
-    if (fab.textContent !== text) {
-      fab.textContent = text;
+    const text = n ? `‹ Home <b class="fab-badge" aria-label="${n} waiting">${n}</b>` : '‹ Home';
+    if (fab.innerHTML !== text) {
+      fab.innerHTML = text;
       fab.classList.toggle('waiting', n > 0);
     }
   }
@@ -580,7 +609,9 @@ export class Dashboard {
     list.innerHTML = rows.length
       ? going.map(row).join('') +
         (finished.length ? `<li class="dash-finished-li"><details class="dash-finished"${wasOpen ? ' open' : ''}><summary>Finished <span class="muted">(${finished.length})</span></summary><ul class="dash-list">${finished.map(row).join('')}</ul></details></li>` : '')
-      : `<li class="dash-empty muted">No worlds yet. Tap <b>Create a new world</b> to make one.</li>`;
+      : this.many.lanes.length
+        ? `<li class="dash-empty muted">Every world is live, above.</li>`
+        : `<li class="dash-empty muted">No worlds yet. Tap <b>Create a new world</b> to make one.</li>`;
     open();
   }
 
@@ -600,6 +631,7 @@ export class Dashboard {
       this.miniMs += performance.now() - t0;
       this.miniDraws++;
     }
+    this.paintNeeds();
     for (const lane of this.many.lanes) {
       const card = this.app.root.querySelector<HTMLElement>(`.dash-card[data-lane="${lane.worldId}"]`);
       if (!card) continue;
@@ -612,11 +644,14 @@ export class Dashboard {
       if (head.dataset.key !== headKey) {
         head.dataset.key = headKey;
         const reopen = keepOpen(head);
-        head.innerHTML = `<h3>${esc(lane.game.world.name)}</h3>${twoPartsHTML(lane.game.world, p, lane.game.run.style, this.app.options.plainLabels)}`;
+        head.innerHTML = `<h3>${esc(lane.game.world.name)}</h3><span class="dc-who">${heroLine(p)}</span>`;
         reopen();
       }
       card.querySelector<HTMLElement>('.dc-live')!.innerHTML = liveHTML(lane);
       card.querySelector<HTMLElement>('.dc-more')!.innerHTML = moreHTML(lane);
+      const pa = this.app.root.querySelector<HTMLElement>('.dash-pauseall');
+      const label = this.many.lanes.some((l) => l.running) ? 'Pause all' : 'Resume all';
+      if (pa && pa.textContent !== label) pa.textContent = label;
       const btns = card.querySelector<HTMLElement>('.dc-btns')!;
       const btnKey = `${state}|${lane.waiting?.detail ?? ''}|${lane.flag?.detail ?? ''}`;
       if (btns.dataset.key !== btnKey) {
@@ -695,25 +730,23 @@ function liveHTML(lane: Lane): string {
 }
 
 function moreHTML(lane: Lane): string {
-  return `<div class="watch-stats in-card">${watchStatsHTML(lane.game, lane.stats)}</div>
-    <p class="dc-last small">${esc(lane.last)}</p>`;
+  return `<p class="dc-last small">${esc(lane.last)}</p>`;
 }
 
 function buttonsHTML(lane: Lane, state: string): string {
   const id = lane.worldId;
   if (state === 'waiting' && lane.waiting) {
     const decision = lane.waiting.id === 'levelup' || lane.waiting.id === 'shrine';
-    return `<p class="dc-ask">Your call: ${esc(lane.waiting.detail)}</p>
-      <button class="primary" data-cmd="dash-look" data-world="${id}">${decision ? 'Decide' : 'Look in'}</button>
-      <button class="ghost" data-cmd="dash-ai" data-world="${id}">${decision ? 'Let the AI pick' : 'Carry on'}</button>
-      <button class="ghost" data-cmd="dash-stop" data-world="${id}">Stop</button>`;
+    // The buttons for it are under Needs you at the top (bet 012); the tile only says what it waits on.
+    return `<p class="dc-ask">${decision ? 'Waiting on your call' : 'Paused'}: ${esc(lane.waiting.detail)}</p>`;
   }
-  if (state === 'over') return `<button class="ghost" data-cmd="dash-unpin" data-world="${id}">Remove</button>`;
+  const page = `<button class="ghost dc-page" data-cmd="dash-world" data-world="${id}" aria-label="World page" title="This world's page: setup, remove from live">⋯</button>`;
+  if (state === 'over') return `<button class="ghost" data-cmd="dash-unpin" data-world="${id}">Remove</button>${page}`;
   const flag = lane.flag
     ? `<p class="dc-flag">⚑ ${esc(lane.flag.detail[0].toUpperCase() + lane.flag.detail.slice(1))} <button class="ghost" data-cmd="dash-flag-ok" data-world="${id}" aria-label="Dismiss">✕</button></p>`
     : '';
   const main = state === 'running' ? `<button class="ghost" data-cmd="dash-stop" data-world="${id}">Stop</button>` : `<button class="primary" data-cmd="dash-start" data-world="${id}">▶ Resume</button>`;
-  return `${flag}${main}<button class="ghost" data-cmd="dash-look" data-world="${id}">Look in</button><button class="ghost" data-cmd="dash-setup" data-world="${id}">Edit setup</button><button class="ghost" data-cmd="dash-unpin" data-world="${id}" title="Take it off live; it stays in your worlds, its hero where they were">Remove</button>`;
+  return `${flag}${main}${page}`;
 }
 
 /** Where a world stands, as a short pill on its row and its page. */

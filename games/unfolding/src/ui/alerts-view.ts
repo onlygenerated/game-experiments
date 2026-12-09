@@ -45,8 +45,11 @@ export function alertsEditorHTML(a: Alerts, scope: 'world' | 'defaults'): string
 }
 
 /** The New world defaults section of Options. */
-export function alertDefaultsHTML(a: Alerts): string {
-  return `<section class="opt-group alert-defaults"><h3>New world defaults: alerts</h3>
+export function alertDefaultsHTML(a: Alerts, master = true): string {
+  return `<section class="opt-group alert-defaults"><h3>Alerts</h3>
+    <div class="opt"><div class="ohead"><b>Wait for my calls</b></div><p class="muted small">Off: no live world pauses or flags its card, whatever its own alerts say.</p>
+      <button class="ghost dash-asks" data-cmd="dash-asks" aria-pressed="${master}">${master ? 'On' : 'Off'}</button></div>
+    <h3>New world defaults</h3>
     <p class="muted small">When a live world calls you. <b>Pause</b> stops it until you decide; <b>Flag</b> lights up its card and it keeps going. Each new hero copies these; change a world's own on its Alerts screen.</p>
     ${alertsEditorHTML(a, 'defaults')}
   </section>`;

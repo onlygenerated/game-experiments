@@ -221,3 +221,12 @@
 .wp-acts .primary.big { flex: 1 1 100%; }
 .wp-acts .dc-ask { flex-basis: 100%; margin: 0; }
 .wp-acts .armed { border-color: var(--bad); color: var(--bad); }
+/* Needs you: worlds waiting on your call, first thing on home. */
+.dash-needs { margin-top: 14px; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--gold); background: color-mix(in srgb, var(--gold) 8%, var(--panel)); }
+.dash-needs h2 { margin: 0 0 6px; font-size: 1.05rem; color: var(--gold); }
+.dash-needs-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.need-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px; }
+.need-what { display: grid; min-width: 0; font-size: 0.85rem; }
+.need-what b, .need-what span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.need-row button { min-height: 40px; padding: 4px 12px; }
+.fab-badge { display: inline-block; min-width: 1.4em; margin-left: 4px; padding: 0 5px; border-radius: 999px; background: var(--gold); color: var(--accent-ink, #111); font: 700 0.8rem/1.4 var(--mono, monospace); text-align: center; }

@@ -135,7 +135,15 @@ try {
     await page.click('.world-page [data-cmd="dash-golive"]');
     const live = await page.evaluate(() => { const d = window.unfolding.dash; return { lanes: d.many.lanes.length, running: d.many.lanes[0]?.running, rows: document.querySelectorAll('.dash-row').length }; });
     ok(`${vp.name}: Go live puts the world on the live strip, running, and out of the list`, live.lanes === 1 && live.running === true && live.rows === 0 && (await page.isVisible('.dash-card')));
-    await page.click('.dash-card [data-cmd="dash-unpin"]');
+    ok(`${vp.name}: Needs you stays hidden while nothing waits`, !(await page.isVisible('.dash-needs')));
+    await page.evaluate(() => { const d = window.unfolding.dash; d.many.lanes[0].waiting = { id: 'levelup', response: 'pause', detail: 'a level-up' }; d.paint(true); });
+    ok(`${vp.name}: a waiting world shows at the top under Needs you, with Decide`, (await page.isVisible('.dash-needs .need-row [data-cmd="dash-look"] >> text=Decide')) && /level-up/.test((await page.textContent('.dash-needs')) ?? ''));
+    await shot(page, `${vp.name}-1e3-needs-you`);
+    await page.evaluate(() => { const d = window.unfolding.dash; d.many.lanes[0].waiting = null; d.paint(true); });
+    ok(`${vp.name}: a live tile is compact: name, hero, mini view, health, latest line`, ((await page.locator('.dash-card').boundingBox())?.height ?? 999) < 420 && (await page.isVisible('.dash-card .dc-mini')) && (await page.isVisible('.dash-card .dc-who')));
+    await page.click('.dash-card [data-cmd="dash-world"]');
+    await page.click('.world-page [data-cmd="dash-unpin"]');
+    await page.click('.world-page [data-cmd="dismiss"]');
     await page.click('.dash-row');
     await page.click('.world-page [data-cmd="dash-play"]');
     ok(`${vp.name}: Play opens the approved hero's world`, await page.isVisible('.board canvas'));

@@ -47,3 +47,7 @@ and does making a new world feel like a reveal rather than a form?
   Setting · Ruling family · commonest floor type, flags and the two furthest scales, hero in a
   line); the page holds the full card, the hero and the actions. "Edit setup" keeps its name
   until slice 4 brings the Habits screen.
+- Slice 3 (Needs you): built. Waiting worlds sit at the top with Decide and AI picks; the live
+  tiles shrank to name, hero, mini view, health and latest line, with a ⋯ button to the world
+  page; one Pause all toggle and the speeds; "Wait for my calls" moved to Options › Alerts; the
+  map's way back reads "‹ Home" with a count badge.
