@@ -1,5 +1,5 @@
 # 005 Two worlds and a portal
-Status: Proposed · Stream: mechanics (portal, two-world state), then UI (switch between characters) · Opened 2026-12-07
+Status: Building · Stream: mechanics (portal, two-world state), then UI (switch between characters) · Opened 2026-12-07
 Draws on: roguelike-design, "Every run is its own story", "Decisions under uncertainty".
 Needs 003 and 004. The first slice of Phil's galaxy idea.
 
@@ -21,6 +21,28 @@ A world's own hero may not fit it well enough to finish a level or a quest. The 
 open so heroes from other worlds can visit through a portal and contribute a part, or complete
 the world or the quest. So the portal is less "move to where you fit" and more "bring help to a
 world that needs it". Parties of visitors: [I-02](../IDEAS.md).
+
+## Built
+- **Slice 1, engine** (this PR). Every world of variables has one portal, on a floor rolled
+  from 3 to 6 (`BALANCE.portals`), always above its last floor, on an open tile well away from
+  where you arrive. Arriving on that floor says a portal is there; first sight of it flashes.
+  - A hero standing in it can cross (`game.crossPortal(toWorld, toRun)`) into any world that
+    has no hero in it now: its hero fell, its hero left, or no hero has set off yet. A won
+    world takes no visitors. The hero takes everything (level, gear, gold) and arrives in the
+    other world's portal, on its portal floor; that world's quest is theirs now.
+  - A fallen world keeps its floors and graves: the visitor carries on where the last hero
+    left it (the grave can be looted). A world nobody started opens fresh.
+  - The world the hero leaves is over for that run (`run.left = { to, toName, name }`) but
+    open to the next visitor. A hero can walk back home the same way (no longer a visitor).
+  - Words in `src/copy/portal-text.ts`. Tests: `src/__tests__/portals.test.ts`.
+  - **Hooks for the UI:** `portalDepth(world)`, `openToVisitors(world, run)`, `worldWon(world)`
+    (`src/engine/portal.ts`); `game.onPortal()`; `Floor.portal`, `Floor.portalSeen`;
+    `GameEvent { type: 'portal', step: 'seen' | 'here' | 'arrive', depth, from? }`;
+    `RunState.left`, `RunState.visitor`. UI to do (slice 2): draw the portal on the map and mini
+    map, offer the open worlds when the hero steps in (only an unstarted world whose hero is not
+    yet approved, or a fallen/left one), save both runs after crossing, a "waits for a hero"
+    state on home for left and fallen worlds, "visiting from …" on rows, a Portal alert.
+- The AI doesn't cross on its own: crossing is the player's choice.
 
 ## Fun test
 - Did you want to cross? Did crossing feel like a decision or an obvious move?
@@ -45,6 +67,11 @@ world that needs it". Parties of visitors: [I-02](../IDEAS.md).
 - **Factorio: Space Age, planets.** Each planet has its own resources, hazards and production
   rules (Vulcanus is volcanic, Fulgora runs on scrap and lightning), and you ship between them.
   https://wiki.factorio.com/Planets
+- **Dark Souls, summoned phantoms.** A player can leave a sign in their world; another player
+  whose hero is stuck summons them as a phantom into the host's world to help beat an area's
+  boss, and the phantom goes home once the boss falls. The closest match to "bring help to a
+  world that needs it". https://darksouls.wiki.fextralife.com/White+Phantom ·
+  https://darksouls.fandom.com/wiki/Co-operative_play
 
 ## Results
 

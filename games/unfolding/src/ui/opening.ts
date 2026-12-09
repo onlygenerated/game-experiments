@@ -86,7 +86,7 @@ interface OrderDial {
 export const ORDER_DIALS: OrderDial[] = [
   { key: 'healBelow', label: 'Drink a potion below', values: [0.2, 0.3, 0.4, 0.5, 0.6, 0.8], names: ['20% HP', '30% HP', '40% HP', '50% HP', '60% HP', '80% HP'], },
   { key: 'fleeBelow', label: 'No potion left: run for the stairs below', values: [0, 0.15, 0.25, 0.35, 0.5], names: ['Never', '15% HP', '25% HP', '35% HP', '50% HP'] },
-  { key: 'diveFrom', label: 'Skip unexplored rooms from', values: [2, 3, 5, 8, 12, 99], names: ['Depth 2', 'Depth 3', 'Depth 5', 'Depth 8', 'Depth 12', 'Never'], note: 'From there on, straight for the stairs.' },
+  { key: 'diveFrom', label: 'Skip unexplored rooms from', values: [2, 3, 5, 8, 12, 99], names: ['Floor 2', 'Floor 3', 'Floor 5', 'Floor 8', 'Floor 12', 'Never'], note: 'From there on, straight for the stairs.' },
   { key: 'eatBelow', label: 'Eat when satiety is below', values: [100, 150, 250, 400, 500], names: ['100', '150', '250', '400', 'Always topped up'], when: (g) => g.has('hunger') },
   { key: 'levelStat', label: 'At a level-up, raise', values: ['random', 'str', 'agi', 'vit'], names: ['Any', 'STR', 'AGI', 'VIT'] },
   { key: 'equip', label: 'Better arms', values: [true, false], names: ['Equip', 'Ignore'], when: (g) => g.has('arms') },
@@ -144,7 +144,7 @@ function worldHTML(game: Game, lines: string[], reveal = false): string {
     return `${descriptorsHTML(c, true)}
     ${questHTML(game.quest().line)}
     ${flagsHTML(c)}
-    <h2 class="wv-head">Far from the usual</h2>
+    <h2 class="wv-head">Unusual in this world</h2>
     ${outliersHTML(c)}
     <h2 class="wv-head">Every scale</h2>
     ${allScalesHTML(c)}
@@ -163,7 +163,7 @@ function worldHTML(game: Game, lines: string[], reveal = false): string {
   const row = (e: BookEntry) => `<li class="book-rule ${e.shade}"><details>
       <summary><b>${esc(e.name)}</b>${slider(e.level, e.normal)}<span class="lvname">${e.level ? e.level : 'Off'}</span></summary>
       <p>${esc(e.what)}</p></details></li>`;
-  return `<p class="legend"><span class="key low">weaker</span><span class="key usual">usual</span><span class="key high">stronger</span><span class="key absent">off</span></p>
+  return `<p class="legend"><span class="key low">weaker</span><span class="key usual">normal</span><span class="key high">stronger</span><span class="key absent">off</span></p>
     <ul class="book">${rows.map(row).join('')}</ul>
     ${lines.length ? `<div class="opening-story">${lines.map((l) => `<p>${esc(l)}</p>`).join('')}</div>` : ''}
     <p class="muted small book-foot">${always.length ? `Always on: ${esc(always.join(', '))}. ` : ''}Tap a rule for what its level does. Levels can rise as you go deeper.</p>

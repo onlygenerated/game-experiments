@@ -49,7 +49,7 @@ export function descriptorsHTML(c: WorldCard, big = false): string {
 /** Only the scales far from the usual, as chips: "▲ Density 82 Swarming". */
 export function outliersHTML(c: WorldCard): string {
   const odd = c.scales.filter((s) => s.outlier);
-  if (!odd.length) return `<p class="wv-odd none muted small">Nothing far from the usual.</p>`;
+  if (!odd.length) return `<p class="wv-odd none muted small">Nothing unusual.</p>`;
   return `<ul class="wv-odd">${odd
     .map(
       (s) =>
@@ -82,7 +82,7 @@ export function allScalesHTML(c: WorldCard): string {
     ${floorMixHTML(c)}
     ${share('Monsters', c.families)}
     ${potionMixHTML(c)}
-    <p class="muted small">Each scale runs 0 to 100; the middle is the usual game. Red is below 25 or above 75.</p>`;
+    <p class="muted small">Each scale runs 0 to 100, and 50 is normal. Red means below 25 or above 75.</p>`;
 }
 
 /** A world's twists (bet 008 flags), as stamps with what they do. Nothing when the world has none. */

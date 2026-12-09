@@ -112,6 +112,10 @@ export interface Floor {
   relic?: Pos | null;
   /** The relic has been in sight (its "seen" line and event fired). */
   relicSeen?: boolean;
+  /** Portals (bet 005): where this floor's portal stands, on the world's portal floor only. */
+  portal?: Pos | null;
+  /** The portal has been in sight (its "seen" line and event fired). */
+  portalSeen?: boolean;
   /** Drift: turns since this floor last rearranged itself, and how many times it has. */
   driftClock?: number;
   shifts?: number;
@@ -404,4 +408,11 @@ export interface RunState {
   /** Hunted (bet 008 flag): the hunter's state between floors, and turns until it arrives on this one. */
   hunter?: { hp: number; maxHp: number; dead?: boolean };
   hunterClock?: number;
+  /**
+   * Portals (bet 005): the hero walked out of this world through its portal, to world `to`.
+   * The run is over for this world (`over` is set) but the world waits, open, for a visitor.
+   */
+  left?: { to: string; toName: string; name: string };
+  /** Portals (bet 005): this run's hero came from another world, `from`, through its portal. */
+  visitor?: { from: string; fromName: string };
 }

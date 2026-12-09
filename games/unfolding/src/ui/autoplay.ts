@@ -116,7 +116,7 @@ export function renderGauge(el: HTMLElement, game: Game) {
     // One mark per depth that took heirs, darker for more.
     const fell = new Map<number, number>();
     for (const d of graves) fell.set(d, (fell.get(d) ?? 0) + 1);
-    const marks = [...fell].map(([d, n]) => `<i class="fell${n > 1 ? ' many' : ''}" style="top:${at(d)}" title="${n} fell at depth ${d}"></i>`).join('');
+    const marks = [...fell].map(([d, n]) => `<i class="fell${n > 1 ? ' many' : ''}" style="top:${at(d)}" title="${n} fell on floor ${d}"></i>`).join('');
     const best = w.deepest > 1 && w.deepest !== depth ? `<i class="best" style="top:${at(w.deepest)}"><b>best ${w.deepest}</b></i>` : '';
     el.innerHTML = `<div class="shaft">${ticks.join('')}${marks}${best}<i class="here"><b></b></i></div>`;
   }

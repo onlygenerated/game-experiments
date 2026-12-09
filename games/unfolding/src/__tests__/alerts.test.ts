@@ -82,7 +82,7 @@ describe('alerts (bet 007)', () => {
     const lane = hero(many, 154); // a world with Commerce
     many.setRunning(lane.worldId, true);
     for (let i = 0; i < 3000 && !lane.waiting && !lane.game.run.over; i++) many.step(lane);
-    expect(lane.waiting).toMatchObject({ id: 'shop', detail: 'a shop on depth 1' });
+    expect(lane.waiting).toMatchObject({ id: 'shop', detail: 'a shop on floor 1' });
     many.aiDecides(lane.worldId);
     for (let i = 0; i < 50; i++) many.step(lane);
     expect(lane.waiting).toBe(null); // once per floor
@@ -112,7 +112,7 @@ describe('alerts (bet 007)', () => {
     expect(checkAlerts(g, a, memo)).toMatchObject({ id: 'rare', response: 'flag' });
     expect(checkAlerts(g, a, memo)).toBe(null);
     g.run.floor.special = { kind: 'armoury', room: { x: p.x - 1, y: p.y - 1, w: 3, h: 3 }, found: true };
-    expect(checkAlerts(g, a, memo)).toMatchObject({ id: 'room', detail: `an armoury on depth ${g.run.depth}` });
+    expect(checkAlerts(g, a, memo)).toMatchObject({ id: 'room', detail: `an armoury on floor ${g.run.depth}` });
     expect(checkAlerts(g, a, memo)).toBe(null);
   });
 

@@ -15,15 +15,15 @@ Rules for every line a player reads (from the copy report, 2026-12-09):
 
 | Use | Not | Notes |
 |---|---|---|
-| floor (Floor 4) | depth, level (for a floor) | "Depth" still shows in the top bar and log; being fixed |
+| floor (Floor 4) | depth, level (for a floor) | `depth` stays in code |
 | monster | foe, creature | "Foe" is fine in code |
-| shop | merchant, pedlar | |
+| shop, shopkeeper | merchant, pedlar | "Shop" for the place and the alert, "shopkeeper" for the person |
 | hunger | satiety | Appetite stays as the scale's name |
 | goal | quest | A world's Goal: reach the bottom, slay the Warden, recover the relic |
 | character | class, hero (for Fighter, Scholar…) | Phil, 2026-12-09: keep "characters" for now |
 | hero | heir | The one person a world gets. Heirs, graves and Ages are retired |
 | habits | behaviour, orders, play style | The third setup step; "Orders" stays in code |
-| live / Go live / Pause / Resume | Run, Pin, Carry on | A world the AI plays on the home screen |
+| live / Go live / Pause / Resume | Run, Pin, Stop | A world the AI plays on the home screen. "Let the AI choose" answers a decision; "Carry on" dismisses any other call |
 | normal (50) | usual, the usual game | Scales run 0–100, 50 is normal |
 | gold | currency, coin | |
 | HP, mana, XP, level | lvl, ✦ on its own | |

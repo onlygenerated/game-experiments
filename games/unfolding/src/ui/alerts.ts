@@ -216,7 +216,7 @@ export function checkAlerts(game: Game, alerts: Alerts, memo: AlertMemo): AlertH
   if (mc && memo.shopAt !== run.depth && game.isVisible(mc.pos.x, mc.pos.y)) {
     memo.shopAt = run.depth;
     const r = alerts.on.shop;
-    if (r !== 'off') hits.push({ id: 'shop', response: r, detail: `a shop on depth ${run.depth}` });
+    if (r !== 'off') hits.push({ id: 'shop', response: r, detail: `a shop on floor ${run.depth}` });
   }
 
   // Bet 010: a boss, the first time it comes into sight.
@@ -224,7 +224,7 @@ export function checkAlerts(game: Game, alerts: Alerts, memo: AlertMemo): AlertH
   if (boss && !memo.bosses.includes(boss.id)) {
     memo.bosses.push(boss.id);
     const r = alerts.on.boss;
-    if (r !== 'off') hits.push({ id: 'boss', response: r, detail: `a boss: ${game.monsterName(boss)}, depth ${run.depth}` });
+    if (r !== 'off') hits.push({ id: 'boss', response: r, detail: `a boss: ${game.monsterName(boss)}, floor ${run.depth}` });
   }
 
   // Bet 014: arriving on the quest's floor, and the relic coming into sight (once each).
@@ -245,13 +245,13 @@ export function checkAlerts(game: Game, alerts: Alerts, memo: AlertMemo): AlertH
     memo.roomAt = run.depth;
     const r = alerts.on.room;
     const name = SPECIAL_WORDS[room.kind].name.toLowerCase();
-    if (r !== 'off') hits.push({ id: 'room', response: r, detail: `${/^[aeiou]/.test(name) ? 'an' : 'a'} ${name} on depth ${run.depth}` });
+    if (r !== 'off') hits.push({ id: 'room', response: r, detail: `${/^[aeiou]/.test(name) ? 'an' : 'a'} ${name} on floor ${run.depth}` });
   }
   for (const fi of game.rareInSight()) {
     if (memo.rares.includes(fi.item.id)) continue;
     memo.rares.push(fi.item.id);
     const r = alerts.on.rare;
-    if (r !== 'off') hits.push({ id: 'rare', response: r, detail: `a rare item on depth ${run.depth}` });
+    if (r !== 'off') hits.push({ id: 'rare', response: r, detail: `a rare item on floor ${run.depth}` });
   }
 
   return hits.find((h) => h.response === 'pause') ?? hits[0] ?? null;

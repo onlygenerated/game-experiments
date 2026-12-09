@@ -33,7 +33,7 @@ export const CHARACTER_WORDS: Record<CharacterId, CharacterWords> = {
     blurb: `STR 2 · AGI 5 · VIT 3. Keen-eyed and quiet: sight ${plus(L.sight)}, sneak attacks ${plus(L.sneak)}; light blows.`,
     scales: {
       light: `keen eyes: sight ${plus(L.sight)}, sneak attacks ${plus(L.sneak)}`,
-      aggression: 'lives by sneaking; foes that hunt hard find them anyway',
+      aggression: 'lives by sneaking; monsters that hunt hard find them anyway',
       toughness: 'STR 2: light blows against tough foes',
     },
   },
@@ -52,7 +52,7 @@ export const CHARACTER_WORDS: Record<CharacterId, CharacterWords> = {
     scales: {
       potions: `potions heal ${times(S.potion)}`,
       toughness: 'STR 2: light blows against tough foes',
-      density: 'frail when foes come in crowds',
+      density: 'frail when monsters come in crowds',
     },
   },
 };
@@ -60,7 +60,7 @@ export const CHARACTER_WORDS: Record<CharacterId, CharacterWords> = {
 export const STYLE_WORDS: Record<StyleId, { name: string; line: string }> = {
   cautious: { name: 'Cautious', line: 'Heals early, runs for the stairs when hurt.' },
   balanced: { name: 'Balanced', line: 'Explores every room, heals when low.' },
-  bold: { name: 'Bold', line: 'Heals late, heads straight down from depth 3.' },
+  bold: { name: 'Bold', line: 'Heals late, heads straight down from floor 3.' },
 };
 
 export const FIT_WORDS: Record<Fit['verdict'], string> = { good: 'Good fit', mixed: 'Mixed', hard: 'Hard here' };
