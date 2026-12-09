@@ -22,6 +22,8 @@ import { HIGHLIGHTS } from './highlights.ts';
 
 /** The live strip's speeds: Watch's four, then Highlights (bet 013). */
 const SPEED_LABEL = [...WATCH_LABEL, 'Highlights'];
+/** The live strip never ticks faster than this; above it, a tick carries more moves. */
+const DASH_MIN_MS = 50;
 import { endLine, ManyWorlds, MAX_LANES, worldState, type Lane, type WorldState } from './many-worlds.ts';
 import { WatchStats } from './watch-stats.ts';
 import { drawMini, MINI_H, MINI_W } from './mini-view.ts';
@@ -276,8 +278,9 @@ export class Dashboard {
     lane.waiting = null;
     lane.flag = null;
     lane.memo.pending = null; // a decision still open when you come home calls again
-    // Looking in plays at Watch's speeds; from Highlights it opens at 2×.
-    this.app.watchSpeed = this.highlights ? 1 : this.speed;
+    // Looking in plays at Watch's speeds; from Highlights it opens at 8× with Watch's Highlights on.
+    this.app.watchSpeed = this.highlights ? 2 : this.speed;
+    if (this.highlights) this.app.watchHighlights = true;
     if (paused) {
       const why = `Paused: ${paused.detail}. Tap Watch to let the AI carry on, or play yourself.`;
       lane.game.log(why, 'info');
@@ -559,7 +562,7 @@ export class Dashboard {
   private schedule() {
     window.clearTimeout(this.timer);
     if (!this.open || !this.many.lanes.some((l) => l.running)) return;
-    this.timer = window.setTimeout(() => this.tick(), this.highlights ? HIGHLIGHTS.ms : WATCH_MS[this.speed]);
+    this.timer = window.setTimeout(() => this.tick(), this.highlights ? HIGHLIGHTS.ms : Math.max(DASH_MIN_MS, WATCH_MS[this.speed]));
   }
 
   /** Bet 013: the Highlights speed is on. */
@@ -569,10 +572,10 @@ export class Dashboard {
 
   private tick() {
     if (!this.open) return;
-    // At 10× one tick carries two moves per world.
+    // Faster than a tick every DASH_MIN_MS, one tick carries several moves per world (16×: two).
     if (this.highlights) this.many.stepHighlights();
     else {
-      const moves = this.speed === WATCH_MS.length - 1 ? 2 : 1;
+      const moves = Math.max(1, Math.round(DASH_MIN_MS / WATCH_MS[this.speed]));
       for (let i = 0; i < moves; i++) this.many.stepAll();
     }
     this.paint(false);
