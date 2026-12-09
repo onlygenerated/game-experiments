@@ -231,6 +231,11 @@ export class App {
         <div class="depth-gauge" hidden aria-hidden="true"></div>
         <button class="dash-backfab" data-cmd="dash-home" aria-label="Back home">‹ Home</button>
         <button class="watch-stats" data-cmd="watch-stats-size" hidden aria-label="Live stats: tap to show larger or smaller"></button>
+        <div class="watch-bar" role="group" aria-label="Watch controls" hidden>
+          <button data-cmd="watch" class="wb-watch" aria-pressed="false">Watch</button>
+          <button data-cmd="watch-speed" class="wb-speed" hidden title="Watch speed: click for the next one">2×</button>
+          <button data-cmd="watch-highlights" class="wb-hl" hidden aria-pressed="false" title="At 4× and faster, slow to 2× for fights, bosses, finds and new floors">Highlights</button>
+        </div>
         <div class="lookslot"></div></main>
       <nav class="pad" aria-label="Controls">
         <div class="dpad">
@@ -642,6 +647,32 @@ export class App {
       hlBtn.hidden = !this.watch;
       hlBtn.classList.toggle('on', this.watchHighlights);
       hlBtn.setAttribute('aria-pressed', String(this.watchHighlights));
+    }
+    // Without the on-screen pad (desktop), the same three controls float over the map's foot.
+    const bar = q('.watch-bar');
+    if (bar) {
+      bar.hidden = padShown || game.run.over;
+      const wb = q('.wb-watch');
+      if (wb) {
+        const label = this.watch ? 'Stop' : 'Watch';
+        if (wb.textContent !== label) wb.textContent = label;
+        wb.classList.toggle('on', !!this.watch);
+        wb.setAttribute('aria-pressed', String(!!this.watch));
+      }
+      const sb = q('.wb-speed');
+      if (sb) {
+        sb.hidden = !this.watch;
+        const slow = this.watch?.slow;
+        const text = slow ? `2× · ${slow}` : WATCH_LABEL[this.watchSpeed];
+        if (sb.textContent !== text) sb.textContent = text;
+        sb.classList.toggle('slowed', !!slow);
+      }
+      const hb = q('.wb-hl');
+      if (hb) {
+        hb.hidden = !this.watch;
+        hb.classList.toggle('on', this.watchHighlights);
+        hb.setAttribute('aria-pressed', String(this.watchHighlights));
+      }
     }
     q('.play-screen')?.classList.toggle('watching', !!this.watch);
     if (this.renderer) this.renderer.camera.watching = !!this.watch;

@@ -236,3 +236,32 @@
     max-width: 100%;
   }
 }
+
+/* ============================================================= watch bar
+   Desktop has no on-screen pad, so Watch, its speed and Highlights float at
+   the top middle of the map instead (stats sit top-left, ‹ Home top-right). */
+.watch-bar {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(14, 10, 10, 0.86);
+  border: 1px solid rgba(232, 192, 113, 0.55);
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.55);
+}
+.watch-bar[hidden], .watch-bar button[hidden] { display: none; }
+.watch-bar button {
+  min-height: 34px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font: 700 14px/1 system-ui, sans-serif;
+  white-space: nowrap;
+}
+.watch-bar button.on { border-color: var(--gold); color: var(--gold); }
+.watch-bar .wb-speed { min-width: 4.5em; }
+.watch-bar .wb-speed.slowed { border-color: var(--gold); color: var(--gold); }
