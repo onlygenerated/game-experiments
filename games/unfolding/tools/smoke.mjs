@@ -125,12 +125,12 @@ try {
     ok(`${vp.name}: building a hero ends in Play, Go live or Later, not Descend`, (await page.isVisible('.modal.opening [data-cmd="dash-approve"][data-then="play"]')) && (await page.isVisible('.modal.opening [data-cmd="dash-approve"][data-then="live"]')) && !(await page.isVisible('.modal.opening [data-cmd="descend-watch"]')));
     await page.click('.modal.opening [data-cmd="dash-approve"][data-then="home"]');
     const rowH = (await page.locator('.dash-row[data-state="ready"]').boundingBox())?.height ?? 999;
-    ok(`${vp.name}: Later goes home to a compact row (${Math.round(rowH)} px) with the world in a line and the hero`, rowH < 110 && /Smoke Test · Lamplighter/.test((await page.textContent('.dash-row .dl-heroline')) ?? '') && /·/.test((await page.textContent('.dash-row .wl-words')) ?? ''));
+    ok(`${vp.name}: Later goes home to a compact row (${Math.round(rowH)} px) with the world in a line and the hero`, rowH < 110 && /Smoke Test · Rogue/.test((await page.textContent('.dash-row .dl-heroline')) ?? '') && /·/.test((await page.textContent('.dash-row .wl-words')) ?? ''));
     await shot(page, `${vp.name}-1e1-home-row`);
     await page.click('.dash-row[data-state="ready"]');
     ok(`${vp.name}: tapping the row opens its page, ready to play or go live`, (await page.isVisible('.world-page [data-cmd="dash-play"]')) && (await page.isVisible('.world-page [data-cmd="dash-golive"]')));
     ok(`${vp.name}: the row and the page show the world's quest`, /floor \d+/.test((await page.textContent('.dash-row .dl-quest')) ?? '') && /Goal: /.test((await page.textContent('.world-page .wv-quest')) ?? ''));
-    ok(`${vp.name}: the page shows the world's four descriptors and the hero's stats`, (await page.locator('.world-page .wv-desc > div').count()) === 4 && /Lamplighter/.test((await page.textContent('.world-page .dl-hero')) ?? ''));
+    ok(`${vp.name}: the page shows the world's four descriptors and the hero's stats`, (await page.locator('.world-page .wv-desc > div').count()) === 4 && /Rogue/.test((await page.textContent('.world-page .dl-hero')) ?? ''));
     await page.click('.world-page .wv-more summary');
     ok(`${vp.name}: the arrow opens all twelve scales`, (await page.locator('.world-page .wv-scale').count()) === 12);
     await shot(page, `${vp.name}-1e-world-page`);

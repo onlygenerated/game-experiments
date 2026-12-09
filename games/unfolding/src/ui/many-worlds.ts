@@ -315,6 +315,7 @@ export class ManyWorlds {
     const p = game.run.player;
     const before = { hp: p.hp, depth: game.run.depth };
     const foesBefore = new Map(game.run.monsters.map((m) => [m.id, { hp: m.hp }]));
+    game.aiPlaying = true;
     game.act(explorerAction(game, lane.rng, toExplorer(laneOrders(game))));
     lane.stats.record(game, before, foesBefore);
     for (const e of game.events.splice(0)) {

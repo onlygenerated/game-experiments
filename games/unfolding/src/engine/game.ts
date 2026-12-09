@@ -44,6 +44,7 @@ import { heirName, openRulebook, rollHeart } from './world.ts';
 import { SPACE, SPACES, TIME, TIMES } from '../rules/axioms.ts';
 import { dial, isDialled, levelOf, rulebookRows, type Level } from '../rules/dials.ts';
 import { dialMessage, gauge } from '../copy/dials-text.ts';
+import { thirdPerson } from '../copy/voice.ts';
 import { BOSS_NAMES, bossMessage, questLine, questMessage, questTarget, flagMessage, FLOOR_TYPE_WORDS, potionMessage, RARE_WORDS, SPECIAL_WORDS, worldLines } from '../copy/world-text.ts';
 
 export type Action =
@@ -164,6 +165,11 @@ export class Game implements RuleHost {
    * out for trying rules quickly. See arrangeForTesting.
    */
   testing = false;
+  /**
+   * Who is acting (set by the UI, not saved): the log says "you" when the
+   * player plays and the character's name when the AI does (copy/voice.ts).
+   */
+  aiPlaying = false;
   /** The words this world speaks: every message the engine logs comes from here. The UI swaps in Plain labels. */
   lex: Lexicon;
   /**
@@ -326,6 +332,7 @@ export class Game implements RuleHost {
    * changes, rule changes, finds that matter), not routine events like a kill (Phil, 2026-12-08).
    */
   log(text: string, tone: Tone = 'info', show = false) {
+    if (this.aiPlaying) text = thirdPerson(text, this.run.player.name);
     if (show) this.events.push({ type: 'say', text, tone });
     this.run.log.push({ text, tone, turn: this.run.turn });
     if (this.run.log.length > 80) this.run.log.splice(0, this.run.log.length - 80);
