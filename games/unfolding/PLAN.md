@@ -54,7 +54,7 @@ Unranked candidates live in [IDEAS.md](IDEAS.md); bugs and minor fixes in [BACKL
 | 010 | [Bosses](bets/010-bosses.md) | Keep: a Ruling-family boss guards the stairs on every 5th floor; fight it or slip past (the AI wins most fights it picks) |
 | 011 | [Special rooms and rare items](bets/011-special-rooms-and-rare-items.md) | Keep: treasury, armoury, larder and den rooms; Masterwork gear |
 | 012 | [Home screen: what needs me right now?](bets/012-home-screen.md) | Keep: Needs you at the top, compact rows and a world page, Create as a reveal (Reroll, Keep), Hero with a name, Habits |
-| 014 | [World quests](bets/014-world-quests.md) | Keep: each world's Goal is Reach the bottom, Slay the Warden or Recover the relic; UI to show the quest still to build |
+| 014 | [World quests](bets/014-world-quests.md) | Keep: each world's Goal is Reach the bottom, Slay the Warden or Recover the relic; UI built (quest on the card, rows and top bar, relic drawn, win screen, Quest alert) |
 
 Before bets: Phases 0–3 of the [old roadmap](archive/ROADMAP-2026-12.md), the branch
 simulator, run batches and expeditions, phone UI, illustrated map, Watch mode.

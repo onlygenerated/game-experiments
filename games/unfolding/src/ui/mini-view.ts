@@ -8,7 +8,7 @@ import { MONSTERS } from '../engine/content.ts';
 import { idx } from '../engine/dungeon.ts';
 import type { Game } from '../engine/game.ts';
 import { T_HEART, T_STAIRS, T_UP, T_WALL } from '../engine/types.ts';
-import { drawBossMark, drawFoe, drawHeart, drawHunterMark, drawRareSparkle, drawItem, drawKey, drawLock, drawPlayer, drawStairs } from './art/sprites.ts';
+import { drawBossMark, drawFoe, drawHeart, drawHunterMark, drawRareSparkle, drawRelic, drawItem, drawKey, drawLock, drawPlayer, drawStairs } from './art/sprites.ts';
 import { strataPalette } from './art/strata.ts';
 import { drawFloor, drawWall, palette, tileHash } from './art/tiles.ts';
 import { foeTraits } from './art/traits.ts';
@@ -90,6 +90,8 @@ export function drawMini(canvas: HTMLCanvasElement, game: Game): boolean {
     drawItem(ctx, cx(fi.x), cy(fi.y), c, fi.item, fi.item.rare ? COLORS.rare : COLORS[fi.item.kind], el, 0, true);
     if (fi.item.rare) drawRareSparkle(ctx, cx(fi.x), cy(fi.y), c, COLORS.rare, 0, true);
   }
+  const relic = run.floor.relic;
+  if (relic && inCrop(relic.x, relic.y) && sees(relic.x, relic.y)) drawRelic(ctx, cx(relic.x), cy(relic.y), c, COLORS.relic, 0, true);
   const key = run.floor.key;
   if (key) {
     const st = run.floor.stairs;

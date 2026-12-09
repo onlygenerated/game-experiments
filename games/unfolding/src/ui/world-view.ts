@@ -6,7 +6,21 @@
  * Numbers and words come from theme/world-text.ts (worldCard).
  */
 import type { ScaleId, WorldModel } from '../rules/world-model.ts';
-import { worldCard, type WorldCard } from '../theme/world-text.ts';
+import { questLine, questTarget, worldCard, type WorldCard } from '../theme/world-text.ts';
+import type { World } from '../engine/types.ts';
+
+/** Bet 014: a world's quest in words, from the world alone (no game needed). Empty for an old-style world. */
+export function questOf(w: World, short = false): string {
+  const m = w.model;
+  if (!m) return '';
+  const goal = m.descriptors.goal;
+  return questLine(goal, questTarget(w.seed, goal, m.descriptors.family), w.heart ?? 0, short);
+}
+
+/** The quest as a banner line on the world card. */
+export function questHTML(line: string): string {
+  return line ? `<p class="wv-quest"><span aria-hidden="true">⚑</span> ${esc(line)}</p>` : '';
+}
 import { esc } from './hud.ts';
 
 const svg = (d: string) => `<svg class="wv-ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
@@ -100,11 +114,12 @@ export function floorMixHTML(c: WorldCard): string {
 }
 
 /** The world part of a row or card: descriptors, outliers, and an arrow to open every scale. */
-export function worldPartHTML(m: WorldModel): string {
+export function worldPartHTML(m: WorldModel, quest = ''): string {
   const c = worldCard(m);
   return `<div class="dl-world wv">
       <span class="dl-label">World</span>
       ${descriptorsHTML(c)}
+      ${questHTML(quest)}
       ${flagsHTML(c)}
       ${outliersHTML(c)}
       <details class="wv-more"><summary>All scales</summary>${allScalesHTML(c)}</details>

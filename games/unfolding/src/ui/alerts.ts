@@ -9,7 +9,7 @@ import type { Game } from '../engine/game.ts';
 import { SPECIAL_WORDS } from '../theme/world-text.ts';
 import type { KV } from '../engine/world.ts';
 
-export type AlertId = 'lowhp' | 'levelup' | 'shrine' | 'shop' | 'boss' | 'room' | 'rare';
+export type AlertId = 'lowhp' | 'levelup' | 'shrine' | 'shop' | 'boss' | 'quest' | 'room' | 'rare';
 export type AlertResponse = 'pause' | 'flag' | 'off';
 
 export interface Alerts {
@@ -19,7 +19,7 @@ export interface Alerts {
 }
 
 /** In the order the Alerts screen lists them. */
-export const ALERT_IDS: AlertId[] = ['lowhp', 'levelup', 'shrine', 'shop', 'boss', 'room', 'rare'];
+export const ALERT_IDS: AlertId[] = ['lowhp', 'levelup', 'shrine', 'shop', 'boss', 'quest', 'room', 'rare'];
 
 /** Triggers the engine can't report yet. Bosses (bet 010), special rooms and rare items (bet 011) are in now. */
 export const ALERT_SOON = new Set<AlertId>([]);
@@ -30,6 +30,7 @@ export const ALERT_WORDS: Record<AlertId, { name: string; line: string; card: st
   shrine: { name: 'Shrine', line: 'A shrine makes an offer (old-style test worlds only).', card: 'a shrine' },
   shop: { name: 'Shop', line: 'A merchant comes into sight.', card: 'a shop' },
   boss: { name: 'Boss in sight', line: 'A boss comes into sight.', card: 'a boss' },
+  quest: { name: 'Quest', line: "The hero reaches the quest's floor, or the relic comes into sight.", card: 'the quest' },
   room: { name: 'Special room', line: 'The hero finds a special room.', card: 'a special room' },
   rare: { name: 'Rare item', line: 'A rare item comes into sight.', card: 'a rare item' },
 };
@@ -37,7 +38,7 @@ export const ALERT_WORDS: Record<AlertId, { name: string; line: string; card: st
 export const HP_STEPS = [0.15, 0.25, 0.35, 0.5, 0.65];
 
 export const DEFAULT_ALERTS: Alerts = {
-  on: { lowhp: 'pause', levelup: 'pause', shrine: 'pause', shop: 'flag', boss: 'pause', room: 'flag', rare: 'flag' },
+  on: { lowhp: 'pause', levelup: 'pause', shrine: 'pause', shop: 'flag', boss: 'pause', quest: 'pause', room: 'flag', rare: 'flag' },
   hpPct: 0.25,
 };
 
@@ -50,20 +51,20 @@ export const ALERT_PRESETS: { id: AlertPresetId; name: string; line: string; ale
   {
     id: 'handson',
     name: 'Hands-on',
-    line: 'Pauses for every call: low health below 35%, level-ups, shops and bosses. Flags rooms and rare finds.',
-    alerts: { on: { lowhp: 'pause', levelup: 'pause', shrine: 'pause', shop: 'pause', boss: 'pause', room: 'flag', rare: 'flag' }, hpPct: 0.35 },
+    line: 'Pauses for every call: low health below 35%, level-ups, shops, bosses and the quest. Flags rooms and rare finds.',
+    alerts: { on: { lowhp: 'pause', levelup: 'pause', shrine: 'pause', shop: 'pause', boss: 'pause', quest: 'pause', room: 'flag', rare: 'flag' }, hpPct: 0.35 },
   },
   {
     id: 'balanced',
     name: 'Balanced',
-    line: 'Pauses for low health below 25%, level-ups and bosses. Flags shops, rooms and rare finds.',
+    line: 'Pauses for low health below 25%, level-ups, bosses and the quest. Flags shops, rooms and rare finds.',
     alerts: DEFAULT_ALERTS,
   },
   {
     id: 'handsoff',
     name: 'Hands-off',
-    line: 'Keeps running: pauses only below 15% health, flags bosses, rooms and rare finds, and lets the AI take level-ups and shops.',
-    alerts: { on: { lowhp: 'pause', levelup: 'off', shrine: 'off', shop: 'off', boss: 'flag', room: 'flag', rare: 'flag' }, hpPct: 0.15 },
+    line: 'Keeps running: pauses only below 15% health, flags bosses, the quest, rooms and rare finds, and lets the AI take level-ups and shops.',
+    alerts: { on: { lowhp: 'pause', levelup: 'off', shrine: 'off', shop: 'off', boss: 'flag', quest: 'flag', room: 'flag', rare: 'flag' }, hpPct: 0.15 },
   },
 ];
 
@@ -168,10 +169,13 @@ export interface AlertMemo {
   bosses: number[];
   rares: number[];
   roomAt: number;
+  /** Bet 014: the quest floor already called out, and whether the relic was. */
+  questAt: number;
+  relic: boolean;
 }
 
 export function newMemo(): AlertMemo {
-  return { low: false, shopAt: 0, pending: null, bosses: [], rares: [], roomAt: 0 };
+  return { low: false, shopAt: 0, pending: null, bosses: [], rares: [], roomAt: 0, questAt: 0, relic: false };
 }
 
 /** The decision kinds the old "wait for my calls" covered, as alerts. */
@@ -221,6 +225,18 @@ export function checkAlerts(game: Game, alerts: Alerts, memo: AlertMemo): AlertH
     memo.bosses.push(boss.id);
     const r = alerts.on.boss;
     if (r !== 'off') hits.push({ id: 'boss', response: r, detail: `a boss: ${game.monsterName(boss)}, depth ${run.depth}` });
+  }
+
+  // Bet 014: arriving on the quest's floor, and the relic coming into sight (once each).
+  if (game.questFloor(run.depth) && memo.questAt !== run.depth) {
+    memo.questAt = run.depth;
+    const r = alerts.on.quest;
+    if (r !== 'off') hits.push({ id: 'quest', response: r, detail: `the quest floor: ${game.quest().short}` });
+  }
+  if (run.floor.relicSeen && run.floor.relic && !memo.relic) {
+    memo.relic = true;
+    const r = alerts.on.quest;
+    if (r !== 'off') hits.push({ id: 'quest', response: r, detail: `the relic in sight: ${game.quest().target ?? 'the relic'}` });
   }
 
   // Bet 011: the hero steps into a special room (once per floor), or a rare item comes into sight.

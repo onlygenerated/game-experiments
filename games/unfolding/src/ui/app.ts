@@ -353,12 +353,10 @@ export class App {
     const run = game.run;
     const p = run.player;
     const w = game.world;
-    const L = game.lex;
     this.teardownPlay();
     this.root.innerHTML = `<div class="screen death-screen victory-screen">
       <span class="eyebrow">${esc(w.name)}</span>
-      <h1>♥ ${esc(p.name)} reached ${esc(L.role('heart'))}</h1>
-      <p class="lede">${esc(L.t('heart.win', { name: p.name }))}</p>
+      ${winHeadHTML(game)}
       <dl class="stats wide">
         <div><dt>Depth</dt><dd>${run.depth}</dd></div>
         <div><dt>Turns</dt><dd>${run.turn}</dd></div>
@@ -917,4 +915,22 @@ export class App {
   stopWatch(why: string | null) { autoplay.stopWatch(this, why); }
   startTravel(target: Pos) { autoplay.startTravel(this, target); }
   stopTravel(why: string | null) { autoplay.stopTravel(this, why); }
+}
+
+/**
+ * The win screen's heading (bet 014): what the quest asked for and that it was
+ * done, "♛ Ines slew Gnawbone, the Rat King". Reach-the-bottom and old-style
+ * worlds keep the Heart's words.
+ */
+function winHeadHTML(game: Game): string {
+  const p = game.run.player;
+  const q = game.world.model ? game.quest() : null;
+  if (q && q.goal !== 'bottom' && game.run.cause) {
+    const did = game.run.cause.replace(/ on (floor|depth) \d+$/, '');
+    return `<h1>♛ ${esc(p.name)} ${esc(did)}</h1>
+      <p class="lede">${esc(q.line.replace(/^Goal: /, 'The quest was to '))} It is done, and the world is won.</p>`;
+  }
+  const L = game.lex;
+  return `<h1>♥ ${esc(p.name)} reached ${esc(L.role('heart'))}</h1>
+      <p class="lede">${esc(L.t('heart.win', { name: p.name }))}</p>`;
 }

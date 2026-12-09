@@ -487,3 +487,7 @@ p.gloss {
     display: none;
   }
 }
+/* Bet 014: the quest chip in the top bar, lit on the quest's floor. */
+.topbar .tb-quest { flex: 0 1 auto; min-width: 2.4em; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line-2); color: var(--muted); }
+.topbar .tb-quest.here { border-color: var(--gold); color: var(--gold); }
+@media (max-width: 480px) { .topbar .tb-quest:not(.here) { display: none; } }

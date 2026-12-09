@@ -3,7 +3,7 @@ import { idx } from '../engine/dungeon.ts';
 import type { Game } from '../engine/game.ts';
 import { T_HEART, T_STAIRS, T_UP, T_WALL, type Floor } from '../engine/types.ts';
 import { alpha, rgb } from './art/color.ts';
-import { drawBossMark, drawFoe, drawGrave, drawHeart, drawHunterMark, drawRareSparkle, drawItem, drawKey, drawLock, drawMerchant, drawPlayer, drawSchism, drawShrine, drawStairs, foeGlow, foeRadius, glow, playerGlow, type FoePose, type PlayerLook } from './art/sprites.ts';
+import { drawBossMark, drawFoe, drawGrave, drawHeart, drawHunterMark, drawRareSparkle, drawRelic, drawItem, drawKey, drawLock, drawMerchant, drawPlayer, drawSchism, drawShrine, drawStairs, foeGlow, foeRadius, glow, playerGlow, type FoePose, type PlayerLook } from './art/sprites.ts';
 import { drawProp, drawWallProp, strataPalette, stratum, type PropKind } from './art/strata.ts';
 import { drawDecor, drawFloor, drawHazard, drawWall, palette, tileHash } from './art/tiles.ts';
 import { foeTraits, type FoeTraits } from './art/traits.ts';
@@ -37,6 +37,7 @@ export const COLORS = {
   hunter: '#ff4d4d',
   boss: '#ffc83d',
   rare: '#ff8cf2',
+  relic: '#ffe08a',
   /** The trail aimed harm leaves, and the auto-target marker. */
   shot: '#ffe7a3',
   target: '#ff8a7a',
@@ -521,6 +522,8 @@ export class Renderer {
       if (f.tiles[idx(f, st.x, st.y)] === T_STAIRS && remembered(st.x, st.y)) drawLock(ctx, cx(st.x) - c / 2, cy(st.y) - c / 2, c, COLORS.stairs);
       if (remembered(f.key.x, f.key.y)) drawKey(ctx, cx(f.key.x), cy(f.key.y), c, COLORS.key, t, still);
     }
+    // Bet 014: the quest relic, once seen.
+    if (f.relic && remembered(f.relic.x, f.relic.y)) drawRelic(ctx, cx(f.relic.x), cy(f.relic.y), c, COLORS.relic, t, still);
     for (const g of game.floorGraves()) {
       if (remembered(g.x, g.y)) drawGrave(ctx, cx(g.x), cy(g.y), c, COLORS.grave, g.looted);
     }
