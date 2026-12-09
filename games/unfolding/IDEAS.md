@@ -2,7 +2,8 @@
 
 Candidate bets, captured as Phil suggests them. Not active: an idea becomes a bet only when Phil
 says so (see [bets/README.md](bets/README.md)), and [PLAN.md](PLAN.md) holds at most three
-active bets. Newest at the bottom.
+active bets. Newest at the bottom. A status line in italics under an idea's title says if it was promoted,
+built or overtaken.
 
 Each entry: Phil's words, a short read of the idea, prior art (game, how it works there, link;
 every game also gets an entry in [docs/game-library.md](../../docs/game-library.md)),
@@ -112,6 +113,7 @@ morphology of the map — rooms/corridors/mazes/caverns, etc."
   reward a ranged one). Cheap to try: switching caverns back on per world is mostly a flag.
 
 ## I-04 Live stats while the AI plays
+*Built 2026-12-07 (Watch's live stats card).*
 *Added 2026-12-07, from bet 003's play test.* Phil: "It might also help to have some kind of
 dashboard or status display while the AI is playing for you to surface something about how
 successful the AI is, like current average damage, or average health level over a running
@@ -143,6 +145,7 @@ window of time, or percent of pack weight filled."
   under each row (remembered per browser), as Phil asked.
 
 ## I-05 Live mini view on each world card
+*Built 2026-12-08 (PR 34).*
 *Added 2026-12-08.* Phil: "Would it be possible to show a cropped view of each character playing
 in a small box for each world card on the simultaneous dashboard? I'd like to give an idea of
 what's happening to make it interesting to watch, but not sure if that would be too processor
@@ -188,6 +191,7 @@ intensive."
   four-world measurement above leaves headroom.
 
 ## I-06 Alerts: when a live world calls you
+*Promoted 2026-12-08 to bet [007](bets/007-alerts.md).*
 *Added 2026-12-08, from bet 006's play test.* Phil: "We will need to do more investigations to
 find the best places to bring in the player for decisions. I think we should have some settings
 per world that determine when the player is notified to make a decision, or when the game should
@@ -228,6 +232,7 @@ criteria, a 4th setup page."
   quiet worlds run.
 
 ## I-07 Floor types that vary by floor
+*Being built 2026-12-08 (floor types and bosses threads).*
 *Added 2026-12-08, from bet 008's play test.* Phil: "I very much like the maze level type. I
 would suggest adding to our to-do to create more varieties of level types, and they should
 sometimes vary from level to level. Maybe these level types have probabilities like the
@@ -252,3 +257,96 @@ it should be just one type of floor with varying probability."
 - **Fits:** Grows straight out of 008 (descriptors tilt shares). Suggested as the next bet: the
   Maze is the part Phil liked most, and this multiplies it.
 - **Status:** became [bet 009](bets/009-floor-types.md) (2026-12-08).
+
+## Priorities (groomed 2026-12-08)
+After the current builds (bet 007 Alerts, bet 008 world variables with floor types and bosses):
+1. **I-15 Start and home screens from the ground up** (Phil, 2026-12-08: next highest priority).
+2. **I-10 World goals and side quests**: gives portals (bet 005) a reason.
+3. **I-11 Highlights speed** (Phil's idea): small UI job, makes live worlds watchable.
+4. **I-08 Throwing**, then **I-09 Identification** (both parked by bet 008).
+Then I-12, I-13, I-14, I-02 (after portals). I-01, I-04, I-05 built; I-03 overtaken; I-06, I-07
+promoted.
+
+## I-08 Throwing
+*Added 2026-12-08 (grooming); parked by bet 008 ("wanted later; Sleeping comes back with it").*
+- **Idea:** throw items at foes: darts and stones for ranged chip damage, harmful potions
+  (Sleeping, later fire or poison) that burst on impact. Gives potions a second use and the
+  AI's Behaviour a new choice.
+- **Prior art:**
+  - Brogue — "malevolent" potions (incineration, darkness, creeping death) are meant to be
+    thrown, and darts and javelins are ordinary thrown weapons ([RogueBasin](https://www.roguebasin.com/index.php/Brogue)).
+  - Dungeon Crawl Stone Soup — a Throwing skill for darts, boomerangs and javelins, with
+    special darts (curare, poison) ([wiki](https://en.wikipedia.org/wiki/Dungeon_Crawl_Stone_Soup)).
+- **Streams:** mechanics (throw action, hit and splash), UI (aim on the map, a throw button).
+
+## I-09 Identification
+*Added 2026-12-08 (grooming); parked by bet 008 (potions labelled for now).*
+- **Idea:** potions start unlabelled, with appearances shuffled per world; drinking (or a
+  scroll, or a character's skill) names them for that world. Fits "hidden until discovered".
+- **Prior art:**
+  - NetHack — potion appearances are shuffled every game; you learn them by use, price or
+    identify scrolls ([wiki](https://nethackwiki.com/wiki/Potion)).
+  - Brogue — unknown potions and scrolls; the game shows how many of each kind remain, so you
+    can reason about what's left ([RogueBasin](https://www.roguebasin.com/index.php/Brogue)).
+- **Streams:** mechanics (per-world appearances, known set), UI (unknown names, notes).
+
+## I-10 World goals and side quests
+*Added 2026-12-08 (grooming).*
+- **Idea:** the world's Goal (fixed at "Reach the bottom" in bet 008) gets other values: slay
+  the boss, fetch a relic, rescue someone. Side quests from a character met on a floor add
+  optional detours. A quest the home hero can't finish is what portals (bet 005) bring help for.
+- **Prior art:**
+  - Shattered Pixel Dungeon / Pixel Dungeon — one quest-giver per region (Ghost, Wandmaker,
+    Blacksmith, Imp), each with a small task and a choice of reward
+    ([NPCs](https://pixeldungeon.fandom.com/wiki/NPC)).
+  - Caves of Qud — named quests from villages and factions on top of the open run
+    ([wiki](https://en.wikipedia.org/wiki/Caves_of_Qud)).
+- **Streams:** mechanics (goal descriptor, quest state), UI (goal on the world card, progress).
+
+## I-11 Highlights speed
+*Added 2026-12-08 (grooming). Phil: "I like the highlight speed idea... I already had that idea
+previously."*
+- **Idea:** live worlds race through quiet stretches (walking, empty rooms) and drop to a
+  watchable speed for fights, finds, new floors and alerts, so the mini views show the moments
+  that matter.
+- **Prior art:** Football Manager — match highlight levels (key, extended, comprehensive, full
+  match) choose which moments you watch; the rest is simulated
+  ([guide](https://ggrecon.com/guides/football-manager-2024-change-highlights)).
+- **Streams:** UI (Watch/dashboard speed), small mechanics (an "interesting now" signal).
+
+## I-12 Worlds that run while you're away
+*Added 2026-12-08 (grooming).*
+- **Idea:** worlds stop when you leave today. Instead, on return, live worlds catch up
+  headlessly for the time away (capped), then show a "while you were gone" summary; alerts
+  that would have paused a world stop it at that moment.
+- **Prior art:** Melvor Idle — skills keep training while the game is closed, with a summary on
+  return ([Steam](https://store.steampowered.com/app/1267910/melvor_idle)); Cookie Clicker —
+  offline baking once unlocked.
+- **Streams:** mechanics (headless catch-up), UI (summary).
+
+## I-13 A story card when a world ends
+*Added 2026-12-08 (grooming); was "Run stories" in PLAN.md's Next up.*
+- **Idea:** when a world's hero falls or wins, a short illustrated story of its key moments
+  (first kill, near-death, the boss, the rare find) instead of a stat line.
+- **Prior art:** Wildermyth — each hero's run is told as comic panels with procedurally
+  written scenes ([site](https://wildermyth.com/)).
+- **Streams:** mechanics (an event journal), UI (the card).
+
+## I-14 Daily world
+*Added 2026-12-08 (grooming).*
+- **Idea:** one shared world seed each day: same descriptors and scales for everyone, one hero,
+  one try.
+- **Prior art:** Slay the Spire Daily Climb (one seeded run a day with modifiers); Spelunky's
+  daily challenge (one attempt per day).
+- **Streams:** mechanics (date seed), UI (home entry). Note: no backend, so no shared
+  leaderboard.
+
+## I-15 Start and home screens from the ground up
+*Added 2026-12-08. Top priority.* Phil: "Another item is updating the overview page UI. I have
+some ideas, but let's make the next highest priority idea that you carefully evaluate the
+current starting and overview UI and suggest how this should work, from the ground up given our
+current game features."
+- **Idea:** review the title, home (Your worlds, pinned live cards), Create and the four setup
+  screens against what the game is now (world variables, one hero per world, three live,
+  alerts), then propose a clean flow. Proposal in progress in this thread.
+- **Streams:** UI.
