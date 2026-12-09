@@ -41,6 +41,37 @@ export const DEFAULT_ALERTS: Alerts = {
   hpPct: 0.25,
 };
 
+/**
+ * Three starting points for a world's alerts (Phil, 2026-12-09), like Behaviour's
+ * presets: tap one, then change any alert under it.
+ */
+export type AlertPresetId = 'handson' | 'balanced' | 'handsoff';
+export const ALERT_PRESETS: { id: AlertPresetId; name: string; line: string; alerts: Alerts }[] = [
+  {
+    id: 'handson',
+    name: 'Hands-on',
+    line: 'Pauses for every call: low health below 35%, level-ups, shops and bosses. Flags rooms and rare finds.',
+    alerts: { on: { lowhp: 'pause', levelup: 'pause', shrine: 'pause', shop: 'pause', boss: 'pause', room: 'flag', rare: 'flag' }, hpPct: 0.35 },
+  },
+  {
+    id: 'balanced',
+    name: 'Balanced',
+    line: 'Pauses for low health below 25%, level-ups and bosses. Flags shops, rooms and rare finds.',
+    alerts: DEFAULT_ALERTS,
+  },
+  {
+    id: 'handsoff',
+    name: 'Hands-off',
+    line: 'Keeps running: pauses only below 15% health, flags bosses, rooms and rare finds, and lets the AI take level-ups and shops.',
+    alerts: { on: { lowhp: 'pause', levelup: 'off', shrine: 'off', shop: 'off', boss: 'flag', room: 'flag', rare: 'flag' }, hpPct: 0.15 },
+  },
+];
+
+/** Which preset these alerts match, or null once one has been changed by hand. */
+export function alertPresetOf(a: Alerts): AlertPresetId | null {
+  return ALERT_PRESETS.find((p) => p.alerts.hpPct === a.hpPct && ALERT_IDS.every((id) => id === 'shrine' || p.alerts.on[id] === a.on[id]))?.id ?? null;
+}
+
 const DEFAULTS_KEY = 'unfolding.alerts.defaults.v1';
 const WORLDS_KEY = 'unfolding.alerts.worlds.v1';
 
