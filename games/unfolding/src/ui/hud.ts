@@ -1,5 +1,6 @@
 import { itemLabel } from '../engine/content.ts';
 import type { TileInfo } from './describe.ts';
+import { aboutWorldHTML } from './world-view.ts';
 import { OPTION_DEFS, type OptionDef, type Options } from './options.ts';
 import { CLEAVE_COST, MEND_COST, xpNeeded, type Game } from '../engine/game.ts';
 import { BALANCE } from '../engine/balance.ts';
@@ -111,7 +112,8 @@ export function sidebarHTML(game: Game, fresh: ReadonlySet<string>): string {
   if (game.has('hunger'))
     vitals += bar(L.t('hud.satiety'), p.satiety, MAX_SATIETY, p.satiety < 100 ? 'food low' : 'food', L.t(p.satiety <= 0 ? 'hud.starving' : p.satiety < MAX_SATIETY / 2 ? 'hud.hungry' : 'hud.fed'), L.roleGloss('satiety'));
   if (game.has('growth')) vitals += bar(L.t('hud.level', { n: p.level }), p.xp, xpNeeded(p.level, game.ctx), 'xp', L.t('hud.xp', { n: p.xp, max: xpNeeded(p.level, game.ctx) }), L.roleGloss('xp'));
-  if (game.has('peril')) vitals += meansHTML(game);
+  // Means of Harm is an old-style world's choice; a world with scales always strikes.
+  if (game.has('peril') && !game.world.model) vitals += meansHTML(game);
   out.push(section('core', esc(p.name), vitals, fresh, 'stats'));
 
   if (game.has('growth') || game.has('arms')) {
@@ -256,7 +258,7 @@ export function topbarHTML(game: Game, look: boolean): string {
     ${game.stats.maxMana > 0 ? `<span data-cmd="stats" role="button" tabindex="0" class="tb-mana" title="${esc(L.t('hud.mana'))}" aria-label="${esc(L.t('hud.mana'))}">${game.run.player.mana}/${game.stats.maxMana}</span>` : ''}
     <span class="spacer"></span>
     <button data-cmd="look" class="ghost tb-look${look ? ' on' : ''}" aria-pressed="${look}">Look <kbd>;</kbd></button>
-    ${game.world.rules.length ? '<button data-cmd="codex" class="ghost tb-codex">Codex <kbd>C</kbd></button>' : ''}
+    ${game.world.model ? '<button data-cmd="codex" class="ghost tb-codex">World <kbd>C</kbd></button>' : game.world.rules.length ? '<button data-cmd="codex" class="ghost tb-codex">Codex <kbd>C</kbd></button>' : ''}
     <button data-cmd="help" class="ghost tb-keys">Keys <kbd>?</kbd></button>
     <button data-cmd="options" class="ghost tb-options" aria-label="Options"><span class="tb-long">Options <kbd>O</kbd></span><span class="tb-short" aria-hidden="true">⚙</span></button>
     <button data-cmd="dash-home" class="ghost tb-leave" aria-label="Back home"><span class="tb-long">‹ Home</span><span class="tb-short" aria-hidden="true">‹ Home</span></button>`;
@@ -374,6 +376,7 @@ export function bannerHTML(id: RuleId, how: 'shrine' | 'mastery' | 'milestone', 
 }
 
 export function codexHTML(world: World, L: Lexicon): string {
+  if (world.model) return aboutWorldHTML(world);
   const active = RULE_ORDER.filter((r) => world.rules.includes(r));
   // Only name rules that have already shown themselves somewhere this world has reached.
   const front = frontier(new Set(world.rules), { depth: Math.max(1, world.deepest), emergence: world.emergence ?? {}, pool: world.genome?.pool });
@@ -399,10 +402,18 @@ export function codexHTML(world: World, L: Lexicon): string {
 }
 
 export function helpHTML(L: Lexicon = lexiconOf(DEFAULT_PREMISE)): string {
-  return `<div class="modal help" role="dialog" aria-label="Keys">
-    <header class="modal-head"><h1>Keys</h1></header>
-    <dl class="keys">
-      <div><dt>Arrows · hjkl yubn · numpad</dt><dd>Move / attack (walk into a foe)</dd></div>
+  return `<div class="modal help" role="dialog" aria-label="Controls">
+    <header class="modal-head"><h1>Controls</h1></header>
+    <dl class="keys touch-keys">
+      <div><dt>Tap the map</dt><dd>Walk there, or attack a monster beside you. You stop if a monster appears or you're hurt</dd></div>
+      <div><dt>Tap yourself</dt><dd>Wait a turn, or take the stairs you're on</dd></div>
+      <div><dt>Press and hold</dt><dd>Describe that spot</dd></div>
+      <div><dt>Drag the map</dt><dd>Look around; your next move recenters</dd></div>
+      <div><dt>Pinch · tap with two fingers</dt><dd>Zoom · switch between the whole floor and a close-up</dd></div>
+    </dl>
+    <h2 class="key-head">Keyboard</h2>
+    <dl class="keys board-keys">
+      <div><dt>Arrows · hjkl yubn · numpad</dt><dd>Move / attack (walk into a monster)</dd></div>
       <div><dt>. · 5 · Space</dt><dd>Wait a turn</dd></div>
       <div><dt>&gt; · &lt; · Enter</dt><dd>Go down / up stairs (Enter takes whichever you're on)</dd></div>
       <div><dt>q / e</dt><dd>${esc(L.t('help.use'))}</dd></div>
@@ -411,14 +422,9 @@ export function helpHTML(L: Lexicon = lexiconOf(DEFAULT_PREMISE)): string {
       <div><dt>g · ,</dt><dd>Pick up what's here</dd></div>
       <div><dt>; · v</dt><dd>Look: inspect any tile (arrows move the cursor, Esc leaves)</dd></div>
       <div><dt>m · mouse wheel</dt><dd>Map: switch between the whole floor and a close-up · zoom</dd></div>
-      <div><dt>c</dt><dd>Codex</dd></div>
+      <div><dt>c</dt><dd>About this world</dd></div>
       <div><dt>o</dt><dd>Options</dd></div>
-      <div><dt>Tap the map</dt><dd>Walk there (one step if it's next to you, or attack a foe beside you); stops if a foe appears or you're hurt. Tap yourself to wait or take the stairs. In Look mode, inspect it</dd></div>
-      <div><dt>Drag the map</dt><dd>Look around; your next move recenters</dd></div>
-      <div><dt>Press and hold the map</dt><dd>Describe that tile</dd></div>
-      <div><dt>Pinch the map · tap with two fingers</dt><dd>Zoom · switch between the whole floor and a close-up</dd></div>
     </dl>
-    <p class="muted small">${L.t('help.legend')}</p>
     <footer><button data-cmd="dismiss" class="primary"><kbd>Esc</kbd> Close</button></footer>
   </div>`;
 }

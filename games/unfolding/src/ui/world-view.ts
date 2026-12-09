@@ -145,3 +145,21 @@ export function worldLineHTML(m: WorldModel): string {
   ].join('');
   return `<span class="wl-words">${esc(words)}</span>${chips ? `<ul class="wl-chips">${chips}</ul>` : ''}`;
 }
+
+/**
+ * The in-game World sheet (copy report 2026-12-09): for a world with scales, what
+ * used to be the Codex of rules. Goal, descriptors, twists, what's unusual, every scale.
+ */
+export function aboutWorldHTML(w: World): string {
+  const m = w.model!;
+  const c = worldCard(m);
+  return `<div class="modal codex about-world" role="dialog" aria-label="About this world">
+    <header class="modal-head"><span class="eyebrow">${esc(w.name)}</span><h1>About this world</h1></header>
+    ${questHTML(questOf(w))}
+    ${descriptorsHTML(c, true)}
+    ${flagsHTML(c)}
+    ${outliersHTML(c)}
+    ${allScalesHTML(c)}
+    <footer><button data-cmd="dismiss" class="primary"><kbd>Esc</kbd> Close</button></footer>
+  </div>`;
+}
