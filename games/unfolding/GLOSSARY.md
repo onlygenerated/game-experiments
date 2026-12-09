@@ -26,5 +26,5 @@ Rules for every line a player reads (from the copy report, 2026-12-09):
 | live / Go live / Pause / Resume | Run, Pin, Stop | A world the AI plays on the home screen. "Let the AI choose" answers a decision; "Carry on" dismisses any other call |
 | normal (50) | usual, the usual game | Scales run 0–100, 50 is normal |
 | gold | currency, coin | |
-| HP, mana, XP, level | lvl, ✦ on its own | |
+| HP, MP (mana), XP, level | lvl, ✦ on its own | The top bar reads "HP 22/22" and "MP 6/6"; abilities say "2 mana" |
 | scale | rule, dial | Rules and dials are the retired system; world variables are scales |

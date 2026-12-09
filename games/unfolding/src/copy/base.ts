@@ -291,6 +291,7 @@ export const BASE_TEXT = {
   'hud.hp': '{hp}',
   'hud.hpOf': '{hp} {n}/{max}',
   'hud.mana': '{Mana}',
+  'hud.mpOf': 'MP',
   'hud.manaCost': '{n} {mana}',
   'hud.satiety': '{Satiety}',
   'hud.starving': '{Starving}',

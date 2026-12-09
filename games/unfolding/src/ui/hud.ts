@@ -234,7 +234,7 @@ export function spellsHTML(game: Game, isNew: boolean, keys: boolean): string {
     const afford = p.mana >= cost;
     const name = L.t(id === 'cleave' ? 'ability.cleave' : 'ability.mend');
     return `<button data-cmd="ability" data-ability="${id}" class="spell spell-${id}${afford && ready ? ' ready' : ''}${isNew ? ' new' : ''}"${afford ? '' : ' aria-disabled="true"'} title="${esc(`${name} · ${L.t('hud.manaCost', { n: cost })}`)}">
-      <span class="spell-orb">${SPELL_ICON[id]}<span class="spell-cost">${cost}</span></span><span class="spell-name">${esc(name)}${keys ? ` <kbd>${key}</kbd>` : ''}</span></button>`;
+      <span class="spell-orb">${SPELL_ICON[id]}<span class="spell-cost">${cost}</span></span><span class="spell-name">${esc(name)}${keys ? ` <kbd>${key}</kbd>` : ''}<small class="spell-need">${esc(L.t('hud.manaCost', { n: cost }))}</small></span></button>`;
   };
   return spell('cleave', CLEAVE_COST, adjacent, 'Z') + spell('mend', MEND_COST, hurt, 'X');
 }
@@ -255,7 +255,7 @@ export function topbarHTML(game: Game, look: boolean): string {
     <span class="tb-heir">${esc(run.player.name)}</span>
     <span class="tb-depth">${esc(L.t('hud.depth', { n: run.depth }))}${floorNameHTML(game)}</span>${questChipHTML(game)}${game.testing ? '<span class="tb-testing" title="Testing mode is on (Options)">Testing</span>' : ''}
     ${game.has('peril') ? `<span data-cmd="stats" role="button" tabindex="0" class="tb-hp${run.player.hp <= game.stats.maxHp / 3 ? ' low' : ''}"><span class="tb-heart" aria-hidden="true"></span><span class="tb-hp-text">${esc(L.t('hud.hpOf', { n: Math.max(0, run.player.hp), max: game.stats.maxHp }))}</span><span class="tb-hp-bar" aria-hidden="true"><span style="width:${Math.max(0, Math.min(100, (run.player.hp / game.stats.maxHp) * 100)).toFixed(0)}%"></span></span></span>` : ''}
-    ${game.stats.maxMana > 0 ? `<span data-cmd="stats" role="button" tabindex="0" class="tb-mana" title="${esc(L.t('hud.mana'))}" aria-label="${esc(L.t('hud.mana'))}">${game.run.player.mana}/${game.stats.maxMana}</span>` : ''}
+    ${game.stats.maxMana > 0 ? `<span data-cmd="stats" role="button" tabindex="0" class="tb-mana" title="${esc(L.t('hud.mana'))}" aria-label="${esc(L.t('hud.mana'))}">${esc(L.t('hud.mpOf'))} ${game.run.player.mana}/${game.stats.maxMana}</span>` : ''}
     <span class="spacer"></span>
     <button data-cmd="look" class="ghost tb-look${look ? ' on' : ''}" aria-pressed="${look}">Look <kbd>;</kbd></button>
     ${game.world.model ? '<button data-cmd="codex" class="ghost tb-codex">World <kbd>C</kbd></button>' : game.world.rules.length ? '<button data-cmd="codex" class="ghost tb-codex">Codex <kbd>C</kbd></button>' : ''}

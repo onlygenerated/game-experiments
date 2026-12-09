@@ -196,6 +196,7 @@ const TEXT: Record<MessageKey, string> = {
   'hud.hp': 'HP',
   'hud.hpOf': 'HP {n}/{max}',
   'hud.mana': 'Mana',
+  'hud.mpOf': 'MP',
   'hud.manaCost': '{n} mana',
   'hud.satiety': 'Satiety',
   'hud.starving': 'Starving',
