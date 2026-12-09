@@ -23,8 +23,6 @@ and [phil-taste](../../docs/reference/phil-taste.md). Mobile first. Last scored 
 | # | Bet | Stream | Status |
 |---|---|---|---|
 | 007 | [Alerts: when a live world calls you](bets/007-alerts.md) | UI | Building: per-world Pause/Flag alerts (low health, shop, level-up, shrine), Alerts setup screen, Edit setup, defaults in Options |
-| 008 | [World variables](bets/008-world-variables.md) | mechanics, UI | Played: first time Phil felt like playing; loves Maze. Keep suggested; next: [I-07 floor types by floor](IDEAS.md) |
-| 009 | [Floor types that vary by floor](bets/009-floor-types.md) | mechanics, UI | Building: six floor types, each floor rolls its own from world odds (slice 1 built); UI: floor mix on the card |
 | 010 | [Bosses](bets/010-bosses.md) | mechanics, UI | Building: a Ruling-family boss guards the stairs on every 5th floor and the Heart; the AI fights or slips past; `boss` event for Alerts |
 | 011 | [Special rooms and rare items](bets/011-special-rooms-and-rare-items.md) | mechanics, UI | Building: treasury, armoury, larder, den; Masterwork gear (slice 1 built); UI: Special room and Rare item alerts |
 | 012 | [Home screen: what needs me right now?](bets/012-home-screen.md) | UI | Building: quick fixes (Go live, a live world shows once, setup tabs on one line, stale words gone), compact rows that open a world page, finished worlds folded, Needs you at the top, compact live tiles, Create as a reveal (Reroll, Keep), Hero with a name, Habits; next Phil plays it |
@@ -53,6 +51,8 @@ Unranked candidates live in [IDEAS.md](IDEAS.md); bugs and minor fixes in [BACKL
 | 003 | [Full rulebook from the start](bets/003-full-rulebook-from-the-start.md) | Keep: worlds read as different on the opening card; whether levels change play needs longer play |
 | 004 | [Characters that fit worlds](bets/004-characters-that-fit-worlds.md) | Reshape into 005: characters, fit badges and Behaviour stay; replaying a world with other characters dropped; visitors through portals instead |
 | 006 | [Many worlds at once](bets/006-many-worlds-at-once.md) | Keep: satisfying to watch; when to call the player needs work (I-06 Alerts). Built: home of worlds, approve a hero, pin up to 3, look-in, take control, decisions that wait |
+| 008 | [World variables](bets/008-world-variables.md) | Keep: the first version Phil wanted to play himself; Maze a favourite, floor variety next (009) |
+| 009 | [Floor types that vary by floor](bets/009-floor-types.md) | Keep: each floor rolls its own type from the world's odds |
 
 Before bets: Phases 0–3 of the [old roadmap](archive/ROADMAP-2026-12.md), the branch
 simulator, run batches and expeditions, phone UI, illustrated map, Watch mode.
