@@ -6,7 +6,7 @@
  * hero is built. No DOM here, so it can be tested.
  */
 import type { Game } from '../engine/game.ts';
-import { SPECIAL_WORDS } from '../theme/world-text.ts';
+import { SPECIAL_WORDS } from '../copy/world-text.ts';
 import type { KV } from '../engine/world.ts';
 
 export type AlertId = 'lowhp' | 'levelup' | 'shrine' | 'shop' | 'boss' | 'quest' | 'room' | 'rare';

@@ -9,7 +9,7 @@ import { T_FLOOR, T_WALL, type Floor, type Monster, type MonsterKind, type RuleI
 import { newWorld, rollHarm } from '../engine/world.ts';
 import { HARMS, type HarmId } from '../rules/harm.ts';
 import { ctxOf, derive } from '../rules/rules.ts';
-import { PREMISES } from '../theme/lexicon.ts';
+import { PREMISES } from '../copy/lexicon.ts';
 
 /** A walled box, open inside, with optional extra wall tiles. */
 function arena(w: number, h: number, walls: [number, number][] = []): Floor {

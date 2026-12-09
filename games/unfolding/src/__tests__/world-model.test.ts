@@ -20,7 +20,7 @@ import {
   withModelOverrides,
   worldSheet,
 } from '../rules/world-model.ts';
-import { worldCard, worldLines } from '../theme/world-text.ts';
+import { worldCard, worldLines } from '../copy/world-text.ts';
 import { botAction } from './bot.ts';
 
 describe('world variables (bet 008)', () => {

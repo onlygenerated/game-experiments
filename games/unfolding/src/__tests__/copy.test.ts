@@ -6,11 +6,11 @@ import { Game } from '../engine/game.ts';
 import type { RuleId, World } from '../engine/types.ts';
 import { memoryKV, migrateWorld, newWorld, Store, WORLD_VERSION } from '../engine/world.ts';
 import { eligible, frontier, repealable, RULE_ORDER, RULES } from '../rules/rules.ts';
-import { BASE_TEXT, MEANS_ROLES, MEANS_THEMED_KEYS, ROLE_KEYS, THEMED_KEYS, type MessageKey } from '../theme/base.ts';
+import { BASE_TEXT, MEANS_ROLES, MEANS_THEMED_KEYS, ROLE_KEYS, THEMED_KEYS, type MessageKey } from '../copy/base.ts';
 import { HARMS } from '../rules/harm.ts';
-import { fill, lexiconFor, lexiconOf, placeholders, PREMISES, ROLLABLE } from '../theme/lexicon.ts';
-import { OLD_STONE } from '../theme/old-stone.ts';
-import type { PremiseId } from '../theme/premise.ts';
+import { fill, lexiconFor, lexiconOf, placeholders, PREMISES, ROLLABLE } from '../copy/lexicon.ts';
+import { OLD_STONE } from '../copy/old-stone.ts';
+import type { PremiseId } from '../copy/premise.ts';
 
 /** Call-site values a message may use: whatever its base or Old Stone template uses that isn't a built-in. */
 const BUILTIN = new Set<string>([...ROLE_KEYS, 'ember', 'frost', 'foes_rat', 'foes_bat', 'foes_goblin', 'foes_slime']);
@@ -270,9 +270,9 @@ describe('world genome and the rule graph', () => {
 
 describe('modifiers are numbers (DECISIONS 2026-12-08)', () => {
   it('rule and character text has no wordy multipliers', async () => {
-    const { BASE_RULE_TEXT } = await import('../theme/base.ts');
-    const { OLD_STONE } = await import('../theme/old-stone.ts');
-    const { CHARACTER_WORDS } = await import('../theme/characters-text.ts');
+    const { BASE_RULE_TEXT } = await import('../copy/base.ts');
+    const { OLD_STONE } = await import('../copy/old-stone.ts');
+    const { CHARACTER_WORDS } = await import('../copy/characters-text.ts');
     const text = JSON.stringify([BASE_RULE_TEXT, OLD_STONE.rules, CHARACTER_WORDS]);
     expect(text).not.toMatch(/half again|twice|double|triple|thrice|a quarter|a third|half as|half the|eats for two/i);
   });

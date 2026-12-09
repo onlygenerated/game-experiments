@@ -2,7 +2,7 @@
  * Starting characters (bet 004): four heroes with different stats and a trait
  * that makes some world scales matter more to them (bet 008), so the same
  * world is easy for one and brutal for another. No player-visible words here: names and lines live in
- * theme/characters-text.ts.
+ * copy/characters-text.ts.
  *
  * Every character has 10 stat points (the old hero had 9, all at 3). Stats
  * matter through Growth (VIT for HP, STR for damage and Weight, AGI for
@@ -41,7 +41,7 @@ export interface CharacterDef {
 }
 
 /**
- * Each trait's numbers, in one place so the words in theme/characters-text.ts
+ * Each trait's numbers, in one place so the words in copy/characters-text.ts
  * quote them and can't drift from what the trait does.
  */
 export const TRAIT = {

@@ -11,7 +11,7 @@ const files = (dir: string): string[] =>
   readdirSync(join(SRC, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : e.name.endsWith('.ts') ? [join(dir, e.name)] : []));
 
 describe('layers', () => {
-  for (const dir of ['engine', 'rules', 'theme']) {
+  for (const dir of ['engine', 'rules', 'copy']) {
     it(`${dir}/ never imports from ui/`, () => {
       const bad = files(dir).filter((f) => /from '(\.\.\/)+ui\//.test(readFileSync(join(SRC, f), 'utf8')));
       expect(bad).toEqual([]);

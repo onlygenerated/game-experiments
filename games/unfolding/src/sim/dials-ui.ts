@@ -9,7 +9,7 @@ import type { RuleId } from '../engine/types.ts';
 import { CLASSIC_LOOK, newWorld } from '../engine/world.ts';
 import { Game as GameClass } from '../engine/game.ts';
 import { DIAL_CATALOGUE, DIALLED, LEVEL_NAME, levelOf } from '../rules/dials.ts';
-import { ALMANAC_WORDS, DIAL_WORDS } from '../theme/dials-text.ts';
+import { ALMANAC_WORDS, DIAL_WORDS } from '../copy/dials-text.ts';
 import { RULE_ORDER } from '../rules/rules.ts';
 import { explorerAction } from '../__tests__/bot.ts';
 

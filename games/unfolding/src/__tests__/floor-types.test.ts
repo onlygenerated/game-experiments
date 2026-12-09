@@ -5,7 +5,7 @@ import { Rng } from '../engine/rng.ts';
 import { T_WALL, type World } from '../engine/types.ts';
 import { createWorld, memoryKV, migrateWorld, Store } from '../engine/world.ts';
 import { centreOf, FLOOR_TYPE_IDS, floorTypeAt, neutralModel, rollModel, withModelOverrides } from '../rules/world-model.ts';
-import { floorMixWords, worldCard } from '../theme/world-text.ts';
+import { floorMixWords, worldCard } from '../copy/world-text.ts';
 import { explorerAction } from './bot.ts';
 
 describe('floor types that vary by floor (I-07)', () => {

@@ -3,7 +3,7 @@ import { T_UP, type Pos } from '../engine/types.ts';
 import type { RuleId, World } from '../engine/types.ts';
 import { defaultKV, heirName, Store } from '../engine/world.ts';
 import { repealable, RULE_ORDER } from '../rules/rules.ts';
-import { lexiconFor } from '../theme/lexicon.ts';
+import { lexiconFor } from '../copy/lexicon.ts';
 import { describeTile } from './describe.ts';
 import { aims, type HarmId } from '../rules/harm.ts';
 import {

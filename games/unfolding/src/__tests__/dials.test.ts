@@ -7,7 +7,7 @@ import type { RuleId, World } from '../engine/types.ts';
 import { CLASSIC_LOOK, createWorld, newWorld, worldOptsFromUrl } from '../engine/world.ts';
 import { ctxOf, derive } from '../rules/rules.ts';
 import { DIAL, DIAL_CATALOGUE, DIALLED, levelOf } from '../rules/dials.ts';
-import { DIAL_WORDS } from '../theme/dials-text.ts';
+import { DIAL_WORDS } from '../copy/dials-text.ts';
 
 const ALL: RuleId[] = ['halls', 'peril', 'things', 'growth', 'arms', 'durability', 'weight', 'elements', 'darkness', 'hunger', 'arcana', 'commerce'];
 

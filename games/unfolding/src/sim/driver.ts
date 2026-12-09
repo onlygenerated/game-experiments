@@ -16,8 +16,8 @@ import { derive, frontier, eligible, emergenceOf, previewLevel, previewRule, RUL
 import { createWorld, type WorldOpts } from '../engine/world.ts';
 import { NEUTRAL, withOverrides, type Almanac } from '../engine/almanac.ts';
 import { isDialled } from '../rules/dials.ts';
-import { DIAL_WORDS } from '../theme/dials-text.ts';
-import { lexiconFor } from '../theme/lexicon.ts';
+import { DIAL_WORDS } from '../copy/dials-text.ts';
+import { lexiconFor } from '../copy/lexicon.ts';
 
 // ---------------------------------------------------------------------------
 // Intents: what the simulator offers instead of walking.
