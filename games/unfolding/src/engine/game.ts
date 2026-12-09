@@ -47,8 +47,8 @@ import { SPACE, SPACES, TIME, TIMES } from '../rules/axioms.ts';
 import { dial, isDialled, levelOf, rulebookRows, type Level } from '../rules/dials.ts';
 import { dialMessage, gauge } from '../copy/dials-text.ts';
 import { thirdPerson } from '../copy/voice.ts';
-import { mapFloor, SCROLL_IDS, SCROLLS } from './scrolls.ts';
-import { scrollMessage } from '../copy/scrolls-text.ts';
+import { mapFloor, scrollLabels, SCROLL_IDS, SCROLLS, type ScrollId } from './scrolls.ts';
+import { SCROLL_LABELS, scrollMessage, withScrollNames } from '../copy/scrolls-text.ts';
 import { ENCHANT_NOTES, enchantMessage } from '../copy/enchant-text.ts';
 import { ENCHANTS, rollEnchant } from './enchantments.ts';
 import { BOSS_NAMES, bossMessage, questLine, questMessage, questTarget, flagMessage, FLOOR_TYPE_WORDS, potionMessage, RARE_WORDS, SPECIAL_WORDS, worldLines } from '../copy/world-text.ts';
@@ -206,7 +206,7 @@ export class Game implements RuleHost {
   constructor(world: World, run: RunState, plain = false) {
     this.world = world;
     this.run = run;
-    this.lex = lexiconFor(world, plain);
+    this.lex = this.wordsFor(plain);
     this.rng = new Rng(run.rng);
     this.refreshVision();
   }
@@ -1175,13 +1175,28 @@ export class Game implements RuleHost {
     }
   }
 
-  /** Bet 015: read a scroll (numbers in engine/scrolls.ts). It is used up either way. */
+  /** This world's words, with its scroll labels (bet 015 slice 2). */
+  wordsFor(plain: boolean): Lexicon {
+    const labels = scrollLabels(this.world.seed, SCROLL_LABELS);
+    return withScrollNames(lexiconFor(this.world, plain), (id) => this.scrollKnown(id), labels);
+  }
+
+  /** Bet 015 slice 2 (I-09): has the hero read this kind of scroll in this world? */
+  scrollKnown(id: ScrollId): boolean {
+    return !!this.world.scrollsKnown?.includes(id);
+  }
+
+  /** Bet 015: read a scroll (numbers in engine/scrolls.ts). It is used up either way, and its kind is known from then on. */
   private read(item: Item) {
     const run = this.run;
     const p = run.player;
     const f = run.floor;
     this.count('scrollsRead');
     this.count(`scroll:${item.scroll}`);
+    if (item.scroll && !this.scrollKnown(item.scroll)) {
+      (this.world.scrollsKnown ??= []).push(item.scroll);
+      this.count('scrollsLearned');
+    }
     switch (item.scroll) {
       case 'enchantWeapon':
       case 'enchantArmour': {
@@ -1751,7 +1766,7 @@ export class Game implements RuleHost {
       const harm = choice as HarmId;
       this.world.genome.axioms.harm = harm;
       // A new means brings its own words for implements, shots and blows.
-      this.lex = lexiconFor(this.world, this.lex.plain);
+      this.lex = this.wordsFor(this.lex.plain);
       this.announceHarm(harm, 'schism');
     } else if (fam === 'space') {
       sc.used = true;

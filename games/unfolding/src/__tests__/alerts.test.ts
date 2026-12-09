@@ -11,7 +11,7 @@ function setup() {
 }
 
 function only(on: Partial<Alerts['on']>, hpPct = 0.25): Alerts {
-  return { on: { lowhp: 'off', levelup: 'off', shrine: 'off', shop: 'off', boss: 'off', room: 'off', rare: 'off', quest: 'off', ...on }, hpPct };
+  return { on: { lowhp: 'off', levelup: 'off', shrine: 'off', shop: 'off', boss: 'off', room: 'off', rare: 'off', quest: 'off', portal: 'off', ...on }, hpPct };
 }
 
 function hero(many: ManyWorlds, seed: number) {

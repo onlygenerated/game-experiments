@@ -102,7 +102,7 @@ export class Dashboard {
         <button class="primary" data-cmd="dash-new">Create a new world</button>
         <button class="ghost" data-cmd="options">Options</button>
       </header>
-      ${this.app.store.worlds().length ? '' : `<p class="muted dash-lede">Every world is rolled from its own scales and gets one hero, whom you build. Play a world yourself, or tap Go live to let the AI play it (up to ${MAX_LANES} at once). A live world that needs your call stops and lights up its card.</p>`}
+      ${this.app.store.worlds().length ? '' : `<p class="muted dash-lede">Make a world, build its hero, then play it yourself or let the AI play it.</p>`}
       <section class="dash-needs" hidden aria-live="polite">
         <h2>Needs you <span class="muted dash-ncount"></span></h2>
         <ul class="dash-needs-list"></ul>

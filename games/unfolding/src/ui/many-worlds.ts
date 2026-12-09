@@ -8,7 +8,11 @@
 import { Game } from '../engine/game.ts';
 import { Rng } from '../engine/rng.ts';
 import { createWorld, randomSeed, type KV, type Store, type WorldOpts } from '../engine/world.ts';
-import type { World } from '../engine/types.ts';
+import { openToVisitors } from '../engine/portal.ts';
+import { travelStep } from '../engine/travel.ts';
+import { ctxOf } from '../rules/rules.ts';
+import { crossedLine } from '../copy/portal-text.ts';
+import type { RunState, World } from '../engine/types.ts';
 import { explorerAction } from '../__tests__/bot.ts';
 import { styleOrders, toExplorer, type Orders } from '../sim/batch.ts';
 import { CHARACTER_IDS, fitOf, type CharacterId } from '../rules/characters.ts';
@@ -28,6 +32,18 @@ const ALERTING_KEY = 'unfolding.alerts.master.v1';
 /** Worlds whose hero you have built and approved (saved per browser). */
 const APPROVED_KEY = 'unfolding.heroes.approved.v1';
 
+/** Bet 005: a world a hero could step into through a portal, with its saved (or live) run. */
+export interface PortalChoice {
+  world: World;
+  run: RunState | null;
+}
+
+/**
+ * Bet 005: how much better another world must suit a hero (fit score, rules/characters.ts)
+ * before the AI walks them through the portal into it.
+ */
+export const CROSS_MARGIN = 2;
+
 export interface Lane {
   worldId: string;
   game: Game;
@@ -46,6 +62,8 @@ export interface Lane {
   savedAt: number;
   /** The last thing worth reading from this world's log. */
   last: string;
+  /** Bet 005: where the AI means to cross on this floor (a world id), null to stay, absent until it has looked. */
+  crossTo?: { depth: number; worldId: string | null };
 }
 
 /**
@@ -318,6 +336,7 @@ export class ManyWorlds {
       }
     }
     lane.waiting = null;
+    if (this.aiCrossing(lane, force)) return true;
     const p = game.run.player;
     const before = { hp: p.hp, depth: game.run.depth };
     const foesBefore = new Map(game.run.monsters.map((m) => [m.id, { hp: m.hp }]));
@@ -332,6 +351,110 @@ export class ManyWorlds {
       lane.last = endLine(game);
       this.save(lane);
     } else if (this.clock() - lane.savedAt > SAVE_MS) this.save(lane);
+    return true;
+  }
+
+  /**
+   * Bet 005: worlds this hero could step into: every other world open to visitors. A hero
+   * you built and approved who hasn't set off yet keeps their world; a live world's run is
+   * read from its lane (newer than the save).
+   */
+  openWorlds(game: Game): PortalChoice[] {
+    const approved = approvedSet(this.kv);
+    const out: PortalChoice[] = [];
+    for (const world of this.store.worlds()) {
+      if (world.id === game.world.id) continue;
+      const lane = this.lane(world.id);
+      const run = lane ? lane.game.run : this.store.run(world.id);
+      if (!openToVisitors(world, run)) continue;
+      if (run && !run.over && approved.has(world.id)) continue;
+      out.push({ world, run });
+    }
+    return out;
+  }
+
+  /**
+   * Bet 005: the world the AI would take this hero to, or null to stay: the open world that
+   * suits the hero best, if it beats this one by CROSS_MARGIN. Ties go to a world whose hero
+   * fell or left (it needs help), then to the deepest.
+   */
+  bestCrossing(game: Game): PortalChoice | null {
+    const ch = game.run.player.character;
+    if (!ch) return null;
+    const here = fitOf(ch, game.ctx).score;
+    let best: PortalChoice | null = null;
+    let bestKey = -Infinity;
+    for (const c of this.openWorlds(game)) {
+      const score = fitOf(ch, ctxOf(c.world)).score;
+      if (score < here + CROSS_MARGIN) continue;
+      const key = score * 1000 + (c.run?.over ? 500 : 0) + c.world.deepest;
+      if (key > bestKey) {
+        bestKey = key;
+        best = c;
+      }
+    }
+    return best;
+  }
+
+  /**
+   * Bet 005: once the portal is in sight, the AI decides (once per floor) whether to cross;
+   * if so it walks there and steps through, and this live slot follows the hero into the
+   * other world. A Pause on the Portal alert leaves that choice to you instead. Returns
+   * whether it moved.
+   */
+  private aiCrossing(lane: Lane, force = false): boolean {
+    const game = lane.game;
+    const run = game.run;
+    const portal = run.floor.portal;
+    if (!portal || !run.floor.portalSeen || run.pending) return false;
+    // On Pause the choice is yours, unless you let the AI decide ("Carry on" forces one step).
+    const decided = lane.crossTo?.depth === run.depth;
+    if (!decided && !force && this.alerting && this.alertsOf(lane.worldId).on.portal === 'pause') return false;
+    if (!decided) lane.crossTo = { depth: run.depth, worldId: this.bestCrossing(game)?.world.id ?? null };
+    const to = lane.crossTo!.worldId;
+    if (!to) return false;
+    // Foes close by: fight or flee as usual first.
+    if (run.monsters.some((m) => m.aware && game.isVisible(m.x, m.y) && Math.max(Math.abs(m.x - run.player.x), Math.abs(m.y - run.player.y)) <= 2)) return false;
+    if (game.onPortal()) return this.cross(lane, to);
+    // No known way there yet (dark, unexplored): explore as usual and try again next move.
+    const step = travelStep(game, portal); // a direction
+    if (!step) return false;
+    game.aiPlaying = true;
+    game.act({ type: 'move', dx: step.x, dy: step.y });
+    for (const e of game.events.splice(0)) if (e.type === 'say' && e.tone !== 'dim') lane.last = e.text;
+    if (run.over) {
+      lane.running = false;
+      lane.last = endLine(game);
+      this.save(lane);
+    }
+    return true;
+  }
+
+  /** Bet 005: the hero in this lane steps through into `worldId`; the lane follows them. */
+  private cross(lane: Lane, worldId: string): boolean {
+    const choice = this.openWorlds(lane.game).find((c) => c.world.id === worldId);
+    if (!choice) {
+      lane.crossTo = { depth: lane.game.run.depth, worldId: null };
+      return false;
+    }
+    const from = lane.game;
+    const next = from.crossPortal(choice.world, choice.run, this.plain);
+    if (!next) return false;
+    this.save(lane);
+    next.events.splice(0);
+    // A world the hero walks into can't also hold a slot of its own.
+    this.lanes = this.lanes.filter((l) => l === lane || l.worldId !== worldId);
+    // Its alerts: a world with none yet takes the hero's old world's.
+    if (!this.book.has(worldId)) this.book.set(worldId, this.alertsOf(from.world.id));
+    lane.worldId = worldId;
+    lane.game = next;
+    lane.memo = newMemo();
+    lane.pace = newPace(next);
+    lane.crossTo = undefined;
+    lane.flag = { id: 'portal', response: 'flag', detail: crossedLine(next.run.player.name, next.world.name).replace(/\.$/, '') };
+    lane.last = crossedLine(next.run.player.name, next.world.name);
+    this.save(lane);
+    this.remember();
     return true;
   }
 
@@ -352,7 +475,7 @@ export class ManyWorlds {
     lane.waiting = null;
     lane.memo = newMemo();
     lane.pace = newPace(game);
-    lane.last = `${game.run.player.name} steps out of the portal on depth ${game.run.depth}.`;
+    lane.last = `${game.run.player.name} steps out of the portal on floor ${game.run.depth}.`;
   }
 
   saveAll() {

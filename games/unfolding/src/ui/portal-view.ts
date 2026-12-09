@@ -4,37 +4,19 @@
  * and crosses on a tap. The crossing itself is Game.crossPortal (engine).
  */
 import type { Game } from '../engine/game.ts';
-import { openToVisitors, portalDepth } from '../engine/portal.ts';
-import type { RunState, World } from '../engine/types.ts';
+import { portalDepth } from '../engine/portal.ts';
 import type { Store } from '../engine/world.ts';
 import { portalScreen } from '../copy/portal-text.ts';
 import { questLine, questTarget } from '../copy/world-text.ts';
-import { approvedSet, type ManyWorlds } from './many-worlds.ts';
+import type { ManyWorlds, PortalChoice } from './many-worlds.ts';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
 
-export interface PortalChoice {
-  world: World;
-  run: RunState | null;
-}
+export type { PortalChoice };
 
-/**
- * Worlds this hero could step into: every other world open to visitors. A hero you built
- * and approved who hasn't set off yet keeps their world; a live world's run is read from
- * its lane (newer than the save).
- */
-export function portalChoices(game: Game, store: Store, many: ManyWorlds): PortalChoice[] {
-  const approved = approvedSet(store.kv);
-  const out: PortalChoice[] = [];
-  for (const world of store.worlds()) {
-    if (world.id === game.world.id) continue;
-    const lane = many.lane(world.id);
-    const run = lane ? lane.game.run : store.run(world.id);
-    if (!openToVisitors(world, run)) continue;
-    if (run && !run.over && approved.has(world.id)) continue;
-    out.push({ world, run });
-  }
-  return out;
+/** Worlds this hero could step into (see ManyWorlds.openWorlds). */
+export function portalChoices(game: Game, _store: Store, many: ManyWorlds): PortalChoice[] {
+  return many.openWorlds(game);
 }
 
 /** Who was here last, in a few words. */

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { itemLabel, makeItem } from '../engine/content.ts';
 import { Game } from '../engine/game.ts';
-import { exploredShare, SCROLL_IDS, SCROLLS, type ScrollId } from '../engine/scrolls.ts';
+import { exploredShare, scrollLabels, SCROLL_IDS, SCROLLS, type ScrollId } from '../engine/scrolls.ts';
 import type { Item } from '../engine/types.ts';
 import { createWorld } from '../engine/world.ts';
-import { SCROLL_MESSAGES, SCROLL_WORDS } from '../copy/scrolls-text.ts';
+import { SCROLL_LABELS, SCROLL_MESSAGES, SCROLL_WORDS, unknownScrollName } from '../copy/scrolls-text.ts';
 import { thirdPerson } from '../copy/voice.ts';
 import { escapeAction, scrollAction } from './bot.ts';
 
@@ -42,13 +42,35 @@ describe('scrolls (bet 015)', () => {
     expect(kinds.size).toBe(SCROLL_IDS.length);
   });
 
-  it('each has a name and says what it does', () => {
+  it('each has a name and says what it does once known', () => {
     const g = game();
+    g.world.scrollsKnown = [...SCROLL_IDS];
     for (const id of SCROLL_IDS) {
       const it = scroll(g, id);
       expect(g.lex.itemName(it)).toBe(SCROLL_WORDS[id].item);
       expect(SCROLL_WORDS[id].does.length).toBeGreaterThan(5);
     }
+  });
+
+  it('unread kinds go by a label shuffled per world, and reading one teaches that world', () => {
+    const g = game();
+    const labels = scrollLabels(g.world.seed, SCROLL_LABELS);
+    expect(new Set(Object.values(labels)).size).toBe(SCROLL_IDS.length);
+    expect(scrollLabels(g.world.seed, SCROLL_LABELS)).toEqual(labels);
+    // Different worlds, different labels (for most seeds).
+    const other = Array.from({ length: 8 }, (_, i) => scrollLabels(100 + i, SCROLL_LABELS).light);
+    expect(new Set(other).size).toBeGreaterThan(2);
+    const a = scroll(g, 'light');
+    const b = scroll(g, 'light');
+    expect(g.lex.itemName(a)).toBe(unknownScrollName(labels.light));
+    expect(itemLabel(a, g.ctx, g.lex)).toContain(labels.light);
+    expect(g.lex.itemGloss(a)).toBeNull();
+    g.act({ type: 'use', id: a.id });
+    expect(g.scrollKnown('light')).toBe(true);
+    expect(g.lex.itemName(b)).toBe(SCROLL_WORDS.light.item);
+    expect(g.scrollKnown('mapping')).toBe(false);
+    // Another world knows nothing yet.
+    expect(game(5).scrollKnown('light')).toBe(false);
   });
 
   it('Enchant Weapon: attack +1 for good, shown as +1 in its name', () => {
@@ -114,8 +136,19 @@ describe('scrolls (bet 015)', () => {
     expect(thirdPerson(SCROLL_MESSAGES.teleport, 'Sable')).toBe('Sable reads the Scroll of Teleportation and lands somewhere else on this floor.');
   });
 
+  it('the AI tries an unread scroll in a quiet moment, or as a last resort', () => {
+    const g = game();
+    const p = g.run.player;
+    const unread = scroll(g, 'teleport');
+    expect(scrollAction(g)).toEqual({ type: 'use', id: unread.id });
+    p.inventory = p.inventory.filter((i) => i.kind === 'scroll');
+    g.run.monsters = [{ id: 999, kind: 'rat', x: p.x + 1, y: p.y, hp: 5, maxHp: 5, atk: 1, def: 0, xp: 1, aware: true, stun: 0, element: null }];
+    expect(escapeAction(g)).toEqual({ type: 'use', id: unread.id });
+  });
+
   it('the AI reads enchants and mapping when calm, and keeps Teleportation for escapes', () => {
     const g = game();
+    g.world.scrollsKnown = [...SCROLL_IDS];
     const p = g.run.player;
     p.weapon = makeItem('weapon', 1, g.genCtx('w'));
     const tele = scroll(g, 'teleport');

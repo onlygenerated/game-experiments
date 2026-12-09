@@ -47,3 +47,15 @@ export const PORTAL_SCREEN = {
 export function portalScreen(id: keyof typeof PORTAL_SCREEN, vars: Record<string, string | number> = {}): string {
   return PORTAL_SCREEN[id].replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
 }
+
+/** The Portal alert (bet 005), on the Alerts screen and a live world's card. */
+export const PORTAL_ALERT = {
+  name: 'Portal',
+  line: 'A portal comes into sight. Pause to choose yourself; otherwise the AI crosses when another world suits the hero better.',
+  card: 'a portal',
+};
+
+/** A live world's card line when its AI hero crosses (bet 005). */
+export function crossedLine(name: string, to: string): string {
+  return `${name} stepped through the portal into ${to}.`;
+}

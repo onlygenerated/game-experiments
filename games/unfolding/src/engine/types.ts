@@ -324,6 +324,8 @@ export interface World {
    */
   emergence: Partial<Record<RuleId, number>>;
   genome: Genome;
+  /** Bet 015 (I-09): scroll kinds the hero has read in this world; the rest go by their label. */
+  scrollsKnown?: ScrollId[];
   generation: number;
   history: Chronicle[];
   graves: Grave[];

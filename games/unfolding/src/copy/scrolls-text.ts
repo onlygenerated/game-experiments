@@ -2,7 +2,8 @@
  * Bet 015: the words for scrolls. Log lines are second person ("you"); the log retells them
  * about the character when the AI plays (copy/voice.ts).
  */
-import { SCROLLS, type ScrollId } from '../engine/scrolls.ts';
+import { scrollIdOf, SCROLLS, type ScrollId } from '../engine/scrolls.ts';
+import type { Lexicon } from './lexicon.ts';
 
 const S = SCROLLS;
 
@@ -38,3 +39,38 @@ export function enchantedName(name: string, plus: number | undefined): string {
 
 /** The button that reads a scroll. */
 export const READ_LABEL = 'Read';
+
+/**
+ * Bet 015 slice 2 (I-09): unread scrolls go by a label, shuffled per world, until the hero
+ * reads one of that kind. Made-up words, read aloud as the scroll's title.
+ */
+export const SCROLL_LABELS = [
+  'VAREK OSS', 'MUL THENNA', 'ORRO KAI', 'TISH NAVEL', 'ZUMMA RET', 'ELLO DRAVIN',
+  'KORVA SUL', 'BEN AMIRRO', 'QUAL OFFE', 'DESSIT NUR', 'YARRA VOSK', 'PELLO GRIM',
+] as const;
+
+/** What an unread scroll is called: 'Scroll labelled "VAREK OSS"'. */
+export function unknownScrollName(label: string): string {
+  return `Scroll labelled "${label}"`;
+}
+
+/** Shown in place of what an unread scroll does. */
+export const UNKNOWN_SCROLL_DOES = 'Unknown: read it to find out';
+
+/**
+ * One game's lexicon with its world's scroll knowledge: unread kinds go by their label, and
+ * have no gloss (which would give the real name away). Everything else is the world's own.
+ */
+export function withScrollNames(lex: Lexicon, isKnown: (id: ScrollId) => boolean, labels: Record<ScrollId, string>): Lexicon {
+  const l = Object.create(lex) as Lexicon;
+  const unknown = (item: { key?: string }) => {
+    const id = scrollIdOf(item);
+    return id && !isKnown(id) ? id : null;
+  };
+  l.itemName = (item) => {
+    const id = unknown(item);
+    return id ? unknownScrollName(labels[id]) : lex.itemName(item);
+  };
+  l.itemGloss = (item) => (unknown(item) ? null : lex.itemGloss(item));
+  return l;
+}
