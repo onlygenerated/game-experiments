@@ -114,17 +114,23 @@ export function bossAction(g: Game, rng: Rng): Action | 'avoid' | null {
   if (!boss) return null;
   const d = Math.max(Math.abs(boss.x - p.x), Math.abs(boss.y - p.y));
   const speed = typed(g, 'speed');
-  if (canBeatBoss(g, boss)) {
+  // Bet 013: the Warden is the quest, so fight it whatever the odds.
+  if (boss.warden || canBeatBoss(g, boss)) {
     if (boss.aware && d <= 3 && speed && !p.haste) return { type: 'use', id: speed.id };
     return null;
   }
-  // Locked stairs with the key still out: there's no running past it yet.
-  if (f.key) return 'avoid';
+  // Locked stairs with the key still out, or a quest world's last stairs (they lead nowhere): no running past it.
+  if (f.key || questHere(g)) return 'avoid';
   if (!boss.aware) return 'avoid';
   if (speed && !p.haste) return { type: 'use', id: speed.id };
   if (p.x === f.stairs.x && p.y === f.stairs.y) return { type: 'descend' };
   return stepToward(g, f.stairs, rng);
 }
+/** Bet 013: on a quest world's last floor the stairs lead nowhere; the Warden or the relic wins it. */
+export function questHere(g: Game): boolean {
+  return g.questFloor(g.run.depth) && g.quest().goal !== 'bottom';
+}
+
 /** How far from a boss the explorer keeps while avoiding it. */
 export const BOSS_BERTH = 6;
 
@@ -199,7 +205,7 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
     if (food) return { type: 'use', id: food.id };
   }
   // Badly hurt with nothing to heal: make for the stairs and take them.
-  if (opts.fleeBelow && g.has('peril') && p.hp < s.maxHp * opts.fleeBelow && !p.inventory.some(isHealing)) {
+  if (opts.fleeBelow && !questHere(g) && g.has('peril') && p.hp < s.maxHp * opts.fleeBelow && !p.inventory.some(isHealing)) {
     why('flee');
     if (f.key) return stepToward(g, f.key, rng);
     if (p.x === f.stairs.x && p.y === f.stairs.y) return { type: 'descend' };
@@ -226,7 +232,7 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
   const boss = bossPlan === 'avoid' ? run.monsters.find((m) => m.boss) : undefined;
   const clear = (t: { x: number; y: number }) => !boss || Math.max(Math.abs(boss.x - t.x), Math.abs(boss.y - t.y)) > BOSS_BERTH;
   // Sneaking past a sleeping boss: don't stop to swing at it.
-  if (boss && Math.max(Math.abs(boss.x - p.x), Math.abs(boss.y - p.y)) <= 2 && !f.key) {
+  if (boss && Math.max(Math.abs(boss.x - p.x), Math.abs(boss.y - p.y)) <= 2 && !f.key && !questHere(g)) {
     why('boss');
     if (p.x === f.stairs.x && p.y === f.stairs.y) return { type: 'descend' };
     return stepToward(g, f.stairs, rng);
@@ -292,6 +298,13 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
   // Diving: straight for the stairs, past loot, shrines and merchants.
   const target = diving ? undefined : (near(loot) ?? near(shrine) ?? near(shop) ?? (unseen.length ? near(unseen.map(centre)) : undefined));
   if (!target) {
+    // Bet 013: the quest floor's relic, or its Warden.
+    if (f.relic) return stepToward(g, f.relic, rng);
+    const warden = g.warden();
+    if (warden) {
+      why('boss');
+      return stepToward(g, warden, rng);
+    }
     // Locked stairs (bet 008): fetch the key first.
     if (f.key) return stepToward(g, f.key, rng);
     if (p.x === f.stairs.x && p.y === f.stairs.y) return { type: 'descend' };
@@ -369,6 +382,9 @@ export function botAction(g: Game, rng: Rng): Action {
     ...(f.shrine && !f.shrine.used && rng.chance(0.8) ? [f.shrine.pos] : []),
     ...run.items.filter((i) => i.item.kind === 'gold' || p.inventory.length < 12).map((i) => ({ x: i.x, y: i.y })),
     ...(f.key ? [f.key] : []),
+    // Bet 013: a quest world's relic or Warden before its last stairs.
+    ...(f.relic ? [f.relic] : []),
+    ...(g.warden() ? [g.warden()!] : []),
     f.stairs,
   ];
   const target = targets[0];

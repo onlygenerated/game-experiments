@@ -302,6 +302,7 @@ promoted.
   - Caves of Qud — named quests from villages and factions on top of the open run
     ([wiki](https://en.wikipedia.org/wiki/Caves_of_Qud)).
 - **Streams:** mechanics (goal descriptor, quest state), UI (goal on the world card, progress).
+- **Status:** world goals became [bet 013](bets/013-world-quests.md) (2026-12-09); side quests still an idea.
 
 ## I-11 Highlights speed
 *Added 2026-12-08 (grooming). Phil: "I like the highlight speed idea... I already had that idea

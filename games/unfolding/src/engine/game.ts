@@ -39,12 +39,12 @@ import { computeVisible, lineOfSight } from './fov.ts';
 import { applyCharacter, type CharacterId, type StyleId } from '../rules/characters.ts';
 import { hashSeed, Rng } from './rng.ts';
 import { T_FLOOR, T_UP, type FloorItem, type MonsterKind, type Rect, type Schism, type SpaceId, type TimeId, type Grave, type Item, type Monster, type Player, type Pos, type RuleId, type RunState, type SpecialKind, type SpecialRoom, type Tone, type World } from './types.ts';
-import { floorTypeAt, floorWeights, type FlagId } from '../rules/world-model.ts';
+import { floorTypeAt, floorWeights, type FlagId, type GoalId } from '../rules/world-model.ts';
 import { heirName, openRulebook, rollHeart } from './world.ts';
 import { SPACE, SPACES, TIME, TIMES } from '../rules/axioms.ts';
 import { dial, isDialled, levelOf, rulebookRows, type Level } from '../rules/dials.ts';
 import { dialMessage, gauge } from '../theme/dials-text.ts';
-import { BOSS_NAMES, bossMessage, flagMessage, FLOOR_TYPE_WORDS, potionMessage, RARE_WORDS, SPECIAL_WORDS, worldLines } from '../theme/world-text.ts';
+import { BOSS_NAMES, bossMessage, questLine, questMessage, questTarget, flagMessage, FLOOR_TYPE_WORDS, potionMessage, RARE_WORDS, SPECIAL_WORDS, worldLines } from '../theme/world-text.ts';
 
 export type Action =
   | { type: 'move'; dx: number; dy: number }
@@ -102,7 +102,13 @@ export type GameEvent =
   /** Bet 011: the hero stepped into a special room for the first time. */
   | { type: 'room'; kind: SpecialKind; depth: number }
   /** Bet 011: a rare item came into sight for the first time. */
-  | { type: 'rare'; id: number; name: string; depth: number };
+  | { type: 'rare'; id: number; name: string; depth: number }
+  /**
+   * World quests (bet 013): 'near' on arriving at the quest floor, 'seen' when the relic
+   * first comes into sight (the Warden fires `boss`), 'done' when the quest is won
+   * (a `victory` event follows).
+   */
+  | { type: 'quest'; step: 'near' | 'seen' | 'done'; goal: GoalId; target: string | null; depth: number };
 
 export const INVENTORY_CAP = 12;
 
@@ -360,6 +366,14 @@ export class Game implements RuleHost {
       this.log(bossMessage('seen', name), 'bad', true);
       this.events.push({ type: 'boss', id: m.id, name, depth: this.run.depth });
     }
+    // Bet 013: the relic, the first time it comes into sight.
+    const relic = floor.relic;
+    if (relic && !floor.relicSeen && this.visible.has(idx(floor, relic.x, relic.y))) {
+      floor.relicSeen = true;
+      const q = this.quest();
+      this.log(questMessage('relicSeen', q.target ?? ''), 'good', true);
+      this.events.push({ type: 'quest', step: 'seen', goal: q.goal, target: q.target, depth: this.run.depth });
+    }
     // Bet 011: a rare item is news the first time it comes into sight.
     for (const fi of this.run.items) {
       if (!fi.item.rare || fi.item.spotted || !this.visible.has(idx(floor, fi.x, fi.y))) continue;
@@ -423,6 +437,7 @@ export class Game implements RuleHost {
       if (this.has('commerce')) this.placeMerchant();
       if (this.flag('locked-stairs') && !run.floor.heart) this.placeKey();
       if (this.bossFloor(depth)) this.placeBoss();
+      if (this.questFloor(depth) && this.quest().goal === 'relic') this.placeRelic();
       this.placeSpecial();
       if (this.testing) this.arrangeForTesting(true);
     }
@@ -435,7 +450,14 @@ export class Game implements RuleHost {
     this.clearArrival();
     this.world.deepest = Math.max(this.world.deepest, depth);
     this.refreshVision();
-    if (run.floor.heart && !stored) this.log(this.lex.t('heart.near'), 'rule', true);
+    if (run.floor.heart && !stored) {
+      const q = this.quest();
+      if (q.goal === 'bottom') this.log(this.lex.t('heart.near'), 'rule', true);
+      else {
+        this.log(questMessage(q.goal === 'slay' ? 'slayNear' : 'relicNear', q.target ?? ''), 'rule', true);
+        this.events.push({ type: 'quest', step: 'near', goal: q.goal, target: q.target, depth });
+      }
+    }
     if (stored) return;
     const graves = this.floorGraves().filter((g) => !g.looted);
     if (graves.length) this.log(graves.length === 1 ? this.lex.t('graves.one') : this.lex.t('graves.many', { n: graves.length }), 'dim', true);
@@ -597,6 +619,12 @@ export class Game implements RuleHost {
       this.count('keysFound');
       this.log(flagMessage('keyFound'), 'good', true);
     }
+    if (floor.relic && floor.relic.x === p.x && floor.relic.y === p.y) {
+      floor.relic = null;
+      const q = this.quest();
+      this.winQuest(questMessage('relicDone', q.target ?? ''), questMessage('causeRelic', q.target ?? '', this.run.depth));
+      return extra;
+    }
     const sp = floor.special;
     if (sp && !sp.found && inRect(sp.room, p.x, p.y)) {
       sp.found = true;
@@ -624,7 +652,12 @@ export class Game implements RuleHost {
         this.log(this.lex.t(g === 'ember' ? 'glimmer.ember' : 'glimmer.frost'), 'dim');
       }
     }
-    if (p.x === floor.stairs.x && p.y === floor.stairs.y) this.log(this.lex.t(floor.heart ? 'heart.here' : 'stairs.down.here'), floor.heart ? 'rule' : 'info');
+    if (p.x === floor.stairs.x && p.y === floor.stairs.y) {
+      const q = floor.heart ? this.quest() : null;
+      // A quest world's last stairs (bet 013): the quest wins it, not the stairs.
+      if (q && q.goal !== 'bottom') this.log(questMessage(q.goal === 'slay' ? 'slayBlocked' : 'relicBlocked', q.target ?? ''), 'rule');
+      else this.log(this.lex.t(floor.heart ? 'heart.here' : 'stairs.down.here'), floor.heart ? 'rule' : 'info');
+    }
     if (floor.tiles[idx(floor, p.x, p.y)] === T_UP) this.log(this.lex.t('stairs.up.here', { n: this.run.depth - 1 }), 'info');
     const sh = floor.shrine;
     if (sh && !sh.used && sh.pos.x === p.x && sh.pos.y === p.y) this.openShrine();
@@ -655,6 +688,12 @@ export class Game implements RuleHost {
       return false;
     }
     if (floor.heart) {
+      const q = this.quest();
+      if (q.goal !== 'bottom') {
+        // A quest world's last stairs lead nowhere: the quest is the way to win.
+        this.log(questMessage(q.goal === 'slay' ? 'slayBlocked' : 'relicBlocked', q.target ?? ''), 'dim', true);
+        return false;
+      }
       this.reachHeart();
       return true;
     }
@@ -766,6 +805,78 @@ export class Game implements RuleHost {
     return this.run.monsters.find((m) => m.boss && this.isVisible(m.x, m.y));
   }
 
+  /**
+   * World quests (bet 013): what this world is after. `goal` from the world's Goal
+   * descriptor (older worlds: reach the bottom), `target` the Warden's or relic's name,
+   * `depth` the quest floor (the world's last, its Heart), `line` and `short` the words for
+   * the screens, `done` once won.
+   */
+  quest(): { goal: GoalId; target: string | null; depth: number; line: string; short: string; done: boolean } {
+    const m = this.world.model;
+    const goal: GoalId = m?.descriptors.goal ?? 'bottom';
+    const target = m ? questTarget(this.world.seed, goal, m.descriptors.family) : null;
+    const depth = this.world.heart ?? 0;
+    return { goal, target, depth, line: questLine(goal, target, depth), short: questLine(goal, target, depth, true), done: !!this.run.won };
+  }
+
+  /** Is this the quest floor (the world's last)? */
+  questFloor(depth: number): boolean {
+    return !!this.world.heart && depth === this.world.heart;
+  }
+
+  /** The Warden on this floor, alive, if any. */
+  warden(): Monster | undefined {
+    return this.run.monsters.find((m) => m.warden);
+  }
+
+  /** Bet 013: a Relic world's relic lies far from the stairs, with sleeping guards of the Ruling family around it. */
+  private placeRelic() {
+    const run = this.run;
+    const f = run.floor;
+    const Q = B.quests.relic;
+    const rng = new Rng(hashSeed(this.world.seed, run.depth, 'relic'));
+    const from = distanceMap(f, f.stairs);
+    const start = distanceMap(f, f.start);
+    let far = 0;
+    for (let i = 0; i < from.length; i++) far = Math.max(far, from[i]);
+    const taken = (x: number, y: number) =>
+      (x === f.start.x && y === f.start.y) || !!this.monsterAt(x, y) || run.items.some((fi) => fi.x === x && fi.y === y) || (!!f.merchant && f.merchant.pos.x === x && f.merchant.pos.y === y);
+    const spots: Pos[] = [];
+    for (let i = 0; i < from.length; i++) {
+      if (from[i] < far * Q.far || start[i] < far * Q.far * 0.5 || f.tiles[i] !== T_FLOOR) continue;
+      const x = i % f.w;
+      const y = (i - x) / f.w;
+      if (!taken(x, y)) spots.push({ x, y });
+    }
+    if (!spots.length) {
+      // A cramped floor: the farthest open tile from the stairs.
+      let best = -1;
+      for (let i = 0; i < from.length; i++) if (f.tiles[i] === T_FLOOR && (best < 0 || from[i] > from[best])) best = i;
+      if (best >= 0) spots.push({ x: best % f.w, y: Math.floor(best / f.w) });
+    }
+    f.relic = spots.length ? rng.pick(spots) : null;
+    if (!f.relic) return;
+    // Its guards sleep on the open tiles nearest it.
+    const near = distanceMap(f, f.relic);
+    const around: Pos[] = [];
+    for (let i = 0; i < near.length; i++) {
+      if (near[i] <= 0 || near[i] > 4) continue;
+      const x = i % f.w;
+      const y = (i - x) / f.w;
+      if (!taken(x, y)) around.push({ x, y });
+    }
+    around.sort((a, b) => near[idx(f, a.x, a.y)] - near[idx(f, b.x, b.y)]);
+    const kind = this.world.model?.descriptors.family ?? 'rat';
+    const g = this.genCtx('relic-guards');
+    const n = rng.int(Q.guards[0], Q.guards[1]);
+    for (let i = 0; i < n && around.length; i++) {
+      const at = around.splice(rng.int(0, Math.min(3, around.length - 1)), 1)[0];
+      const m = makeMonster(kind, run.depth + Q.guardDepth, g, at.x, at.y);
+      m.aware = false;
+      run.monsters.push(m);
+    }
+  }
+
   /** A boss of the Ruling family takes its post on the free tile nearest the stairs down. */
   private placeBoss() {
     const run = this.run;
@@ -775,9 +886,12 @@ export class Game implements RuleHost {
     const g = this.genCtx('boss');
     const m = makeMonster(kind, run.depth + Bo.depth, g, f.stairs.x, f.stairs.y);
     m.boss = true;
-    m.maxHp = m.hp = m.maxHp * Bo.hp;
-    m.atk += Bo.atk;
-    m.xp *= Bo.xp;
+    // Bet 013: on a Slay world's last floor, the boss is the Warden the quest is after.
+    const W = this.questFloor(run.depth) && this.quest().goal === 'slay' ? B.quests.warden : null;
+    if (W) m.warden = true;
+    m.maxHp = m.hp = m.maxHp * (W ? W.hp : Bo.hp);
+    m.atk += W ? W.atk : Bo.atk;
+    m.xp *= W ? W.xp : Bo.xp;
     m.element = null;
     m.carry = null;
     const dist = distanceMap(f, f.stairs);
@@ -1135,7 +1249,7 @@ export class Game implements RuleHost {
    */
   rulebookLines(): string[] {
     // Bet 008: a world of variables reads out its descriptors and outliers instead.
-    if (this.world.model) return worldLines(this.world.model);
+    if (this.world.model) return [...worldLines(this.world.model), this.quest().line];
     return rulebookRows(this.ctx).map((r) =>
       dialMessage(r.absent ? 'bookAbsent' : 'book', { rule: this.lex.rule(r.rule).name, gauge: gauge(r.level), n: r.level }),
     );
@@ -1808,19 +1922,29 @@ export class Game implements RuleHost {
    * with its winner, and the world turns to a new Age with a new Heart.
    */
   private reachHeart() {
+    this.winQuest(this.lex.t('heart.win', { name: this.run.player.name }), this.lex.t('cause.won', { n: this.run.depth }));
+  }
+
+  /**
+   * The world is won: by reaching the Heart, or (bet 013) by slaying the Warden or taking
+   * the relic. The run ends in victory and the Age is recorded with its winner.
+   */
+  private winQuest(line: string, cause: string) {
     const run = this.run;
+    if (run.over) return;
     const p = run.player;
     const w = this.world;
     const age = w.age ?? 1;
-    const cause = this.lex.t('cause.won', { n: run.depth });
+    const q = this.quest();
     run.over = true;
     run.won = true;
     run.cause = cause;
-    this.log(this.lex.t('heart.win', { name: p.name }), 'good', true);
+    this.log(line, 'good', true);
+    if (q.goal !== 'bottom') this.events.push({ type: 'quest', step: 'done', goal: q.goal, target: q.target, depth: run.depth });
     w.history.push({ gen: run.gen, name: p.name, depth: run.depth, level: p.level, turns: run.turn, cause, rules: [...w.rules], won: true, age });
     w.ages = [...(w.ages ?? []), { age, gen: run.gen, name: p.name, depth: run.depth, turns: run.turn, level: p.level, rules: [...w.rules] }];
     w.age = age + 1;
-    w.heart = rollHeart(w.seed, w.age);
+    w.heart = rollHeart(w.seed, w.age, w.model?.descriptors.goal);
     // What a new Age keeps (BALANCE.heart.newAge). Graves, chronicle and look always stay.
     const reset = B.heart.newAge;
     if (reset === 'rules' || reset === 'all') {
@@ -2027,6 +2151,7 @@ export class Game implements RuleHost {
 
   monsterName(m: Monster): string {
     if (m.hunter) return flagMessage('hunterName', { foe: this.lex.foe(m.kind).name });
+    if (m.warden) return this.quest().target ?? BOSS_NAMES[m.kind];
     if (m.boss) return BOSS_NAMES[m.kind];
     const base = this.lex.foe(m.kind).name;
     if (m.element && this.has('elements')) return this.lex.t('foe.elemental', { element: this.lex.element(m.element).adj, foe: base });
@@ -2052,6 +2177,10 @@ export class Game implements RuleHost {
       run.items.push({ item: prize, x: m.x, y: m.y });
       this.countSpawned([prize]);
       this.log(bossMessage('dies', this.monsterName(m)), 'good', true);
+    }
+    if (m.warden) {
+      const q = this.quest();
+      this.winQuest(questMessage('slayDone', q.target ?? ''), questMessage('causeSlay', q.target ?? '', run.depth));
     }
     // Routine: the log has it; on-screen headlines are kept for milestones.
     this.log(this.lex.t('foe.dies', { foe: this.monsterName(m) }), 'good');

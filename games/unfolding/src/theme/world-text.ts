@@ -19,6 +19,7 @@ import {
   type WorldSheet,
 } from '../rules/world-model.ts';
 import { BALANCE } from '../engine/balance.ts';
+import { hashSeed, Rng } from '../engine/rng.ts';
 import { pct, plus, times } from './numbers.ts';
 
 export const DESCRIPTOR_NAMES = { setting: 'Setting', family: 'Ruling family', layout: 'Floors', goal: 'Goal' } as const;
@@ -43,7 +44,8 @@ export function floorMixWords(rows: { id: FloorTypeId; part: number }[]): string
   const [a, ...rest] = sorted;
   return `${a.part >= 0.5 ? 'Mostly ' : ''}${FLOOR_TYPE_WORDS[a.id].name}, ${a.part >= 0.5 ? 'some ' : ''}${rest.map((r) => FLOOR_TYPE_WORDS[r.id].name).join(', ')}`;
 }
-export const GOAL_WORDS: Record<GoalId, string> = { bottom: 'Reach the bottom' };
+/** The Goal descriptor (bet 013), as the world card shows it. `questLine()` adds the name and floor. */
+export const GOAL_WORDS: Record<GoalId, string> = { bottom: 'Reach the bottom', slay: 'Slay the Warden', relic: 'Recover the relic' };
 
 /** A number from SCALE_EFFECT, at 0 or 100, as plain text. */
 const ends = <S extends ScaleId>(s: S, key: keyof (typeof SCALE_EFFECT)[S], fmt: (n: number) => string) => {
@@ -198,4 +200,61 @@ export function worldLines(m: WorldModel): string[] {
   else out.push('Nothing far from the usual.');
   for (const f of c.flags) out.push(`${f.name}: ${f.does}`);
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// World quests (bet 013)
+// ---------------------------------------------------------------------------
+
+/** Each Ruling family's Warden takes one of these names, then its boss title. */
+export const WARDEN_NAMES: Record<MonsterKind, string[]> = {
+  rat: ['Gnawbone', 'Old Notch', 'Skrell', 'Matted Tom'],
+  bat: ['Shrike', 'Velvet', 'Nightwing', 'Old Hush'],
+  goblin: ['Grukk', 'Snagtooth', 'Brannoc', 'Iron Mag'],
+  slime: ['Gloam', 'the Grey Tide', 'Ooze-of-Ages', 'Mirewell'],
+};
+
+export const RELIC_NAMES = ['the Ember Crown', 'the Moonstone Chalice', 'the Iron Codex', 'the Sunken Bell', 'the Glass Heart', 'the Lantern of Hours'];
+
+/** What a quest world is after, by name: its Warden ("Gnawbone, the Rat King") or its relic. Null: reach the bottom. */
+export function questTarget(seed: number, goal: GoalId, family: MonsterKind): string | null {
+  const rng = new Rng(hashSeed(seed, 'quest-name'));
+  if (goal === 'slay') return `${rng.pick(WARDEN_NAMES[family])}, ${BOSS_NAMES[family]}`;
+  if (goal === 'relic') return rng.pick(RELIC_NAMES);
+  return null;
+}
+
+export const QUEST_WORDS = {
+  /** The quest in one line, with its floor (opening story, world card, map). */
+  line: {
+    bottom: 'Goal: reach the bottom, floor {n}.',
+    slay: 'Goal: slay {Target} on floor {n}.',
+    relic: 'Goal: recover {target} from floor {n}.',
+  },
+  /** Short, for a progress chip: "Slay Gnawbone, the Rat King · floor 12". */
+  short: { bottom: 'Reach floor {n}', slay: 'Slay {Target} · floor {n}', relic: 'Recover {target} · floor {n}' },
+} as const;
+
+export const QUEST_MESSAGES = {
+  slayNear: '{Target} waits on this floor, by the last stairs. Slay it to win the world.',
+  slayBlocked: '{Target} still lives. Slay it first.',
+  slayDone: '{Target} is slain. The world is won.',
+  relicNear: '{Target} lies somewhere on this floor, guarded. Find it to win the world.',
+  relicSeen: 'There it is: {target}.',
+  relicBlocked: '{Target} is still on this floor. Find it first.',
+  relicDone: 'You hold {target}. The world is won.',
+  causeSlay: 'slew {target} on floor {n}',
+  causeRelic: 'recovered {target} on floor {n}',
+} as const;
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const fillQuest = (t: string, target: string, n: number) => t.replace('{Target}', cap(target)).replace('{target}', target).replace('{n}', String(n));
+
+export function questMessage(id: keyof typeof QUEST_MESSAGES, target: string, n = 0): string {
+  return fillQuest(QUEST_MESSAGES[id], target, n);
+}
+
+/** The quest in one line ("Goal: slay Gnawbone, the Rat King on floor 12."), or short for a chip. */
+export function questLine(goal: GoalId, target: string | null, depth: number, short = false): string {
+  return fillQuest((short ? QUEST_WORDS.short : QUEST_WORDS.line)[goal], target ?? '', depth);
 }
