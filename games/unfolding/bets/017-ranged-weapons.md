@@ -1,5 +1,5 @@
 # 017 Ranged weapons
-Status: Open · Stream: mechanics, then UI (Fire and aim) · Opened 2026-12-09
+Status: Keep · Stream: mechanics, then UI (Fire and aim) · Opened 2026-12-09
 Draws on: roguelike-design, "Items that change how you play, not just bigger numbers".
 Grows from [I-22](../IDEAS.md#i-22-ranged-weapons). Ranged magic ([I-23](../IDEAS.md)) comes
 next on the same fire path.
@@ -56,6 +56,10 @@ it a choice about targets, not bookkeeping.
 3. Watching the AI: does it shoot when you would?
 
 ## Results
+**Phil, 2026-12-09:** "bows and staffs are keep."
+
+## Verdict
+**Keep** (Phil, 2026-12-09). Next slices are candidates under "Not yet".
 
 ## Not yet
 - Foes that shoot back (the parked Volley goblins).
