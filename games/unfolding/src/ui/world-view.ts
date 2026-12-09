@@ -8,6 +8,8 @@
 import type { ScaleId, WorldModel } from '../rules/world-model.ts';
 import { questLine, questTarget, worldCard, type WorldCard } from '../copy/world-text.ts';
 import type { World } from '../engine/types.ts';
+import { gateOf, giftOf } from '../engine/gates.ts';
+import { gateLine, giftLine } from '../copy/gate-text.ts';
 
 /** Bet 014: a world's quest in words, from the world alone (no game needed). Empty for an old-style world. */
 export function questOf(w: World, short = false): string {
@@ -15,6 +17,17 @@ export function questOf(w: World, short = false): string {
   if (!m) return '';
   const goal = m.descriptors.goal;
   return questLine(goal, questTarget(w.seed, goal, m.descriptors.family), w.heart ?? 0, short);
+}
+
+/**
+ * Bet 019: the world's hard step (and the Slaying weapon that helps there) and the Slaying
+ * weapon beside its portal, so you can see which world holds what another one needs. Empty for an old-style world.
+ */
+export function gateHTML(w: World): string {
+  if (!w.model) return '';
+  const gate = gateOf(w);
+  const lines = [gate ? `<li><span aria-hidden="true">⛨</span> ${esc(gateLine(gate))}</li>` : '', `<li><span aria-hidden="true">✦</span> ${esc(giftLine(giftOf(w)))}</li>`];
+  return `<ul class="wv-gate">${lines.join('')}</ul>`;
 }
 
 /** The quest as a banner line on the world card. */
@@ -114,12 +127,13 @@ export function floorMixHTML(c: WorldCard): string {
 }
 
 /** The world part of a row or card: descriptors, outliers, and an arrow to open every scale. */
-export function worldPartHTML(m: WorldModel, quest = ''): string {
+export function worldPartHTML(m: WorldModel, quest = '', gate = ''): string {
   const c = worldCard(m);
   return `<div class="dl-world wv">
       <span class="dl-label">World</span>
       ${descriptorsHTML(c)}
       ${questHTML(quest)}
+      ${gate}
       ${flagsHTML(c)}
       ${outliersHTML(c)}
       <details class="wv-more"><summary>All scales</summary>${allScalesHTML(c)}</details>
@@ -156,6 +170,7 @@ export function aboutWorldHTML(w: World): string {
   return `<div class="modal codex about-world" role="dialog" aria-label="About this world">
     <header class="modal-head"><span class="eyebrow">${esc(w.name)}</span><h1>About this world</h1></header>
     ${questHTML(questOf(w))}
+    ${gateHTML(w)}
     ${descriptorsHTML(c, true)}
     ${flagsHTML(c)}
     ${outliersHTML(c)}

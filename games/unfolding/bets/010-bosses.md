@@ -45,6 +45,10 @@ moment worth calling you for.
 - Do bosses make floors 5 and 10 feel like landmarks in a run?
 - Fights: too easy, about right, or too hard? (The bot wins most fights it picks.)
 
+## Later
+- Bet [019](019-gated-floors.md) (2026-12-09): bosses now come every 3rd floor, and floor 9's
+  boss is much tougher (the hard step).
+
 ## Results
 - Phil (2026-12-09): "10 is keep."
 

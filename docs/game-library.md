@@ -75,7 +75,7 @@ summon sign; a stuck player summons them as a phantom into their own world to he
 area's boss, and the phantom returns home when the boss falls.
 **Defining:** Asynchronous multiplayer woven into a single-player world; help and invasion
 across worlds.
-**Cited in:** U bet [005](../games/unfolding/bets/005-two-worlds-and-a-portal.md) (heroes from other worlds come to help finish a world).
+**Cited in:** U bet [005](../games/unfolding/bets/005-two-worlds-and-a-portal.md) (heroes from other worlds come to help finish a world); bet [019](../games/unfolding/bets/019-gated-floors.md) (Catacombs skeletons need a Divine weapon brought from elsewhere).
 
 ### Darkest Dungeon
 **Genres:** roguelite, turn-based party RPG.
@@ -89,7 +89,7 @@ manage their stress and quirks back in town.
 **How it works:** Real-time runs through linked biomes; cells earned on a run unlock new items
 for future runs.
 **Defining:** Tight combat; unlocks widen the item pool rather than raise raw power.
-**Cited in:** [roguelike-design](reference/roguelike-design.md); I-20 (blueprints, Boss Cells); I-21 (runes open paths).
+**Cited in:** [roguelike-design](reference/roguelike-design.md); I-20 (blueprints, Boss Cells); I-21 and bet [019](../games/unfolding/bets/019-gated-floors.md) (runes open paths).
 
 ### Diablo
 **Genres:** action RPG, dungeon crawler.
@@ -218,6 +218,14 @@ closed.
 **Defining:** Offline progress with a summary on return.
 **Cited in:** U I-12.
 
+### Monster Hunter
+**Genres:** action RPG, hunting.
+**How it works:** Hunt large monsters; carve them for parts and craft weapons and armour from
+those parts to take on bigger hunts.
+**Defining:** Each monster has elemental weaknesses, so the right weapon (often made from
+another monster) makes a hard fight much easier.
+**Cited in:** U bet [019](../games/unfolding/bets/019-gated-floors.md) (monster-specific weapons ease a hard step).
+
 ### NetHack
 **Genres:** classic roguelike.
 **How it works:** Descend the Dungeons of Doom for the Amulet of Yendor; nearly everything
@@ -254,7 +262,7 @@ hero is directly controlled in battle.
 from: a 26-floor dive in five regions.
 **Defining:** Phone-first design; per-floor special terrain (Chasm, Flooded, Vegetation) rolled
 by chance.
-**Cited in:** U I-07; bet [009](../games/unfolding/bets/009-floor-types.md); bet [010](../games/unfolding/bets/010-bosses.md) (boss every 5th floor); bet [014](../games/unfolding/bets/014-world-quests.md) (quest-givers, via I-10)
+**Cited in:** U I-07; bet [009](../games/unfolding/bets/009-floor-types.md); bet [010](../games/unfolding/bets/010-bosses.md) (boss every 5th floor); bet [019](../games/unfolding/bets/019-gated-floors.md) (regions that step up in difficulty); bet [014](../games/unfolding/bets/014-world-quests.md) (quest-givers, via I-10)
 
 ### Pokémon Mystery Dungeon
 **Genres:** roguelike, monster collecting.
@@ -307,7 +315,7 @@ decide.
 **How it works:** One large connected map; abilities found along the way (morph ball, grapple,
 speed booster) open doors and routes that were visible but closed before.
 **Defining:** Ability gates; backtracking that rewards you for remembering locked places.
-**Cited in:** U I-21 (ability gates).
+**Cited in:** U I-21 and bet [019](../games/unfolding/bets/019-gated-floors.md) (ability gates).
 
 ### Vampire Survivors
 **Genres:** roguelite, auto-attacker ("bullet heaven").

@@ -94,6 +94,8 @@ has stairs up; floors you leave are remembered for the rest of the run. Each wor
 (bet 014) sets its last floor and how it is won: *Reach the bottom* (the Heart, on a floor
 rolled between 10 and 20), *Slay the Warden* (a named boss by the last stairs, floor 8 to 14)
 or *Recover the relic* (a named relic, guarded, far from the stairs, floor 6 to 12).
+Floors come in steps of 3 with a boss by the stairs at the bottom of each; floors 7–9 are the
+hard step (bet 019), eased by a weapon that slays the Ruling family, found only in other worlds.
 
 ## 5. Core loop
 

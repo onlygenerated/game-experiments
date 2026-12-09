@@ -3,6 +3,7 @@ import { shotDamage } from '../engine/ranged.ts';
 import { POTION_WORDS } from '../copy/world-text.ts';
 import { UNKNOWN_POTION_DOES } from '../copy/potion-looks.ts';
 import { enchantDoes } from '../copy/enchant-text.ts';
+import { GIFT_WORDS } from '../copy/gate-text.ts';
 import { READ_LABEL, SCROLL_WORDS, UNKNOWN_SCROLL_DOES } from '../copy/scrolls-text.ts';
 import { itemLabel } from '../engine/content.ts';
 import type { TileInfo } from './describe.ts';
@@ -78,6 +79,9 @@ export function itemFacts(item: Item, game: Game): string[] {
   // Bet 016: what its enchantment does.
   const enchant = enchantDoes(item);
   if (enchant) facts.push(enchant);
+  // Bet 019: help on this world's hard step, or the gift from beside a portal.
+  if (game.eases(item)) facts.push(GIFT_WORDS.eases);
+  else if (item.gift) facts.push(GIFT_WORDS.pack);
   if (item.kind === 'weapon' || item.kind === 'armor') {
     if (has(ctx, 'weight')) {
       const w = weightOf(item, ctx);

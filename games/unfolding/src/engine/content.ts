@@ -9,6 +9,7 @@ import { potionWeights } from '../rules/world-model.ts';
 import { SCROLL_IDS, SCROLLS, type ScrollId } from './scrolls.ts';
 import { enchantedName } from '../copy/scrolls-text.ts';
 import { rollEnchant } from './enchantments.ts';
+import { GATES } from './gates.ts';
 import { BOWS, pickBow, STAFFS } from './ranged.ts';
 import type { Element, Floor, FloorItem, Item, ItemKind, Monster, MonsterKind } from './types.ts';
 
@@ -63,6 +64,12 @@ export interface GenCtx {
   /** The world's words: what generated things are called. */
   lex: Lexicon;
   nextId: () => number;
+  /** Bet 019: Slaying found here never slays this family (the world's Ruling family). */
+  noSlay?: MonsterKind;
+  /** Bet 019: monsters made here are this many floors deeper (the hard step). */
+  deeper?: number;
+  /** Bet 019: the hard step is the Ruling family's stronghold: most foes are of this kind. */
+  stronghold?: MonsterKind;
 }
 
 /** Index into the table of an arms entry for this depth. */
@@ -109,7 +116,7 @@ export function makeItem(kind: ItemKind, depth: number, g: GenCtx): Item {
       const i = pickBow(depth, (w) => rng.weighted(w));
       const def = BOWS[i];
       const item: Item = { ...base, key: `bow:${i}`, name: 'bow', atk: def.dmg, range: def.range };
-      if (g.ctx.model) rollEnchant(item, depth, rng.state);
+      if (g.ctx.model) rollEnchant(item, depth, rng.state, false, g.noSlay);
       return item;
     }
     case 'staff': {
@@ -135,16 +142,16 @@ export function makeItem(kind: ItemKind, depth: number, g: GenCtx): Item {
         maxDur: def.dur * B.durability.scale,
       };
       // Bet 011: in a world of variables, now and then a piece is rare (an extra draw only there, and only while the chance is above 0).
-      if (g.ctx.model && B.rare.chance > 0 && rng.chance(B.rare.chance)) makeRare(item);
+      if (g.ctx.model && B.rare.chance > 0 && rng.chance(B.rare.chance)) makeRare(item, g.noSlay);
       // Bet 016: in a world of variables, some gear carries an enchantment (Masterwork always). Own stream.
-      if (g.ctx.model) rollEnchant(item, depth, rng.state);
+      if (g.ctx.model) rollEnchant(item, depth, rng.state, false, g.noSlay);
       return item;
     }
   }
 }
 
 /** Bet 011: make a weapon or armour rare: better numbers, longer life, its own name. */
-export function makeRare(item: Item): Item {
+export function makeRare(item: Item, noSlay?: MonsterKind): Item {
   if (item.rare || (item.kind !== 'weapon' && item.kind !== 'armor')) return item;
   item.rare = true;
   if (item.kind === 'weapon') item.atk = (item.atk ?? 0) + B.rare.atk;
@@ -153,12 +160,14 @@ export function makeRare(item: Item): Item {
   item.maxDur *= B.rare.dur;
   // Bet 016: Masterwork always carries an enchantment, and is never cursed.
   delete item.curse;
-  rollEnchant(item, 0, item.maxDur, true);
+  rollEnchant(item, 0, item.maxDur, true, noSlay);
   return item;
 }
 
 export function makeMonster(kind: MonsterKind, depth: number, g: GenCtx, x: number, y: number): Monster {
   const def = MONSTERS[kind];
+  // Bet 019: the hard step's foes are made deeper.
+  depth += g.deeper ?? 0;
   const growth = has(g.ctx, 'growth');
   // Growth's level scales how fast foes outgrow the shallows.
   const scale = growth ? dial(g.ctx, 'growth').foeScale : 1;
@@ -190,6 +199,8 @@ export function makeMonster(kind: MonsterKind, depth: number, g: GenCtx, x: numb
 
 export function monsterKindFor(depth: number, g: GenCtx): MonsterKind {
   if (!has(g.ctx, 'bestiary')) return 'rat';
+  // Bet 019: the hard step is the Ruling family's stronghold.
+  if (g.stronghold && g.rng.chance(GATES.family)) return g.stronghold;
   // Bestiary's level brings bigger foes sooner (deep) and in greater variety; the almanac sets the mix.
   const B2 = dial(g.ctx, 'bestiary');
   const d = depth + B2.deep;

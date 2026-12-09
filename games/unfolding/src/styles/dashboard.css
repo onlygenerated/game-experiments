@@ -244,5 +244,8 @@
 .dc-pace { grid-column: 1 / -1; font-size: 0.75rem; color: var(--muted); }
 .dc-pace.hot { color: var(--gold); }
 /* Bet 014: the quest on the world card and on a row. */
+/* Bet 019: the gate and the gift beside the portal. */
+.wv-gate { list-style: none; margin: 4px 0 2px; padding: 0; font-size: 0.85em; opacity: 0.85; }
+.wv-gate li { margin: 2px 0; }
 .wv-quest { margin: 6px 0 2px; padding: 6px 10px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent); color: var(--gold); font-weight: 600; }
 .dl-quest { color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -8,7 +8,7 @@ import type { Item, MonsterKind } from '../engine/types.ts';
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 /** Plural foe names for Slaying ("Goblin-slaying", "+100% damage to goblins"). */
-const SLAY_FOES: Record<MonsterKind, { one: string; many: string }> = {
+export const SLAY_FOES: Record<MonsterKind, { one: string; many: string }> = {
   rat: { one: 'Rat', many: 'rats' },
   bat: { one: 'Bat', many: 'bats' },
   goblin: { one: 'Goblin', many: 'goblins' },

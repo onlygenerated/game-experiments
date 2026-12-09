@@ -480,6 +480,10 @@ another world. Or they need to unlock a particular skill type by finishing anoth
 - **Fits:** joins bosses (bet 010, every 5th floor today), portals (bet 005), world quests
   (bet 014), enchantments (I-18) and unlocks (I-20). It would give portals and finishing worlds a
   purpose, much like "Goals that need portals" in PLAN.md's Next up.
+- **Phil (2026-12-09):** soft gates, not locks: sections of floors that are harder to get into
+  or through (hard bosses, harder monsters); a hero from another world can bring what makes it
+  easier, like a monster-specific weapon or a temporary buff.
+- **Status:** promoted to bet [019](bets/019-gated-floors.md) (2026-12-09).
 
 ## I-22 Ranged weapons
 *Added 2026-12-09.* Phil: "Ranged weapons system. This should come before throwing." Priority 1.
