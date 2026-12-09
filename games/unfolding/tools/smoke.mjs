@@ -99,7 +99,7 @@ try {
     const tabTops = await page.$$eval('.modal.opening .opening-steps button', (bs) => bs.map((b) => b.getBoundingClientRect().top));
     ok(`${vp.name}: three setup steps sit on one line`, tabTops.length === 3 && new Set(tabTops.map(Math.round)).size === 1);
     const rows = await page.locator('.modal.opening .order-row').count();
-    ok(`${vp.name}: Habits shows presets up front and a control per setting behind Fine-tune (${rows})`, rows >= 4 && (await page.locator('.modal.opening .style-chip').count()) === 3 && !(await page.isVisible('.modal.opening .fine-tune .order-row')));
+    ok(`${vp.name}: Habits shows presets up front and a control per setting behind Fine-tune (${rows})`, rows >= 4 && (await page.locator('.modal.opening .style-chips:not(.alert-presets) .style-chip').count()) === 3 && !(await page.isVisible('.modal.opening .fine-tune .order-row')));
     await page.click('.modal.opening [data-style="cautious"]');
     await page.click('.modal.opening .fine-tune summary');
     await page.click('.modal.opening [data-key="diveFrom"][data-i="2"]');
@@ -110,6 +110,10 @@ try {
     await page.click('.modal.opening .opening-steps [data-step="hero"]');
     ok(`${vp.name}: the Hero tab goes back, pick and name kept`, (await page.isVisible('.modal.opening .hero-chip.on[data-char="lamplighter"]')) && (await page.inputValue('.modal.opening [data-input="hero-name"]')) === 'Smoke Test');
     await page.click('.modal.opening .opening-steps [data-step="style"]');
+    ok(`${vp.name}: Habits offers three alert presets, Balanced picked`, (await page.locator('.modal.opening .alert-presets button').count()) === 3 && (await page.isVisible('.modal.opening .alert-presets [data-preset="balanced"].on')));
+    await page.click('.modal.opening [data-cmd="dash-alert-preset"][data-preset="handsoff"]');
+    ok(`${vp.name}: Hands-off sets the world's alerts (level-up off, below 15%)`, await page.evaluate(() => { const a = window.unfolding; const x = a.dash.many.alertsOf(a.game.world.id); return x.on.levelup === 'off' && x.hpPct === 0.15; }));
+    await page.click('.modal.opening [data-cmd="dash-alert-preset"][data-preset="balanced"]');
     ok(`${vp.name}: Habits sums up the alerts in a line`, /Pauses on/.test((await page.textContent('.modal.opening .alerts-line')) ?? ''));
     await page.click('.modal.opening .alerts-change summary');
     ok(`${vp.name}: Change opens Pause, Flag or Off per alert`, (await page.locator('.modal.opening .alert-row:not(.soon) .ochoice button').count()) >= 12);

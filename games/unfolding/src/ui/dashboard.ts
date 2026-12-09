@@ -27,7 +27,7 @@ import { WatchStats } from './watch-stats.ts';
 import { drawMini, MINI_H, MINI_W } from './mini-view.ts';
 import type { App } from './app.ts';
 import { worldLineHTML, worldPartHTML } from './world-view.ts';
-import { ALERT_IDS, HP_STEPS, type AlertId, type AlertResponse, type Alerts } from './alerts.ts';
+import { ALERT_IDS, ALERT_PRESETS, HP_STEPS, type AlertId, type AlertResponse, type Alerts } from './alerts.ts';
 import { openingStep, type SetupMode } from './opening.ts';
 
 /** Cards redraw at most this often, however fast the worlds play. */
@@ -203,7 +203,12 @@ export class Dashboard {
     if (scope === 'world' && !worldId) return;
     const cur: Alerts = scope === 'defaults' ? this.many.book.defaults() : this.many.alertsOf(worldId!);
     const next: Alerts = { on: { ...cur.on }, hpPct: cur.hpPct };
-    if (d.cmd === 'dash-alert-hp') {
+    if (d.cmd === 'dash-alert-preset') {
+      const p = ALERT_PRESETS.find((x) => x.id === d.preset);
+      if (!p) return;
+      next.on = { ...p.alerts.on };
+      next.hpPct = p.alerts.hpPct;
+    } else if (d.cmd === 'dash-alert-hp') {
       const p = HP_STEPS[Number(d.i)];
       if (p === undefined) return;
       next.hpPct = p;
@@ -448,6 +453,7 @@ export class Dashboard {
         break;
       case 'dash-alert':
       case 'dash-alert-hp':
+      case 'dash-alert-preset':
         return this.setAlert({ ...d, cmd });
       case 'dash-setup':
         return this.editSetup(id);

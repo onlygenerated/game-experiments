@@ -133,3 +133,16 @@ describe('alerts (bet 007)', () => {
     expect(new AlertBook(memoryKV()).of('nope')).toEqual(DEFAULT_ALERTS);
   });
 });
+
+describe('alert presets (Phil, 2026-12-09)', () => {
+  it('three distinct presets; Balanced is the default; a hand change makes it custom', async () => {
+    const { ALERT_PRESETS, alertPresetOf } = await import('../ui/alerts.ts');
+    expect(ALERT_PRESETS.map((p) => p.id)).toEqual(['handson', 'balanced', 'handsoff']);
+    for (const p of ALERT_PRESETS) expect(alertPresetOf(p.alerts)).toBe(p.id);
+    expect(alertPresetOf(DEFAULT_ALERTS)).toBe('balanced');
+    expect(alertPresetOf({ ...DEFAULT_ALERTS, on: { ...DEFAULT_ALERTS.on, shop: 'pause' } })).toBe(null);
+    // Hands-off keeps a world running: nothing but very low health pauses it.
+    const off = ALERT_PRESETS.find((p) => p.id === 'handsoff')!.alerts;
+    expect(Object.entries(off.on).filter(([, r]) => r === 'pause').map(([id]) => id)).toEqual(['lowhp']);
+  });
+});

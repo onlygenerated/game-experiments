@@ -13,7 +13,7 @@ import { CHARACTER_IDS, fitOf, STYLE_IDS, type CharacterId, type StyleId } from 
 import { DEFAULT_ORDERS, STYLE_ORDERS, type Orders } from '../sim/batch.ts';
 import { CHARACTER_WORDS, FIT_WORDS, reasonLine, STYLE_WORDS } from '../theme/characters-text.ts';
 import { esc } from './hud.ts';
-import { alertsEditorHTML } from './alerts-view.ts';
+import { alertPresetsHTML, alertsEditorHTML } from './alerts-view.ts';
 import { allScalesHTML, descriptorsHTML, flagsHTML, outliersHTML } from './world-view.ts';
 import { worldCard } from '../theme/world-text.ts';
 import { ALERT_IDS, ALERT_WORDS, type AlertId, type AlertResponse, type Alerts } from './alerts.ts';
@@ -247,6 +247,7 @@ function habitsHTML(game: Game, alerts: Alerts, mode: SetupMode): string {
         <p class="muted small style-line">Otherwise it fights what comes, picks up loot, and takes the stairs.</p>
       </details>
       <h2>When ${esc(game.world.name)} calls you</h2>
+      ${alertPresetsHTML(alerts, 'world', false)}
       <p class="small alerts-line">${esc(alertsLine(alerts))}</p>
       <details class="alerts-change"><summary>Change</summary>
         <p class="muted small style-line">While this world is live, these make it call you. <b>Pause</b> stops it until you decide; <b>Flag</b> lights up its card and it keeps going. "Wait for my calls" in Options turns them all off and on.</p>
