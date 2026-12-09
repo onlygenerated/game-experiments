@@ -5,11 +5,12 @@
  * Every world has its own alerts, copied from the New world defaults when the
  * hero is built. No DOM here, so it can be tested.
  */
+import { PORTAL_ALERT } from '../copy/portal-text.ts';
 import type { Game } from '../engine/game.ts';
 import { SPECIAL_WORDS } from '../copy/world-text.ts';
 import type { KV } from '../engine/world.ts';
 
-export type AlertId = 'lowhp' | 'levelup' | 'shrine' | 'shop' | 'boss' | 'quest' | 'room' | 'rare';
+export type AlertId = 'lowhp' | 'levelup' | 'shrine' | 'shop' | 'boss' | 'quest' | 'room' | 'rare' | 'portal';
 export type AlertResponse = 'pause' | 'flag' | 'off';
 
 export interface Alerts {
@@ -19,7 +20,7 @@ export interface Alerts {
 }
 
 /** In the order the Alerts screen lists them. */
-export const ALERT_IDS: AlertId[] = ['lowhp', 'levelup', 'shrine', 'shop', 'boss', 'quest', 'room', 'rare'];
+export const ALERT_IDS: AlertId[] = ['lowhp', 'levelup', 'shrine', 'shop', 'boss', 'quest', 'portal', 'room', 'rare'];
 
 /** Triggers the engine can't report yet. Bosses (bet 010), special rooms and rare items (bet 011) are in now. */
 export const ALERT_SOON = new Set<AlertId>([]);
@@ -33,12 +34,13 @@ export const ALERT_WORDS: Record<AlertId, { name: string; line: string; card: st
   quest: { name: 'Quest', line: "The hero reaches the quest's floor, or the relic comes into sight.", card: 'the quest' },
   room: { name: 'Special room', line: 'The hero finds a special room.', card: 'a special room' },
   rare: { name: 'Rare item', line: 'A rare item comes into sight.', card: 'a rare item' },
+  portal: PORTAL_ALERT,
 };
 
 export const HP_STEPS = [0.15, 0.25, 0.35, 0.5, 0.65];
 
 export const DEFAULT_ALERTS: Alerts = {
-  on: { lowhp: 'pause', levelup: 'pause', shrine: 'pause', shop: 'flag', boss: 'pause', quest: 'pause', room: 'flag', rare: 'flag' },
+  on: { lowhp: 'pause', levelup: 'pause', shrine: 'pause', shop: 'flag', boss: 'pause', quest: 'pause', room: 'flag', rare: 'flag', portal: 'flag' },
   hpPct: 0.25,
 };
 
@@ -51,20 +53,20 @@ export const ALERT_PRESETS: { id: AlertPresetId; name: string; line: string; ale
   {
     id: 'handson',
     name: 'Hands-on',
-    line: 'Pauses for every call: low health below 35%, level-ups, shops, bosses and the quest. Flags rooms and rare finds.',
-    alerts: { on: { lowhp: 'pause', levelup: 'pause', shrine: 'pause', shop: 'pause', boss: 'pause', quest: 'pause', room: 'flag', rare: 'flag' }, hpPct: 0.35 },
+    line: 'Pauses for every call: low health below 35%, level-ups, shops, bosses, the quest and portals. Flags rooms and rare finds.',
+    alerts: { on: { lowhp: 'pause', levelup: 'pause', shrine: 'pause', shop: 'pause', boss: 'pause', quest: 'pause', room: 'flag', rare: 'flag', portal: 'pause' }, hpPct: 0.35 },
   },
   {
     id: 'balanced',
     name: 'Balanced',
-    line: 'Pauses for low health below 25%, level-ups, bosses and the quest. Flags shops, rooms and rare finds.',
+    line: 'Pauses for low health below 25%, level-ups, bosses and the quest. Flags shops, portals, rooms and rare finds.',
     alerts: DEFAULT_ALERTS,
   },
   {
     id: 'handsoff',
     name: 'Hands-off',
-    line: 'Keeps running: pauses only below 15% health, flags bosses, the quest, rooms and rare finds, and lets the AI take level-ups and shops.',
-    alerts: { on: { lowhp: 'pause', levelup: 'off', shrine: 'off', shop: 'off', boss: 'flag', quest: 'flag', room: 'flag', rare: 'flag' }, hpPct: 0.15 },
+    line: 'Keeps running: pauses only below 15% health, flags bosses, the quest, portals, rooms and rare finds, and lets the AI take level-ups and shops.',
+    alerts: { on: { lowhp: 'pause', levelup: 'off', shrine: 'off', shop: 'off', boss: 'flag', quest: 'flag', room: 'flag', rare: 'flag', portal: 'flag' }, hpPct: 0.15 },
   },
 ];
 
@@ -172,6 +174,8 @@ export interface AlertMemo {
   /** Bet 014: the quest floor already called out, and whether the relic was. */
   questAt: number;
   relic: boolean;
+  /** Bet 005: the floor whose portal was already called out. */
+  portalAt?: number;
 }
 
 export function newMemo(): AlertMemo {
@@ -237,6 +241,14 @@ export function checkAlerts(game: Game, alerts: Alerts, memo: AlertMemo): AlertH
     memo.relic = true;
     const r = alerts.on.quest;
     if (r !== 'off') hits.push({ id: 'quest', response: r, detail: `the relic in sight: ${game.quest().target ?? 'the relic'}` });
+  }
+
+  // Bet 005: the portal comes into sight (once per floor). Pause: you choose whether to cross;
+  // otherwise the AI crosses when another world suits its hero better (many-worlds.ts).
+  if (run.floor.portal && run.floor.portalSeen && memo.portalAt !== run.depth) {
+    memo.portalAt = run.depth;
+    const r = alerts.on.portal;
+    if (r !== 'off') hits.push({ id: 'portal', response: r, detail: `a portal to other worlds on floor ${run.depth}` });
   }
 
   // Bet 011: the hero steps into a special room (once per floor), or a rare item comes into sight.
