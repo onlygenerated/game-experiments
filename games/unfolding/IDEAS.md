@@ -528,3 +528,23 @@ another world. Or they need to unlock a particular skill type by finishing anoth
 - **Streams:** as I-22, plus a charge or mana pool.
 - **Fits:** build right after I-22 on the same firing code. A wand or staff could be one of the
   things a world doesn't have (I-21 gated floors).
+
+## I-24 Limited portal uses
+*Added 2026-12-09.* Phil: "Thinking ahead to future gameplay, we may want a mechanic where
+characters have a limited number of portal uses, so they may have to decide which world would
+be best suited to make use of their sought-after object or skill."
+- **Idea:** each hero can cross through portals only a few times. A hero carrying something rare
+  (an enchantment, a skill) that several worlds need has to pick the world where it helps most,
+  instead of touring them all.
+- **Prior art:**
+  - Into the Breach — when a timeline ends, you send exactly one pilot on to the next one, so you
+    choose which pilot's skills matter most there ([wiki](https://intothebreach.fandom.com/wiki/Pilots?oldid=3884)).
+  - FTL: Faster Than Light — every jump costs fuel, which is scarce, so you choose which beacons
+    are worth visiting on the way ([wiki](https://ftl.fandom.com/wiki/Ship)).
+  - Wildermyth — heroes from a finished campaign can be kept as legacy heroes and brought into a
+    later one, a few at a time.
+- **Streams:** mechanics (a per-hero portal count, maybe a scale or trait that changes it), UI
+  (uses left on the hero, a confirm before crossing).
+- **Fits:** a cost for portals (bet 005), and the choice that makes gated floors (I-21) a
+  decision rather than a chore: soft gates where the right key could open several worlds but
+  only reaches a few. Could vary by character (I-16) or be raised by unlocks (I-20).
