@@ -72,7 +72,8 @@ soft gate, like monster-specific weapons or a temporary buff." (2026-12-09)
   run, the third very hard")?
 
 ## Next
-- A temporary buff carried in from another world (Phil's other example), e.g. a potion.
+- Temporary buffs are their own feature (Phil, 2026-12-09), not only through portals; a buff from
+  another world is just one example of help a hero could find elsewhere.
 - Limited portal uses per hero (Phil, 2026-12-09, logged in IDEAS.md) would make the choice of
   where to take the weapon matter.
 

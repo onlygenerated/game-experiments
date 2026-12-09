@@ -32,7 +32,7 @@ and [phil-taste](../../docs/reference/phil-taste.md). Mobile first. Last scored 
 Unranked candidates live in [IDEAS.md](IDEAS.md); bugs and minor fixes in [BACKLOG.md](BACKLOG.md).
 
 1. Gated floor follow-ups ([019](bets/019-gated-floors.md)): the AI fetches a slaying weapon through a portal (slice 2), then balance from play notes.
-2. Temporary buffs ([019](bets/019-gated-floors.md), [I-17](IDEAS.md)): a short buff a hero carries in from another world for the hard step.
+2. Temporary buffs ([I-17](IDEAS.md)): a feature of their own, found in any world (Phil, 2026-12-09); some may come from another world, as one way to ease a hard step.
 3. Throwing ([I-08](IDEAS.md)), after ranged weapons.
 4. World unlocks ([I-20](IDEAS.md)): decide first where unlocks show, since totals across worlds were dropped.
 5. Limited portal uses ([I-24](IDEAS.md)): each hero crosses only a few times, so they choose where their key item or skill goes.
