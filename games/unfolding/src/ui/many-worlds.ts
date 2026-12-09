@@ -287,23 +287,27 @@ export class ManyWorlds {
   }
 
   /**
-   * Bet 013, Highlights: each running world takes one move this tick while
-   * something is worth watching, or a run of moves through a quiet stretch
-   * (stopping as soon as something comes up).
+   * Bet 013, Highlights at a chosen speed (reshaped 2026-12-09): a quiet world
+   * takes `moves` moves this tick, stopping as soon as something comes up; a
+   * world with something worth watching takes one move every `slowTicks`
+   * ticks, which is 2× when the clock ticks at the chosen speed.
    */
-  stepHighlights(): boolean {
+  stepHighlights(moves = 1, slowTicks = 1): boolean {
     let moved = false;
     for (const lane of this.lanes) {
       if (!lane.running || lane.watched) continue;
-      const n = movesThisTick(lane.game, lane.pace);
+      const pace = lane.pace;
+      if ((pace.why || pace.hold > 0) && ++pace.wait < slowTicks) continue;
+      pace.wait = 0;
+      const n = movesThisTick(lane.game, pace) === 1 ? 1 : moves;
       for (let i = 0; i < n; i++) {
         if (!this.step(lane)) break;
         moved = true;
-        // Something came up mid-stretch: stop here so it plays at watch pace.
-        const why = n > 1 ? highlightOf(lane.game, lane.pace) : null;
+        // Something came up mid-stretch: stop here so it plays at 2×.
+        const why = n > 1 ? highlightOf(lane.game, pace) : null;
         if (why) {
-          lane.pace.why = why;
-          lane.pace.hold = HIGHLIGHTS.hold;
+          pace.why = why;
+          pace.hold = HIGHLIGHTS.hold;
           break;
         }
       }

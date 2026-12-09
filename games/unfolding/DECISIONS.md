@@ -8,6 +8,11 @@ entry names the principle.
 
 ---
 
+**2026-12-09 — Highlights is a switch, not a speed (bet 013 reshape).** Home's live strip
+and Watch both always have a speed picked (2×, 4×, 8×, 16×), and one Highlights switch, shared
+by both, slows a world to 2× for the moments that matter. *Why:* Phil, 2026-12-09: "make speed
+work like the full size game." *Overrides:* bet 013 slice 1's fifth "Highlights" speed on home.
+
 **2026-12-09 — Ranged gear is carried, not a world rule (bets 017, 018 kept).** Bows and staffs
 sit in a ranged slot beside the melee weapon and share one Fire; a bow's ammo never runs out
 (staff charges: see the entry below). *Why:* Phil kept

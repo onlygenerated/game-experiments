@@ -6,7 +6,7 @@
 .dash-ctl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .dash-speed { display: inline-flex; gap: 2px; }
 .dash-speed button { min-width: 2.8em; padding-inline: 6px; }
-.dash-speed button[aria-pressed='true'] { border-color: var(--gold); color: var(--gold); }
+.dash-speed button[aria-pressed='true'], .dash-hl[aria-pressed='true'] { border-color: var(--gold); color: var(--gold); }
 .dash-lede { margin: 6px 0 12px; }
 .dash-grid {
   list-style: none;

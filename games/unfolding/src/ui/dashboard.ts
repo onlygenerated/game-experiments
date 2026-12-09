@@ -20,11 +20,9 @@ import { lexiconFor } from '../copy/lexicon.ts';
 import { CHARACTER_WORDS, FIT_WORDS, STYLE_WORDS } from '../copy/characters-text.ts';
 import { fitOf, type CharacterId, type StyleId } from '../rules/characters.ts';
 import { levelOf } from '../rules/dials.ts';
-import { WATCH_LABEL, WATCH_MS } from './autoplay.ts';
-import { HIGHLIGHTS } from './highlights.ts';
+import { WATCH_2X, WATCH_LABEL, WATCH_MS } from './autoplay.ts';
+import { saveWatchHighlights } from './highlights.ts';
 
-/** The live strip's speeds: Watch's four, then Highlights (bet 013). */
-const SPEED_LABEL = [...WATCH_LABEL, 'Highlights'];
 /** The live strip never ticks faster than this; above it, a tick carries more moves. */
 const DASH_MIN_MS = 50;
 import { endLine, ManyWorlds, MAX_LANES, worldState, type Lane, type WorldState } from './many-worlds.ts';
@@ -54,8 +52,8 @@ const STAT_TOP = 8;
 
 export class Dashboard {
   many: ManyWorlds;
-  /** Index into the speed buttons; the last one is Highlights (bet 013), the default. */
-  speed = SPEED_LABEL.length - 1;
+  /** Index into Watch's speeds (2× 4× 8× 16×); 8× by default. Highlights is a separate switch, shared with Watch (bet 013 reshape). */
+  speed = 2;
   private timer = 0;
   private paintedAt = 0;
   private listedAt = 0;
@@ -114,7 +112,8 @@ export class Dashboard {
           <h2>Live <span class="muted dash-count"></span></h2>
           <div class="dash-ctl">
             <button class="ghost dash-pauseall" data-cmd="dash-all">Pause all</button>
-            <span class="dash-speed" role="group" aria-label="Speed">${SPEED_LABEL.map((l, i) => `<button class="ghost" data-cmd="dash-speed" data-i="${i}" aria-pressed="${i === this.speed}">${l}</button>`).join('')}</span>
+            <span class="dash-speed" role="group" aria-label="Speed">${WATCH_LABEL.map((l, i) => `<button class="ghost" data-cmd="dash-speed" data-i="${i}" aria-pressed="${i === this.speed}">${l}</button>`).join('')}</span>
+            <button class="ghost dash-hl" data-cmd="dash-highlights" aria-pressed="${this.highlights}" title="At 4× and faster, slow a world to 2× for fights, bosses, finds and new floors">Highlights</button>
           </div>
         </div>
         <ul class="dash-grid"></ul>
@@ -281,9 +280,8 @@ export class Dashboard {
     lane.waiting = null;
     lane.flag = null;
     lane.memo.pending = null; // a decision still open when you come home calls again
-    // Looking in plays at Watch's speeds; from Highlights it opens at 8× with Watch's Highlights on.
-    this.app.watchSpeed = this.highlights ? 2 : this.speed;
-    if (this.highlights) this.app.watchHighlights = true;
+    // Looking in carries on at home's speed; the Highlights switch is the same one.
+    this.app.watchSpeed = this.speed;
     if (paused) {
       const why = `Paused: ${paused.detail}. Tap Watch to let the AI carry on, or play yourself.`;
       lane.game.log(why, 'info');
@@ -557,6 +555,11 @@ export class Dashboard {
         this.speed = Number(d.i) || 0;
         this.app.root.querySelectorAll<HTMLElement>('[data-cmd="dash-speed"]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.i === String(this.speed))));
         break;
+      case 'dash-highlights':
+        this.app.watchHighlights = !this.app.watchHighlights;
+        saveWatchHighlights(this.app.watchHighlights);
+        this.app.root.querySelector('.dash-hl')?.setAttribute('aria-pressed', String(this.highlights));
+        break;
     }
     this.paint(true);
     this.buildList(false);
@@ -572,22 +575,22 @@ export class Dashboard {
   private schedule() {
     window.clearTimeout(this.timer);
     if (!this.open || !this.many.lanes.some((l) => l.running)) return;
-    this.timer = window.setTimeout(() => this.tick(), this.highlights ? HIGHLIGHTS.ms : Math.max(DASH_MIN_MS, WATCH_MS[this.speed]));
+    this.timer = window.setTimeout(() => this.tick(), Math.max(DASH_MIN_MS, WATCH_MS[this.speed]));
   }
 
-  /** Bet 013: the Highlights speed is on. */
+  /** Bet 013: Highlights is on and there is something to slow down from (above 2×). */
   get highlights(): boolean {
-    return this.speed === WATCH_MS.length;
+    return this.app.watchHighlights;
   }
 
   private tick() {
     if (!this.open) return;
     // Faster than a tick every DASH_MIN_MS, one tick carries several moves per world (16×: two).
-    if (this.highlights) this.many.stepHighlights();
-    else {
-      const moves = Math.max(1, Math.round(DASH_MIN_MS / WATCH_MS[this.speed]));
-      for (let i = 0; i < moves; i++) this.many.stepAll();
-    }
+    const tickMs = Math.max(DASH_MIN_MS, WATCH_MS[this.speed]);
+    const moves = Math.max(1, Math.round(DASH_MIN_MS / WATCH_MS[this.speed]));
+    // Highlights: a world with something worth seeing drops to 2× (one move per 2×-length of ticks).
+    if (this.highlights && this.speed > WATCH_2X) this.many.stepHighlights(moves, Math.round(WATCH_MS[WATCH_2X] / tickMs));
+    else for (let i = 0; i < moves; i++) this.many.stepAll();
     this.paint(false);
     if (performance.now() - this.listedAt > LIST_MS) this.buildList(false);
     this.flagBack();
@@ -717,7 +720,7 @@ export class Dashboard {
         head.innerHTML = `<h3>${esc(lane.game.world.name)}</h3><span class="dc-who">${heroLine(p)}</span>`;
         reopen();
       }
-      card.querySelector<HTMLElement>('.dc-live')!.innerHTML = liveHTML(lane, this.highlights);
+      card.querySelector<HTMLElement>('.dc-live')!.innerHTML = liveHTML(lane, this.highlights && this.speed > WATCH_2X);
       card.querySelector<HTMLElement>('.dc-more')!.innerHTML = moreHTML(lane);
       const pa = this.app.root.querySelector<HTMLElement>('.dash-pauseall');
       const label = this.many.lanes.some((l) => l.running) ? 'Pause all' : 'Resume all';
