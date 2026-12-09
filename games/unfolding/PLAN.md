@@ -22,7 +22,7 @@ and [phil-taste](../../docs/reference/phil-taste.md). Mobile first. Last scored 
 
 | # | Bet | Stream | Status |
 |---|---|---|---|
-| 005 | [Two worlds and a portal](bets/005-two-worlds-and-a-portal.md) | Mechanics, then UI | Building: slice 1 (engine) has a portal on floor 3–6 of every world; a hero in it can cross into a world with no hero and carry on its quest. Slice 2 (UI) next |
+| 005 | [Two worlds and a portal](bets/005-two-worlds-and-a-portal.md) | Mechanics, then UI | Playable: a portal on floor 3–6 of every world; step in to cross into a world with no hero (fallen, left or new) and carry on its quest; the world you leave waits for a visitor. Awaiting Phil's play notes |
 | 013 | [Highlights speed](bets/013-highlights-speed.md) | UI | Building: Highlights speed on home's live strip (default) and in Watch at 4× and up (speeds 2×, 4×, 8×, 16×): quiet stretches race, fights, bosses, finds and new floors play at 2× |
 
 ## Next up (ranked; Phil reorders)

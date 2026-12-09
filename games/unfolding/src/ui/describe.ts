@@ -1,3 +1,4 @@
+import { portalScreen } from '../copy/portal-text.ts';
 import { itemLabel, MONSTERS } from '../engine/content.ts';
 import { idx, inBounds } from '../engine/dungeon.ts';
 import type { Game } from '../engine/game.ts';
@@ -84,6 +85,10 @@ export function describeTile(game: Game, x: number, y: number): TileInfo {
   if (t === T_STAIRS) {
     terrain = L.t('look.stairsDown');
     lines.push(L.t('look.stairsDownLine', { n: run.depth + 1 }));
+  }
+  if (f.portal && f.portal.x === x && f.portal.y === y) {
+    terrain = portalScreen('lookTitle');
+    lines.push(portalScreen('look'));
   }
   if (t === T_HEART) {
     terrain = L.t('look.heart');

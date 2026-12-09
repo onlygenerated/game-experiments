@@ -695,10 +695,9 @@ try {
     }
     ok(`${vp.name}: death screen`, await page.isVisible('.death-screen'));
     await shot(page, `${vp.name}-6-death`);
-    // One hero per world (Phil, 2026-12-08): the world's story ends with them.
+    // One hero per world: the fallen world waits for a visitor through a portal (bet 005), not in Finished.
     await page.click('.death-screen >> text=Back to your worlds');
-    ok(`${vp.name}: after a death, home folds the world into Finished as fallen`, (await page.locator('.dash-finished .dash-row[data-state="fallen"]').count()) === 1);
-    await page.click('.dash-finished summary');
+    ok(`${vp.name}: after a death, home keeps the world in the list as fallen`, (await page.locator('.dash-row[data-state="fallen"]').count()) === 1 && (await page.locator('.dash-finished .dash-row[data-state="fallen"]').count()) === 0);
     await page.click('.dash-row[data-state="fallen"]');
     ok(`${vp.name}: a fallen world can't be played or put live`, (await page.isVisible('.world-page')) && (await page.locator('.world-page [data-cmd="dash-play"], .world-page [data-cmd="dash-golive"]').count()) === 0);
     await page.click('.world-page [data-cmd="dismiss"]');

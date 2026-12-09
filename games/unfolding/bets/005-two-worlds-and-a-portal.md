@@ -43,6 +43,15 @@ world that needs it". Parties of visitors: [I-02](../IDEAS.md).
     yet approved, or a fallen/left one), save both runs after crossing, a "waits for a hero"
     state on home for left and fallen worlds, "visiting from …" on rows, a Portal alert.
 - The AI doesn't cross on its own: crossing is the player's choice.
+- **Slice 2, UI** (this PR). The portal is drawn on the map and mini map (a turning violet
+  swirl) and in Look. Stepping into it while you play (not while the AI plays) opens "Step into
+  another world?": each world that can take a visitor, with who was there last, its portal
+  floor and its quest, and Step through. Crossing saves both worlds and plays the hero in the
+  new one (its story card says where they came from). Home keeps a fallen or left world in the
+  list (not in Finished) with "Waits for a hero from another world"; won worlds still fold into
+  Finished. Code: `src/ui/portal-view.ts`, app.ts (`crossPortal`), many-worlds.ts (`'left'`
+  state, runs of fallen heroes kept, `adopt`). Words: `PORTAL_SCREEN` in
+  `src/copy/portal-text.ts`.
 
 ## Fun test
 - Did you want to cross? Did crossing feel like a decision or an obvious move?
