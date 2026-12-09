@@ -1,5 +1,5 @@
 # 018 Ranged magic
-Status: Open · Stream: mechanics, with UI hooks · Opened 2026-12-09
+Status: Keep · Stream: mechanics, with UI hooks · Opened 2026-12-09
 Draws on: roguelike-design, "Items that change how you play, not just bigger numbers".
 Grows from [I-23](../IDEAS.md#i-23-ranged-magic). Built on bet [017](017-ranged-weapons.md)'s
 fire path: a staff fires a bolt the same way a bow fires an arrow.
@@ -46,6 +46,10 @@ Swapping a bow for a staff, or keeping one in the pack, becomes a real decision.
 3. Is the recharge too fast (spammy) or too slow (forgotten)?
 
 ## Results
+**Phil, 2026-12-09:** "bows and staffs are keep."
+
+## Verdict
+**Keep** (Phil, 2026-12-09). Next slices are candidates under "Not yet".
 
 ## Not yet
 - Staffs that grow (+1 charge from Enchant Weapon), more bolt kinds (slow, blink, entrance).
