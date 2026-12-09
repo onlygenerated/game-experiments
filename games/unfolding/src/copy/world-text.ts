@@ -243,6 +243,11 @@ export const QUEST_MESSAGES = {
   relicSeen: 'There it is: {target}.',
   relicBlocked: '{Target} is still on this floor. Find it first.',
   relicDone: 'You hold {target}. The world is won.',
+  bottomDone: 'You reach the bottom, floor {n}. The world is won.',
+  causeBottom: 'reached the bottom on floor {n}',
+  bottomNear: 'This is the bottom floor. The Heart of the Deep waits at its far end: reach it to win the world.',
+  bottomHere: 'The Heart of the Deep beats here. Go down to win the world.',
+  bottomLook: 'The bottom of the world. Stand on it and go down to win.',
   causeSlay: 'slew {target} on floor {n}',
   causeRelic: 'recovered {target} on floor {n}',
 } as const;

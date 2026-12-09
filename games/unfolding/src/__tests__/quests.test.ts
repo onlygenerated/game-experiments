@@ -93,8 +93,13 @@ describe('world quests (bet 014)', () => {
     expect(g.run.floor.relic).toBeUndefined();
     expect(g.warden()).toBeUndefined();
     Object.assign(g.run.player, g.run.floor.stairs);
+    const n = g.run.depth;
     g.act({ type: 'descend' });
     expect(g.run.won).toBe(true);
+    // Copy report 2026-12-09: no Ages in a world with a Goal.
+    expect(g.run.cause).toBe(`reached the bottom on floor ${n}`);
+    expect(g.run.log.map((l) => l.text)).toContain(`You reach the bottom, floor ${n}. The world is won.`);
+    expect(g.run.log.some((l) => /Age/.test(l.text))).toBe(false);
   });
 
   it('the explorer bot finishes quest floors instead of standing on stairs that lead nowhere', () => {

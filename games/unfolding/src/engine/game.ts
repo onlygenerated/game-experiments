@@ -459,7 +459,7 @@ export class Game implements RuleHost {
     this.refreshVision();
     if (run.floor.heart && !stored) {
       const q = this.quest();
-      if (q.goal === 'bottom') this.log(this.lex.t('heart.near'), 'rule', true);
+      if (q.goal === 'bottom') this.log(this.world.model ? questMessage('bottomNear', '') : this.lex.t('heart.near'), 'rule', true);
       else {
         this.log(questMessage(q.goal === 'slay' ? 'slayNear' : 'relicNear', q.target ?? ''), 'rule', true);
         this.events.push({ type: 'quest', step: 'near', goal: q.goal, target: q.target, depth });
@@ -663,6 +663,7 @@ export class Game implements RuleHost {
       const q = floor.heart ? this.quest() : null;
       // A quest world's last stairs (bet 014): the quest wins it, not the stairs.
       if (q && q.goal !== 'bottom') this.log(questMessage(q.goal === 'slay' ? 'slayBlocked' : 'relicBlocked', q.target ?? ''), 'rule');
+      else if (floor.heart && this.world.model) this.log(questMessage('bottomHere', ''), 'rule');
       else this.log(this.lex.t(floor.heart ? 'heart.here' : 'stairs.down.here'), floor.heart ? 'rule' : 'info');
     }
     if (floor.tiles[idx(floor, p.x, p.y)] === T_UP) this.log(this.lex.t('stairs.up.here', { n: this.run.depth - 1 }), 'info');
@@ -1929,6 +1930,8 @@ export class Game implements RuleHost {
    * with its winner, and the world turns to a new Age with a new Heart.
    */
   private reachHeart() {
+    // A world with a Goal (bet 014) was won by reaching the bottom; old-style worlds keep the Heart.
+    if (this.world.model) return this.winQuest(questMessage('bottomDone', '', this.run.depth), questMessage('causeBottom', '', this.run.depth));
     this.winQuest(this.lex.t('heart.win', { name: this.run.player.name }), this.lex.t('cause.won', { n: this.run.depth }));
   }
 

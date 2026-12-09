@@ -4,6 +4,7 @@ import type { RuleId, World } from '../engine/types.ts';
 import { defaultKV, heirName, Store } from '../engine/world.ts';
 import { repealable, RULE_ORDER } from '../rules/rules.ts';
 import { lexiconFor } from '../copy/lexicon.ts';
+import { causeSentence, SCREEN_WORDS, screenLine } from '../copy/screens.ts';
 import { describeTile } from './describe.ts';
 import { aims, type HarmId } from '../rules/harm.ts';
 import {
@@ -303,21 +304,21 @@ export class App {
     const w = game.world;
     const frames = this.renderer?.replayFrames() ?? [];
     this.teardownPlay();
+    const W = SCREEN_WORDS;
     this.root.innerHTML = `<div class="screen death-screen">
       <span class="eyebrow">${esc(w.name)}</span>
-      <h1>${esc(p.name)} is dead</h1>
-      <p class="lede">${esc(run.cause ?? 'lost')}.</p>
-      ${frames.length > 1 ? `<figure class="replay"><canvas></canvas><figcaption><span>Last moments · depth ${run.depth}</span><button class="ghost" data-cmd="replay">↺ Replay</button></figcaption></figure>` : ''}
+      <h1>${esc(screenLine(W.deadTitle, { name: p.name }))}</h1>
+      <p class="lede">${esc(causeSentence(run.cause))}</p>
+      ${frames.length > 1 ? `<figure class="replay"><canvas></canvas><figcaption><span>${esc(screenLine(W.lastMoments, { n: run.depth }))}</span><button class="ghost" data-cmd="replay">${W.replay}</button></figcaption></figure>` : ''}
       <dl class="stats wide">
-        <div><dt>Depth</dt><dd>${run.depth}</dd></div>
-        <div><dt>Turns</dt><dd>${run.turn}</dd></div>
-        <div><dt>Kills</dt><dd>${p.kills}</dd></div>
-        ${w.rules.includes('growth') ? `<div><dt>Level</dt><dd>${p.level}</dd></div>` : ''}
-        <div><dt>World rules</dt><dd>${w.rules.length}</dd></div>
+        <div><dt>${W.stat.floor}</dt><dd>${run.depth}</dd></div>
+        <div><dt>${W.stat.turns}</dt><dd>${run.turn}</dd></div>
+        <div><dt>${W.stat.kills}</dt><dd>${p.kills}</dd></div>
+        ${w.model || w.rules.includes('growth') ? `<div><dt>${W.stat.level}</dt><dd>${p.level}</dd></div>` : ''}
       </dl>
-      <p class="muted">Every world has one hero, so ${esc(w.name)}'s story ends here.</p>
+      <p class="muted">${esc(screenLine(W.oneHeroEnds, { world: w.name }))}</p>
       <div class="heir-btns">
-        <button class="primary big" data-cmd="title">Back to your worlds</button>
+        <button class="primary big" data-cmd="title">${W.backHome}</button>
       </div></div>`;
     this.game = null;
     this.replay = frames;
@@ -358,18 +359,19 @@ export class App {
     const p = run.player;
     const w = game.world;
     this.teardownPlay();
+    const W = SCREEN_WORDS;
     this.root.innerHTML = `<div class="screen death-screen victory-screen">
       <span class="eyebrow">${esc(w.name)}</span>
       ${winHeadHTML(game)}
       <dl class="stats wide">
-        <div><dt>Depth</dt><dd>${run.depth}</dd></div>
-        <div><dt>Turns</dt><dd>${run.turn}</dd></div>
-        <div><dt>Kills</dt><dd>${p.kills}</dd></div>
-        ${run.player.level > 1 ? `<div><dt>Level</dt><dd>${p.level}</dd></div>` : ''}
+        <div><dt>${W.stat.floor}</dt><dd>${run.depth}</dd></div>
+        <div><dt>${W.stat.turns}</dt><dd>${run.turn}</dd></div>
+        <div><dt>${W.stat.kills}</dt><dd>${p.kills}</dd></div>
+        ${run.player.level > 1 ? `<div><dt>${W.stat.level}</dt><dd>${p.level}</dd></div>` : ''}
       </dl>
-      <p class="muted">${esc(p.name)} won ${esc(w.name)}. Every world has one hero, so its story ends here.</p>
+      <p class="muted">${esc(screenLine(W.wonEnds, { name: p.name, world: w.name }))}</p>
       <div class="heir-btns">
-        <button class="primary big" data-cmd="title">Back to your worlds</button>
+        <button class="primary big" data-cmd="title">${W.backHome}</button>
       </div></div>`;
     this.game = null;
   }
@@ -939,12 +941,19 @@ export class App {
  */
 function winHeadHTML(game: Game): string {
   const p = game.run.player;
+  const W = SCREEN_WORDS;
   const q = game.world.model ? game.quest() : null;
   if (q && q.goal !== 'bottom' && game.run.cause) {
     const did = game.run.cause.replace(/ on (floor|depth) \d+$/, '');
+    const goal = q.line.replace(/^Goal: /, '').replace(/\.$/, '');
     return `<h1>♛ ${esc(p.name)} ${esc(did)}</h1>
-      <p class="lede">${esc(q.line.replace(/^Goal: /, 'The quest was to '))} It is done, and the world is won.</p>`;
+      <p class="lede">${esc(screenLine(W.wonQuestLine, { goal }))}</p>`;
   }
+  if (q) {
+    return `<h1>${esc(screenLine(W.wonBottomTitle, { name: p.name }))}</h1>
+      <p class="lede">${esc(screenLine(W.wonBottomLine, { n: game.run.depth, world: game.world.name }))}</p>`;
+  }
+  // Old-style worlds keep the Heart's words.
   const L = game.lex;
   return `<h1>♥ ${esc(p.name)} reached ${esc(L.role('heart'))}</h1>
       <p class="lede">${esc(L.t('heart.win', { name: p.name }))}</p>`;
