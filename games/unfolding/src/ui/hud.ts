@@ -1,3 +1,5 @@
+import { bowFacts, NO_BOW } from '../copy/ranged-text.ts';
+import { shotDamage } from '../engine/ranged.ts';
 import { POTION_WORDS } from '../copy/world-text.ts';
 import { UNKNOWN_POTION_DOES } from '../copy/potion-looks.ts';
 import { enchantDoes } from '../copy/enchant-text.ts';
@@ -68,6 +70,8 @@ export function itemFacts(item: Item, game: Game): string[] {
   if (item.kind === 'food') facts.push(L.t('fact.nourish', { n: item.nourish ?? 0 }));
   if (item.kind === 'weapon') facts.push(L.t('fact.attack', { n: item.atk ?? 0 }));
   if (item.kind === 'armor') facts.push(L.t('fact.defense', { n: item.def ?? 0 }));
+  // Bet 017: a bow's shot damage for this hero, its range and load.
+  if (item.kind === 'bow') facts.push(...bowFacts(item, shotDamage(p, item)));
   // Bet 016: what its enchantment does.
   const enchant = enchantDoes(item);
   if (enchant) facts.push(enchant);
@@ -89,7 +93,7 @@ function hiddenMark(item: Item, ctx: RuleCtx): string {
   return ` <span class="hidden-props" title="${tip}" aria-label="${tip}">${'◇'.repeat(n)}</span>`;
 }
 
-function itemRow(item: Item, game: Game, slot?: 'weapon' | 'armor'): string {
+function itemRow(item: Item, game: Game, slot?: 'weapon' | 'armor' | 'bow'): string {
   const ctx = game.ctx;
   const facts = itemFacts(item, game);
   const heavy = has(ctx, 'weight') && (item.kind === 'weapon' || item.kind === 'armor') && weightOf(item, ctx) > game.run.player.str;
@@ -99,7 +103,7 @@ function itemRow(item: Item, game: Game, slot?: 'weapon' | 'armor'): string {
     if (item.kind === 'potion') buttons.push(`<button data-cmd="use" data-id="${item.id}">Drink</button>`);
     if (item.kind === 'scroll') buttons.push(`<button data-cmd="use" data-id="${item.id}">${READ_LABEL}</button>`);
     if (item.kind === 'food') buttons.push(`<button data-cmd="use" data-id="${item.id}">Eat</button>`);
-    if ((item.kind === 'weapon' || item.kind === 'armor') && game.has('arms'))
+    if ((item.kind === 'weapon' || item.kind === 'armor' || item.kind === 'bow') && game.has('arms'))
       buttons.push(`<button data-cmd="equip" data-id="${item.id}">Equip</button>`);
     buttons.push(`<button data-cmd="drop" data-id="${item.id}" class="ghost" title="Drop">Drop</button>`);
   }
@@ -159,6 +163,9 @@ export function sidebarHTML(game: Game, fresh: ReadonlySet<string>): string {
       p.weapon ? itemRow(p.weapon, game, 'weapon') : `<li class="item empty">${esc(L.t('hud.fists'))}</li>`,
       p.armor ? itemRow(p.armor, game, 'armor') : `<li class="item empty">${esc(L.t('hud.noArmor'))}</li>`,
     ];
+    // Bet 017: the bow slot shows once the hero has one (or a world of variables, where bows lie about).
+    if (p.bow) eq.push(itemRow(p.bow, game, 'bow'));
+    else if (game.world.model) eq.push(`<li class="item empty">${esc(NO_BOW)}</li>`);
     out.push(section('arms', 'Equipped', `<ul class="items">${eq.join('')}</ul>`, fresh, 'pack'));
   }
 

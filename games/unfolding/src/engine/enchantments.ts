@@ -82,9 +82,10 @@ export function enchantOf(item: Item | null | undefined): EnchantId | undefined 
  * item id and the generator's state (read, never advanced), so no other roll moves.
  */
 export function rollEnchant(item: Item, depth: number, stream: number, force = false): Item {
-  if (item.enchant || item.curse || (item.kind !== 'weapon' && item.kind !== 'armor')) return item;
+  if (item.enchant || item.curse || (item.kind !== 'weapon' && item.kind !== 'armor' && item.kind !== 'bow')) return item;
   const rng = new Rng(hashSeed('enchant', stream, item.id));
-  const weapon = item.kind === 'weapon';
+  // Bet 017: a bow takes weapon enchantments and curses.
+  const weapon = item.kind !== 'armor';
   if (!force && depth < ENCHANTS.fromDepth) return item;
   if (force || rng.chance(ENCHANTS.chance)) return applyEnchant(item, weapon ? rng.pick(WEAPON_ENCHANTS) : rng.pick(ARMOUR_ENCHANTS), rng);
   // A plain-looking piece may be cursed instead; Masterwork never is.

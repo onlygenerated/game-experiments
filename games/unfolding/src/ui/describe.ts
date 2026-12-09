@@ -57,7 +57,7 @@ export function describeTile(game: Game, x: number, y: number): TileInfo {
     if (def.speed > 1) lines.push(L.t('look.fast'));
     if (def.speed < 1) lines.push(L.t('look.slow'));
     if (m.stun > 0) lines.push(L.t('look.stunned'));
-    if (game.has('peril') && game.harmSettled && game.means.reach !== 'adjacent' && game.targets().includes(m)) lines.push(L.t('look.inReach'));
+    if (game.has('peril') && game.harmSettled && game.canFire && game.targets().includes(m)) lines.push(L.t('look.inReach'));
     if (dark && !m.aware) lines.push(L.t('look.unaware', { n: game.stats.sneak }));
     const w = p.weapon;
     if (m.element && w?.element && game.has('elements') && game.has('arms')) {

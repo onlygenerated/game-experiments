@@ -52,6 +52,8 @@ import { SCROLL_LABELS, scrollMessage, unknownScrollName, withHiddenNames } from
 import { POTION_LOOKS, potionLearned, unknownPotionName } from '../copy/potion-looks.ts';
 import { curseDoes, curseMessage, ENCHANT_NOTES, enchantMessage } from '../copy/enchant-text.ts';
 import { ENCHANTS, rollEnchant, stuck, WEAPON_CURSES } from './enchantments.ts';
+import { BOWS, bowShot, RANGED, type Shot } from './ranged.ts';
+import { rangedMessage, shotWord } from '../copy/ranged-text.ts';
 import { BOSS_NAMES, bossMessage, questLine, questMessage, questTarget, flagMessage, FLOOR_TYPE_WORDS, potionMessage, RARE_WORDS, SPECIAL_WORDS, worldLines } from '../copy/world-text.ts';
 
 export type Action =
@@ -61,7 +63,7 @@ export type Action =
   | { type: 'ascend' }
   | { type: 'use'; id: number }
   | { type: 'equip'; id: number }
-  | { type: 'unequip'; slot: 'weapon' | 'armor' }
+  | { type: 'unequip'; slot: 'weapon' | 'armor' | 'bow' }
   | { type: 'drop'; id: number }
   /** Pick up one item here (by id), or everything here. */
   | { type: 'pickup'; id?: number }
@@ -330,6 +332,21 @@ export class Game implements RuleHost {
     return MEANS[this.ctx.harm];
   }
 
+  /**
+   * Bet 017: the aimed attack the hero can make on top of the world's means: a bow's shot in a
+   * world where harm is done up close. Null without a bow (or in a parked old-rules world that
+   * already aims). Ranged magic (I-23) will add its own Shot here.
+   */
+  get shot(): Shot | null {
+    if (this.means.reach !== 'adjacent' || !this.has('arms')) return null;
+    return bowShot(this.run.player);
+  }
+
+  /** Can the hero aim at something further than arm's length right now? */
+  get canFire(): boolean {
+    return this.means.reach !== 'adjacent' || !!this.shot;
+  }
+
   /** The question a schism shrine asks, if its question is still open. */
   schismOpen(sc: Schism | null | undefined): boolean {
     if (!sc || sc.used) return false;
@@ -475,6 +492,7 @@ export class Game implements RuleHost {
       this.placeSpecial();
       if (depth === portalDepth(this.world)) this.placePortal();
       this.placeScrolls();
+      this.placeBows();
       if (this.testing) this.arrangeForTesting(true);
     }
     arrive();
@@ -1183,6 +1201,30 @@ export class Game implements RuleHost {
     }
   }
 
+  /**
+   * Bet 017: a bow, sling or crossbow lies on floor 1 of every world of variables (a sling or
+   * short bow) and now and then deeper down, on its own random stream, never in a special room.
+   */
+  private placeBows() {
+    const run = this.run;
+    const f = run.floor;
+    if (!this.world.model || !this.has('arms') || f.heart) return;
+    const g = this.genCtx('bows');
+    if (!(run.depth === 1 ? RANGED.firstFloor : g.rng.chance(RANGED.perFloor))) return;
+    const at = randomFloorTile(f, g.rng, (x, y) =>
+      (x === f.start.x && y === f.start.y) ||
+      (x === f.stairs.x && y === f.stairs.y) ||
+      (!!f.portal && x === f.portal.x && y === f.portal.y) ||
+      (!!f.special && inRect(f.special.room, x, y)) ||
+      run.items.some((fi) => fi.x === x && fi.y === y) ||
+      run.monsters.some((m) => m.x === x && m.y === y),
+    );
+    if (!at) return;
+    const item = makeItem('bow', run.depth, g);
+    run.items.push({ item, x: at.x, y: at.y });
+    this.countSpawned([item]);
+  }
+
   /** This world's words, with its scroll labels and potion looks for what the hero hasn't learned (I-09). */
   wordsFor(plain: boolean): Lexicon {
     const labels = scrollLabels(this.world.seed, SCROLL_LABELS);
@@ -1228,7 +1270,9 @@ export class Game implements RuleHost {
       case 'enchantWeapon':
       case 'enchantArmour': {
         const weapon = item.scroll === 'enchantWeapon';
-        const gear = weapon ? p.weapon : p.armor;
+        // Bet 017: Enchant Weapon goes to the bow when the bow is cursed and the weapon isn't, or there's no weapon.
+        const toBow = weapon && !!p.bow && ((p.bow.curse && !p.weapon?.curse) || !p.weapon);
+        const gear = toBow ? p.bow! : weapon ? p.weapon : p.armor;
         if (!gear) {
           this.log(scrollMessage(weapon ? 'enchantWeaponNone' : 'enchantArmourNone'), 'dim');
           break;
@@ -1330,9 +1374,9 @@ export class Game implements RuleHost {
   private equip(id: number): number {
     const p = this.run.player;
     const item = p.inventory.find((i) => i.id === id);
-    if (!item || (item.kind !== 'weapon' && item.kind !== 'armor') || !this.has('arms')) return 0;
+    if (!item || (item.kind !== 'weapon' && item.kind !== 'armor' && item.kind !== 'bow') || !this.has('arms')) return 0;
     const slot = item.kind;
-    const old = p[slot];
+    const old = p[slot] ?? null;
     // Bet 016: a cursed piece won't come off.
     if (stuck(old)) {
       this.log(curseMessage('stuck', { item: itemLabel(old!, this.ctx, this.lex) }), 'bad');
@@ -1342,8 +1386,9 @@ export class Game implements RuleHost {
     p.inventory = p.inventory.filter((i) => i !== item);
     if (old) p.inventory.push(old);
     const label = itemLabel(item, this.ctx, this.lex);
-    this.log(this.lex.t(slot === 'weapon' ? 'equip.weapon' : 'equip.armor', { item: label }), 'good');
-    if (this.has('weight') && weightOf(item, this.ctx) > p.str) {
+    if (slot === 'bow') this.log(rangedMessage('equip', { item: label }), 'good');
+    else this.log(this.lex.t(slot === 'weapon' ? 'equip.weapon' : 'equip.armor', { item: label }), 'good');
+    if (slot !== 'bow' && this.has('weight') && weightOf(item, this.ctx) > p.str) {
       this.log(this.lex.t(slot === 'weapon' ? 'heavy.weapon' : 'heavy.armor', { item: label }), 'bad');
     }
     // Bet 016: a hidden curse shows itself once you hold or wear it.
@@ -1354,7 +1399,7 @@ export class Game implements RuleHost {
     return 1;
   }
 
-  private unequip(slot: 'weapon' | 'armor'): number {
+  private unequip(slot: 'weapon' | 'armor' | 'bow'): number {
     const p = this.run.player;
     const item = p[slot];
     if (!item) return 0;
@@ -1643,6 +1688,7 @@ export class Game implements RuleHost {
       : item.kind === 'weapon' ? C.weapon[0] + C.weapon[1] * (item.atk ?? 0) + C.weapon[2] * d
       : item.kind === 'armor' ? C.armor[0] + C.armor[1] * (item.def ?? 0) + C.armor[2] * d
       : item.kind === 'ammo' ? C.ammoEach * (item.amount ?? 0)
+      : item.kind === 'bow' ? RANGED.price[0] + RANGED.price[1] * (item.atk ?? 0)
       : 0;
     return Math.max(1, Math.round(base * (alt(this.ctx, 'commerce') ? C.discount : 1) * dial(this.ctx, 'commerce').prices));
   }
@@ -1844,8 +1890,9 @@ export class Game implements RuleHost {
    */
   targets(): Monster[] {
     const { player: p, floor: f, monsters } = this.run;
-    const reach = this.means.reach;
-    const range = this.stats.range;
+    const shot = this.shot;
+    const reach = shot ? (shot.pierce ? 'pierce' : 'shot') : this.means.reach;
+    const range = shot ? shot.range : this.stats.range;
     let out: Monster[];
     if (reach === 'adjacent') out = monsters.filter((m) => cheb(m, p) === 1);
     else if (reach === 'earshot') {
@@ -1874,8 +1921,12 @@ export class Game implements RuleHost {
     const means = this.means;
     const s = this.stats;
     if (means.reach === 'adjacent') {
-      this.log(this.lex.t('fire.strike'), 'dim');
-      return 0;
+      const shot = this.shot;
+      if (!shot) {
+        this.log(this.lex.t('fire.strike'), 'dim');
+        return 0;
+      }
+      return this.shoot(shot, at);
     }
     const goal = at ?? this.targets()[0];
     if (!goal || (goal.x === p.x && goal.y === p.y)) {
@@ -1924,6 +1975,37 @@ export class Game implements RuleHost {
     if (!struck.length) this.log(this.lex.t('arcanum.fizzle'), 'dim');
     for (const m of struck) if (this.run.monsters.includes(m)) this.harm(m);
     return s.attackCost;
+  }
+
+  /**
+   * Bet 017: fire a Shot along a line at a tile (or the nearest foe in reach). The first body
+   * stops it unless it pierces. Ammunition never runs out. Shared by bows and (I-23) ranged magic.
+   */
+  private shoot(shot: Shot, at?: Pos): number {
+    const p = this.run.player;
+    const goal = at ?? this.targets()[0];
+    const word = shotWord(shot.from);
+    if (!goal || (goal.x === p.x && goal.y === p.y)) {
+      this.log(rangedMessage('none'), 'dim');
+      return 0;
+    }
+    const path = ray(this.run.floor, p, goal, shot.range);
+    const struck: Monster[] = [];
+    let flown = path;
+    for (let i = 0; i < path.length; i++) {
+      const m = this.monsterAt(path[i].x, path[i].y);
+      if (!m) continue;
+      struck.push(m);
+      if (!shot.pierce) {
+        flown = path.slice(0, i + 1);
+        break;
+      }
+    }
+    this.count('shots');
+    this.events.push({ type: 'shot', path: flown });
+    if (!struck.length) this.log(rangedMessage('wide', { shot: word }), 'dim');
+    for (const m of struck) if (this.run.monsters.includes(m)) this.harm(m, shot);
+    return shot.cost;
   }
 
   private dropAmmo(at: Pos, n: number) {
@@ -2163,6 +2245,8 @@ export class Game implements RuleHost {
       const cursed = makeItem('weapon', run.depth, g);
       if (!cursed.enchant && !cursed.rare) cursed.curse = g.rng.pick(WEAPON_CURSES);
       items.push(cursed);
+      // Bet 017: one of each launcher.
+      for (let i = 0; i < BOWS.length; i++) items.push({ ...makeItem('bow', run.depth, g), key: `bow:${i}`, atk: BOWS[i].dmg, range: BOWS[i].range });
     }
     for (const item of items) {
       const at = pick(1, T.items);
@@ -2264,7 +2348,7 @@ export class Game implements RuleHost {
     this.log(this.lex.t('grave.epitaph', { name: g.name, gen: g.gen, epitaph: g.epitaph }), 'dim');
     if (g.looted || !g.item) return;
     const usable =
-      (g.item.kind === 'weapon' || g.item.kind === 'armor') ? this.has('arms')
+      (g.item.kind === 'weapon' || g.item.kind === 'armor' || g.item.kind === 'bow') ? this.has('arms')
       : g.item.kind === 'food' ? this.has('hunger')
       : this.has('things');
     if (!usable) {
@@ -2341,28 +2425,30 @@ export class Game implements RuleHost {
    * chance, the implement's element, sneak attacks, armour, wear, stagger.
    * The words differ by means; the lexicon picks them.
    */
-  private harm(m: Monster) {
+  private harm(m: Monster, shot?: Shot) {
     const s = this.stats;
     const p = this.run.player;
     const name = this.monsterName(m);
+    // Bet 017: a shot hits with its own damage and its own item's enchantments and curses.
+    const word = shot ? shotWord(shot.from) : '';
     const sneak = !m.aware && s.sneak > 1;
     m.aware = true;
     if (this.ctx.harm !== 'strike') m.heard = this.run.turn;
     if (this.ctx.harm === 'discourse') this.overheard(m);
     if (s.hit < 1 && !this.rng.chance(s.hit)) {
-      this.log(this.lex.t('attack.miss', { foe: name }), 'dim');
+      this.log(shot ? rangedMessage('miss', { shot: word, foe: name }) : this.lex.t('attack.miss', { foe: name }), 'dim');
       return;
     }
-    const cursed = p.weapon?.curse;
+    const w = shot ? shot.from : p.weapon;
+    const cursed = w?.curse;
     // Bet 016: a Clumsy weapon now and then twists out of line.
     if (cursed === 'clumsy' && this.rng.chance(ENCHANTS.clumsyMiss)) {
       this.log(curseMessage('clumsy', { foe: name }), 'dim');
       return;
     }
-    let dmg = Math.ceil(s.attack * B.harm.power[this.ctx.harm]);
+    let dmg = shot ? shot.dmg : Math.ceil(s.attack * B.harm.power[this.ctx.harm]);
     const notes: string[] = [];
-    const w = p.weapon;
-    if (w?.element && m.element && this.has('elements') && this.has('arms')) {
+    if (!shot && w?.element && m.element && this.has('elements') && this.has('arms')) {
       if (w.element === m.element) {
         dmg = Math.ceil(dmg * B.elements.resist);
         notes.push(this.lex.t('attack.note.resist'));
@@ -2382,7 +2468,7 @@ export class Game implements RuleHost {
       notes.push(ENCHANT_NOTES.slaying);
     }
     dmg = Math.max(1, dmg - m.def);
-    if (w && this.has('durability') && this.has('arms')) {
+    if (!shot && w && this.has('durability') && this.has('arms')) {
       w.dur -= this.wearOf(w);
       if (w.dur <= 0) {
         dmg *= dial(this.ctx, 'durability').finalBlow;
@@ -2400,7 +2486,7 @@ export class Game implements RuleHost {
     if (sneak && dial(this.ctx, 'darkness').assassinate && this.has('darkness')) dmg = Math.max(dmg, m.hp);
     m.hp -= dmg;
     const noteText = notes.length ? this.lex.t('attack.notes', { list: notes.join(this.lex.t('list.sep')) }) : '';
-    this.log(this.lex.t('attack.hit', { foe: name, n: dmg, notes: noteText }), 'info');
+    this.log(shot ? rangedMessage('hit', { shot: word, foe: name, n: dmg, notes: noteText }) : this.lex.t('attack.hit', { foe: name, n: dmg, notes: noteText }), 'info');
     // Bet 016: a Vampiric weapon gives back HP on every hit.
     if (w?.enchant === 'vampiric' && p.hp < s.maxHp) {
       const back = Math.min(ENCHANTS.vampiric, s.maxHp - p.hp);
@@ -2430,7 +2516,7 @@ export class Game implements RuleHost {
       m.stun = Math.max(m.stun, 1);
       this.log(enchantMessage('stunning', { foe: name }), 'good');
     }
-    if (s.stagger > 0 && this.rng.chance(s.stagger)) {
+    if (!shot && s.stagger > 0 && this.rng.chance(s.stagger)) {
       // Weight at level 4: a heavy enough blow knocks the foe down for longer.
       const kd = dial(this.ctx, 'weight').knockdown;
       m.stun = Math.max(m.stun, kd && w && weightOf(w, this.ctx) >= kd ? 2 : 1);

@@ -1,3 +1,4 @@
+import { bowName } from './ranged-text.ts';
 import type { PotionId } from '../rules/world-model.ts';
 import { enchantName } from './enchant-text.ts';
 import { POTION_WORDS, rareName } from './world-text.ts';
@@ -229,7 +230,7 @@ export class Lexicon {
     if (item.rare) return rareName(this.itemName({ ...item, rare: false }));
     // Bet 016: an enchantment, or a curse once known, names the piece ("Keen short sword", "Leather armour of Gloom").
     if (item.enchant || (item.curse && item.curseKnown)) {
-      const kind = item.kind ?? (item.key?.startsWith('armor') ? 'armor' : 'weapon');
+      const kind = item.kind ?? (item.key?.startsWith('armor') ? 'armor' : item.key?.startsWith('bow') ? 'bow' : 'weapon');
       return enchantName(this.itemName({ ...item, enchant: undefined, curse: undefined }), { kind, enchant: item.enchant, slays: item.slays, curse: item.curse, curseKnown: item.curseKnown });
     }
     const key = item.key;
@@ -239,6 +240,8 @@ export class Lexicon {
     if (kind === 'potion') return i && i in POTION_WORDS ? POTION_WORDS[i as PotionId].item : items.restorative;
     if (kind === 'scroll') return i && i in SCROLL_WORDS ? SCROLL_WORDS[i as ScrollId].item : item.name;
     if (kind === 'gold') return items.currency;
+    // Bet 017: bows, slings and crossbows.
+    if (kind === 'bow') return bowName(item);
     const list = kind === 'food' ? items.foods : kind === 'weapon' ? items.weapons : kind === 'armor' ? items.armors : null;
     return list?.[Number(i)] ?? item.name;
   }

@@ -51,6 +51,8 @@ export const COLORS = {
   gold: '#f2c46d',
   ammo: '#c9d3e0',
   weapon: '#d9dde6',
+  /** Bet 017. */
+  bow: '#c89a5a',
   armor: '#9fb3c8',
   food: '#d6b48a',
   bad: '#ff8a7a',

@@ -208,7 +208,9 @@ export function onTap(app: App, e: PointerEvent, canvas: HTMLCanvasElement) {
   }
   const p = game.run.player;
   // Tapping a foe your means can reach harms it from where you stand.
-  if (app.canAim() && game.targets().some((m) => m.x === t.x && m.y === t.y)) {
+  // Bet 017: with a bow in a world that strikes, a tap on a foe next to you still swings.
+  const nextTo = Math.max(Math.abs(t.x - p.x), Math.abs(t.y - p.y)) <= 1;
+  if (app.canAim() && !(game.shot && nextTo) && game.targets().some((m) => m.x === t.x && m.y === t.y)) {
     app.fire(t);
     return;
   }

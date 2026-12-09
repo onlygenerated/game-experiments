@@ -25,19 +25,19 @@ and [phil-taste](../../docs/reference/phil-taste.md). Mobile first. Last scored 
 | 005 | [Two worlds and a portal](bets/005-two-worlds-and-a-portal.md) | Mechanics, then UI | Playable: a portal on floor 3–6 of every world; step in to cross into a world with no hero (fallen, left or new) and carry on its quest; the world you leave waits for a visitor; live worlds' AI crosses when another world suits its hero better (Portal alert: Pause to choose yourself). Awaiting Phil's play notes |
 | 013 | [Highlights speed](bets/013-highlights-speed.md) | UI | Building: Highlights speed on home's live strip (default) and in Watch at 4× and up (speeds 2×, 4×, 8×, 16×): quiet stretches race, fights, bosses, finds and new floors play at 2× |
 | 016 | [Enchantments on weapons and armour](bets/016-enchantments.md) | Mechanics | Building: 15% of gear on floors 2+ (and all Masterwork) carries one of 4 weapon or 5 armour enchantments (Keen, Vampiric, Stunning, Slaying; Thorns, Vitality, Evasion, Mending, Seeing), working while held or worn. Slice 2: 12% of plain-looking gear is cursed (Merciful, Clumsy, Thirsting; Frailty, Vulnerability, Gloom), shows itself when worn and won't come off until an Enchant scroll lifts it |
+| 017 | [Ranged weapons](bets/017-ranged-weapons.md) | Mechanics, then UI | Playable: slings, bows and crossbows in a slot of their own beside the melee weapon; Fire at a foe in a line; ammo never runs out; shots hit weaker than melee and +1 every 2 levels; weapon enchantments and curses ride along; the AI picks one up and shoots what's coming. Awaiting Phil's play notes |
 
 ## Next up (ranked; Phil reorders)
 
 Unranked candidates live in [IDEAS.md](IDEAS.md); bugs and minor fixes in [BACKLOG.md](BACKLOG.md).
 
-1. Ranged weapons ([I-22](IDEAS.md)): bows, crossbows and slings with ammo; reuses the parked Volley code.
-2. Ranged magic ([I-23](IDEAS.md)): staffs and wands that fire the same way, paid in charges or mana.
-3. Gated floors ([I-21](IDEAS.md)): steps of floors with a boss that needs something from another world. Needs world unlocks (I-20) or portals (005) to carry that thing across.
-4. Throwing ([I-08](IDEAS.md)), after ranged weapons.
-5. Synergies ([I-17](IDEAS.md)): multipliers and short buffs.
-6. Race and class stats ([I-16](IDEAS.md)).
-7. World unlocks ([I-20](IDEAS.md)): decide first where unlocks show, since totals across worlds were dropped.
-8. Later: parties across worlds ([I-02](IDEAS.md)); run stories; goals that need portals.
+1. Ranged magic ([I-23](IDEAS.md)): staffs and wands that fire the same way, paid in charges or mana.
+2. Gated floors ([I-21](IDEAS.md)): steps of floors with a boss that needs something from another world. Needs world unlocks (I-20) or portals (005) to carry that thing across.
+3. Throwing ([I-08](IDEAS.md)), after ranged weapons.
+4. Synergies ([I-17](IDEAS.md)): multipliers and short buffs.
+5. Race and class stats ([I-16](IDEAS.md)).
+6. World unlocks ([I-20](IDEAS.md)): decide first where unlocks show, since totals across worlds were dropped.
+7. Later: parties across worlds ([I-02](IDEAS.md)); run stories; goals that need portals.
 
 ## Parked
 
