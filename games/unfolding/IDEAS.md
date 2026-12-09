@@ -382,3 +382,96 @@ future: separate out race-oriented stats and class-oriented stats."
   than Lamplighter, closer to a class like a rogue; a race/class split would make "Rogue" the
   class and the lamp a class skill.
 - **Open question:** does race shape stats only (DCSS-style aptitudes), or also give a trait?
+
+## I-17 Synergies: multipliers and temporary buffs
+*Added 2026-12-09.* Phil: "Create opportunities for synergistic multipliers on damage, temporary
+stat buffs, etc."
+- **Idea:** effects that stack into each other rather than add up: a buff that multiplies another
+  bonus, a foe state that raises all damage taken, short stat buffs from potions, scrolls or
+  rooms. A run gets good when the pieces line up.
+- **Prior art:**
+  - Slay the Spire — Strength adds to every hit, so it multiplies with multi-hit cards; Vulnerable
+    makes a foe take 50% more damage ([wiki](https://slay-the-spire.fandom.com/wiki/Vulnerable)).
+  - Hades — Duo boons appear only once you hold boons from two particular gods and combine their
+    effects ([wiki](https://hades.fandom.com/wiki/Boons)).
+  - Balatro — chips × mult scoring; jokers add to chips, add to mult or multiply mult, so their
+    order and mix matter.
+- **Streams:** mechanics (a buff/status model and damage pipeline), UI (buff icons, the number
+  on a hit).
+- **Fits:** builds on the Speed potion (already a timed buff) and Masterwork gear (bet 011). Pairs
+  with I-18 and I-19, which would be the sources of most buffs.
+
+## I-18 More enchantment types
+*Added 2026-12-09.* Phil: "Create a wider variety of enchantment types. Items that can enhance
+stats or abilities when equipped."
+- **Idea:** weapons and armour roll an enchantment from a list (stat bonus, on-hit effect, a
+  resistance, an ability), so finding gear is about what it does, not just a bigger number.
+- **Prior art:**
+  - Brogue — weapon and armour "runics" (slaying, paralysis, quietus; reflection, respiration)
+    that trigger on hit or when hit ([wiki](https://brogue.fandom.com/wiki/Weapons?oldid=5281)).
+  - Shattered Pixel Dungeon — weapon enchantments (Blazing, Grim, Vampiric) and armour glyphs,
+    plus curses that are their bad twins ([wiki](https://pixeldungeon.fandom.com/wiki/Shattered_Pixel_Dungeon/Weapons)).
+  - Diablo II — rare and magic items roll prefixes and suffixes from affix tables.
+- **Streams:** mechanics (enchantment table, item rolls, effects), UI (item names and tooltips).
+- **Fits:** extends Masterwork gear (bet 011). A world scale could set how often enchantments
+  appear; I-21 needs some enchantments to exist only in certain worlds.
+
+## I-19 Scrolls (NetHack-style), five to start
+*Added 2026-12-09.* Phil: "Introduce scrolls with effects similar to NetHack. Start with 5 common
+ones."
+- **Idea:** a new read-once item kind with its own abundance scale and type shares, like potions.
+- **Prior art:**
+  - NetHack — the commonest scrolls are identify (18%), light, enchant weapon, enchant armour,
+    remove curse and teleportation; scroll appearances are shuffled per game
+    ([wiki](https://nethackwiki.com/wiki/Scroll)).
+  - Shattered Pixel Dungeon — scrolls of upgrade, magic mapping, teleportation, remove curse and
+    others, also unidentified at first.
+- **A starting five that need no new systems:** Enchant weapon, Enchant armour, Teleportation,
+  Magic mapping, Light. Identify waits for identification (I-09) and Remove curse for curses.
+  Magic mapping shows the floor's layout, so it should differ from the Detection potion (foes and
+  items).
+- **Streams:** mechanics (item kind, effects, world shares), UI (inventory, read action), AI
+  (when the bot reads one).
+- **Fits:** mirrors bet 008's potion types. Enchant scrolls feed I-17 and I-18.
+
+## I-20 Finishing a world unlocks things for later worlds
+*Added 2026-12-09.* Phil: "Completing a world unlocks benefits and challenges for future worlds.
+Additional characters for a bench roster, new skills and skill types, new monster types, new
+classes, etc."
+- **Idea:** a finished world adds to a shared pool that later worlds roll from: new characters
+  (a bench to pick heroes from), skills, classes, monster families, and harder twists.
+- **Prior art:**
+  - Slay the Spire — playing and winning unlock new characters, cards and relics; beating a
+    character unlocks Ascension levels that each add one challenge
+    ([guide](https://slaythespire.info/en/how-to-unlock-characters-cards-and-relics-spoiler-warning/)).
+  - Dead Cells — blueprints found in runs add weapons to future runs' pools; Boss Cells raise the
+    difficulty after a win ([wiki](https://deadcells.wiki.gg/wiki/Runes)).
+  - Darkest Dungeon — a roster of heroes on a bench between expeditions; town upgrades carry over.
+  - Hades — the Pact of Punishment lets you add chosen challenges after a first escape.
+- **Streams:** mechanics (unlock pool that world rolls draw from), UI (what you unlocked, the
+  bench), other (a storage key for the pool).
+- **Fits:** the first thing that carries over between worlds. Related decision: totals across
+  worlds were dropped on 2026-12-08 (DECISIONS); unlocks are a different thing from totals, but
+  it's worth deciding where they show. Feeds I-21.
+
+## I-21 Stepped floors gated by other worlds
+*Added 2026-12-09.* Phil: "Within a dungeon, have more stepped groups of levels, and make it
+difficult to pass more than a couple steps without unlocking something in another world first.
+For example, there is a boss every 3 floors at the stairs down. The player can probably get past
+the first two bosses on their first run, but the third boss is very difficult unless they have
+a particular enchantment on a weapon that doesn't exist in that world and needs to be found in
+another world. Or they need to unlock a particular skill type by finishing another world."
+- **Idea:** a dungeon comes in steps with a boss at each; by the third step, a boss needs a key
+  from elsewhere: an enchantment only another world has, or a skill unlocked by finishing a world.
+- **Prior art:**
+  - Dead Cells — runes (Vine, Teleportation, Ram) taken from elites are kept forever and open
+    paths and biomes that earlier runs couldn't reach ([wiki](https://deadcells.wiki.gg/wiki/Rune)).
+  - Rogue Legacy 2 — heirlooms, permanent abilities found in one biome, are needed to get through
+    others ([guide](https://primagames.com/gaming/rogue-legacy-2-every-heirloom-locations-guide)).
+  - Metroidvanias generally (Super Metroid's ability gates): a locked route is a promise you come
+    back to.
+- **Streams:** mechanics (boss steps, boss weaknesses, world-to-world requirements), UI (what a
+  boss needs, where to find it).
+- **Fits:** joins bosses (bet 010, every 5th floor today), portals (bet 005), world quests
+  (bet 014), enchantments (I-18) and unlocks (I-20). It would give portals and finishing worlds a
+  purpose, much like "Goals that need portals" in PLAN.md's Next up.
