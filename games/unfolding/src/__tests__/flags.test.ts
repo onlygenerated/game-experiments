@@ -90,7 +90,8 @@ describe('bet 008 flags and the Maze layout', () => {
       expect(h.tally.keysFound ?? 0).toBeGreaterThanOrEqual(h.run.depth - 1);
     }
     expect(deep).toBeGreaterThan(8);
-  });
+    // Four runs to floor 4 now meet a boss on floor 3 (bet 019's steps of 3), which takes longer than 5 s.
+  }, 30_000);
 
   it('Hunted: from floor 2, the hunter follows you down after a while, keeps its wounds, and stays dead', () => {
     const g = Game.start(createWorld(8, { almanac: 'flag:hunted' }), true);

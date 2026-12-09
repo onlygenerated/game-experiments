@@ -128,3 +128,60 @@ describe('gated floors (bet 019)', () => {
     expect(bossAction(g, new Rng(1))).toEqual({ type: 'equip', id: slayer.id });
   });
 });
+
+describe('gated floors slice 2: the AI fetches help through a portal', async () => {
+  const { memoryKV, Store } = await import('../engine/world.ts');
+  const { ManyWorlds } = await import('../ui/many-worlds.ts');
+  const { carriesSlayer, holdsHelp } = await import('../engine/gates.ts');
+
+  /** A live world with a hard step, its hero by the portal, and an empty world whose portal gift slays its family. */
+  function setup() {
+    const kv = memoryKV();
+    const store = new Store(kv);
+    let t = 0;
+    const many = new ManyWorlds(store, kv, true, () => (t += 100));
+    for (let seed = 1; seed < 200; seed++) {
+      const home = many.create(seed);
+      const other = [1000 + seed, 2000 + seed, 3000 + seed, 4000 + seed].map((s) => createWorld(s)).find((w) => holdsHelp(w, home));
+      if (!gateOf(home) || !other) {
+        many.forget(home.id);
+        continue;
+      }
+      many.quickHero(home.id);
+      store.saveWorld(other);
+      const lane = many.pin(home.id)!;
+      const book = many.alertsOf(home.id);
+      many.book.set(home.id, { ...book, on: { ...book.on, portal: 'flag', levelup: 'off', lowhp: 'off', boss: 'off', quest: 'off' } });
+      const g = lane.game;
+      enter(g, portalDepth(g.world)!);
+      g.run.turn = 50;
+      g.run.monsters = [];
+      g.run.player.hp = 999;
+      Object.assign(g.run.player, g.run.floor.portal!);
+      g.refreshVision();
+      lane.running = true;
+      return { many, store, lane, home, other };
+    }
+    throw new Error('no pair found');
+  }
+
+  it('crosses to the world whose gift slays its family, picks it up, and comes home with it', () => {
+    const { many, lane, home, other } = setup();
+    const family = gateOf(home)!.family;
+    expect(many.bestCrossing(lane.game)?.world.id).toBe(other.id);
+    for (let i = 0; i < 400 && lane.worldId === home.id; i++) many.step(lane, true);
+    expect(lane.worldId).toBe(other.id);
+    expect(lane.game.run.player.errand).toEqual({ home: home.id, family });
+    // Fetch it, then go back.
+    lane.game.run.monsters = [];
+    lane.game.run.player.hp = 999;
+    for (let i = 0; i < 600 && lane.worldId === other.id; i++) many.step(lane, true);
+    expect(lane.worldId).toBe(home.id);
+    const p = lane.game.run.player;
+    expect(carriesSlayer(p, family)).toBe(true);
+    expect(p.errand).toBeUndefined();
+    expect(p.helpTried).toEqual([other.id]);
+    // Home, with the weapon: no more crossing for help.
+    expect(many.helpCrossing(lane.game)).toBeUndefined();
+  });
+});

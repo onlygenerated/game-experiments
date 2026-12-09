@@ -42,7 +42,7 @@ import { T_FLOOR, T_UP, type FloorItem, type MonsterKind, type Rect, type Schism
 import { floorTypeAt, floorWeights, POTION_IDS, type FlagId, type GoalId, type PotionId } from '../rules/world-model.ts';
 import { heirName, openRulebook, rollHeart } from './world.ts';
 import { openToVisitors, portalDepth } from './portal.ts';
-import { GATES, gateOf, giftOf, onHardStep, type Gate } from './gates.ts';
+import { carriesSlayer, GATES, gateOf, giftOf, holdsHelp, needsHelp, onHardStep, type Gate } from './gates.ts';
 import { gateMessage } from '../copy/gate-text.ts';
 import { portalMessage } from '../copy/portal-text.ts';
 import { SPACE, SPACES, TIME, TIMES } from '../rules/axioms.ts';
@@ -977,6 +977,23 @@ export class Game implements RuleHost {
     return gateOf(this.world);
   }
 
+  /**
+   * Bet 019 slice 2: the world a hero on an errand should go back to, once they carry what they came
+   * for or it isn't on this floor any more (someone took it). Null: no errand, or not done yet.
+   */
+  errandDone(): string | null {
+    const e = this.run.player.errand;
+    if (!e) return null;
+    if (carriesSlayer(this.run.player, e.family)) return e.home;
+    return this.errandItem() ? null : e.home;
+  }
+
+  /** Bet 019 slice 2: the weapon the hero's errand is for, lying on this floor, if any. */
+  errandItem(): FloorItem | undefined {
+    const e = this.run.player.errand;
+    return e ? this.run.items.find((fi) => fi.item.kind === 'weapon' && fi.item.enchant === 'slaying' && fi.item.slays === e.family) : undefined;
+  }
+
   /** Bet 019: is this a weapon (or bow) that slays the hard step's family, the help from another world? */
   eases(w: Item | null | undefined): boolean {
     const gate = this.gate();
@@ -1000,6 +1017,11 @@ export class Game implements RuleHost {
     run.over = true;
     run.cause = portalMessage('causeLeft', { world: to.name });
     run.left = { to: to.id, toName: to.name, name: hero.name };
+    // Bet 019 slice 2: crossing to a world that holds the help this one's hard step needs is an errand.
+    if (needsHelp(this.world, hero, run.depth) && holdsHelp(to, this.world)) {
+      hero.errand = { home: this.world.id, family: gateOf(this.world)!.family };
+      hero.helpTried = [...(hero.helpTried ?? []), to.id];
+    }
     this.snapshot();
     return Game.arrive(to, toRun, structuredClone(hero), run, this.world, plain);
   }
@@ -1020,6 +1042,8 @@ export class Game implements RuleHost {
     const r = game.run;
     // A hero walking back into the world they left is home again, not a visitor.
     const home = r.left?.name === hero.name;
+    // Bet 019 slice 2: back home, the errand is over (with the weapon or without).
+    if (hero.errand?.home === world.id) delete hero.errand;
     r.player = hero;
     r.over = false;
     r.won = undefined;

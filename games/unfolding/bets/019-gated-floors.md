@@ -50,6 +50,16 @@ soft gate, like monster-specific weapons or a temporary buff." (2026-12-09)
   - **AI:** counts Slaying against a boss's kind when deciding to fight, wields such a weapon
     from the pack when a boss is in sight, and values one that slays its world's Ruling family
     well above other enchantments. It does not yet go fetch one through a portal (slice 2).
+- **Slice 2: the AI fetches help.** On its portal floor, a live world's AI whose world has a
+  hard step ahead, and who carries nothing that slays its family, crosses to an open world whose
+  portal gift does (one it hasn't tried; fallen or left worlds first). That makes the trip an
+  errand (`Player.errand`): it picks up the gift beside the portal, waits in the portal, and
+  crosses home, where it wields the weapon when the boss is in sight. If the gift is gone, it
+  goes home without it and won't try that world again (`Player.helpTried`). A person crossing the
+  same way gets the same errand marker, which nothing but the AI reads. Rules in
+  `src/engine/gates.ts` (needsHelp, holdsHelp, carriesSlayer) and `Game.errandDone`; the lane's
+  choice in `ManyWorlds.helpCrossing` (`src/ui/many-worlds.ts`). Watch mode's AI doesn't cross,
+  as before.
 - **Bot probe** (`npx vite-node tools/gate-probe.ts 40`, START=41 for the next 40; 54 worlds
   with a full hard step): no bot hero died on floors 1–6; 12 of 54 (22%) died on floors 7–9
   without help, 8 of 54 (15%) with their weapon slaying the Ruling family from floor 7. The bot
@@ -62,9 +72,8 @@ soft gate, like monster-specific weapons or a temporary buff." (2026-12-09)
   run, the third very hard")?
 
 ## Next
-- Slice 2: live worlds' AI fetches help: once its hero dies or struggles on the hard step, it
-  crosses to a world whose portal gift slays its Ruling family, and comes back.
-- A temporary buff carried in from another world (Phil's other example), e.g. a potion.
+- Temporary buffs are their own feature (Phil, 2026-12-09), not only through portals; a buff from
+  another world is just one example of help a hero could find elsewhere.
 - Limited portal uses per hero (Phil, 2026-12-09, logged in IDEAS.md) would make the choice of
   where to take the weapon matter.
 

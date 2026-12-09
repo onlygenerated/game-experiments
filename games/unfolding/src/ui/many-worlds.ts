@@ -8,6 +8,7 @@
 import { Game } from '../engine/game.ts';
 import { Rng } from '../engine/rng.ts';
 import { createWorld, randomSeed, type KV, type Store, type WorldOpts } from '../engine/world.ts';
+import { holdsHelp, needsHelp } from '../engine/gates.ts';
 import { openToVisitors } from '../engine/portal.ts';
 import { travelStep } from '../engine/travel.ts';
 import { ctxOf } from '../rules/rules.ts';
@@ -383,6 +384,9 @@ export class ManyWorlds {
    * fell or left (it needs help), then to the deepest.
    */
   bestCrossing(game: Game): PortalChoice | null {
+    // Bet 019 slice 2: help for the hard step comes first (rules in engine/gates.ts).
+    const help = this.helpCrossing(game);
+    if (help !== undefined) return help;
     const ch = game.run.player.character;
     if (!ch) return null;
     const here = fitOf(ch, game.ctx).score;
@@ -401,6 +405,26 @@ export class ManyWorlds {
   }
 
   /**
+   * Bet 019 slice 2: a hero on an errand goes home once they have the weapon (or it's gone), and
+   * stays put until then. A hero whose world's hard step lies ahead, with nothing that slays its
+   * family, crosses to an open world whose portal gift does (one not tried before; fallen or left
+   * worlds first). Undefined: no help needed or none on offer, so choose by fit as usual.
+   */
+  helpCrossing(game: Game): PortalChoice | null | undefined {
+    const p = game.run.player;
+    const open = this.openWorlds(game);
+    if (p.errand) {
+      const home = game.errandDone();
+      return home ? (open.find((c) => c.world.id === home) ?? null) : null;
+    }
+    if (!needsHelp(game.world, p, game.run.depth)) return undefined;
+    const tried = new Set(p.helpTried ?? []);
+    const offers = open.filter((c) => !tried.has(c.world.id) && holdsHelp(c.world, game.world));
+    offers.sort((a, b) => Number(!!b.run?.over) - Number(!!a.run?.over));
+    return offers[0];
+  }
+
+  /**
    * Bet 005: once the portal is in sight, the AI decides (once per floor) whether to cross;
    * if so it walks there and steps through, and this live slot follows the hero into the
    * other world. A Pause on the Portal alert leaves that choice to you instead. Returns
@@ -412,7 +436,8 @@ export class ManyWorlds {
     const portal = run.floor.portal;
     if (!portal || !run.floor.portalSeen || run.pending) return false;
     // On Pause the choice is yours, unless you let the AI decide ("Carry on" forces one step).
-    const decided = lane.crossTo?.depth === run.depth;
+    // Bet 019 slice 2: on an errand the choice changes once the weapon is picked up, so look again.
+    const decided = lane.crossTo?.depth === run.depth && !run.player.errand;
     if (!decided && !force && this.alerting && this.alertsOf(lane.worldId).on.portal === 'pause') return false;
     if (!decided) lane.crossTo = { depth: run.depth, worldId: this.bestCrossing(game)?.world.id ?? null };
     const to = lane.crossTo!.worldId;

@@ -244,6 +244,13 @@ export interface Player {
   armor: Item | null;
   /** Bet 017: the ranged slot beside the melee weapon: a bow, or (bet 018) a staff. Absent in older saves. */
   bow?: Item | null;
+  /**
+   * Bet 019 slice 2: an errand for help. The hero crossed from `home` to fetch a weapon that slays
+   * `family` (the home world's hard step); cleared when they walk back into `home`.
+   */
+  errand?: { home: string; family: MonsterKind };
+  /** Bet 019 slice 2: worlds this hero has already been to for help (not tried again). */
+  helpTried?: string[];
   gold: number;
   satiety: number;
   mana: number;
