@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { makeItem } from '../engine/content.ts';
 import { DIRS, passable } from '../engine/dungeon.ts';
 import { Game } from '../engine/game.ts';
-import { BOWS, RANGED, shotDamage } from '../engine/ranged.ts';
+import { BOWS, MAGIC, RANGED, shotDamage, STAFFS } from '../engine/ranged.ts';
 import { Rng } from '../engine/rng.ts';
 import type { Item, Monster } from '../engine/types.ts';
 import { createWorld } from '../engine/world.ts';
-import { RANGED_MESSAGES } from '../copy/ranged-text.ts';
+import { MAGIC_MESSAGES, RANGED_MESSAGES } from '../copy/ranged-text.ts';
 import { thirdPerson } from '../copy/voice.ts';
 import { explorerAction, fightAction } from './bot.ts';
 
@@ -73,10 +73,10 @@ describe('ranged weapons (bet 017)', () => {
     let deeper = 0;
     for (let d = 2; d <= 41; d++) {
       (g as unknown as { enterFloor(d: number): void }).enterFloor(d);
-      deeper += g.run.items.filter((fi) => fi.item.kind === 'bow').length;
+      deeper += g.run.items.filter((fi) => fi.item.kind === 'bow' || fi.item.kind === 'staff').length;
     }
-    expect(deeper).toBeGreaterThan(3);
-    expect(deeper).toBeLessThan(20);
+    expect(deeper).toBeGreaterThan(5);
+    expect(deeper).toBeLessThan(25);
   });
 
   it('a bow goes in its own slot beside the melee weapon, and lets the hero aim', () => {
@@ -215,6 +215,97 @@ describe('ranged weapons (bet 017)', () => {
   it('log lines retell in the third person', () => {
     for (const line of Object.values(RANGED_MESSAGES)) {
       const t = thirdPerson(line.replace('{item}', 'sling').replace('{shot}', 'stone').replace('{foe}', 'rat').replace('{n}', '2').replace('{notes}', ''), 'Sable');
+      expect(t).not.toMatch(/\byou\b/i);
+    }
+  });
+});
+
+function staff(g: Game, i: number): Item {
+  const it = makeItem('staff', 2, g.genCtx(`test-staff-${i}`));
+  it.key = `staff:${i}`;
+  it.atk = STAFFS[i].dmg;
+  it.range = STAFFS[i].range;
+  it.charges = it.maxCharges = STAFFS[i].charges;
+  return it;
+}
+
+describe('ranged magic (bet 018)', () => {
+  it('floor 2 of a world of variables has a staff', () => {
+    for (const seed of [1, 2, 3]) {
+      const g = Game.start(createWorld(seed), true);
+      (g as unknown as { enterFloor(d: number): void }).enterFloor(2);
+      expect(g.run.items.some((fi) => fi.item.kind === 'staff')).toBe(true);
+    }
+    expect(MAGIC.secondFloor).toBe(true);
+  });
+
+  it('a staff goes in the ranged slot, spends a charge per bolt, and waits when empty', () => {
+    const g = game();
+    const st = staff(g, 0);
+    wield(g, st);
+    expect(g.run.player.bow).toBe(st);
+    expect(g.lex.itemName(st)).toBe('Staff of Firebolt');
+    const d = openLine(g, 3);
+    const p = g.run.player;
+    const m = foeAt(g, p.x + d.x * 3, p.y + d.y * 3);
+    for (let i = 0; i < STAFFS[0].charges; i++) {
+      m.stun = 9;
+      expect(g.act({ type: 'fire', x: m.x, y: m.y })).toBe(true);
+    }
+    expect(st.charges).toBe(0);
+    const turn = g.run.turn;
+    expect(g.act({ type: 'fire', x: m.x, y: m.y })).toBe(false);
+    expect(g.run.turn).toBe(turn);
+    expect(g.run.log.at(-1)!.text).toMatch(/no charges/);
+  });
+
+  it('charges come back by themselves, one every few turns, up to the most', () => {
+    const g = game();
+    const st = staff(g, 0);
+    st.charges = 0;
+    g.run.player.inventory.push(st);
+    for (let i = 0; i < STAFFS[0].recharge * 10; i++) g.act({ type: 'wait' });
+    expect(st.charges).toBe(STAFFS[0].charges);
+  });
+
+  it('Lightning passes through every foe on its line; Frost stuns', () => {
+    const g = game();
+    wield(g, staff(g, 1));
+    const d = openLine(g, 4);
+    const p = g.run.player;
+    const a = foeAt(g, p.x + d.x * 2, p.y + d.y * 2, 200, 901);
+    const b = foeAt(g, p.x + d.x * 4, p.y + d.y * 4, 200, 902);
+    for (let i = 0; i < 3; i++) {
+      a.stun = b.stun = 9;
+      g.act({ type: 'fire', x: b.x, y: b.y });
+    }
+    expect(a.hp).toBeLessThan(200);
+    expect(b.hp).toBeLessThan(200);
+    const h = game(5);
+    wield(h, staff(h, 2));
+    const e = openLine(h, 2);
+    const q = h.run.player;
+    const m = foeAt(h, q.x + e.x * 2, q.y + e.y * 2);
+    h.run.player.hp = 999;
+    for (let i = 0; i < 3 && m.hp === 200; i++) h.act({ type: 'fire', x: m.x, y: m.y });
+    expect(m.stun).toBeGreaterThan(0);
+  });
+
+  it('the AI zaps while charged and swings or waits once the staff is empty', () => {
+    const g = game();
+    const st = staff(g, 0);
+    wield(g, st);
+    const d = openLine(g, 3);
+    const p = g.run.player;
+    const m = foeAt(g, p.x + d.x * 3, p.y + d.y * 3);
+    expect(fightAction(g)).toEqual({ type: 'fire', x: m.x, y: m.y });
+    st.charges = 0;
+    expect(fightAction(g)).toBeNull();
+  });
+
+  it('log lines retell in the third person', () => {
+    for (const line of Object.values(MAGIC_MESSAGES)) {
+      const t = thirdPerson(line.replace('{item}', 'staff of Frost').replace('{n}', '3').replace('{turns}', '12'), 'Sable');
       expect(t).not.toMatch(/\byou\b/i);
     }
   });

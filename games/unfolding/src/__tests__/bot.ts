@@ -21,7 +21,8 @@ export function fightAction(g: Game, avoid?: Monster): Action | null {
   if (means.reach === 'adjacent') {
     // Bet 017: with a bow, shoot what is coming; up close, swing unless the bow hits harder.
     const shot = g.shot;
-    if (shot) {
+    // Bet 018: a staff with no charges left is no help until one comes back.
+    if (shot && !(shot.charged && (shot.from.charges ?? 0) <= 0)) {
       const s = g.stats;
       const bowBetter = shot.dmg / shot.cost > s.attack / s.attackCost;
       const target = g.targets().find((m) => m !== avoid && (!adjacent || bowBetter || cheb(m, p) <= 1));
@@ -45,8 +46,15 @@ const cheb = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.
 export function bowScore(g: Game, it: Item | null | undefined): number {
   if (!it) return 0;
   const shot = bowShot({ ...g.run.player, bow: it });
-  return shot ? (shot.dmg + (it.enchant ? ENCHANTS.worth : 0)) / shot.cost + shot.range * 0.05 : 0;
+  if (!shot) return 0;
+  // Bet 018: a staff hits harder but only a few times a fight; weigh it down for that.
+  if (shot.charged) return (shot.dmg + (shot.pierce ? 1 : 0) + (shot.stun ? 1 : 0)) * STAFF_WEIGHT + shot.range * 0.05;
+  return (shot.dmg + (it.enchant ? ENCHANTS.worth : 0)) / shot.cost + shot.range * 0.05;
 }
+
+/** Bet 018: how much a staff's bolt counts next to a bow's endless shots when the AI compares them. */
+export const STAFF_WEIGHT = 0.6;
+const isRanged = (i: Item) => i.kind === 'bow' || i.kind === 'staff';
 
 /** Answer whatever is pending that isn't a rule shrine or a level-up: schisms and shops. */
 function pendingAction(g: Game, rng: Rng): Action | null {
@@ -297,7 +305,7 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
     if (a) return { type: 'equip', id: a.id };
     // Bet 017: take up a bow, or a better one (never past a curse).
     if (!p.bow?.curse) {
-      const bow = p.inventory.find((i) => i.kind === 'bow' && bowScore(g, i) > bowScore(g, p.bow) + 0.01);
+      const bow = p.inventory.find((i) => isRanged(i) && bowScore(g, i) > bowScore(g, p.bow) + 0.01);
       if (bow) return { type: 'equip', id: bow.id };
     }
   }
@@ -322,7 +330,7 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
   why(run.depth >= (opts.diveFrom ?? Infinity) ? 'dive' : 'explore');
   // Like a person, drop spare arms (keeping one spare weapon) rather than walk past food with a full pack.
   const spares = p.inventory.filter((i) => i.kind === 'weapon' || i.kind === 'armor');
-  const junk = p.inventory.find((i) => i.kind === 'bow') ?? spares.find((i) => i.kind === 'armor') ?? (spares.length > 1 ? spares[0] : undefined);
+  const junk = p.inventory.find(isRanged) ?? spares.find((i) => i.kind === 'armor') ?? (spares.length > 1 ? spares[0] : undefined);
   if (junk && p.inventory.length >= 10 && !g.itemsHere().length) return { type: 'drop', id: junk.id };
   // Bet 016: gear for a cursed slot is dead weight until the curse lifts; shed it early so food still fits.
   const useless = spares.find((i) => (i.kind === 'armor' ? p.armor : p.weapon)?.curse);
@@ -363,7 +371,7 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
       if (i.item.kind === 'gold' || i.item.kind === 'ammo') return true;
       if (p.inventory.length >= 10) return false;
       // Bet 017: a bow only if it beats the one carried (and the bow slot isn't cursed).
-      if (i.item.kind === 'bow') return g.has('arms') && !p.bow?.curse && bowScore(g, i.item) > bowScore(g, p.bow) + 0.01;
+      if (isRanged(i.item)) return g.has('arms') && !p.bow?.curse && bowScore(g, i.item) > bowScore(g, p.bow) + 0.01;
       if (i.item.kind !== 'weapon' && i.item.kind !== 'armor') return true;
       if (!g.has('arms')) return false;
       const kind = i.item.kind;

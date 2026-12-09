@@ -139,7 +139,7 @@ export interface Merchant {
   stock: Item[];
 }
 
-export type ItemKind = 'potion' | 'gold' | 'weapon' | 'armor' | 'food' | 'ammo' | 'scroll' | 'bow';
+export type ItemKind = 'potion' | 'gold' | 'weapon' | 'armor' | 'food' | 'ammo' | 'scroll' | 'bow' | 'staff';
 
 /**
  * Items carry every property for every rule, active or not. Weight, element and
@@ -175,6 +175,9 @@ export interface Item {
   curseKnown?: boolean;
   /** Bet 017: how far a bow's shot flies (engine/ranged.ts). */
   range?: number;
+  /** Bet 018: a staff's charges now and at most. */
+  charges?: number;
+  maxCharges?: number;
   amount?: number;
   nourish?: number;
   weight: number;
@@ -235,7 +238,7 @@ export interface Player {
   inventory: Item[];
   weapon: Item | null;
   armor: Item | null;
-  /** Bet 017: the ranged weapon carried beside the melee one (absent in older saves). */
+  /** Bet 017: the ranged slot beside the melee weapon: a bow, or (bet 018) a staff. Absent in older saves. */
   bow?: Item | null;
   gold: number;
   satiety: number;

@@ -744,6 +744,24 @@ export function drawItem(ctx: Ctx, cx: number, cy: number, c: number, it: Item, 
       ctx.restore();
       break;
     }
+    case 'staff': {
+      // Bet 018: a wooden staff on the diagonal, its tip a glowing orb in the bolt's colour.
+      const orb = it.key === 'staff:0' ? '#ff9a4a' : it.key === 'staff:1' ? '#f4e46a' : '#8fd8ff';
+      ctx.save();
+      ctx.translate(cx, y + s * 0.04);
+      ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = '#7a5a34';
+      ctx.fillRect(-s * 0.025, -s * 0.26, s * 0.05, s * 0.5);
+      ctx.beginPath();
+      ctx.arc(0, -s * 0.28, s * 0.075, 0, TAU);
+      ctx.fillStyle = orb;
+      ctx.fill();
+      ctx.strokeStyle = darken(orb, 0.5);
+      ctx.lineWidth = Math.max(1, s * 0.02);
+      ctx.stroke();
+      ctx.restore();
+      break;
+    }
     case 'weapon': {
       // A blade on the diagonal: heavier weapons are longer and broader.
       const atk = it.atk ?? 2;

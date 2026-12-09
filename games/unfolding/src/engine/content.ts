@@ -9,7 +9,7 @@ import { potionWeights } from '../rules/world-model.ts';
 import { SCROLL_IDS, SCROLLS, type ScrollId } from './scrolls.ts';
 import { enchantedName } from '../copy/scrolls-text.ts';
 import { rollEnchant } from './enchantments.ts';
-import { BOWS, pickBow } from './ranged.ts';
+import { BOWS, pickBow, STAFFS } from './ranged.ts';
 import type { Element, Floor, FloorItem, Item, ItemKind, Monster, MonsterKind } from './types.ts';
 
 /** Arms genotypes. Their names come from the premise, index for index. */
@@ -111,6 +111,12 @@ export function makeItem(kind: ItemKind, depth: number, g: GenCtx): Item {
       const item: Item = { ...base, key: `bow:${i}`, name: 'bow', atk: def.dmg, range: def.range };
       if (g.ctx.model) rollEnchant(item, depth, rng.state);
       return item;
+    }
+    case 'staff': {
+      // Bet 018: a staff of bolts, with charges that refill by themselves.
+      const i = rng.int(0, STAFFS.length - 1);
+      const def = STAFFS[i];
+      return { ...base, key: `staff:${i}`, name: 'staff', atk: def.dmg, range: def.range, charges: def.charges, maxCharges: def.charges };
     }
     case 'weapon':
     case 'armor': {
@@ -288,5 +294,5 @@ export function itemLabel(item: Item, ctx: RuleCtx, lex: Lexicon): string {
 }
 
 export function itemGlyph(item: Item): string {
-  return { potion: '!', gold: '$', weapon: ')', armor: '[', food: '%', ammo: '/', scroll: '?', bow: '}' }[item.kind];
+  return { potion: '!', gold: '$', weapon: ')', armor: '[', food: '%', ammo: '/', scroll: '?', bow: '}', staff: '/' }[item.kind];
 }
