@@ -51,7 +51,11 @@ function pendingAction(g: Game, rng: Rng): Action | null {
 /** Per-game memory for the explorer: which rooms of the current floor it has stood in. */
 /** A healing potion: the plain one, or the Healing type (bet 008). */
 export const isHealing = (i: Item) => i.kind === 'potion' && (i.potion ?? 'healing') === 'healing';
-const typed = (g: Game, type: NonNullable<Item['potion']>) => g.run.player.inventory.find((i) => i.kind === 'potion' && i.potion === type);
+/** I-09: a healing potion the hero knows is one (the AI goes by what the hero knows). */
+const healingFor = (g: Game) => (i: Item) => isHealing(i) && g.knows(i);
+const typed = (g: Game, type: NonNullable<Item['potion']>) => g.run.player.inventory.find((i) => i.kind === 'potion' && i.potion === type && g.knows(i));
+/** I-09: a potion whose type this world hasn't taught yet. */
+const untried = (g: Game) => g.run.player.inventory.find((i) => i.kind === 'potion' && !g.knows(i));
 /** The floor each game last drank Detection on, so it drinks at most one per floor. */
 const detectedOn = new WeakMap<Game, unknown>();
 
@@ -72,6 +76,9 @@ export function potionAction(g: Game, phase: 'fight' | 'calm'): Action | null {
     return null;
   }
   if (near.length) return null;
+  // I-09: try an untried potion in a quiet moment once hurt, so a Healing one isn't wasted at full HP.
+  const unknown = untried(g);
+  if (unknown && p.hp < g.stats.maxHp) return { type: 'use', id: unknown.id };
   const xp = typed(g, 'experience');
   if (xp) return { type: 'use', id: xp.id };
   const det = typed(g, 'detection');
@@ -114,7 +121,7 @@ export function escapeAction(g: Game): Action | null {
   const tele =
     p.inventory.find((i) => i.kind === 'scroll' && i.scroll === 'teleport' && g.scrollKnown('teleport')) ??
     p.inventory.find((i) => i.kind === 'scroll' && !!i.scroll && !g.scrollKnown(i.scroll));
-  if (!tele || p.inventory.some(isHealing)) return null;
+  if (!tele || p.inventory.some(healingFor(g))) return null;
   const adjacent = g.run.monsters.some((m) => Math.max(Math.abs(m.x - p.x), Math.abs(m.y - p.y)) <= 1);
   return adjacent ? { type: 'use', id: tele.id } : null;
 }
@@ -129,7 +136,7 @@ export function canBeatBoss(g: Game, boss: Monster): boolean {
   const s = g.stats;
   const heroDmg = Math.max(1, Math.ceil(s.attack * BALANCE.harm.power[g.ctx.harm]) - boss.def);
   const bossDmg = Math.max(1, boss.atk - s.defense);
-  const heals = p.inventory.filter(isHealing).length;
+  const heals = p.inventory.filter(healingFor(g)).length;
   const hp = p.hp + heals * Math.max(BALANCE.potion.heal, Math.round(s.maxHp * BALANCE.potions.healing));
   const fast = p.haste || typed(g, 'speed') ? 2 : 1;
   const heroTurns = (Math.ceil(boss.hp / heroDmg) * s.attackCost) / fast;
@@ -233,7 +240,8 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
   }
   const s = g.stats;
   if (g.has('peril') && p.hp < s.maxHp * (opts.healBelow ?? 0.4)) {
-    const potion = p.inventory.find(isHealing);
+    // I-09: with no known healing, an untried potion is worth the gamble.
+    const potion = p.inventory.find(healingFor(g)) ?? untried(g);
     why('heal');
     if (potion) return { type: 'use', id: potion.id };
     if (g.has('arcana') && p.mana >= 3) return { type: 'ability', ability: 'mend' };
@@ -246,7 +254,7 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
     if (food) return { type: 'use', id: food.id };
   }
   // Badly hurt with nothing to heal: make for the stairs and take them.
-  if (opts.fleeBelow && !questHere(g) && g.has('peril') && p.hp < s.maxHp * opts.fleeBelow && !p.inventory.some(isHealing)) {
+  if (opts.fleeBelow && !questHere(g) && g.has('peril') && p.hp < s.maxHp * opts.fleeBelow && !p.inventory.some(healingFor(g))) {
     why('flee');
     if (f.key) return stepToward(g, f.key, rng);
     if (p.x === f.stairs.x && p.y === f.stairs.y) return { type: 'descend' };
@@ -406,7 +414,7 @@ export function botAction(g: Game, rng: Rng): Action {
 
   const s = g.stats;
   if (p.hp < s.maxHp * 0.4) {
-    const potion = p.inventory.find(isHealing);
+    const potion = p.inventory.find(healingFor(g)) ?? untried(g);
     if (potion) return { type: 'use', id: potion.id };
     if (g.has('arcana') && p.mana >= 3) return { type: 'ability', ability: 'mend' };
   }

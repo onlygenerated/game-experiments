@@ -79,3 +79,14 @@ export function scrollIdOf(item: { key?: string; kind?: string }): ScrollId | nu
   const id = item.key.slice(7);
   return (SCROLL_IDS as readonly string[]).includes(id) ? (id as ScrollId) : null;
 }
+
+/**
+ * Slice 3 (I-09): this world's look for each potion type, shuffled on its own stream like the
+ * scroll labels. Lives here with them so a Kill of unknown items is one place.
+ */
+export function potionLooks<P extends string>(seed: number, ids: readonly P[], looks: readonly string[]): Record<P, string> {
+  const rng = new Rng(hashSeed(seed, 'potion-looks'));
+  const pool = [...looks];
+  rng.shuffle(pool);
+  return Object.fromEntries(ids.map((id, i) => [id, pool[i]])) as Record<P, string>;
+}

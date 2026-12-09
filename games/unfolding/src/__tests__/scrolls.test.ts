@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { itemLabel, makeItem } from '../engine/content.ts';
 import { Game } from '../engine/game.ts';
-import { exploredShare, scrollLabels, SCROLL_IDS, SCROLLS, type ScrollId } from '../engine/scrolls.ts';
+import { exploredShare, potionLooks, scrollLabels, SCROLL_IDS, SCROLLS, type ScrollId } from '../engine/scrolls.ts';
 import type { Item } from '../engine/types.ts';
 import { createWorld } from '../engine/world.ts';
 import { SCROLL_LABELS, SCROLL_MESSAGES, SCROLL_WORDS, unknownScrollName } from '../copy/scrolls-text.ts';
 import { thirdPerson } from '../copy/voice.ts';
-import { escapeAction, scrollAction } from './bot.ts';
+import { escapeAction, potionAction, scrollAction } from './bot.ts';
+import { POTION_IDS, type PotionId } from '../rules/world-model.ts';
+import { POTION_LOOKS, potionLearned, unknownPotionName } from '../copy/potion-looks.ts';
+import { POTION_WORDS } from '../copy/world-text.ts';
 
 function scroll(g: Game, type: ScrollId): Item {
   const it = makeItem('scroll', 2, g.genCtx(`test-scroll-${type}`));
@@ -162,5 +165,49 @@ describe('scrolls (bet 015)', () => {
     g.run.monsters = [{ id: 999, kind: 'rat', x: p.x + 1, y: p.y, hp: 5, maxHp: 5, atk: 1, def: 0, xp: 1, aware: true, stun: 0, element: null }];
     p.inventory = p.inventory.filter((i) => i.kind === 'scroll');
     expect(escapeAction(g)).toEqual({ type: 'use', id: tele.id });
+  });
+});
+
+describe('unknown potions (bet 015 slice 3, I-09)', () => {
+  const only = (type: PotionId) => POTION_IDS.map((t) => `potion:${t}:${t === type ? 100 : 0}`).join(',');
+  const withPotion = (type: PotionId, seed = 4) => {
+    const g = Game.start(createWorld(seed, { almanac: `layout:rooms,${only(type)}` }), true);
+    g.run.monsters = [];
+    const it = makeItem('potion', 1, g.genCtx('p'));
+    g.run.player.inventory.push(it);
+    return { g, it };
+  };
+
+  it('an untried type goes by its look, shuffled per world; drinking one names it for that world', () => {
+    const { g, it } = withPotion('speed');
+    const looks = potionLooks(g.world.seed, POTION_IDS, POTION_LOOKS);
+    expect(new Set(Object.values(looks)).size).toBe(POTION_IDS.length);
+    expect(g.lex.itemName(it)).toBe(unknownPotionName(looks.speed));
+    expect(g.lex.itemGloss(it)).toBeNull();
+    expect(g.knows(it)).toBe(false);
+    g.act({ type: 'use', id: it.id });
+    expect(g.potionKnown('speed')).toBe(true);
+    expect(g.lex.itemName(it)).toBe(POTION_WORDS.speed.item);
+    expect(g.run.log.some((l) => l.text === potionLearned(POTION_WORDS.speed.item))).toBe(true);
+    expect(g.potionKnown('healing')).toBe(false);
+    const other = Array.from({ length: 8 }, (_, i) => potionLooks(200 + i, POTION_IDS, POTION_LOOKS).healing);
+    expect(new Set(other).size).toBeGreaterThan(2);
+  });
+
+  it('the plain potion of a world without variables is always known', () => {
+    const g = Game.start(createWorld(3, { almanac: 'layout:rooms' }), true);
+    const w = { ...g.world, model: undefined };
+    const plain = Game.start(w, true);
+    const it = makeItem('potion', 1, plain.genCtx('p'));
+    expect(plain.knows(it)).toBe(true);
+  });
+
+  it('the AI tries an untried potion once hurt and calm, and when low with no known healing', () => {
+    const { g, it } = withPotion('detection');
+    const p = g.run.player;
+    p.hp = g.stats.maxHp;
+    expect(potionAction(g, 'calm')).toBeNull();
+    p.hp = g.stats.maxHp - 1;
+    expect(potionAction(g, 'calm')).toEqual({ type: 'use', id: it.id });
   });
 });

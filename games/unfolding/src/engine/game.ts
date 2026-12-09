@@ -39,7 +39,7 @@ import { computeVisible, lineOfSight } from './fov.ts';
 import { applyCharacter, type CharacterId, type StyleId } from '../rules/characters.ts';
 import { hashSeed, Rng } from './rng.ts';
 import { T_FLOOR, T_UP, type FloorItem, type MonsterKind, type Rect, type Schism, type SpaceId, type TimeId, type Grave, type Item, type Monster, type Player, type Pos, type RuleId, type RunState, type SpecialKind, type SpecialRoom, type Tone, type World } from './types.ts';
-import { floorTypeAt, floorWeights, type FlagId, type GoalId } from '../rules/world-model.ts';
+import { floorTypeAt, floorWeights, POTION_IDS, type FlagId, type GoalId, type PotionId } from '../rules/world-model.ts';
 import { heirName, openRulebook, rollHeart } from './world.ts';
 import { openToVisitors, portalDepth } from './portal.ts';
 import { portalMessage } from '../copy/portal-text.ts';
@@ -47,8 +47,9 @@ import { SPACE, SPACES, TIME, TIMES } from '../rules/axioms.ts';
 import { dial, isDialled, levelOf, rulebookRows, type Level } from '../rules/dials.ts';
 import { dialMessage, gauge } from '../copy/dials-text.ts';
 import { thirdPerson } from '../copy/voice.ts';
-import { mapFloor, scrollLabels, SCROLL_IDS, SCROLLS, type ScrollId } from './scrolls.ts';
-import { SCROLL_LABELS, scrollMessage, withScrollNames } from '../copy/scrolls-text.ts';
+import { mapFloor, potionLooks, scrollIdOf, scrollLabels, SCROLL_IDS, SCROLLS, type ScrollId } from './scrolls.ts';
+import { SCROLL_LABELS, scrollMessage, unknownScrollName, withHiddenNames } from '../copy/scrolls-text.ts';
+import { POTION_LOOKS, potionLearned, unknownPotionName } from '../copy/potion-looks.ts';
 import { curseDoes, curseMessage, ENCHANT_NOTES, enchantMessage } from '../copy/enchant-text.ts';
 import { ENCHANTS, rollEnchant, stuck, WEAPON_CURSES } from './enchantments.ts';
 import { BOSS_NAMES, bossMessage, questLine, questMessage, questTarget, flagMessage, FLOOR_TYPE_WORDS, potionMessage, RARE_WORDS, SPECIAL_WORDS, worldLines } from '../copy/world-text.ts';
@@ -163,6 +164,13 @@ export function xpNeeded(level: number, ctx: RuleCtx): number {
 export { article };
 
 const cheb = (a: Pos, b: Pos) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+
+/** A typed potion's type, from its key ('potion:speed'); the plain potion ('potion') has none. */
+function typedPotionOf(item: { key?: string }): PotionId | null {
+  if (!item.key?.startsWith('potion:')) return null;
+  const id = item.key.slice(7);
+  return (POTION_IDS as readonly string[]).includes(id) ? (id as PotionId) : null;
+}
 
 export class Game implements RuleHost {
   world: World;
@@ -1175,10 +1183,29 @@ export class Game implements RuleHost {
     }
   }
 
-  /** This world's words, with its scroll labels (bet 015 slice 2). */
+  /** This world's words, with its scroll labels and potion looks for what the hero hasn't learned (I-09). */
   wordsFor(plain: boolean): Lexicon {
     const labels = scrollLabels(this.world.seed, SCROLL_LABELS);
-    return withScrollNames(lexiconFor(this.world, plain), (id) => this.scrollKnown(id), labels);
+    const looks = potionLooks(this.world.seed, POTION_IDS, POTION_LOOKS);
+    return withHiddenNames(lexiconFor(this.world, plain), (item) => {
+      const scroll = scrollIdOf(item);
+      if (scroll) return this.scrollKnown(scroll) ? null : unknownScrollName(labels[scroll]);
+      const potion = typedPotionOf(item);
+      return potion && !this.potionKnown(potion) ? unknownPotionName(looks[potion]) : null;
+    });
+  }
+
+  /** Bet 015 slice 3 (I-09): has the hero drunk this potion type in this world? */
+  potionKnown(id: PotionId): boolean {
+    return !!this.world.potionsKnown?.includes(id);
+  }
+
+  /** Does the hero know what this item is? Untried potion types and unread scroll kinds are not known. */
+  knows(item: Item): boolean {
+    const scroll = scrollIdOf(item);
+    if (scroll) return this.scrollKnown(scroll);
+    const potion = typedPotionOf(item);
+    return !potion || this.potionKnown(potion);
   }
 
   /** Bet 015 slice 2 (I-09): has the hero read this kind of scroll in this world? */
@@ -1251,6 +1278,9 @@ export class Game implements RuleHost {
     const P = B.potions;
     this.count('potionsDrunk');
     this.count(`potion:${item.potion}`);
+    // I-09: drinking one names the type for this world (Healing and Juice say so themselves).
+    const learned = !!item.potion && !this.knows(item);
+    if (learned) (this.world.potionsKnown ??= []).push(item.potion!);
     switch (item.potion) {
       case 'healing': {
         const before = p.hp;
@@ -1281,6 +1311,7 @@ export class Game implements RuleHost {
         this.levelUps();
         break;
     }
+    if (learned && item.potion !== 'healing' && item.potion !== 'juice') this.log(potionLearned(this.lex.itemName(item)), 'dim');
   }
 
   /** Every level the hero's XP has reached. */

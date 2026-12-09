@@ -33,7 +33,7 @@
 .dc-who .fit.mixed { color: var(--warn); }
 .dc-who .fit.hard { color: var(--bad); }
 .dc-rules { margin-top: 6px; gap: 4px; }
-.dc-rules .chip { font-size: 0.72rem; padding: 1px 6px; }
+.dc-rules .chip { font-size: 0.75rem; padding: 1px 6px; }
 .dc-row { display: grid; grid-template-columns: minmax(0, 46%) minmax(0, 1fr); gap: 10px; align-items: center; }
 /* I-05: the live mini view around the hero. */
 .dc-mini { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line-2); background: #07080c; image-rendering: auto; }
@@ -42,7 +42,7 @@
 .dc-more { display: grid; gap: 8px; }
 .dc-depth { display: flex; align-items: baseline; gap: 6px; }
 .dc-depth b { font: 700 2rem/1 var(--mono, monospace); color: var(--gold); }
-.dc-depth span { font-size: 0.72rem; color: var(--muted); }
+.dc-depth span { font-size: 0.75rem; color: var(--muted); }
 .dc-hp { position: relative; height: 18px; border-radius: 9px; background: var(--bg-2); overflow: hidden; border: 1px solid var(--line); }
 .dc-hp i { position: absolute; inset: 0 auto 0 0; background: var(--good); opacity: 0.55; transition: width 0.15s linear; }
 .dc-hp.warn i { background: var(--warn); }
@@ -112,10 +112,10 @@
 .dl-parts { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 8px 14px; margin-top: 6px; }
 @media (max-width: 720px) { .dl-parts { grid-template-columns: minmax(0, 1fr); } }
 .dash-card .dl-parts { grid-template-columns: minmax(0, 1fr); }
-.dl-label { display: block; font-size: 0.68rem; letter-spacing: 0.02em; color: var(--muted); margin-bottom: 3px; }
+.dl-label { display: block; font-size: 0.75rem; letter-spacing: 0.02em; color: var(--muted); margin-bottom: 3px; }
 .rule-strip { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 2px; }
 .rs-cell { display: grid; justify-items: center; padding: 2px 0 3px; border-radius: 4px; border: 1px solid transparent; min-width: 0; }
-.rs-cell span { font-size: 0.58rem; line-height: 1.1; color: var(--muted); white-space: nowrap; overflow: hidden; max-width: 100%; }
+.rs-cell span { font-size: 0.75rem; line-height: 1.1; color: var(--muted); white-space: nowrap; overflow: hidden; max-width: 100%; }
 .rs-cell b { font: 700 0.85rem/1.1 var(--mono, monospace); }
 .rs-cell.lv0 { border: 1px dashed var(--line-2); }
 .rs-cell.lv0 b { color: var(--muted); font-weight: 400; }
@@ -156,7 +156,7 @@
 /* Bet 008: a world of variables. Descriptors up front, outliers as chips, every scale behind an arrow. */
 .wv-desc { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px; margin: 2px 0 8px; }
 .wv-desc > div { background: var(--bg-2); border-radius: 8px; padding: 6px 10px; }
-.wv-desc dt { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.wv-desc dt { font-size: 0.75rem; color: var(--muted); }
 .wv-desc dd { margin: 0; font-weight: 700; font-size: 1rem; }
 .wv-desc.big dd { font-size: 1.15rem; }
 .wv-ico { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

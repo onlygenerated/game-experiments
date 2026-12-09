@@ -103,10 +103,8 @@
 .rule-card .tier,
 .codex-entry .tier {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--accent);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
 }
 .tagline {
   font-style: italic;
@@ -145,9 +143,7 @@
 .foryou h4 {
   margin: 0 0 6px;
   font-family: var(--mono);
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-size: 12px;
   color: var(--muted);
   font-weight: 500;
 }
@@ -195,9 +191,8 @@
 }
 .banner .new-rule {
   font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
+  font-size: 13px;
+  letter-spacing: 0.04em;
   color: var(--muted);
 }
 .banner h1 {
