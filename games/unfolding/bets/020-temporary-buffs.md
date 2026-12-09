@@ -25,7 +25,7 @@ spend it on this crowd?) add timing decisions to fights, and give a hard step (b
 - **Slice 1** (this PR). A buff model of its own (`src/engine/buffs.ts`): `Player.buffs` holds
   the turns left on each running buff; derive applies them last; each turn counts them down and
   logs when one runs out. Drinking a buff you already have restarts it; buffs never stack.
-- **First source: three new potion types** in every world of variables' potion mix (each
+- **First source: three new potion types** (Phil's pick on a card, 2026-12-09, over buff altars) in every world of variables' potion mix (each
   world rolls its own share of each, so some worlds are the place to find a given buff):
   - **Might:** attack 1.5x for 30 turns.
   - **Stoneskin:** defence +3 for 30 turns.
