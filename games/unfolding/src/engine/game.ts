@@ -44,7 +44,7 @@ import { heirName, openRulebook, rollHeart } from './world.ts';
 import { SPACE, SPACES, TIME, TIMES } from '../rules/axioms.ts';
 import { dial, isDialled, levelOf, rulebookRows, type Level } from '../rules/dials.ts';
 import { dialMessage, gauge } from '../theme/dials-text.ts';
-import { flagMessage, FLOOR_TYPE_WORDS, potionMessage, RARE_WORDS, SPECIAL_WORDS, worldLines } from '../theme/world-text.ts';
+import { BOSS_NAMES, bossMessage, flagMessage, FLOOR_TYPE_WORDS, potionMessage, RARE_WORDS, SPECIAL_WORDS, worldLines } from '../theme/world-text.ts';
 
 export type Action =
   | { type: 'move'; dx: number; dy: number }
@@ -97,6 +97,8 @@ export type GameEvent =
   | { type: 'victory' }
   /** The player moved to another floor (either direction). */
   | { type: 'floor'; depth: number }
+  /** A boss came into sight for the first time (for "Boss in sight" alerts and the map). */
+  | { type: 'boss'; id: number; name: string; depth: number }
   /** Bet 011: the hero stepped into a special room for the first time. */
   | { type: 'room'; kind: SpecialKind; depth: number }
   /** Bet 011: a rare item came into sight for the first time. */
@@ -350,6 +352,14 @@ export class Game implements RuleHost {
     for (const i of this.visible) floor.explored[i] = 1;
     // Detection (bet 008): every monster's tile shows, without exploring it.
     if (player.detect) for (const m of this.run.monsters) this.visible.add(idx(floor, m.x, m.y));
+    // A boss's first sighting is a milestone: flash it, and tell the UI (alerts).
+    for (const m of this.run.monsters) {
+      if (!m.boss || m.spotted || !this.visible.has(idx(floor, m.x, m.y))) continue;
+      m.spotted = true;
+      const name = this.monsterName(m);
+      this.log(bossMessage('seen', name), 'bad', true);
+      this.events.push({ type: 'boss', id: m.id, name, depth: this.run.depth });
+    }
     // Bet 011: a rare item is news the first time it comes into sight.
     for (const fi of this.run.items) {
       if (!fi.item.rare || fi.item.spotted || !this.visible.has(idx(floor, fi.x, fi.y))) continue;
@@ -412,6 +422,7 @@ export class Game implements RuleHost {
       this.placeSchism();
       if (this.has('commerce')) this.placeMerchant();
       if (this.flag('locked-stairs') && !run.floor.heart) this.placeKey();
+      if (this.bossFloor(depth)) this.placeBoss();
       this.placeSpecial();
       if (this.testing) this.arrangeForTesting(true);
     }
@@ -420,6 +431,7 @@ export class Game implements RuleHost {
     // I-07: a world whose floors vary says what shape this one is.
     if (run.floor.type && !stored && this.floorsVary()) this.log(FLOOR_TYPE_WORDS[run.floor.type].arrive, 'info');
     if (run.floor.key && !stored) this.log(flagMessage('keyHere'), 'rule');
+    if (!stored && run.monsters.some((m) => m.boss)) this.log(bossMessage('near', ''), 'rule');
     this.clearArrival();
     this.world.deepest = Math.max(this.world.deepest, depth);
     this.refreshVision();
@@ -741,6 +753,46 @@ export class Game implements RuleHost {
       if (!taken(x, y)) spots.push({ x, y });
     }
     f.key = spots.length ? rng.pick(spots) : null;
+  }
+
+  /** Does this floor get a boss? Worlds of variables only: every `every`th floor, and the Heart's. */
+  bossFloor(depth: number): boolean {
+    if (!this.world.model || !this.has('peril')) return false;
+    return depth % B.bosses.every === 0 || (!!this.world.heart && depth === this.world.heart);
+  }
+
+  /** The boss you can see right now, if any (the bot and the UI ask). */
+  bossInSight(): Monster | undefined {
+    return this.run.monsters.find((m) => m.boss && this.isVisible(m.x, m.y));
+  }
+
+  /** A boss of the Ruling family takes its post on the free tile nearest the stairs down. */
+  private placeBoss() {
+    const run = this.run;
+    const f = run.floor;
+    const kind = this.world.model?.descriptors.family ?? 'rat';
+    const Bo = B.bosses;
+    const g = this.genCtx('boss');
+    const m = makeMonster(kind, run.depth + Bo.depth, g, f.stairs.x, f.stairs.y);
+    m.boss = true;
+    m.maxHp = m.hp = m.maxHp * Bo.hp;
+    m.atk += Bo.atk;
+    m.xp *= Bo.xp;
+    m.element = null;
+    m.carry = null;
+    const dist = distanceMap(f, f.stairs);
+    let best = -1;
+    for (let i = 0; i < dist.length; i++) {
+      if (dist[i] <= 0) continue;
+      const x = i % f.w;
+      const y = (i - x) / f.w;
+      if (this.monsterAt(x, y) || (x === f.start.x && y === f.start.y) || (f.key && f.key.x === x && f.key.y === y)) continue;
+      if (best < 0 || dist[i] < dist[best]) best = i;
+    }
+    if (best < 0) return;
+    m.x = best % f.w;
+    m.y = (best - m.x) / f.w;
+    run.monsters.push(m);
   }
 
   /**
@@ -1975,6 +2027,7 @@ export class Game implements RuleHost {
 
   monsterName(m: Monster): string {
     if (m.hunter) return flagMessage('hunterName', { foe: this.lex.foe(m.kind).name });
+    if (m.boss) return BOSS_NAMES[m.kind];
     const base = this.lex.foe(m.kind).name;
     if (m.element && this.has('elements')) return this.lex.t('foe.elemental', { element: this.lex.element(m.element).adj, foe: base });
     return base;
@@ -1991,6 +2044,14 @@ export class Game implements RuleHost {
       this.count('hunterKilled');
       const name = this.monsterName(m);
       this.log(flagMessage('hunterDies', { foe: name.charAt(0).toUpperCase() + name.slice(1) }), 'good', true);
+    }
+    if (m.boss) {
+      this.count('bossesKilled');
+      // Its prize: one piece of arms from deeper down.
+      const prize = makeItem(this.rng.chance(0.6) ? 'weapon' : 'armor', run.depth + B.bosses.dropDepth, this.genCtx(`boss-drop-${m.id}`));
+      run.items.push({ item: prize, x: m.x, y: m.y });
+      this.countSpawned([prize]);
+      this.log(bossMessage('dies', this.monsterName(m)), 'good', true);
     }
     // Routine: the log has it; on-screen headlines are kept for milestones.
     this.log(this.lex.t('foe.dies', { foe: this.monsterName(m) }), 'good');
@@ -2243,7 +2304,8 @@ export class Game implements RuleHost {
           }
         }
       }
-    } else if (this.rng.chance(0.25)) {
+    } else if (!m.boss && this.rng.chance(0.25)) {
+      // A boss keeps its post until it notices you.
       step = randomStep();
     }
     if (!step) return false;

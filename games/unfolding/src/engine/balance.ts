@@ -59,6 +59,13 @@ export const BALANCE = {
   hall: { gap: 0.25, alcoves: 6 },
   /** I-07 Ruins: chance each wall between open tiles has fallen; chance of rubble on a room tile. */
   ruins: { fall: 0.5, rubble: 0.12 },
+  /**
+   * Bosses: one monster of the world's Ruling family guards the stairs down on every
+   * `every`th floor and on the Heart's floor. Made `depth` floors deeper (so Toughness and
+   * Ramp shape it like any foe), then HP ×hp, attack +atk, XP ×xp; it drops one piece of
+   * arms made `dropDepth` floors deeper. Only worlds of variables (bet 008) have bosses.
+   */
+  bosses: { every: 5, depth: 3, hp: 3, atk: 1, xp: 6, dropDepth: 2 },
   /** Bet 008 flags. */
   flags: {
     /** Chance a new world has each flag (at most one per world). */

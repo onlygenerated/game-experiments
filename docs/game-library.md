@@ -23,7 +23,7 @@ hit on mobile.
 enchant scrolls and found items.
 **Defining:** Clean, readable design; terrain and gas that interact; floors that mix rooms,
 caves and lakes.
-**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03; I-08, I-09.
+**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03; I-08, I-09; bet [010](../games/unfolding/bets/010-bosses.md) (horde leaders).
 
 ### Cataclysm: Dark Days Ahead
 **Genres:** survival roguelike, open world.
@@ -108,7 +108,7 @@ controlling follow their tactics.
 win by bringing back the Orb of Zot. Free and open source; playable in a browser.
 **Defining:** Species/background aptitudes; branches with their own layouts (caves, a maze);
 gods with followers; a WebTiles lobby where anyone can watch live games.
-**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), I-01, I-02, I-03, I-05, I-06 (`explore_stop`); bet [006](../games/unfolding/bets/006-many-worlds-at-once.md), bet [007](../games/unfolding/bets/007-alerts.md) (explore_stop); bet [008](../games/unfolding/bets/008-world-variables.md) (themed branches); I-07 (weighted layout builders); bet [009](../games/unfolding/bets/009-floor-types.md); I-08 (throwing).
+**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), I-01, I-02, I-03, I-05, I-06 (`explore_stop`); bet [006](../games/unfolding/bets/006-many-worlds-at-once.md), bet [007](../games/unfolding/bets/007-alerts.md) (explore_stop); bet [008](../games/unfolding/bets/008-world-variables.md) (themed branches); I-07 (weighted layout builders); bet [009](../games/unfolding/bets/009-floor-types.md); I-08 (throwing); bet [010](../games/unfolding/bets/010-bosses.md) (uniques).
 
 ### Dwarf Fortress
 **Genres:** colony simulation, roguelike (adventure mode).
@@ -178,7 +178,7 @@ closed.
 interacts with everything.
 **Defining:** Enormous depth of interactions; the player's knowledge is the progression; its
 deepest region, Gehennom, is mostly mazes.
-**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03; bet [008](../games/unfolding/bets/008-world-variables.md) (potion types); bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (special rooms, treasure zoo); I-09.
+**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03; bet [008](../games/unfolding/bets/008-world-variables.md) (potion types); bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (special rooms, treasure zoo); I-09; bet [010](../games/unfolding/bets/010-bosses.md) (Medusa guards the way down).
 
 ### Noita
 **Genres:** roguelite, action, falling-sand physics.
@@ -208,7 +208,7 @@ hero is directly controlled in battle.
 from: a 26-floor dive in five regions.
 **Defining:** Phone-first design; per-floor special terrain (Chasm, Flooded, Vegetation) rolled
 by chance.
-**Cited in:** U I-07; bet [009](../games/unfolding/bets/009-floor-types.md).
+**Cited in:** U I-07; bet [009](../games/unfolding/bets/009-floor-types.md); bet [010](../games/unfolding/bets/010-bosses.md) (boss every 5th floor).
 
 ### Pokémon Mystery Dungeon
 **Genres:** roguelike, monster collecting.
@@ -227,7 +227,7 @@ genetic traits; gold buys permanent upgrades.
 **Genres:** classic roguelike, mobile.
 **How it works:** A 26-floor dive in five regions, built for phones; free and open source.
 **Defining:** Phone scale and small-screen UI; quick start; tap to move, long-press to inspect.
-**Cited in:** [phil-taste](reference/phil-taste.md), [roguelike-design](reference/roguelike-design.md), U DECISIONS (UI line), I-03; bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (special rooms); I-10 (quest-givers).
+**Cited in:** [phil-taste](reference/phil-taste.md), [roguelike-design](reference/roguelike-design.md), U DECISIONS (UI line), I-03; bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (special rooms); I-10 (quest-givers); bet [010](../games/unfolding/bets/010-bosses.md) (boss floors).
 
 ### Slay the Spire
 **Genres:** roguelike deckbuilder.

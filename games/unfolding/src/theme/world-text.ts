@@ -114,6 +114,24 @@ export const FLAG_MESSAGES = {
   hunterName: 'the hunting {foe}',
 } as const;
 
+/** Bosses (BALANCE.bosses): each Ruling family's boss, and what the log says about it. */
+export const BOSS_NAMES: Record<MonsterKind, string> = {
+  rat: 'the Rat King',
+  bat: 'the Bat Matriarch',
+  goblin: 'the Goblin Warlord',
+  slime: 'the Slime Mother',
+};
+
+export const BOSS_MESSAGES = {
+  near: 'Something big guards the stairs down on this floor.',
+  seen: '{Boss} guards the stairs down.',
+  dies: '{Boss} is dead. It dropped something.',
+} as const;
+
+export function bossMessage(id: keyof typeof BOSS_MESSAGES, boss: string): string {
+  return BOSS_MESSAGES[id].replace('{Boss}', boss.charAt(0).toUpperCase() + boss.slice(1));
+}
+
 export function flagMessage(id: keyof typeof FLAG_MESSAGES, vars: Record<string, string> = {}): string {
   return FLAG_MESSAGES[id].replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
 }
