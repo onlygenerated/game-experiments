@@ -14,7 +14,7 @@ Alphabetical. U = Unfolding.
 **How it works:** Descend 100 dungeon levels below a town; the game is won by killing Morgoth
 on level 100, after Sauron on level 99.
 **Defining:** A town to return to; levels regenerate every visit; named uniques from Tolkien.
-**Cited in:** U bet [014](../games/unfolding/bets/014-world-quests.md) (a named foe as the goal).
+**Cited in:** U bet [014](../games/unfolding/bets/014-world-quests.md) (a named foe as the goal); I-16 (race and class stats add together).
 
 ### Balatro
 **Genres:** roguelike deckbuilder, poker.
@@ -44,7 +44,7 @@ density and how fast monsters evolve.
 **How it works:** An open world of mutants and ruins, part handmade, part generated, with deep
 character building.
 **Defining:** Physical and mental mutations; simulated factions and liquids; long, deep runs.
-**Cited in:** [roguelike-design](reference/roguelike-design.md) (desktop reference); I-10; bet [014](../games/unfolding/bets/014-world-quests.md) (via I-10)
+**Cited in:** [roguelike-design](reference/roguelike-design.md) (desktop reference); I-10; bet [014](../games/unfolding/bets/014-world-quests.md) (via I-10); I-16 (genotype, then caste or calling with stat bonuses)
 
 ### Civilization VI
 **Genres:** 4X, turn-based strategy.
@@ -131,7 +131,14 @@ controlling follow their tactics.
 win by bringing back the Orb of Zot. Free and open source; playable in a browser.
 **Defining:** Species/background aptitudes; branches with their own layouts (caves, a maze);
 gods with followers; a WebTiles lobby where anyone can watch live games.
-**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), I-01, I-02, I-03, I-05, I-06 (`explore_stop`); bet [006](../games/unfolding/bets/006-many-worlds-at-once.md), bet [007](../games/unfolding/bets/007-alerts.md) (explore_stop); bet [008](../games/unfolding/bets/008-world-variables.md) (themed branches); I-07 (weighted layout builders); bet [009](../games/unfolding/bets/009-floor-types.md); I-08 (throwing); bet [010](../games/unfolding/bets/010-bosses.md) (uniques).; bet [013](../games/unfolding/bets/013-highlights-speed.md) (auto-explore stops when a monster comes into view); bet [014](../games/unfolding/bets/014-world-quests.md) (runes and the Orb)
+**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), I-01, I-02, I-03, I-05, I-06 (`explore_stop`); bet [006](../games/unfolding/bets/006-many-worlds-at-once.md), bet [007](../games/unfolding/bets/007-alerts.md) (explore_stop); bet [008](../games/unfolding/bets/008-world-variables.md) (themed branches); I-07 (weighted layout builders); bet [009](../games/unfolding/bets/009-floor-types.md); I-08 (throwing); bet [010](../games/unfolding/bets/010-bosses.md) (uniques).; bet [013](../games/unfolding/bets/013-highlights-speed.md) (auto-explore stops when a monster comes into view); bet [014](../games/unfolding/bets/014-world-quests.md) (runes and the Orb); I-16 (species sets the body, background the skills and gear)
+
+### Dungeons & Dragons (5th edition, 2024 rules)
+**Genres:** tabletop RPG.
+**How it works:** Build a character from a class, a background and a species, then play
+adventures run by a Dungeon Master.
+**Defining:** The 2024 rules moved ability score increases from species to background.
+**Cited in:** U I-16 (where stat bonuses come from).
 
 ### Dwarf Fortress
 **Genres:** colony simulation, roguelike (adventure mode).
