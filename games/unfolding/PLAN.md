@@ -24,7 +24,6 @@ and [phil-taste](../../docs/reference/phil-taste.md). Mobile first. Last scored 
 |---|---|---|---|
 | 005 | [Two worlds and a portal](bets/005-two-worlds-and-a-portal.md) | Mechanics, then UI | Playable: a portal on floor 3–6 of every world; step in to cross into a world with no hero (fallen, left or new) and carry on its quest; the world you leave waits for a visitor. Awaiting Phil's play notes |
 | 013 | [Highlights speed](bets/013-highlights-speed.md) | UI | Building: Highlights speed on home's live strip (default) and in Watch at 4× and up (speeds 2×, 4×, 8×, 16×): quiet stretches race, fights, bosses, finds and new floors play at 2× |
-| 015 | [Scrolls, five to start](bets/015-scrolls.md) | mechanics | Building: Enchant Weapon, Enchant Armour, Teleportation, Magic Mapping, Light lie on floors 2+; Read from the pack; the AI reads them |
 | 016 | [Enchantments on weapons and armour](bets/016-enchantments.md) | Mechanics | Building: 15% of gear on floors 2+ (and all Masterwork) carries one of 4 weapon or 5 armour enchantments (Keen, Vampiric, Stunning, Slaying; Thorns, Vitality, Evasion, Mending, Seeing), working while held or worn |
 
 ## Next up (ranked; Phil reorders)
@@ -57,6 +56,7 @@ Unranked candidates live in [IDEAS.md](IDEAS.md); bugs and minor fixes in [BACKL
 | 011 | [Special rooms and rare items](bets/011-special-rooms-and-rare-items.md) | Keep: treasury, armoury, larder and den rooms; Masterwork gear |
 | 012 | [Home screen: what needs me right now?](bets/012-home-screen.md) | Keep: Needs you at the top, compact rows and a world page, Create as a reveal (Reroll, Keep), Hero with a name, Habits |
 | 014 | [World quests](bets/014-world-quests.md) | Keep: each world's Goal is Reach the bottom, Slay the Warden or Recover the relic; UI built (quest on the card, rows and top bar, relic drawn, win screen, Quest alert) |
+| 015 | [Scrolls, five to start](bets/015-scrolls.md) | Keep: Enchant Weapon, Enchant Armour, Teleportation, Magic Mapping and Light on floors 2+; the AI reads them |
 
 Before bets: Phases 0–3 of the [old roadmap](archive/ROADMAP-2026-12.md), the branch
 simulator, run batches and expeditions, phone UI, illustrated map, Watch mode.
