@@ -1,5 +1,5 @@
 # 008 World variables
-Status: Keep suggested 2026-12-08 (Phil to confirm) · Stream: mechanics (world model, potions), UI (world card), other (this doc) · Opened 2026-12-08
+Status: Keep (2026-12-09) · Stream: mechanics (world model, potions), UI (world card), other (this doc) · Opened 2026-12-08
 Draws on: roguelike-design (worlds that read as different at a glance). Replaces the 13 rules
 that came from the "rules arrive one by one" premise (see [DECISIONS.md](../DECISIONS.md),
 2026-12-08).
@@ -102,6 +102,6 @@ varying from floor to floor with odds tilted by the world's descriptors, like po
 Filed as [I-07 Floor types that vary by floor](../IDEAS.md).
 
 ## Verdict
-**Keep** (suggested from Phil's notes, 2026-12-08; Phil to confirm). World variables replace
+**Keep** (Phil, 2026-12-09). World variables replace
 the 13 rules. Learned: the first version Phil wanted to play himself; Maze is a favourite, and
 floor variety is the next lever (I-07).

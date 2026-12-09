@@ -1,5 +1,5 @@
 # 009 Floor types that vary by floor
-Status: Open · Stream: mechanics (floor types, generators), UI (floor mix on the card) · Opened 2026-12-08
+Status: Keep (2026-12-09) · Stream: mechanics (floor types, generators), UI (floor mix on the card) · Opened 2026-12-08
 Draws on: roguelike-design (variety you can read at a glance). Grows out of
 [008](008-world-variables.md); idea [I-07](../IDEAS.md).
 
@@ -39,5 +39,7 @@ as you descend and a world's name still predicts what you'll walk through.
 - Which new floor type is worth keeping, and which plays like the old Rooms?
 
 ## Results
+**Phil, 2026-12-09:** "9 is keep."
 
 ## Verdict
+**Keep** (Phil, 2026-12-09). Each floor rolls its own type from the world's odds.
