@@ -123,6 +123,13 @@ export class App {
     window.addEventListener('keydown', (e) => this.onKey(e));
     root.addEventListener('click', (e) => this.onClick(e));
     root.addEventListener('change', (e) => this.onOptionChange(e));
+    // Bet 012: the hero's name, typed on the Hero screen, is kept as you type.
+    root.addEventListener('input', (e) => {
+      const el = e.target as HTMLInputElement;
+      if (el.dataset?.input !== 'hero-name' || !this.game) return;
+      const name = el.value.replace(/\s+/g, ' ').trim();
+      if (name) this.game.run.player.name = name.slice(0, 24);
+    });
     document.fonts?.ready.then(() => this.draw());
     this.exp = new Expedition({
       root,
@@ -707,7 +714,7 @@ export class App {
     else if (top?.kind === 'banner') html = bannerHTML(top.rule, top.how, game.world, game.lex);
     else if (top?.kind === 'axiom') html = axiomBannerHTML(top.harm, top.how, game.lex);
     else if (top?.kind === 'story') html = storyHTML(top);
-    else if (top?.kind === 'opening') html = openingHTML(game, this.dash.many.alertsOf(game.world.id), top.lines, top.step, this.dash.setupMode);
+    else if (top?.kind === 'opening') html = openingHTML(game, this.dash.many.alertsOf(game.world.id), top.lines, top.step, this.dash.setupMode, this.dash.revealing === game.world.id);
     else if (top?.kind === 'home') html = this.dash.homeHTML();
     else if (top?.kind === 'codex') html = codexHTML(game.world, game.lex);
     else if (top?.kind === 'history') html = historyHTML(game);
@@ -720,8 +727,12 @@ export class App {
     if (html && !top && this.watch && (pk === 'shrine' || pk === 'schism' || pk === 'levelup')) html = autoplay.watchAskHTML(pk) + html;
     el.hidden = !html;
     if (el.dataset.html !== html) {
+      // The same dialog redrawn keeps its open <details> (Fine-tune, Change, All scales).
+      const was = el.querySelector('.modal')?.getAttribute('aria-label');
+      const open = new Set([...el.querySelectorAll('details[open]')].map((d) => d.className));
       el.innerHTML = html;
       el.dataset.html = html;
+      if (open.size && el.querySelector('.modal')?.getAttribute('aria-label') === was) el.querySelectorAll('details').forEach((d) => (d.open = open.has(d.className)));
       el.querySelector<HTMLElement>('.modal')?.scrollTo(0, 0);
       // The history opens at its newest line, next to where the log was.
       const list = el.querySelector<HTMLElement>('.history-list');

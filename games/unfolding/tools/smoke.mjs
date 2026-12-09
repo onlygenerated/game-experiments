@@ -44,10 +44,8 @@ async function newWorld(page) {
 
 /** Approve the hero built on the opening screens, then play them from home. */
 async function approveAndPlay(page) {
-  if (!(await page.isVisible('[data-cmd="dash-approve"]'))) await page.click('.modal.opening .opening-steps [data-step="alerts"]');
-  await page.click('[data-cmd="dash-approve"]');
-  await page.click('.dash-row:first-child');
-  await page.click('.world-page [data-cmd="dash-play"]');
+  if (!(await page.isVisible('[data-cmd="dash-approve"]'))) await page.click('.modal.opening .opening-steps [data-step="style"]');
+  await page.click('[data-cmd="dash-approve"][data-then="play"]');
 }
 
 /** From the game screen to home; if asked, the hero waits. */
@@ -84,39 +82,46 @@ try {
     }));
     ok(`${vp.name}: the World screen shows 4 descriptors and 12 scales, outliers called out (${card.odd} odd, ${card.chips} chips)`, card.model && card.desc === 4 && card.scales === 12 && card.odd === card.chips);
     await shot(page, `${vp.name}-1b-opening`);
-    // Bet 004: three screens, world → character → behaviour, with Back and Next.
-    await page.click('.modal.opening [data-cmd="opening-step"][data-step="hero"]');
-    ok(`${vp.name}: Next opens the character screen with four fit badges`, (await page.locator('.modal.opening .hero-chip .fit').count()) === 4);
-    ok(`${vp.name}: Next to behaviour waits until a character is picked`, await page.isDisabled('.modal.opening .opening-go [data-step="style"]'));
+    // Bet 012: a new world is a reveal. Reroll swaps it for another; nothing is kept until Keep.
+    ok(`${vp.name}: a new world shows with Reroll and Keep`, (await page.isVisible('.modal.opening [data-cmd="dash-reroll"]')) && (await page.isVisible('.modal.opening [data-cmd="dash-keep"]')));
+    const firstId = await page.evaluate(() => window.unfolding.game.world.id);
+    await page.click('.modal.opening [data-cmd="dash-reroll"]');
+    const rerolled = await page.evaluate(() => { const a = window.unfolding; return { id: a.game.world.id, n: a.store.worlds().length, reveal: a.dash.revealing === a.game.world.id }; });
+    ok(`${vp.name}: Reroll replaces the world (still one world, still on show)`, rerolled.id !== firstId && rerolled.n === 1 && rerolled.reveal);
+    await page.click('.modal.opening [data-cmd="dash-keep"]');
+    ok(`${vp.name}: Keep opens the Hero screen with four fit badges`, (await page.locator('.modal.opening .hero-chip .fit').count()) === 4 && (await page.evaluate(() => window.unfolding.dash.revealing === null)));
+    ok(`${vp.name}: Choose waits until a character is picked`, await page.isDisabled('.modal.opening .opening-go [data-step="style"]'));
     await page.click('.modal.opening [data-char="lamplighter"]');
+    await page.fill('.modal.opening [data-input="hero-name"]', 'Smoke Test');
     await shot(page, `${vp.name}-1c-hero-pick`);
     await page.click('.modal.opening .opening-go [data-step="style"]');
+    ok(`${vp.name}: the typed name is the hero's`, (await page.evaluate(() => window.unfolding.game.run.player.name)) === 'Smoke Test');
+    const tabTops = await page.$$eval('.modal.opening .opening-steps button', (bs) => bs.map((b) => b.getBoundingClientRect().top));
+    ok(`${vp.name}: three setup steps sit on one line`, tabTops.length === 3 && new Set(tabTops.map(Math.round)).size === 1);
     const rows = await page.locator('.modal.opening .order-row').count();
-    ok(`${vp.name}: the behaviour screen shows presets and a control per setting (${rows})`, rows >= 4 && (await page.locator('.modal.opening .style-chip').count()) === 3);
+    ok(`${vp.name}: Habits shows presets up front and a control per setting behind Fine-tune (${rows})`, rows >= 4 && (await page.locator('.modal.opening .style-chip').count()) === 3 && !(await page.isVisible('.modal.opening .fine-tune .order-row')));
     await page.click('.modal.opening [data-style="cautious"]');
+    await page.click('.modal.opening .fine-tune summary');
     await page.click('.modal.opening [data-key="diveFrom"][data-i="2"]');
     await page.waitForTimeout(100);
-    const hero = await page.evaluate(() => { const r = window.unfolding.game.run; return { c: r.player.character, heal: r.orders?.healBelow, dive: r.orders?.diveFrom, custom: /Custom/.test(document.querySelector('.modal.opening .style-line')?.textContent ?? '') }; });
-    ok(`${vp.name}: a preset then a slider set the run's Orders (heal ${hero.heal}, dive ${hero.dive}, custom ${hero.custom})`, hero.c === 'lamplighter' && hero.heal === 0.6 && hero.dive === 5 && hero.custom);
+    const hero = await page.evaluate(() => { const r = window.unfolding.game.run; return { c: r.player.character, heal: r.orders?.healBelow, dive: r.orders?.diveFrom, custom: /Custom/.test(document.querySelector('.modal.opening .style-line')?.textContent ?? ''), open: !!document.querySelector('.modal.opening .fine-tune[open]') }; });
+    ok(`${vp.name}: a preset then a slider set the run's Orders, Fine-tune stays open (heal ${hero.heal}, dive ${hero.dive}, custom ${hero.custom})`, hero.c === 'lamplighter' && hero.heal === 0.6 && hero.dive === 5 && hero.custom && hero.open);
     await shot(page, `${vp.name}-1d-behaviour`);
-    await page.click('.modal.opening .opening-go [data-step="hero"]');
-    ok(`${vp.name}: Back returns to the character screen, pick kept`, await page.isVisible('.modal.opening .hero-chip.on[data-char="lamplighter"]'));
+    await page.click('.modal.opening .opening-steps [data-step="hero"]');
+    ok(`${vp.name}: the Hero tab goes back, pick and name kept`, (await page.isVisible('.modal.opening .hero-chip.on[data-char="lamplighter"]')) && (await page.inputValue('.modal.opening [data-input="hero-name"]')) === 'Smoke Test');
     await page.click('.modal.opening .opening-steps [data-step="style"]');
-    // Bet 007: a fourth screen, Alerts, where building ends.
-    await page.click('.modal.opening .opening-go [data-step="alerts"]');
-    const tabTops = await page.$$eval('.modal.opening .opening-steps button', (bs) => bs.map((b) => b.getBoundingClientRect().top));
-    ok(`${vp.name}: the four setup steps sit on one line`, tabTops.length === 4 && new Set(tabTops.map(Math.round)).size === 1);
-    ok(`${vp.name}: the Alerts screen offers Pause, Flag or Off per alert`, (await page.locator('.modal.opening .alert-row:not(.soon) .ochoice button').count()) >= 12);
+    ok(`${vp.name}: Habits sums up the alerts in a line`, /Pauses on/.test((await page.textContent('.modal.opening .alerts-line')) ?? ''));
+    await page.click('.modal.opening .alerts-change summary');
+    ok(`${vp.name}: Change opens Pause, Flag or Off per alert`, (await page.locator('.modal.opening .alert-row:not(.soon) .ochoice button').count()) >= 12);
     await page.click('.modal.opening [data-cmd="dash-alert"][data-id="shop"][data-r="pause"]');
     await page.click('.modal.opening [data-cmd="dash-alert-hp"][data-i="3"]');
     const al = await page.evaluate(() => { const a = window.unfolding; return a.dash.many.alertsOf(a.game.world.id); });
-    ok(`${vp.name}: alert taps set this world's alerts (shop ${al.on.shop}, below ${al.hpPct})`, al.on.shop === 'pause' && al.hpPct === 0.5);
+    ok(`${vp.name}: alert taps set this world's alerts (shop ${al.on.shop}, below ${al.hpPct})`, al.on.shop === 'pause' && al.hpPct === 0.5 && /50%/.test((await page.textContent('.modal.opening .alerts-line')) ?? ''));
     await shot(page, `${vp.name}-1d2-alerts`);
-    ok(`${vp.name}: building a hero ends in Approve, not Descend`, (await page.isVisible('.modal.opening [data-cmd="dash-approve"]')) && !(await page.isVisible('.modal.opening [data-cmd="descend-watch"]')));
-    if (vp.isMobile) await page.click('.modal.opening [data-cmd="dash-approve"]');
-    else await page.keyboard.press('Enter');
+    ok(`${vp.name}: building a hero ends in Play, Go live or Later, not Descend`, (await page.isVisible('.modal.opening [data-cmd="dash-approve"][data-then="play"]')) && (await page.isVisible('.modal.opening [data-cmd="dash-approve"][data-then="live"]')) && !(await page.isVisible('.modal.opening [data-cmd="descend-watch"]')));
+    await page.click('.modal.opening [data-cmd="dash-approve"][data-then="home"]');
     const rowH = (await page.locator('.dash-row[data-state="ready"]').boundingBox())?.height ?? 999;
-    ok(`${vp.name}: approving goes home to a compact row (${Math.round(rowH)} px) with the world in a line and the hero`, rowH < 110 && /Lamplighter/.test((await page.textContent('.dash-row .dl-heroline')) ?? '') && /·/.test((await page.textContent('.dash-row .wl-words')) ?? ''));
+    ok(`${vp.name}: Later goes home to a compact row (${Math.round(rowH)} px) with the world in a line and the hero`, rowH < 110 && /Smoke Test · Lamplighter/.test((await page.textContent('.dash-row .dl-heroline')) ?? '') && /·/.test((await page.textContent('.dash-row .wl-words')) ?? ''));
     await shot(page, `${vp.name}-1e1-home-row`);
     await page.click('.dash-row[data-state="ready"]');
     ok(`${vp.name}: tapping the row opens its page, ready to play or go live`, (await page.isVisible('.world-page [data-cmd="dash-play"]')) && (await page.isVisible('.world-page [data-cmd="dash-golive"]')));
@@ -127,8 +132,7 @@ try {
     const kept = await page.evaluate(() => { const a = window.unfolding; const id = a.store.worlds()[0].id; return a.dash.many.alertsOf(id).on.shop; });
     ok(`${vp.name}: the approved world keeps its alerts`, kept === 'pause');
     await page.click('.world-page [data-cmd="dash-setup"]');
-    ok(`${vp.name}: Edit setup opens Behaviour, then Alerts ends in Done`, (await page.isVisible('.modal.opening .orders')) && /Edit setup/.test((await page.textContent('.modal.opening .eyebrow')) ?? ''));
-    await page.click('.modal.opening .opening-go [data-step="alerts"]');
+    ok(`${vp.name}: Edit setup opens Habits, ending in Done`, (await page.isVisible('.modal.opening .habits')) && (await page.isVisible('.modal.opening [data-cmd="dash-setup-done"]')) && /Edit setup/.test((await page.textContent('.modal.opening .eyebrow')) ?? ''));
     await page.click('.modal.opening [data-cmd="dash-setup-done"]');
     ok(`${vp.name}: Done goes back home`, await page.isVisible('.dash-screen .dash-row'));
     await page.click('.dash-row');

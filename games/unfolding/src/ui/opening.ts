@@ -16,7 +16,7 @@ import { esc } from './hud.ts';
 import { alertsEditorHTML } from './alerts-view.ts';
 import { allScalesHTML, descriptorsHTML, flagsHTML, outliersHTML } from './world-view.ts';
 import { worldCard } from '../theme/world-text.ts';
-import type { Alerts } from './alerts.ts';
+import { ALERT_IDS, ALERT_WORDS, type AlertId, type AlertResponse, type Alerts } from './alerts.ts';
 import type { App } from './app.ts';
 import '../styles/opening.css';
 
@@ -60,11 +60,11 @@ export function openingBook(game: Game): { rows: BookEntry[]; always: string[] }
  * descends, how the AI plays, and when a pinned world calls you.
  */
 export type OpeningStep = 'world' | 'hero' | 'style' | 'alerts';
+/** Bet 012: three screens. Habits ('style') holds Behaviour and Alerts; 'alerts' is kept as another name for it. */
 const STEPS: { id: OpeningStep; name: string }[] = [
   { id: 'world', name: 'World' },
-  { id: 'hero', name: 'Character' },
-  { id: 'style', name: 'Behaviour' },
-  { id: 'alerts', name: 'Alerts' },
+  { id: 'hero', name: 'Hero' },
+  { id: 'style', name: 'Habits' },
 ];
 /** Why the setup screens are open: a run starting, building a world's hero (ends in Approve), or Edit setup (ends in Done). */
 export type SetupMode = 'play' | 'build' | 'edit';
@@ -131,12 +131,12 @@ function orderRowHTML(d: OrderDial, o: Orders): string {
 
 function stepsHTML(step: OpeningStep, picked: boolean): string {
   return `<nav class="opening-steps" aria-label="Steps">${STEPS.map((s, i) => {
-    const locked = (s.id === 'style' || s.id === 'alerts') && !picked;
+    const locked = s.id === 'style' && !picked;
     return `<button data-cmd="opening-step" data-step="${s.id}" class="${s.id === step ? 'on' : ''}"${locked ? ' disabled' : ''} aria-current="${s.id === step ? 'step' : 'false'}"><span class="num">${i + 1}</span>${s.name}</button>`;
   }).join('')}</nav>`;
 }
 
-function worldHTML(game: Game, lines: string[]): string {
+function worldHTML(game: Game, lines: string[], reveal = false): string {
   const m = game.world.model;
   if (m) {
     // Bet 008: a world of variables. Descriptors first, the odd ones out, then every scale.
@@ -147,9 +147,16 @@ function worldHTML(game: Game, lines: string[]): string {
     ${outliersHTML(c)}
     <h2 class="wv-head">Every scale</h2>
     ${allScalesHTML(c)}
-    <div class="opening-go one">
+    ${
+      reveal
+        ? `<div class="opening-go">
+      <button class="big" data-cmd="dash-reroll">↻ Reroll</button>
+      <button class="primary big" data-cmd="dash-keep"><kbd>Enter</kbd> Keep this world</button>
+    </div>`
+        : `<div class="opening-go one">
       <button class="primary big" data-cmd="opening-step" data-step="hero"><kbd>Enter</kbd> Next: who descends</button>
-    </div>`;
+    </div>`
+    }`;
   }
   const { rows, always } = openingBook(game);
   const row = (e: BookEntry) => `<li class="book-rule ${e.shade}"><details>
@@ -184,56 +191,67 @@ function heroHTML(game: Game): string {
       <h2>Who descends?</h2>
       <div class="hero-chips">${chips}</div>
       ${why}
+      <label class="hero-name">Name <input type="text" data-input="hero-name" value="${esc(p.name)}" maxlength="24" autocomplete="off" spellcheck="false"></label>
     </section>
     <div class="opening-go">
       <button class="big" data-cmd="opening-step" data-step="world">Back</button>
-      <button class="primary big" data-cmd="opening-step" data-step="style"${c ? '' : ' disabled'}><kbd>Enter</kbd> Next: behaviour</button>
+      <button class="primary big" data-cmd="opening-step" data-step="style"${c ? '' : ' disabled'}><kbd>Enter</kbd> Choose</button>
     </div>`;
 }
 
-/** How the AI plays this hero: three presets as starting points, then every Order as a slider. */
-function styleHTML(game: Game): string {
+/** "Pauses on low health below 25%, level-up. Flags a shop, …": a world's alerts in a line. */
+function alertsLine(a: Alerts): string {
+  const ids = ALERT_IDS.filter((id) => id !== 'shrine');
+  const name = (id: AlertId) => (id === 'lowhp' ? `low health below ${Math.round(a.hpPct * 100)}%` : ALERT_WORDS[id].name.toLowerCase());
+  const of = (r: AlertResponse) => ids.filter((id) => a.on[id] === r).map(name).join(', ');
+  const parts = [of('pause') && `Pauses on ${of('pause')}.`, of('flag') && `Flags ${of('flag')}.`].filter(Boolean);
+  return parts.length ? parts.join(' ') : 'Never calls you: the AI handles everything.';
+}
+
+/**
+ * Habits (bet 012): how the AI plays this hero and when the world calls you, on
+ * one screen. Presets and a line of alerts up front; sliders behind Fine-tune and
+ * the alert editor behind Change. Ends the setup.
+ */
+function habitsHTML(game: Game, alerts: Alerts, mode: SetupMode): string {
   const o = runOrders(game);
   const preset = presetOf(o);
   const chips = STYLE_IDS.map(
     (id) => `<button class="style-chip${id === preset ? ' on' : ''}" data-cmd="pick-style" data-style="${id}" aria-pressed="${id === preset}">${esc(STYLE_WORDS[id].name)}</button>`,
   ).join('');
   const who = game.run.player.character;
-  return `<section class="hero-pick" aria-label="How the AI plays">
-      <h2>How ${who ? `the ${esc(CHARACTER_WORDS[who].name)}` : 'the hero'} plays when you watch</h2>
-      <div class="style-chips" role="group">${chips}</div>
-      <p class="muted small style-line">${preset ? esc(STYLE_WORDS[preset].line) : 'Custom: your own settings.'} The tick on each slider is Balanced.</p>
-      <ol class="orders">${ORDER_DIALS.filter((d) => !d.when || d.when(game)).map((d) => orderRowHTML(d, o)).join('')}</ol>
-      <p class="muted small style-line">Otherwise it fights what comes, picks up loot, and takes the stairs.</p>
-    </section>
-    <div class="opening-go">
-      <button class="big" data-cmd="opening-step" data-step="hero">Back</button>
-      <button class="primary big" data-cmd="opening-step" data-step="alerts"><kbd>Enter</kbd> Next: alerts</button>
-    </div>`;
-}
-
-/** When this world calls you while it plays pinned (bet 007), and the way out of setup. */
-function alertsHTML(game: Game, alerts: Alerts, mode: SetupMode): string {
   const go =
     mode === 'build'
-      ? `<div class="opening-go">
-      <button class="big" data-cmd="opening-step" data-step="style">Back</button>
-      <button class="primary big" data-cmd="dash-approve"><kbd>Enter</kbd> Approve this hero</button>
+      ? `<div class="opening-go three">
+      <button class="big" data-cmd="dash-approve" data-then="home" title="Keep this hero and go home">Later</button>
+      <button class="big" data-cmd="dash-approve" data-then="live">▶ Go live</button>
+      <button class="primary big" data-cmd="dash-approve" data-then="play"><kbd>Enter</kbd> Play</button>
     </div>`
       : mode === 'edit'
         ? `<div class="opening-go">
-      <button class="big" data-cmd="opening-step" data-step="style">Back</button>
+      <button class="big" data-cmd="opening-step" data-step="hero">Back</button>
       <button class="primary big" data-cmd="dash-setup-done"><kbd>Enter</kbd> Done</button>
     </div>`
         : `<div class="opening-go three">
-      <button class="big" data-cmd="opening-step" data-step="style">Back</button>
+      <button class="big" data-cmd="opening-step" data-step="hero">Back</button>
       <button class="primary big" data-cmd="dismiss"><kbd>Enter</kbd> Descend</button>
       <button class="big" data-cmd="descend-watch">Watch</button>
     </div>`;
-  return `<section class="hero-pick" aria-label="Alerts">
+  return `<section class="hero-pick habits" aria-label="Habits">
+      <h2>How ${who ? `the ${esc(CHARACTER_WORDS[who].name)}` : 'the hero'} plays when the AI has it</h2>
+      <div class="style-chips" role="group">${chips}</div>
+      <p class="muted small style-line">${preset ? esc(STYLE_WORDS[preset].line) : 'Custom: your own settings.'}</p>
+      <details class="fine-tune"><summary>Fine-tune</summary>
+        <p class="muted small">The tick on each slider is Balanced.</p>
+        <ol class="orders">${ORDER_DIALS.filter((d) => !d.when || d.when(game)).map((d) => orderRowHTML(d, o)).join('')}</ol>
+        <p class="muted small style-line">Otherwise it fights what comes, picks up loot, and takes the stairs.</p>
+      </details>
       <h2>When ${esc(game.world.name)} calls you</h2>
-      <p class="muted small style-line">While this world is live, these make it call you. <b>Pause</b> stops it until you decide; <b>Flag</b> lights up its card and it keeps going. "Wait for my calls" in Options turns them all off and on.</p>
-      ${alertsEditorHTML(alerts, 'world')}
+      <p class="small alerts-line">${esc(alertsLine(alerts))}</p>
+      <details class="alerts-change"><summary>Change</summary>
+        <p class="muted small style-line">While this world is live, these make it call you. <b>Pause</b> stops it until you decide; <b>Flag</b> lights up its card and it keeps going. "Wait for my calls" in Options turns them all off and on.</p>
+        ${alertsEditorHTML(alerts, 'world')}
+      </details>
     </section>
     ${go}`;
 }
@@ -256,7 +274,10 @@ function openingOverlay(app: App) {
 export function openingStep(app: App, step: OpeningStep) {
   const top = openingOverlay(app);
   if (!top || !app.game) return;
-  if ((step === 'style' || step === 'alerts') && !app.game.run.player.character) step = 'hero';
+  if (step === 'alerts') step = 'style';
+  if (step === 'style' && !app.game.run.player.character) step = 'hero';
+  // Moving on from a world on show keeps it (bet 012).
+  if (step !== 'world' && app.dash.revealing === app.game.world.id) app.dash.revealing = null;
   top.step = step;
   app.renderOverlay();
 }
@@ -266,10 +287,10 @@ export function openingEnter(app: App) {
   const top = openingOverlay(app);
   if (!top || !app.game) return;
   const step = top.step ?? 'world';
-  if (step === 'world') openingStep(app, 'hero');
+  if (step === 'world' && app.dash.revealing === app.game.world.id) app.dash.keep();
+  else if (step === 'world') openingStep(app, 'hero');
   else if (step === 'hero') openingStep(app, 'style');
-  else if (step === 'style') openingStep(app, 'alerts');
-  else if (app.dash.setupMode === 'build') app.dash.approve(); // bet 006: building a hero ends in Approve, not Descend
+  else if (app.dash.setupMode === 'build') app.dash.approve('play'); // bet 012: building a hero ends in Play
   else if (app.dash.setupMode === 'edit') app.dash.setupDone();
   else app.dismissOverlay();
 }
@@ -302,12 +323,13 @@ export function descendWatching(app: App) {
   if (!app.watch) app.startWatch();
 }
 
-export function openingHTML(game: Game, alerts: Alerts, lines: string[] = [], step: OpeningStep = 'world', mode: SetupMode = 'play'): string {
+export function openingHTML(game: Game, alerts: Alerts, lines: string[] = [], step: OpeningStep = 'world', mode: SetupMode = 'play', reveal = false): string {
   const p = game.run.player;
   const picked = !!p.character;
-  if ((step === 'style' || step === 'alerts') && !picked) step = 'hero';
-  const eyebrow = mode === 'build' ? `Build your hero · ${esc(p.name)}` : mode === 'edit' ? `Edit setup · ${esc(p.name)}` : `A new world · ${esc(p.name)} descends`;
-  const body = step === 'world' ? worldHTML(game, lines) : step === 'hero' ? heroHTML(game) : step === 'style' ? styleHTML(game) : alertsHTML(game, alerts, mode);
+  if (step === 'alerts') step = 'style';
+  if (step === 'style' && !picked) step = 'hero';
+  const eyebrow = reveal ? 'A new world' : mode === 'build' ? `Build your hero · ${esc(p.name)}` : mode === 'edit' ? `Edit setup · ${esc(p.name)}` : `A new world · ${esc(p.name)} descends`;
+  const body = step === 'world' ? worldHTML(game, lines, reveal) : step === 'hero' ? heroHTML(game) : habitsHTML(game, alerts, mode);
   return `<div class="modal opening step-${step}" role="dialog" aria-label="${esc(game.world.name)}: ${STEPS.find((s) => s.id === step)!.name}">
     <header>
       <span class="eyebrow">${eyebrow}</span>

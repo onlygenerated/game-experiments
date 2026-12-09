@@ -51,3 +51,8 @@ and does making a new world feel like a reveal rather than a form?
   tiles shrank to name, hero, mini view, health and latest line, with a ⋯ button to the world
   page; one Pause all toggle and the speeds; "Wait for my calls" moved to Options › Alerts; the
   map's way back reads "‹ Home" with a count badge.
+- Slice 4 (Create as a reveal): built. Create shows the world with ↻ Reroll and Keep this world
+  (a world left on show is thrown away); Hero has the four tiles and an editable name, then
+  Choose; Habits puts Behaviour (presets, sliders behind Fine-tune) and Alerts (a summary line,
+  the editor behind Change) on one screen and ends in Play, Go live or Later. Four taps with
+  the defaults: Create, Keep, Choose, Play. Edit setup opens Habits and ends in Done.

@@ -24,7 +24,7 @@ import { drawMini, MINI_H, MINI_W } from './mini-view.ts';
 import type { App } from './app.ts';
 import { worldLineHTML, worldPartHTML } from './world-view.ts';
 import { ALERT_IDS, HP_STEPS, type AlertId, type AlertResponse, type Alerts } from './alerts.ts';
-import type { SetupMode } from './opening.ts';
+import { openingStep, type SetupMode } from './opening.ts';
 
 /** Cards redraw at most this often, however fast the worlds play. */
 const PAINT_MS = 150;
@@ -57,6 +57,8 @@ export class Dashboard {
   building: string | null = null;
   /** Edit setup (bet 007): the world whose Behaviour and Alerts you are changing, and whether it was running. */
   private editing: { worldId: string; wasRunning: boolean } | null = null;
+  /** Bet 012: a world just rolled and shown, not yet kept. Leaving before Keep throws it away. */
+  revealing: string | null = null;
   /** Time spent drawing mini views, and how many, for checking their cost (read from the console). */
   miniMs = 0;
   miniDraws = 0;
@@ -76,6 +78,9 @@ export class Dashboard {
     this.editing = null;
     this.app.teardownPlay();
     this.app.game = null;
+    // A world shown but never kept is thrown away (after play has stopped, so nothing saves it again).
+    if (this.revealing) this.many.forget(this.revealing);
+    this.revealing = null;
     this.many.load();
     this.open = true;
     this.screen();
@@ -211,15 +216,24 @@ export class Dashboard {
     this.app.root.querySelector<HTMLElement>('.overlay .modal')?.scrollTo(0, y);
   }
 
-  /** Approve the hero you built: saved, ready to play or pin. Back home. */
-  approve() {
+  /** Keep the world on show (bet 012): it is saved, and setup moves on to its hero. */
+  keep() {
+    this.revealing = null;
+    openingStep(this.app, 'hero');
+  }
+
+  /** Approve the hero you built: saved, then home, straight into play, or live (bet 012). */
+  approve(then: 'home' | 'play' | 'live' = 'home'): void {
     const id = this.building;
     const game = this.app.game;
     if (!id || !game || !game.run.player.character) return;
     game.run.style ??= 'balanced';
+    this.revealing = null;
     this.many.approve(id);
     this.app.save();
     this.show();
+    if (then === 'play') return this.playYourself(id);
+    if (then === 'live') return this.onCmd('dash-golive', { world: id });
   }
 
   /** Play a world yourself (a pinned one opens as Look in). */
@@ -399,7 +413,7 @@ export class Dashboard {
     if (this.open) this.many.saveAll();
   }
 
-  onCmd(cmd: string, d: DOMStringMap) {
+  onCmd(cmd: string, d: DOMStringMap): void {
     const id = d.world ?? '';
     // These leave home or reshape it: the world page closes first.
     if (['dash-look', 'dash-build', 'dash-play', 'dash-setup', 'dash-golive', 'dash-new'].includes(cmd)) this.closePage();
@@ -413,7 +427,7 @@ export class Dashboard {
       case 'dash-home-go':
         return this.leavePlay(d.run === '1');
       case 'dash-approve':
-        return this.approve();
+        return this.approve((d.then as 'home' | 'play' | 'live') ?? 'home');
       case 'dash-build':
         return this.buildHero(id);
       case 'dash-ai':
@@ -453,6 +467,17 @@ export class Dashboard {
         if (this.many.pin(id)) this.many.setRunning(id, true);
         this.build();
         return this.schedule();
+      case 'dash-reroll': {
+        // Rolling is free (bet 012): the shown world goes, a fresh one takes its place.
+        const old = this.revealing;
+        this.revealing = null;
+        this.app.teardownPlay();
+        this.app.game = null;
+        if (old) this.many.forget(old);
+        return this.onCmd('dash-new', {});
+      }
+      case 'dash-keep':
+        return this.keep();
       case 'dash-new': {
         // ?seed= and ?almanac= pin a new world; ?rulebook=0 gives the old bare start.
         const url = worldOptsFromUrl(location.search);
@@ -462,6 +487,8 @@ export class Dashboard {
         const almanac = [url.opts.almanac, ...forced].filter(Boolean).join(',') || undefined;
         const w = this.many.create(url.seed ?? randomSeed(), { almanac, rulebook: url.opts.rulebook });
         // Straight into setup (Phil, 2026-12-08): see the world in full, then build its hero.
+        // Bet 012: it shows as a reveal, with Reroll and Keep (the old bare start has no setup).
+        if (w.rulebook) this.revealing = w.id;
         return this.buildHero(w.id);
       }
       case 'dash-play':
