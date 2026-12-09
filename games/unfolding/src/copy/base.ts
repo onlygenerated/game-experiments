@@ -82,15 +82,15 @@ export const BASE_TEXT = {
   'graves.many': 'You sense {n} {graves} on this {floor}.',
 
   // --- Stairs --------------------------------------------------------------
-  'stairs.down.here': 'The {stairsDown} lead on. Press > to go.',
-  'stairs.up.here': 'The {stairsUp} lead back to {depth} {n}. Press < to go back.',
+  'stairs.down.here': 'The {stairsDown} lead on.',
+  'stairs.up.here': 'The {stairsUp} lead back to {depth} {n}.',
   'stairs.down.none': 'There is no way down here.',
   'stairs.up.none': 'There is no way back up here.',
   'stairs.descend': 'You go on to {depth} {n}.',
   'stairs.ascend': 'You go back to {depth} {n}.',
 
   // --- Items ---------------------------------------------------------------
-  'pickup.see': 'You see {what} here. Press g to pick up.',
+  'pickup.see': 'You see {what} here.',
   'list.sep': ', ',
   'list.and': '{rest} and {last}',
   'pickup.currency': 'You pick up {n} {currency}.',
