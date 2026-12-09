@@ -18,9 +18,9 @@ once become worth watching.
   the first 3 turns of a new floor. Numbers in `HIGHLIGHTS` (src/ui/highlights.ts).
   Reads only the game (no engine changes).
 - **Slice 2 (watching one world, Phil 2026-12-09):** a **Highlights** switch beside Watch's
-  speed on the pad, on by default and saved per browser. At 4× or 10× with it on, Watch drops to
+  speed on the pad, on by default and saved per browser. At 4× or faster with it on, Watch drops to
   2× for the same moments as the live strip, and the speed button reads "2× · fight" (or boss,
-  find…) while it does. Looking in from home's Highlights opens at 10× with the switch on.
+  find…) while it does. Looking in from home's Highlights opens at 8× with the switch on.
 
 ## Fun test
 Phil watches three live worlds on Highlights: does the strip show the moments that matter,
@@ -37,3 +37,6 @@ and does it feel faster than 4× without missing anything?
 ## Results
 - Slice 1: built.
 - Slice 2: built.
+- Phil, 2026-12-09: "my ideal speed is somewhere between 4 and 10", so the speeds are now
+  2×, 4×, 8×, 16× (each twice the last), on home's live strip and in Watch. Highlights slows
+  anything above 2× to 2×; looking in from home's Highlights opens at 8×.

@@ -155,7 +155,7 @@ try {
     await page.waitForTimeout(700);
     const held = await page.evaluate(() => { const a = window.unfolding; return { watch: !!a.watch, turn: a.game.run.turn, log: a.game.run.log.map((l) => l.text).join('|') }; });
     ok(`${vp.name}: looking in on a paused world keeps it paused and says why`, !held.watch && held.turn === turn0 && /Paused: a boss/.test(held.log));
-    // Bet 013 slice 2: Watch's Highlights switch; at 10× a foe in sight slows it to 2×.
+    // Bet 013 slice 2: Watch's Highlights switch; at 16× a foe in sight slows it to 2×.
     await page.evaluate(() => { const a = window.unfolding; a.watchSpeed = 3; a.startWatch(); });
     await page.waitForTimeout(200);
     ok(`${vp.name}: while watching, the Highlights switch is on${vp.isMobile ? ' and shows on the pad' : ''}`, (!vp.isMobile || (await page.isVisible('.pad-hl'))) && (await page.getAttribute('.pad-hl', 'aria-pressed')) === 'true');
@@ -169,7 +169,7 @@ try {
     });
     await page.waitForTimeout(500);
     const slow = await page.evaluate(() => window.unfolding.watch?.slow ?? null);
-    ok(`${vp.name}: at 10× a foe in sight drops Watch to 2× (${slow})`, slow === 'fight' && /2× · fight/.test((await page.textContent('.pad-speed')) ?? ''));
+    ok(`${vp.name}: at 16× a foe in sight drops Watch to 2× (${slow})`, slow === 'fight' && /2× · fight/.test((await page.textContent('.pad-speed')) ?? ''));
     await shot(page, `${vp.name}-1e4-watch-highlights`);
     await page.evaluate(() => { const a = window.unfolding; a.stopWatch(null); a.game.run.monsters = a.game.run.monsters.filter((m) => m.id !== 9901); });
     await goHome(page);

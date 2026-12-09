@@ -93,8 +93,8 @@ export class App {
   travel: { target: Pos; timer: number; known: Set<number> } | null = null;
   /** Watch mode: the hero plays itself under your Orders (from the Run batches page). */
   watch: { timer: number; rng: Rng; waiting: boolean; pace: PaceMemo; slow: Highlight | null } | null = null;
-  watchSpeed = 1;
-  /** Bet 013: at 4× and 10×, Watch drops to 2× for the moments worth watching. */
+  watchSpeed = 0;
+  /** Bet 013: at 4× and faster, Watch drops to 2× for the moments worth watching. */
   watchHighlights = loadWatchHighlights();
   /** Watch mode's live stats: rolling health, damage and pack (src/ui/watch-stats.ts). */
   liveStats = new WatchStats();
@@ -244,7 +244,7 @@ export class App {
           <button data-cmd="look" class="pad-look" aria-pressed="false">${ICON.look}<span class="lbl">Look</span></button>
           <button data-cmd="watch" class="pad-watch" aria-pressed="false">${ICON.watch}<span class="lbl">Watch</span></button>
           <button data-cmd="watch-speed" class="pad-speed" hidden><span class="lbl">2×</span></button>
-          <button data-cmd="watch-highlights" class="pad-hl" hidden aria-pressed="false" title="At 4× and 10×, slow to 2× for fights, bosses, finds and new floors"><span class="lbl">Highlights</span></button>
+          <button data-cmd="watch-highlights" class="pad-hl" hidden aria-pressed="false" title="At 4× and faster, slow to 2× for fights, bosses, finds and new floors"><span class="lbl">Highlights</span></button>
           <button data-cmd="fire" class="pad-fire" hidden></button>
         </div>
       </nav>
@@ -568,8 +568,8 @@ export class App {
   refresh() {
     const game = this.game;
     if (!game) return;
-    // 10× Watch draws lite (no glows or vignette, fewer pixels) to stay smooth on phones (B-05).
-    const fast = !!this.watch && this.watchSpeed >= 3;
+    // 8× and 16× Watch draw lite (no glows or vignette, fewer pixels) to stay smooth on phones (B-05).
+    const fast = !!this.watch && this.watchSpeed >= 2;
     this.renderer?.setLite(fast);
     const q = (s: string) => this.root.querySelector<HTMLElement>(s);
     q('.topbar')!.innerHTML = topbarHTML(game, !!this.look);
@@ -650,7 +650,7 @@ export class App {
     if (ws) {
       const wasHidden = ws.hidden;
       ws.hidden = !this.watch;
-      // A few updates a second is plenty to read, and stays cheap at 10×.
+      // A few updates a second is plenty to read, and stays cheap at 16×.
       const now = performance.now();
       ws.classList.toggle('big', this.liveStatsBig);
       if (this.watch && (ws.hidden !== wasHidden || ws.dataset.big !== String(this.liveStatsBig) || now - this.liveStatsAt >= 300)) {
@@ -670,7 +670,7 @@ export class App {
     }
     this.renderLook();
     // The sidebar (the Pack/Stats sheet on phones) only changes when its HTML does;
-    // at 10× Watch it's rebuilt at most a few times a second.
+    // at 16× Watch it's rebuilt at most a few times a second.
     const side = q('.side-body')!;
     const nowMs = performance.now();
     if (!fast || nowMs - this.sideAt > 400) {

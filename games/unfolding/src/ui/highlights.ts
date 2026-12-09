@@ -35,7 +35,7 @@ export function watchSlowFor(game: Game, memo: PaceMemo): Highlight | null {
 
 export const HIGHLIGHTS = {
   /** Milliseconds per tick while highlighting: the 2× Watch pace. */
-  ms: 220,
+  ms: 225,
   /** Moves per tick through a quiet stretch (about 36 moves a second). */
   quietSteps: 8,
   /** Ticks to stay at watch pace after the interesting thing has passed, so it doesn't flicker. */
