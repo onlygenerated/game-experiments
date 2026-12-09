@@ -1,3 +1,5 @@
+import { POTION_WORDS } from '../copy/world-text.ts';
+import { UNKNOWN_POTION_DOES } from '../copy/potion-looks.ts';
 import { READ_LABEL, SCROLL_WORDS, UNKNOWN_SCROLL_DOES } from '../copy/scrolls-text.ts';
 import { itemLabel } from '../engine/content.ts';
 import type { TileInfo } from './describe.ts';
@@ -57,7 +59,9 @@ export function itemFacts(item: Item, game: Game): string[] {
   const L = game.lex;
   const p = game.run.player;
   const facts: string[] = [];
-  if (item.kind === 'potion') facts.push(L.t('fact.heals', { n: Math.round((item.heal ?? 0) * (alt(ctx, 'things') ? BALANCE.potion.generousMult : 1)) }));
+  // I-09: a world's typed potions say what they do once drunk, and nothing before.
+  if (item.kind === 'potion' && item.key?.startsWith('potion:') && item.potion) facts.push(game.knows(item) ? POTION_WORDS[item.potion].does : UNKNOWN_POTION_DOES);
+  else if (item.kind === 'potion') facts.push(L.t('fact.heals', { n: Math.round((item.heal ?? 0) * (alt(ctx, 'things') ? BALANCE.potion.generousMult : 1)) }));
   if (item.kind === 'scroll' && item.scroll) facts.push(game.scrollKnown(item.scroll) ? SCROLL_WORDS[item.scroll].does : UNKNOWN_SCROLL_DOES);
   if (item.kind === 'food') facts.push(L.t('fact.nourish', { n: item.nourish ?? 0 }));
   if (item.kind === 'weapon') facts.push(L.t('fact.attack', { n: item.atk ?? 0 }));
