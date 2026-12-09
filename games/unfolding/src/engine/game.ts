@@ -49,8 +49,8 @@ import { dialMessage, gauge } from '../copy/dials-text.ts';
 import { thirdPerson } from '../copy/voice.ts';
 import { mapFloor, scrollLabels, SCROLL_IDS, SCROLLS, type ScrollId } from './scrolls.ts';
 import { SCROLL_LABELS, scrollMessage, withScrollNames } from '../copy/scrolls-text.ts';
-import { ENCHANT_NOTES, enchantMessage } from '../copy/enchant-text.ts';
-import { ENCHANTS, rollEnchant } from './enchantments.ts';
+import { curseDoes, curseMessage, ENCHANT_NOTES, enchantMessage } from '../copy/enchant-text.ts';
+import { ENCHANTS, rollEnchant, stuck, WEAPON_CURSES } from './enchantments.ts';
 import { BOSS_NAMES, bossMessage, questLine, questMessage, questTarget, flagMessage, FLOOR_TYPE_WORDS, potionMessage, RARE_WORDS, SPECIAL_WORDS, worldLines } from '../copy/world-text.ts';
 
 export type Action =
@@ -1211,6 +1211,12 @@ export class Game implements RuleHost {
         else gear.def = (gear.def ?? 0) + SCROLLS.enchant;
         gear.plus = (gear.plus ?? 0) + SCROLLS.enchant;
         this.log(scrollMessage(item.scroll, name), 'good');
+        // Bet 016: an Enchant scroll lifts a curse.
+        if (gear.curse) {
+          delete gear.curse;
+          delete gear.curseKnown;
+          this.log(curseMessage('lifted', { item: this.lex.itemName(gear) }), 'good');
+        }
         break;
       }
       case 'teleport': {
@@ -1296,6 +1302,11 @@ export class Game implements RuleHost {
     if (!item || (item.kind !== 'weapon' && item.kind !== 'armor') || !this.has('arms')) return 0;
     const slot = item.kind;
     const old = p[slot];
+    // Bet 016: a cursed piece won't come off.
+    if (stuck(old)) {
+      this.log(curseMessage('stuck', { item: itemLabel(old!, this.ctx, this.lex) }), 'bad');
+      return 0;
+    }
     p[slot] = item;
     p.inventory = p.inventory.filter((i) => i !== item);
     if (old) p.inventory.push(old);
@@ -1304,6 +1315,11 @@ export class Game implements RuleHost {
     if (this.has('weight') && weightOf(item, this.ctx) > p.str) {
       this.log(this.lex.t(slot === 'weapon' ? 'heavy.weapon' : 'heavy.armor', { item: label }), 'bad');
     }
+    // Bet 016: a hidden curse shows itself once you hold or wear it.
+    if (item.curse && !item.curseKnown) {
+      item.curseKnown = true;
+      this.log(curseMessage('revealed', { item: itemLabel(item, this.ctx, this.lex), does: curseDoes(item) }), 'bad', true);
+    }
     return 1;
   }
 
@@ -1311,6 +1327,10 @@ export class Game implements RuleHost {
     const p = this.run.player;
     const item = p[slot];
     if (!item) return 0;
+    if (stuck(item)) {
+      this.log(curseMessage('stuck', { item: itemLabel(item, this.ctx, this.lex) }), 'bad');
+      return 0;
+    }
     if (p.inventory.length >= INVENTORY_CAP) {
       this.log(this.lex.t('pack.full'), 'dim');
       return 0;
@@ -2108,6 +2128,10 @@ export class Game implements RuleHost {
     // Bet 016: one enchanted weapon and one enchanted armour, in a world of variables.
     if (this.world.model && this.has('arms')) {
       for (const kind of ['weapon', 'armor'] as const) items.push(rollEnchant(makeItem(kind, run.depth, g), run.depth, g.rng.state, true));
+      // And one cursed weapon (it looks plain until you wield it).
+      const cursed = makeItem('weapon', run.depth, g);
+      if (!cursed.enchant && !cursed.rare) cursed.curse = g.rng.pick(WEAPON_CURSES);
+      items.push(cursed);
     }
     for (const item of items) {
       const at = pick(1, T.items);
@@ -2298,6 +2322,12 @@ export class Game implements RuleHost {
       this.log(this.lex.t('attack.miss', { foe: name }), 'dim');
       return;
     }
+    const cursed = p.weapon?.curse;
+    // Bet 016: a Clumsy weapon now and then twists out of line.
+    if (cursed === 'clumsy' && this.rng.chance(ENCHANTS.clumsyMiss)) {
+      this.log(curseMessage('clumsy', { foe: name }), 'dim');
+      return;
+    }
     let dmg = Math.ceil(s.attack * B.harm.power[this.ctx.harm]);
     const notes: string[] = [];
     const w = p.weapon;
@@ -2346,9 +2376,23 @@ export class Game implements RuleHost {
       p.hp += back;
       this.log(enchantMessage('vampiric', { n: back }), 'good');
     }
+    // Bet 016: a Thirsting weapon drinks from you (never your last point).
+    if (cursed === 'thirsting' && p.hp > 1 && this.rng.chance(ENCHANTS.thirstChance)) {
+      const cost = Math.min(ENCHANTS.thirst, p.hp - 1);
+      p.hp -= cost;
+      this.log(curseMessage('thirsting', { n: cost }), 'bad');
+    }
     if (m.hp <= 0) {
       this.kill(m);
       return;
+    }
+    // Bet 016: a Merciful weapon now and then heals what it hits.
+    if (cursed === 'mercy' && this.rng.chance(ENCHANTS.mercyChance)) {
+      const back = Math.min(ENCHANTS.mercyHeal, m.maxHp - m.hp);
+      if (back > 0) {
+        m.hp += back;
+        this.log(curseMessage('mercy', { foe: name, n: back }), 'bad');
+      }
     }
     // Bet 016: a Stunning weapon may stun what it hits.
     if (w?.enchant === 'stunning' && this.rng.chance(ENCHANTS.stunChance)) {
@@ -2390,7 +2434,9 @@ export class Game implements RuleHost {
     }
     const guard = !ranged && this.ctx.harm === 'strike' ? B.harm.strikeGuard : 0;
     const notes: string[] = [];
-    const dmg = this.perilBlow(Math.max(1, m.atk - s.defense - guard), p.hp >= s.maxHp, notes);
+    // Bet 016: armour of Vulnerability lets every blow in harder.
+    const weak = p.armor?.curse === 'vulnerability' ? ENCHANTS.vulnerability : 0;
+    const dmg = this.perilBlow(Math.max(1, m.atk - s.defense - guard) + weak, p.hp >= s.maxHp, notes);
     if (notes.length && this.isVisible(m.x, m.y)) this.log(dialMessage('heavyBlow', { foe: name }), 'bad');
     const a = p.armor;
     if (a && this.has('durability') && this.has('arms')) {

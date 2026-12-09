@@ -3,7 +3,7 @@ import type { PremiseId } from '../copy/premise.ts';
 import type { Almanac } from './almanac.ts';
 import type { FloorTypeId, PotionId, WorldModel } from '../rules/world-model.ts';
 import type { ScrollId } from './scrolls.ts';
-import type { EnchantId } from './enchantments.ts';
+import type { CurseId, EnchantId } from './enchantments.ts';
 import type { CharacterId, StyleId } from '../rules/characters.ts';
 import type { Orders } from '../sim/batch.ts';
 
@@ -170,6 +170,9 @@ export interface Item {
   enchant?: EnchantId;
   /** Bet 016: the kind of foe a Slaying weapon is made for. */
   slays?: MonsterKind;
+  /** Bet 016 slice 2: a curse on this piece. Hidden until wielded or worn (`curseKnown`). */
+  curse?: CurseId;
+  curseKnown?: boolean;
   amount?: number;
   nourish?: number;
   weight: number;

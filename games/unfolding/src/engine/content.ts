@@ -136,7 +136,8 @@ export function makeRare(item: Item): Item {
   else item.def = (item.def ?? 0) + B.rare.def;
   item.dur *= B.rare.dur;
   item.maxDur *= B.rare.dur;
-  // Bet 016: Masterwork always carries an enchantment.
+  // Bet 016: Masterwork always carries an enchantment, and is never cursed.
+  delete item.curse;
   rollEnchant(item, 0, item.maxDur, true);
   return item;
 }

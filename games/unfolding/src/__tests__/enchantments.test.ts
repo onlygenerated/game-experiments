@@ -5,7 +5,7 @@ import { Game } from '../engine/game.ts';
 import { Rng } from '../engine/rng.ts';
 import type { Item, Monster } from '../engine/types.ts';
 import { createWorld } from '../engine/world.ts';
-import { ENCHANT_MESSAGES, enchantDoes } from '../copy/enchant-text.ts';
+import { CURSE_MESSAGES, ENCHANT_MESSAGES, enchantDoes } from '../copy/enchant-text.ts';
 import { thirdPerson } from '../copy/voice.ts';
 
 function game(seed = 4): Game {
@@ -139,6 +139,105 @@ describe('enchantments (bet 016)', () => {
   it('log lines retell in the third person when the AI plays', () => {
     for (const line of Object.values(ENCHANT_MESSAGES)) {
       const text = line.replace('{foe}', 'rat').replace('{n}', '1');
+      expect(thirdPerson(text, 'Sable')).not.toMatch(/\byou(r)?\b/i);
+    }
+  });
+});
+
+describe('curses (bet 016, slice 2)', () => {
+  function cursed(g: Game, kind: 'weapon' | 'armor', curse: Item['curse']): Item {
+    const it = makeItem(kind, 1, g.genCtx(`cursed-${kind}-${curse}`));
+    delete it.enchant;
+    it.rare = false;
+    it.curse = curse;
+    g.run.player.inventory.push(it);
+    return it;
+  }
+  const act = (g: Game, a: Parameters<Game['act']>[0]) => g.act(a);
+
+  it('some plain-looking gear on floors 2 and down is cursed; Masterwork never', () => {
+    const g = Game.start(createWorld(11), true);
+    let gearCount = 0;
+    let curses = 0;
+    for (let d = 2; d <= 80; d++) {
+      enter(g, d);
+      for (const fi of g.run.items) {
+        if (fi.item.kind !== 'weapon' && fi.item.kind !== 'armor') continue;
+        gearCount++;
+        if (fi.item.curse) {
+          curses++;
+          expect(fi.item.rare).toBeFalsy();
+          expect(fi.item.enchant).toBeFalsy();
+          // Hidden until worn: the name is the plain name.
+          expect(itemLabel(fi.item, g.ctx, g.lex)).toBe(itemLabel({ ...fi.item, curse: undefined }, g.ctx, g.lex));
+        }
+      }
+    }
+    expect(curses).toBeGreaterThan(0);
+    expect(curses / gearCount).toBeLessThan(0.2);
+    const rare = makeRare(makeItem('armor', 3, g.genCtx('r')));
+    expect(rare.curse).toBeUndefined();
+  });
+
+  it('shows itself when wielded, then won’t come off; an Enchant scroll lifts it', () => {
+    const g = game();
+    const p = g.run.player;
+    p.weapon = null;
+    const w = cursed(g, 'weapon', 'clumsy');
+    act(g, { type: 'equip', id: w.id });
+    expect(p.weapon).toBe(w);
+    expect(w.curseKnown).toBe(true);
+    expect(itemLabel(w, g.ctx, g.lex)).toMatch(/^Clumsy /);
+    expect(enchantDoes(w)).toMatch(/^Cursed/);
+    const other = makeItem('weapon', 1, g.genCtx('other'));
+    delete other.curse;
+    p.inventory.push(other);
+    act(g, { type: 'equip', id: other.id });
+    expect(p.weapon).toBe(w);
+    act(g, { type: 'unequip', slot: 'weapon' } as Parameters<Game['act']>[0]);
+    expect(p.weapon).toBe(w);
+    const scroll = makeItem('scroll', 2, g.genCtx('s'));
+    scroll.scroll = 'enchantWeapon';
+    scroll.key = 'scroll:enchantWeapon';
+    (g as unknown as { read(i: Item): void }).read(scroll);
+    expect(w.curse).toBeUndefined();
+    act(g, { type: 'equip', id: other.id });
+    expect(p.weapon).toBe(other);
+  });
+
+  it('Frailty, Gloom and Vulnerability hurt while worn', () => {
+    const g = game();
+    const p = g.run.player;
+    p.armor = null;
+    const base = g.stats;
+    p.armor = cursed(g, 'armor', 'frailty');
+    expect(g.stats.maxHp).toBe(base.maxHp - ENCHANTS.frailty);
+    p.armor = cursed(g, 'armor', 'gloom');
+    expect(g.stats.sight).toBe(Math.max(1, base.sight - ENCHANTS.gloom));
+    p.armor = null;
+    p.hp = 999;
+    const m = foeNextTo(g);
+    m.atk = 5;
+    for (let i = 0; i < 30 && p.hp === 999; i++) priv(g).monsterAttack(m);
+    const plain = 999 - p.hp;
+    p.armor = cursed(g, 'armor', 'vulnerability');
+    p.hp = 999;
+    for (let i = 0; i < 30 && p.hp === 999; i++) priv(g).monsterAttack(m);
+    expect(999 - p.hp).toBeGreaterThanOrEqual(plain + ENCHANTS.vulnerability - (g.stats.defense - base.defense) - 1);
+  });
+
+  it('Thirsting never takes your last HP', () => {
+    const g = game();
+    const p = g.run.player;
+    p.weapon = cursed(g, 'weapon', 'thirsting');
+    p.hp = 1;
+    for (let i = 0; i < 30; i++) priv(g).harm(foeNextTo(g, 500));
+    expect(p.hp).toBe(1);
+  });
+
+  it('curse log lines retell in the third person', () => {
+    for (const line of Object.values(CURSE_MESSAGES)) {
+      const text = line.replace('{item}', 'short sword').replace('{foe}', 'rat').replace('{n}', '1').replace('{does}', 'max HP -5');
       expect(thirdPerson(text, 'Sable')).not.toMatch(/\byou(r)?\b/i);
     }
   });

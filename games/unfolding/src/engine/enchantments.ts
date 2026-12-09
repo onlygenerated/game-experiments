@@ -17,6 +17,15 @@ export type WeaponEnchant = (typeof WEAPON_ENCHANTS)[number];
 export type ArmourEnchant = (typeof ARMOUR_ENCHANTS)[number];
 export type EnchantId = WeaponEnchant | ArmourEnchant;
 
+/**
+ * Curses: the bad twins (Brogue's malevolent runics, SPD's curses, NetHack's welded weapon).
+ * A cursed piece looks plain until you wield or wear it; then it won't come off until an
+ * Enchant scroll lifts the curse (or the piece breaks).
+ */
+export const WEAPON_CURSES = ['mercy', 'clumsy', 'thirsting'] as const;
+export const ARMOUR_CURSES = ['frailty', 'vulnerability', 'gloom'] as const;
+export type CurseId = (typeof WEAPON_CURSES)[number] | (typeof ARMOUR_CURSES)[number];
+
 export const SLAYABLE: MonsterKind[] = ['rat', 'bat', 'goblin', 'slime'];
 
 export const ENCHANTS = {
@@ -43,6 +52,22 @@ export const ENCHANTS = {
   mendEvery: 8,
   /** Seeing: sight +this many tiles. */
   seeing: 2,
+  /** Chance a piece found on floor 2 or deeper is cursed instead (never Masterwork). */
+  curseChance: 0.12,
+  /** Mercy: chance a hit heals the foe, and by how much. */
+  mercyChance: 0.25,
+  mercyHeal: 2,
+  /** Clumsy: chance a swing misses outright. */
+  clumsyMiss: 0.2,
+  /** Thirsting: chance a hit costs you HP, and how much (never your last point). */
+  thirstChance: 0.25,
+  thirst: 1,
+  /** Frailty: max HP -this. */
+  frailty: 5,
+  /** Vulnerability: damage +this from every blow that lands on you. */
+  vulnerability: 1,
+  /** Gloom: sight -this many tiles (never below 1). */
+  gloom: 2,
   /** What the AI thinks an enchantment is worth next to attack or defence +1. */
   worth: 0.75,
 };
@@ -57,10 +82,19 @@ export function enchantOf(item: Item | null | undefined): EnchantId | undefined 
  * item id and the generator's state (read, never advanced), so no other roll moves.
  */
 export function rollEnchant(item: Item, depth: number, stream: number, force = false): Item {
-  if (item.enchant || (item.kind !== 'weapon' && item.kind !== 'armor')) return item;
+  if (item.enchant || item.curse || (item.kind !== 'weapon' && item.kind !== 'armor')) return item;
   const rng = new Rng(hashSeed('enchant', stream, item.id));
-  if (!force && (depth < ENCHANTS.fromDepth || !rng.chance(ENCHANTS.chance))) return item;
-  return applyEnchant(item, item.kind === 'weapon' ? rng.pick(WEAPON_ENCHANTS) : rng.pick(ARMOUR_ENCHANTS), rng);
+  const weapon = item.kind === 'weapon';
+  if (!force && depth < ENCHANTS.fromDepth) return item;
+  if (force || rng.chance(ENCHANTS.chance)) return applyEnchant(item, weapon ? rng.pick(WEAPON_ENCHANTS) : rng.pick(ARMOUR_ENCHANTS), rng);
+  // A plain-looking piece may be cursed instead; Masterwork never is.
+  if (!item.rare && rng.chance(ENCHANTS.curseChance)) item.curse = weapon ? rng.pick(WEAPON_CURSES) : rng.pick(ARMOUR_CURSES);
+  return item;
+}
+
+/** A cursed piece you hold or wear: it won't come off. */
+export function stuck(item: Item | null | undefined): boolean {
+  return !!item?.curse;
 }
 
 /** Put a given enchantment on a piece (Slaying picks its foe from `rng`). */
@@ -76,4 +110,7 @@ export function enchantDerive(d: Derived, p: Player) {
   if (a === 'vitality') d.maxHp += ENCHANTS.vitality;
   if (a === 'evasion') d.enemyHit *= ENCHANTS.evasion;
   if (a === 'seeing') d.sight += ENCHANTS.seeing;
+  const c = p.armor?.curse;
+  if (c === 'frailty') d.maxHp = Math.max(1, d.maxHp - ENCHANTS.frailty);
+  if (c === 'gloom') d.sight = Math.max(1, d.sight - ENCHANTS.gloom);
 }
