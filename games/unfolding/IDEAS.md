@@ -415,6 +415,7 @@ stats or abilities when equipped."
 - **Streams:** mechanics (enchantment table, item rolls, effects), UI (item names and tooltips).
 - **Fits:** extends Masterwork gear (bet 011). A world scale could set how often enchantments
   appear; I-21 needs some enchantments to exist only in certain worlds.
+- **Status:** promoted to bet [016](bets/016-enchantments.md) (2026-12-09).
 
 ## I-19 Scrolls (NetHack-style), five to start
 *Added 2026-12-09.* Phil: "Introduce scrolls with effects similar to NetHack. Start with 5 common

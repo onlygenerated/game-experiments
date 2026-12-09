@@ -8,6 +8,7 @@ import { foeWeight, itemFactor, pickElement } from './almanac.ts';
 import { potionWeights } from '../rules/world-model.ts';
 import { SCROLL_IDS, SCROLLS, type ScrollId } from './scrolls.ts';
 import { enchantedName } from '../copy/scrolls-text.ts';
+import { rollEnchant } from './enchantments.ts';
 import type { Element, Floor, FloorItem, Item, ItemKind, Monster, MonsterKind } from './types.ts';
 
 /** Arms genotypes. Their names come from the premise, index for index. */
@@ -120,6 +121,8 @@ export function makeItem(kind: ItemKind, depth: number, g: GenCtx): Item {
       };
       // Bet 011: in a world of variables, now and then a piece is rare (an extra draw only there, and only while the chance is above 0).
       if (g.ctx.model && B.rare.chance > 0 && rng.chance(B.rare.chance)) makeRare(item);
+      // Bet 016: in a world of variables, some gear carries an enchantment (Masterwork always). Own stream.
+      if (g.ctx.model) rollEnchant(item, depth, rng.state);
       return item;
     }
   }
@@ -133,6 +136,8 @@ export function makeRare(item: Item): Item {
   else item.def = (item.def ?? 0) + B.rare.def;
   item.dur *= B.rare.dur;
   item.maxDur *= B.rare.dur;
+  // Bet 016: Masterwork always carries an enchantment.
+  rollEnchant(item, 0, item.maxDur, true);
   return item;
 }
 
