@@ -276,8 +276,9 @@ export class Dashboard {
     lane.waiting = null;
     lane.flag = null;
     lane.memo.pending = null; // a decision still open when you come home calls again
-    // Looking in plays at Watch's speeds; from Highlights it opens at 2×.
-    this.app.watchSpeed = this.highlights ? 1 : this.speed;
+    // Looking in plays at Watch's speeds; from Highlights it opens at 10× with Watch's Highlights on.
+    this.app.watchSpeed = this.highlights ? WATCH_MS.length - 1 : this.speed;
+    if (this.highlights) this.app.watchHighlights = true;
     if (paused) {
       const why = `Paused: ${paused.detail}. Tap Watch to let the AI carry on, or play yourself.`;
       lane.game.log(why, 'info');

@@ -39,6 +39,7 @@ import { openingHTML, type OpeningStep } from './opening.ts';
 import { alertDefaultsHTML } from './alerts-view.ts';
 import * as autoplay from './autoplay.ts';
 import { TAKES_WHEEL, WATCH_LABEL, type AskKind } from './autoplay.ts';
+import { loadWatchHighlights, type Highlight, type PaceMemo } from './highlights.ts';
 import * as clicks from './input/clicks.ts';
 import * as gestures from './input/map-gestures.ts';
 import { loadZoom } from './input/map-gestures.ts';
@@ -91,8 +92,10 @@ export class App {
   /** Auto-travel in progress: where to, and which nearby foes we've already accounted for. */
   travel: { target: Pos; timer: number; known: Set<number> } | null = null;
   /** Watch mode: the hero plays itself under your Orders (from the Run batches page). */
-  watch: { timer: number; rng: Rng; waiting: boolean } | null = null;
+  watch: { timer: number; rng: Rng; waiting: boolean; pace: PaceMemo; slow: Highlight | null } | null = null;
   watchSpeed = 1;
+  /** Bet 013: at 4× and 10×, Watch drops to 2× for the moments worth watching. */
+  watchHighlights = loadWatchHighlights();
   /** Watch mode's live stats: rolling health, damage and pack (src/ui/watch-stats.ts). */
   liveStats = new WatchStats();
   liveStatsAt = 0;
@@ -241,6 +244,7 @@ export class App {
           <button data-cmd="look" class="pad-look" aria-pressed="false">${ICON.look}<span class="lbl">Look</span></button>
           <button data-cmd="watch" class="pad-watch" aria-pressed="false">${ICON.watch}<span class="lbl">Watch</span></button>
           <button data-cmd="watch-speed" class="pad-speed" hidden><span class="lbl">2×</span></button>
+          <button data-cmd="watch-highlights" class="pad-hl" hidden aria-pressed="false" title="At 4× and 10×, slow to 2× for fights, bosses, finds and new floors"><span class="lbl">Highlights</span></button>
           <button data-cmd="fire" class="pad-fire" hidden></button>
         </div>
       </nav>
@@ -623,7 +627,17 @@ export class App {
     const speedBtn = q('.pad-speed');
     if (speedBtn) {
       speedBtn.hidden = !this.watch;
-      (speedBtn.querySelector('.lbl') ?? speedBtn).textContent = WATCH_LABEL[this.watchSpeed];
+      const slow = this.watch?.slow;
+      const text = slow ? `2× · ${slow}` : WATCH_LABEL[this.watchSpeed];
+      const lbl = speedBtn.querySelector('.lbl') ?? speedBtn;
+      if (lbl.textContent !== text) lbl.textContent = text;
+      speedBtn.classList.toggle('slowed', !!slow);
+    }
+    const hlBtn = q('.pad-hl');
+    if (hlBtn) {
+      hlBtn.hidden = !this.watch;
+      hlBtn.classList.toggle('on', this.watchHighlights);
+      hlBtn.setAttribute('aria-pressed', String(this.watchHighlights));
     }
     q('.play-screen')?.classList.toggle('watching', !!this.watch);
     if (this.renderer) this.renderer.camera.watching = !!this.watch;

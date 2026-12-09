@@ -10,6 +10,7 @@ import { explorerAction } from '../__tests__/bot.ts';
 import { Rng } from '../engine/rng.ts';
 import { styleOrders, toExplorer, type Orders } from '../sim/batch.ts';
 import type { App } from './app.ts';
+import { newPace, watchSlowFor } from './highlights.ts';
 
 /** Watch mode: how long between the hero's moves at each speed. */
 export const WATCH_MS = [450, 220, 110, 40];
@@ -31,7 +32,7 @@ export function startWatch(app: App) {
   if (!game || game.run.over) return;
   stopTravel(app, null);
   app.look = null;
-  app.watch = { timer: 0, rng: new Rng((Date.now() ^ game.run.turn) >>> 0), waiting: false };
+  app.watch = { timer: 0, rng: new Rng((Date.now() ^ game.run.turn) >>> 0), waiting: false, pace: newPace(game), slow: null };
   app.toast('The hero plays on under your Orders.', 'info');
   app.refresh();
   watchTick(app);
@@ -85,7 +86,11 @@ export function watchTick(app: App) {
   }
   w.waiting = false;
   app.act(explorerAction(game, w.rng, toExplorer(orders(app))), 'watch');
-  later(WATCH_MS[app.watchSpeed]);
+  // Bet 013: Highlights at 4× and 10× drops to 2× for the moments worth watching.
+  const was = w.slow;
+  w.slow = app.watchHighlights && app.watchSpeed >= 2 ? watchSlowFor(game, w.pace) : null;
+  if (w.slow !== was) app.refresh();
+  later(w.slow ? WATCH_MS[1] : WATCH_MS[app.watchSpeed]);
 }
 
 /**

@@ -6,6 +6,33 @@
  */
 import type { Game } from '../engine/game.ts';
 
+const WATCH_HL_KEY = 'unfolding.watch.highlights.v1';
+
+/** Watch's Highlights switch (Phil, 2026-12-09): on unless turned off, saved per browser. */
+export function loadWatchHighlights(): boolean {
+  try {
+    return localStorage.getItem(WATCH_HL_KEY) !== '0';
+  } catch {
+    return true;
+  }
+}
+
+export function saveWatchHighlights(on: boolean) {
+  try {
+    localStorage.setItem(WATCH_HL_KEY, on ? '1' : '0');
+  } catch {
+    /* private mode */
+  }
+}
+
+/**
+ * Watching one world (bet 013, slice 2): at 4× or faster with Highlights on, the
+ * pace for this move. Returns the reason to slow to 2×, or null to keep the speed.
+ */
+export function watchSlowFor(game: Game, memo: PaceMemo): Highlight | null {
+  return movesThisTick(game, memo) === 1 ? (memo.why ?? 'fight') : null;
+}
+
 export const HIGHLIGHTS = {
   /** Milliseconds per tick while highlighting: the 2× Watch pace. */
   ms: 220,

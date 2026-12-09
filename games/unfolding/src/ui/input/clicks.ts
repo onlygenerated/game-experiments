@@ -9,6 +9,7 @@ import { type HarmId } from '../../rules/harm.ts';
 import type { App } from '../app.ts';
 import { WATCH_MS, type AskKind } from '../autoplay.ts';
 import { saveStatsBig } from '../watch-stats.ts';
+import { saveWatchHighlights } from '../highlights.ts';
 import { descendWatching, openingStep, pickCharacter, pickStyle, setOrder, type OpeningStep } from '../opening.ts';
 import type { CharacterId, StyleId } from '../../rules/characters.ts';
 
@@ -178,6 +179,12 @@ export function onClick(app: App, e: MouseEvent) {
     case 'watch-stats-size':
       app.liveStatsBig = !app.liveStatsBig;
       saveStatsBig(app.liveStatsBig);
+      app.refresh();
+      break;
+    case 'watch-highlights':
+      app.watchHighlights = !app.watchHighlights;
+      saveWatchHighlights(app.watchHighlights);
+      if (app.watch) app.watch.slow = null;
       app.refresh();
       break;
     case 'watch-speed':
