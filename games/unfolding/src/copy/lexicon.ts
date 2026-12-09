@@ -20,7 +20,10 @@ import { NIGHT_SHIFT } from './premises/night-shift.ts';
 import { OVERGROWN_CHOIR } from './premises/overgrown-choir.ts';
 import { TIDEPOOL } from './premises/tidepool.ts';
 
-export type Vars = Record<string, string | number>;
+export type { Vars } from './fill.ts';
+import type { Vars } from './fill.ts';
+import { article, fill } from './fill.ts';
+export { article, fill };
 
 export const PREMISES: Record<PremiseId, Premise> = {
   'old-stone': OLD_STONE,
@@ -90,32 +93,6 @@ export const RULE_TEXT_VARS: Vars = {
   arcanumPower: Math.round(BALANCE.harm.power.arcanum * 100),
   discoursePower: Math.round(BALANCE.harm.power.discourse * 100),
 };
-
-const capFirst = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
-
-/** "a" or "an" for a word (English: by its first letter). */
-export const article = (word: string) => (/^[aeiou]/i.test(word) ? 'an' : 'a');
-
-/**
- * Replace {name} placeholders. {Name} capitalises {name}'s value when only the
- * lower-case form is given; {a:name} and {A:name} put "a"/"an" in front of it.
- * An unknown placeholder is left visible, and the premise tests catch it.
- */
-export function fill(template: string, vars: Vars = {}): string {
-  const value = (k: string): string | undefined => {
-    if (k in vars) return String(vars[k]);
-    const lower = k[0].toLowerCase() + k.slice(1);
-    if (lower !== k && lower in vars) return capFirst(String(vars[lower]));
-    return undefined;
-  };
-  return template.replace(/\{(?:(a|A):)?(\w+)\}/g, (whole, art: string | undefined, k: string) => {
-    const v = value(k);
-    if (v === undefined) return whole;
-    if (!art) return v;
-    const a = article(v);
-    return `${art === 'A' ? capFirst(a) : a} ${v}`;
-  });
-}
 
 /** Every {placeholder} a template uses (without any a: prefix). */
 export function placeholders(template: string): string[] {

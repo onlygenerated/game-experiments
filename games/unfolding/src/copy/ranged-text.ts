@@ -4,6 +4,7 @@
  */
 import { BOWS, RANGED, STAFFS } from '../engine/ranged.ts';
 import type { Item } from '../engine/types.ts';
+import { fill } from './fill.ts';
 
 /** Index for index with engine/ranged.ts BOWS. `shot`: what one shot is called. */
 export const BOW_WORDS: { name: string; shot: string }[] = [
@@ -79,12 +80,7 @@ export const RANGED_MESSAGES = {
 
 export function rangedMessage(id: keyof typeof RANGED_MESSAGES, vars: { item?: string; shot?: string; foe?: string; n?: number; notes?: string } = {}): string {
   const item = vars.item ? vars.item.charAt(0).toLowerCase() + vars.item.slice(1) : '';
-  return RANGED_MESSAGES[id]
-    .replace('{item}', item)
-    .replace('{shot}', vars.shot ?? 'shot')
-    .replace('{foe}', vars.foe ?? '')
-    .replace('{n}', String(vars.n ?? ''))
-    .replace('{notes}', vars.notes ?? '');
+  return fill(RANGED_MESSAGES[id], { item, shot: vars.shot ?? 'shot', foe: vars.foe ?? '', n: String(vars.n ?? ''), notes: vars.notes ?? '' });
 }
 
 /** What one shot from this bow is called. */

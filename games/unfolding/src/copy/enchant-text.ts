@@ -4,6 +4,7 @@
  */
 import { ENCHANTS as E, type CurseId, type EnchantId } from '../engine/enchantments.ts';
 import type { Item, MonsterKind } from '../engine/types.ts';
+import { fill } from './fill.ts';
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
@@ -58,7 +59,7 @@ export const CURSE_MESSAGES = {
 
 export function curseMessage(id: keyof typeof CURSE_MESSAGES, vars: { item?: string; foe?: string; n?: number; does?: string } = {}): string {
   const item = vars.item ? vars.item.charAt(0).toLowerCase() + vars.item.slice(1) : '';
-  return CURSE_MESSAGES[id].replace('{item}', item).replace('{foe}', vars.foe ?? '').replace('{n}', String(vars.n ?? '')).replace('{does}', vars.does ?? '');
+  return fill(CURSE_MESSAGES[id], { item, foe: vars.foe ?? '', n: String(vars.n ?? ''), does: vars.does ?? '' });
 }
 
 /** The pack's note on a known curse. */
@@ -98,5 +99,5 @@ export const ENCHANT_MESSAGES = {
 } as const;
 
 export function enchantMessage(id: keyof typeof ENCHANT_MESSAGES, vars: { foe?: string; n?: number } = {}): string {
-  return ENCHANT_MESSAGES[id].replace('{foe}', vars.foe ?? '').replace('{n}', String(vars.n ?? ''));
+  return fill(ENCHANT_MESSAGES[id], { foe: vars.foe ?? '', n: String(vars.n ?? '') });
 }
