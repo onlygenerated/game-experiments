@@ -1,5 +1,5 @@
 # 014 World quests
-Status: Open · Stream: mechanics (UI to show the quest) · Opened 2026-12-09
+Status: Keep · Stream: mechanics (UI to show the quest) · Opened 2026-12-09
 Draws on: roguelike-design, "Every run is its own story" and "Decisions under uncertainty".
 Grows from [I-10](../IDEAS.md#i-10-world-goals-and-side-quests); builds on bet
 [010](010-bosses.md) (bosses) and the Goal descriptor from bet [008](008-world-variables.md).
@@ -79,7 +79,9 @@ to worlds (the north star) matter more, and gives each run a clear finish line.
 - A quest the home hero can't finish is what portals (bet 005) bring help for.
 
 ## Results
-(Phil's notes first, then any numbers.)
+- Phil (2026-12-09): "14 is a keep."
+- Bot probe numbers: see Built.
 
 ## Verdict
-(Keep / Reshape / Kill, and what we learned.)
+**Keep** (Phil, 2026-12-09). Goals stay in the world model; DESIGN.md already describes them.
+UI to show the quest is still to build (hooks under Built); next slices above are candidates.
