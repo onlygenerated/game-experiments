@@ -187,7 +187,11 @@ try {
     await page.evaluate(() => { const a = window.unfolding; a.stopWatch(null); a.game.run.monsters = a.game.run.monsters.filter((m) => m.id !== 9901); });
     await goHome(page);
     await page.evaluate(() => { const d = window.unfolding.dash; d.many.lanes[0].waiting = null; d.paint(true); });
-    ok(`${vp.name}: Highlights is the live strip's default speed`, (await page.getAttribute('.dash-speed button:last-child', 'aria-pressed')) === 'true' && /Highlights/.test((await page.textContent('.dash-speed button:last-child')) ?? ''));
+    // Bet 013 reshape: home always has a speed (8× to start); Highlights is its own switch, shared with Watch.
+    ok(`${vp.name}: the live strip has four speeds with 8× picked, and Highlights on as a separate switch`, (await page.locator('.dash-speed button').count()) === 4 && (await page.getAttribute('.dash-speed [data-i="2"]', 'aria-pressed')) === 'true' && (await page.getAttribute('.dash-hl', 'aria-pressed')) === 'true');
+    await page.click('.dash-hl');
+    ok(`${vp.name}: home's Highlights switch turns off, and so does Watch's`, (await page.getAttribute('.dash-hl', 'aria-pressed')) === 'false' && (await page.evaluate(() => window.unfolding.watchHighlights)) === false);
+    await page.click('.dash-hl');
     ok(`${vp.name}: a live tile is compact: name, hero, mini view, health, latest line`, ((await page.locator('.dash-card').boundingBox())?.height ?? 999) < 420 && (await page.isVisible('.dash-card .dc-mini')) && (await page.isVisible('.dash-card .dc-who')));
     await page.click('.dash-card [data-cmd="dash-world"]');
     await page.click('.world-page [data-cmd="dash-unpin"]');

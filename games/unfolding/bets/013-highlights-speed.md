@@ -1,5 +1,5 @@
 # 013 Highlights speed
-Status: Open · Stream: UI · Opened 2026-12-09
+Status: Open (Reshape 2026-12-09) · Stream: UI · Opened 2026-12-09
 Grows from [I-11](../IDEAS.md#i-11-highlights-speed) (Phil: "I like the highlight speed idea... I
 already had that idea previously"); Phil picked it next on 2026-12-09.
 
@@ -22,6 +22,12 @@ once become worth watching.
   2× for the same moments as the live strip, and the speed button reads "2× · fight" (or boss,
   find…) while it does. Looking in from home's Highlights opens at 8× with the switch on.
 
+- **Reshape (Phil 2026-12-09):** home works like Watch. A speed is always picked (2×, 4×,
+  8×, 16×; 8× to start) and **Highlights** is a separate on/off switch beside it, the same
+  switch as Watch's. With it on above 2×, a quiet world plays at the chosen speed and stops the
+  moment something comes up; a world with something worth watching drops to 2× (one move per
+  2×-length of ticks), held for 4 of its moves. Looking in keeps home's speed.
+
 ## Fun test
 Phil watches three live worlds on Highlights: does the strip show the moments that matter,
 and does it feel faster than 4× without missing anything?
@@ -40,3 +46,7 @@ and does it feel faster than 4× without missing anything?
 - Phil, 2026-12-09: "my ideal speed is somewhere between 4 and 10", so the speeds are now
   2×, 4×, 8×, 16× (each twice the last), on home's live strip and in Watch. Highlights slows
   anything above 2× to 2×; looking in from home's Highlights opens at 8×.
+- Verdict 2026-12-09: **Reshape.** Phil: "make speed work like the full size game. you always
+  have a speed selected, and the highlights button is an additional flag that turns on or off
+  the slowing down for important events." Highlights stops being a fifth speed on home and
+  becomes one switch for home and Watch.

@@ -34,9 +34,7 @@ export function watchSlowFor(game: Game, memo: PaceMemo): Highlight | null {
 }
 
 export const HIGHLIGHTS = {
-  /** Milliseconds per tick while highlighting: the 2× Watch pace. */
-  ms: 225,
-  /** Moves per tick through a quiet stretch (about 36 moves a second). */
+  /** Moves per tick through a quiet stretch, for movesThisTick (home and Watch now use the chosen speed instead). */
   quietSteps: 8,
   /** Ticks to stay at watch pace after the interesting thing has passed, so it doesn't flicker. */
   hold: 4,
@@ -61,10 +59,12 @@ export interface PaceMemo {
   /** Depths where the special room and the merchant were already shown (once per floor each). */
   roomAt: number;
   shopAt: number;
+  /** Home's clock: ticks waited since this world's last slowed move. */
+  wait: number;
 }
 
 export function newPace(game: Game): PaceMemo {
-  return { depth: game.run.depth, arrivedTurn: game.run.turn, hp: game.run.player.hp, hold: 0, why: null, roomAt: 0, shopAt: 0 };
+  return { depth: game.run.depth, arrivedTurn: game.run.turn, hp: game.run.player.hp, hold: 0, why: null, roomAt: 0, shopAt: 0, wait: 0 };
 }
 
 /** What makes this moment worth watching, or null for a quiet stretch. Updates the memo. */
