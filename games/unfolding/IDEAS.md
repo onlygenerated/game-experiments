@@ -353,7 +353,37 @@ current game features."
   alerts), then propose a clean flow. Proposal in progress in this thread.
 - **Streams:** UI.
 
-## I-16 Synergies: multipliers and temporary buffs
+## I-16 Race stats and class stats
+*Added 2026-12-09.* Phil: "let's keep "characters" for now, but let's add an idea for the
+future: separate out race-oriented stats and class-oriented stats."
+
+- **Idea:** split today's four characters (each a fixed STR/AGI/VIT spread plus one trait) into
+  two picks: a race that sets the body (base stats, sight, appetite, HP growth) and a class that
+  sets what the character knows (skills, starting gear, the trait). Fit to a world would come from
+  both: a race suited to dark worlds, a class suited to crowded ones.
+- **Prior art:**
+  - Angband — race and class each add to the same numbers: race gives stat adjustments (Dwarf
+    +2 STR, −3 INT), hit dice, infravision and base skills; class adds its own; "add the race
+    value to the class value" ([FAangband birth help](https://faangband.readthedocs.io/en/stable/birth.html)).
+  - Dungeon Crawl Stone Soup — species sets the body (HP and MP per level, skill aptitudes,
+    special abilities); background sets starting skills and gear; starting stats come from both.
+    Any species can take most backgrounds, with recommended pairings shown on the pick screen
+    ([DCSS manual](https://mitjafelicijan.com/assets/notes/dcss_manual.pdf)).
+  - Caves of Qud — a genotype (True Kin or Mutant) and then a caste or calling, which adds stat
+    bonuses such as +3 Strength for Child of the Hearth
+    ([wiki: Caste](https://wiki.cavesofqud.com/wiki/Caste)).
+  - Dungeons & Dragons (2024 rules) — moved ability score increases off species and onto
+    background: a background "lists three of your character's ability scores. Increase one by 2
+    and another one by 1, or increase all three by 1"; species keeps size, speed and special
+    traits ([Character Origins](https://www.dndbeyond.com/sources/dnd/free-rules/character-origins)).
+- **Streams:** mechanics (rules/characters.ts, fit), UI (the Hero setup step), copy (names).
+- **Fits:** bet 004's characters and fit badges; more combinations means more ways to fit a
+  world, which is the north star's core. Related: Phil (2026-12-09) wants a more hero-like name
+  than Lamplighter, closer to a class like a rogue; a race/class split would make "Rogue" the
+  class and the lamp a class skill.
+- **Open question:** does race shape stats only (DCSS-style aptitudes), or also give a trait?
+
+## I-17 Synergies: multipliers and temporary buffs
 *Added 2026-12-09.* Phil: "Create opportunities for synergistic multipliers on damage, temporary
 stat buffs, etc."
 - **Idea:** effects that stack into each other rather than add up: a buff that multiplies another
@@ -369,9 +399,9 @@ stat buffs, etc."
 - **Streams:** mechanics (a buff/status model and damage pipeline), UI (buff icons, the number
   on a hit).
 - **Fits:** builds on the Speed potion (already a timed buff) and Masterwork gear (bet 011). Pairs
-  with I-17 and I-18, which would be the sources of most buffs.
+  with I-18 and I-19, which would be the sources of most buffs.
 
-## I-17 More enchantment types
+## I-18 More enchantment types
 *Added 2026-12-09.* Phil: "Create a wider variety of enchantment types. Items that can enhance
 stats or abilities when equipped."
 - **Idea:** weapons and armour roll an enchantment from a list (stat bonus, on-hit effect, a
@@ -384,9 +414,9 @@ stats or abilities when equipped."
   - Diablo II — rare and magic items roll prefixes and suffixes from affix tables.
 - **Streams:** mechanics (enchantment table, item rolls, effects), UI (item names and tooltips).
 - **Fits:** extends Masterwork gear (bet 011). A world scale could set how often enchantments
-  appear; I-20 needs some enchantments to exist only in certain worlds.
+  appear; I-21 needs some enchantments to exist only in certain worlds.
 
-## I-18 Scrolls (NetHack-style), five to start
+## I-19 Scrolls (NetHack-style), five to start
 *Added 2026-12-09.* Phil: "Introduce scrolls with effects similar to NetHack. Start with 5 common
 ones."
 - **Idea:** a new read-once item kind with its own abundance scale and type shares, like potions.
@@ -402,9 +432,9 @@ ones."
   items).
 - **Streams:** mechanics (item kind, effects, world shares), UI (inventory, read action), AI
   (when the bot reads one).
-- **Fits:** mirrors bet 008's potion types. Enchant scrolls feed I-16 and I-17.
+- **Fits:** mirrors bet 008's potion types. Enchant scrolls feed I-17 and I-18.
 
-## I-19 Finishing a world unlocks things for later worlds
+## I-20 Finishing a world unlocks things for later worlds
 *Added 2026-12-09.* Phil: "Completing a world unlocks benefits and challenges for future worlds.
 Additional characters for a bench roster, new skills and skill types, new monster types, new
 classes, etc."
@@ -422,9 +452,9 @@ classes, etc."
   bench), other (a storage key for the pool).
 - **Fits:** the first thing that carries over between worlds. Related decision: totals across
   worlds were dropped on 2026-12-08 (DECISIONS); unlocks are a different thing from totals, but
-  it's worth deciding where they show. Feeds I-20.
+  it's worth deciding where they show. Feeds I-21.
 
-## I-20 Stepped floors gated by other worlds
+## I-21 Stepped floors gated by other worlds
 *Added 2026-12-09.* Phil: "Within a dungeon, have more stepped groups of levels, and make it
 difficult to pass more than a couple steps without unlocking something in another world first.
 For example, there is a boss every 3 floors at the stairs down. The player can probably get past
@@ -443,5 +473,5 @@ another world. Or they need to unlock a particular skill type by finishing anoth
 - **Streams:** mechanics (boss steps, boss weaknesses, world-to-world requirements), UI (what a
   boss needs, where to find it).
 - **Fits:** joins bosses (bet 010, every 5th floor today), portals (bet 005), world quests
-  (bet 014), enchantments (I-17) and unlocks (I-19). It would give portals and finishing worlds a
+  (bet 014), enchantments (I-18) and unlocks (I-20). It would give portals and finishing worlds a
   purpose, much like "Goals that need portals" in PLAN.md's Next up.

@@ -7,7 +7,7 @@ import { levelOf } from '../rules/dials.ts';
 import { almanacPanel, dialsPanel, probePanel, runProbe, type ProbeResult, type ProbeTarget } from './dials-ui.ts';
 import { RULES, RULE_ORDER, emergenceOf } from '../rules/rules.ts';
 import { xpNeeded } from '../engine/game.ts';
-import { PREMISES } from '../theme/lexicon.ts';
+import { PREMISES } from '../copy/lexicon.ts';
 import { tideLeft, driftLeft } from '../rules/axioms.ts';
 import type { RuleId } from '../engine/types.ts';
 import {

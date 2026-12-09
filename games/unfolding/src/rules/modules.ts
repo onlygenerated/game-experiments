@@ -18,7 +18,7 @@
 import { BALANCE as B } from '../engine/balance.ts';
 import type { GenCtx } from '../engine/content.ts';
 import type { Item, ItemKind, Player, RuleId, RunState, Tone } from '../engine/types.ts';
-import type { Lexicon } from '../theme/lexicon.ts';
+import type { Lexicon } from '../copy/lexicon.ts';
 import { alt, has, weightOf, type Derived, type RuleCtx } from './ctx.ts';
 import { MEANS } from './harm.ts';
 import { dial } from './dials.ts';

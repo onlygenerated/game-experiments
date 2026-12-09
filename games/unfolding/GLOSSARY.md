@@ -1,0 +1,30 @@
+# Unfolding — Glossary
+
+One word per thing, in classic dungeon terms. Owned by the Copy stream; any thread adding
+player-facing text checks it here first. Words live in `src/copy/`.
+
+Rules for every line a player reads (from the copy report, 2026-12-09):
+
+- Plain words, short sentences. Buttons start with a verb and name what happens.
+- Numbers, not words: levels 0–4, scales 0–100, modifiers as ×1.5, +2, −25%.
+- On a touch screen, say tap and hold; key hints only for keyboard players.
+- The log says **you** when the player is playing, and the **character's name** when the AI
+  is (Phil, 2026-12-09).
+
+## Terms
+
+| Use | Not | Notes |
+|---|---|---|
+| floor (Floor 4) | depth, level (for a floor) | "Depth" still shows in the top bar and log; being fixed |
+| monster | foe, creature | "Foe" is fine in code |
+| shop | merchant, pedlar | |
+| hunger | satiety | Appetite stays as the scale's name |
+| goal | quest | A world's Goal: reach the bottom, slay the Warden, recover the relic |
+| character | class, hero (for Fighter, Scholar…) | Phil, 2026-12-09: keep "characters" for now |
+| hero | heir | The one person a world gets. Heirs, graves and Ages are retired |
+| habits | behaviour, orders, play style | The third setup step; "Orders" stays in code |
+| live / Go live / Pause / Resume | Run, Pin, Carry on | A world the AI plays on the home screen |
+| normal (50) | usual, the usual game | Scales run 0–100, 50 is normal |
+| gold | currency, coin | |
+| HP, mana, XP, level | lvl, ✦ on its own | |
+| scale | rule, dial | Rules and dials are the retired system; world variables are scales |

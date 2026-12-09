@@ -7,9 +7,9 @@ import { MONSTERS } from '../engine/content.ts';
 import { BALANCE as B } from '../engine/balance.ts';
 import type { MonsterKind } from '../engine/types.ts';
 import { HARMS, MEANS } from '../rules/harm.ts';
-import { lexiconOf } from '../theme/lexicon.ts';
+import { lexiconOf } from '../copy/lexicon.ts';
 import { DIAL } from '../rules/dials.ts';
-import { times } from '../theme/numbers.ts';
+import { times } from '../copy/numbers.ts';
 import type { ChoiceKind, RuleState } from './driver.ts';
 
 export const PLAIN = lexiconOf('old-stone', [], true);

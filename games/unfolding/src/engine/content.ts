@@ -1,5 +1,5 @@
 import { alt, has, RULE_ORDER, RULES, type RuleCtx } from '../rules/rules.ts';
-import type { Lexicon } from '../theme/lexicon.ts';
+import type { Lexicon } from '../copy/lexicon.ts';
 import { BALANCE as B } from './balance.ts';
 import { idx, randomFloorTile } from './dungeon.ts';
 import type { Rng } from './rng.ts';

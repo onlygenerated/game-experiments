@@ -10,7 +10,7 @@
  *
  * Engine code never reads a scale directly: `dial()` in rules/dials.ts turns
  * the model into the numbers the rules use, and `almanacOf()` turns it into
- * the item and foe mix. Words for all of this live in theme/world-text.ts.
+ * the item and foe mix. Words for all of this live in copy/world-text.ts.
  *
  * Spec: "Roguelike world variables", first cut for testing
  * (claude.ai artifact NccFcvUrupELDiamws622m).
@@ -294,7 +294,7 @@ export function almanacOf(m: WorldModel): Almanac {
 }
 
 // ---------------------------------------------------------------------------
-// The data the world card shows (UI renders it; words in theme/world-text.ts)
+// The data the world card shows (UI renders it; words in copy/world-text.ts)
 // ---------------------------------------------------------------------------
 
 export interface ScaleRow {

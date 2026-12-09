@@ -5,7 +5,7 @@ import { Game, type GameEvent } from '../engine/game.ts';
 import { Rng } from '../engine/rng.ts';
 import type { Monster } from '../engine/types.ts';
 import { createWorld } from '../engine/world.ts';
-import { BOSS_NAMES } from '../theme/world-text.ts';
+import { BOSS_NAMES } from '../copy/world-text.ts';
 import { bossAction, canBeatBoss, explorerAction } from './bot.ts';
 
 /** Jump straight to a floor (tests only). */

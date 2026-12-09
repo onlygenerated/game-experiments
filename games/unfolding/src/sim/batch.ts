@@ -13,7 +13,7 @@ import type { Almanac } from '../engine/almanac.ts';
 import { makeItem } from '../engine/content.ts';
 import { explorerAction, type ExplorerOpts } from '../__tests__/bot.ts';
 import type { StyleId } from '../rules/characters.ts';
-import { times } from '../theme/numbers.ts';
+import { times } from '../copy/numbers.ts';
 
 export interface Orders {
   /** Drink a healing potion below this share of HP. */

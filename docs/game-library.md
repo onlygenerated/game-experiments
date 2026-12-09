@@ -14,7 +14,7 @@ Alphabetical. U = Unfolding.
 **How it works:** Descend 100 dungeon levels below a town; the game is won by killing Morgoth
 on level 100, after Sauron on level 99.
 **Defining:** A town to return to; levels regenerate every visit; named uniques from Tolkien.
-**Cited in:** U bet [014](../games/unfolding/bets/014-world-quests.md) (a named foe as the goal).
+**Cited in:** U bet [014](../games/unfolding/bets/014-world-quests.md) (a named foe as the goal); I-16 (race and class stats add together).
 
 ### Balatro
 **Genres:** roguelike deckbuilder, poker.
@@ -22,7 +22,7 @@ on level 100, after Sauron on level 99.
 that change the scoring rules.
 **Defining:** Game-breaking synergies from a small rule set; antes as rising quotas; a premium
 hit on mobile.
-**Cited in:** [phil-taste](reference/phil-taste.md), [roguelike-design](reference/roguelike-design.md), U run batches (killed bet 001); I-16 (chips × mult).
+**Cited in:** [phil-taste](reference/phil-taste.md), [roguelike-design](reference/roguelike-design.md), U run batches (killed bet 001); I-17 (chips × mult).
 
 ### Brogue
 **Genres:** classic roguelike.
@@ -30,7 +30,7 @@ hit on mobile.
 enchant scrolls and found items.
 **Defining:** Clean, readable design; terrain and gas that interact; floors that mix rooms,
 caves and lakes.
-**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03; I-08, I-09; bet [010](../games/unfolding/bets/010-bosses.md) (horde leaders); bet [014](../games/unfolding/bets/014-world-quests.md) (fetch the Amulet and return); I-17 (runics).
+**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03; I-08, I-09; bet [010](../games/unfolding/bets/010-bosses.md) (horde leaders); bet [014](../games/unfolding/bets/014-world-quests.md) (fetch the Amulet and return); I-18 (runics).
 
 ### Cataclysm: Dark Days Ahead
 **Genres:** survival roguelike, open world.
@@ -44,7 +44,7 @@ density and how fast monsters evolve.
 **How it works:** An open world of mutants and ruins, part handmade, part generated, with deep
 character building.
 **Defining:** Physical and mental mutations; simulated factions and liquids; long, deep runs.
-**Cited in:** [roguelike-design](reference/roguelike-design.md) (desktop reference); I-10; bet [014](../games/unfolding/bets/014-world-quests.md) (via I-10)
+**Cited in:** [roguelike-design](reference/roguelike-design.md) (desktop reference); I-10; bet [014](../games/unfolding/bets/014-world-quests.md) (via I-10); I-16 (genotype, then caste or calling with stat bonuses)
 
 ### Civilization VI
 **Genres:** 4X, turn-based strategy.
@@ -73,14 +73,14 @@ for you when it needs input.
 **How it works:** Keep a roster of heroes, send parties of four on expeditions into regions,
 manage their stress and quirks back in town.
 **Defining:** Stress as a second health bar; quirks tied to regions; heroes as expendable.
-**Cited in:** U bets [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), [005](../games/unfolding/bets/005-two-worlds-and-a-portal.md), [006](../games/unfolding/bets/006-many-worlds-at-once.md) (embark: confirm the party first).; bet [012](../games/unfolding/bets/012-home-screen.md) (roster rows open a full sheet: compact world rows plus a world page); I-19 (bench roster).
+**Cited in:** U bets [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), [005](../games/unfolding/bets/005-two-worlds-and-a-portal.md), [006](../games/unfolding/bets/006-many-worlds-at-once.md) (embark: confirm the party first).; bet [012](../games/unfolding/bets/012-home-screen.md) (roster rows open a full sheet: compact world rows plus a world page); I-20 (bench roster).
 
 ### Dead Cells
 **Genres:** roguelite, action platformer ("roguevania").
 **How it works:** Real-time runs through linked biomes; cells earned on a run unlock new items
 for future runs.
 **Defining:** Tight combat; unlocks widen the item pool rather than raise raw power.
-**Cited in:** [roguelike-design](reference/roguelike-design.md); I-19 (blueprints, Boss Cells); I-20 (runes open paths).
+**Cited in:** [roguelike-design](reference/roguelike-design.md); I-20 (blueprints, Boss Cells); I-21 (runes open paths).
 
 ### Diablo
 **Genres:** action RPG, dungeon crawler.
@@ -95,7 +95,7 @@ games differ in what they ask of you.
 **How it works:** Kill monsters across four (later five) acts for randomly rolled gear.
 **Defining:** Item quality tiers (Normal, Superior, Magic, Rare, Unique, Set) shown by the
 name's colour, so a good drop reads at a glance.
-**Cited in:** U bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (rare items); I-17 (affixes).
+**Cited in:** U bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (rare items); I-18 (affixes).
 
 ### Dicey Dungeons
 **Genres:** roguelike deckbuilder, dice.
@@ -131,7 +131,14 @@ controlling follow their tactics.
 win by bringing back the Orb of Zot. Free and open source; playable in a browser.
 **Defining:** Species/background aptitudes; branches with their own layouts (caves, a maze);
 gods with followers; a WebTiles lobby where anyone can watch live games.
-**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), I-01, I-02, I-03, I-05, I-06 (`explore_stop`); bet [006](../games/unfolding/bets/006-many-worlds-at-once.md), bet [007](../games/unfolding/bets/007-alerts.md) (explore_stop); bet [008](../games/unfolding/bets/008-world-variables.md) (themed branches); I-07 (weighted layout builders); bet [009](../games/unfolding/bets/009-floor-types.md); I-08 (throwing); bet [010](../games/unfolding/bets/010-bosses.md) (uniques).; bet [013](../games/unfolding/bets/013-highlights-speed.md) (auto-explore stops when a monster comes into view); bet [014](../games/unfolding/bets/014-world-quests.md) (runes and the Orb)
+**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), I-01, I-02, I-03, I-05, I-06 (`explore_stop`); bet [006](../games/unfolding/bets/006-many-worlds-at-once.md), bet [007](../games/unfolding/bets/007-alerts.md) (explore_stop); bet [008](../games/unfolding/bets/008-world-variables.md) (themed branches); I-07 (weighted layout builders); bet [009](../games/unfolding/bets/009-floor-types.md); I-08 (throwing); bet [010](../games/unfolding/bets/010-bosses.md) (uniques).; bet [013](../games/unfolding/bets/013-highlights-speed.md) (auto-explore stops when a monster comes into view); bet [014](../games/unfolding/bets/014-world-quests.md) (runes and the Orb); I-16 (species sets the body, background the skills and gear)
+
+### Dungeons & Dragons (5th edition, 2024 rules)
+**Genres:** tabletop RPG.
+**How it works:** Build a character from a class, a background and a species, then play
+adventures run by a Dungeon Master.
+**Defining:** The 2024 rules moved ability score increases from species to background.
+**Cited in:** U I-16 (where stat bonuses come from).
 
 ### Dwarf Fortress
 **Genres:** colony simulation, roguelike (adventure mode).
@@ -173,7 +180,7 @@ follow "gambits".
 **How it works:** Fight out of the underworld in real-time runs; return home between runs where
 the story moves on.
 **Defining:** Story as meta-progression; Heat, a chosen difficulty ladder after the first win.
-**Cited in:** [roguelike-design](reference/roguelike-design.md); I-16 (Duo boons); I-19 (Pact of Punishment).
+**Cited in:** [roguelike-design](reference/roguelike-design.md); I-17 (Duo boons); I-20 (Pact of Punishment).
 
 ### Into the Breach
 **Genres:** turn-based tactics, roguelite.
@@ -201,7 +208,7 @@ closed.
 interacts with everything.
 **Defining:** Enormous depth of interactions; the player's knowledge is the progression; its
 deepest region, Gehennom, is mostly mazes.
-**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03; bet [008](../games/unfolding/bets/008-world-variables.md) (potion types); bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (special rooms, treasure zoo); I-09; bet [010](../games/unfolding/bets/010-bosses.md) (Medusa guards the way down); bet [014](../games/unfolding/bets/014-world-quests.md) (the Amulet as the goal); I-18 (scrolls).
+**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03; bet [008](../games/unfolding/bets/008-world-variables.md) (potion types); bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (special rooms, treasure zoo); I-09; bet [010](../games/unfolding/bets/010-bosses.md) (Medusa guards the way down); bet [014](../games/unfolding/bets/014-world-quests.md) (the Amulet as the goal); I-19 (scrolls).
 
 ### Noita
 **Genres:** roguelite, action, falling-sand physics.
@@ -251,20 +258,20 @@ climb back to the surface with it.
 **How it works:** Each death passes the castle to one of three heirs, each with a class and odd
 genetic traits; gold buys permanent upgrades.
 **Defining:** Heirs with traits that change how you play; a lineage across runs.
-**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md); [roguelike-design](reference/roguelike-design.md); I-20 (Rogue Legacy 2 heirlooms).
+**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md); [roguelike-design](reference/roguelike-design.md); I-21 (Rogue Legacy 2 heirlooms).
 
 ### Shattered Pixel Dungeon
 **Genres:** classic roguelike, mobile.
 **How it works:** A 26-floor dive in five regions, built for phones; free and open source.
 **Defining:** Phone scale and small-screen UI; quick start; tap to move, long-press to inspect.
-**Cited in:** [phil-taste](reference/phil-taste.md), [roguelike-design](reference/roguelike-design.md), U DECISIONS (UI line), I-03; bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (special rooms); I-10 (quest-givers); bet [010](../games/unfolding/bets/010-bosses.md) (boss floors).; bet [012](../games/unfolding/bets/012-home-screen.md) (pick a hero, then one tap in: four-tap Create); I-17 (enchantments, glyphs); I-18 (scrolls).
+**Cited in:** [phil-taste](reference/phil-taste.md), [roguelike-design](reference/roguelike-design.md), U DECISIONS (UI line), I-03; bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (special rooms); I-10 (quest-givers); bet [010](../games/unfolding/bets/010-bosses.md) (boss floors).; bet [012](../games/unfolding/bets/012-home-screen.md) (pick a hero, then one tap in: four-tap Create); I-18 (enchantments, glyphs); I-19 (scrolls).
 
 ### Slay the Spire
 **Genres:** roguelike deckbuilder.
 **How it works:** Climb a branching map, fight with a deck you build one card pick at a time.
 **Defining:** Pick one of three; enemy intent shown in advance; Ascension ladder; Custom and
 Daily modifiers.
-**Cited in:** U bet [003](../games/unfolding/bets/003-full-rulebook-from-the-start.md); [roguelike-design](reference/roguelike-design.md); I-14 (Daily Climb); I-16 (Strength, Vulnerable); I-19 (unlocks, Ascension).
+**Cited in:** U bet [003](../games/unfolding/bets/003-full-rulebook-from-the-start.md); [roguelike-design](reference/roguelike-design.md); I-14 (Daily Climb); I-17 (Strength, Vulnerable); I-20 (unlocks, Ascension).
 
 ### Slice & Dice
 **Genres:** roguelike, dice, party.
@@ -284,7 +291,7 @@ decide.
 **How it works:** One large connected map; abilities found along the way (morph ball, grapple,
 speed booster) open doors and routes that were visible but closed before.
 **Defining:** Ability gates; backtracking that rewards you for remembering locked places.
-**Cited in:** U I-20 (ability gates).
+**Cited in:** U I-21 (ability gates).
 
 ### Vampire Survivors
 **Genres:** roguelite, auto-attacker ("bullet heaven").

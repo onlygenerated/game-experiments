@@ -55,3 +55,18 @@ describe('highlights speed (bet 013)', () => {
     expect(a.game.run.turn).toBeGreaterThan(40);
   });
 });
+
+describe('highlights while watching one world (bet 013 slice 2)', () => {
+  it('says why to slow to 2× for a foe in sight, and nothing through a quiet stretch', async () => {
+    const { watchSlowFor } = await import('../ui/highlights.ts');
+    const many = setup();
+    const g = live(many, 9).game;
+    g.run.monsters = [];
+    const memo = newPace(g);
+    memo.arrivedTurn = -99;
+    expect(watchSlowFor(g, memo)).toBe(null);
+    const p = g.run.player;
+    g.run.monsters = [{ id: 1, kind: 'rat', x: p.x, y: p.y, hp: 5, maxHp: 5, atk: 1, def: 0, xp: 1, aware: true, stun: 0, element: null } as never];
+    expect(watchSlowFor(g, memo)).toBe('fight');
+  });
+});
