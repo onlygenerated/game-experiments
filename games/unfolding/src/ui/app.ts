@@ -1,6 +1,8 @@
 import { portalChoices, portalHTML } from './portal-view.ts';
 import { Game, type Action, type GameEvent } from '../engine/game.ts';
-import { T_UP, type Pos } from '../engine/types.ts';
+import { T_UP, type Item, type LogLine, type Pos } from '../engine/types.ts';
+import { itemLabel } from '../engine/content.ts';
+import { usedTitle } from '../copy/pack-text.ts';
 import type { RuleId, World } from '../engine/types.ts';
 import { defaultKV, heirName, Store } from '../engine/world.ts';
 import { repealable, RULE_ORDER } from '../rules/rules.ts';
@@ -28,6 +30,7 @@ import {
   spellsHTML,
   storyHTML,
   sidebarHTML,
+  type PackNote,
   topbarHTML,
 } from './hud.ts';
 import { loadOptions, PHONE_BOARD_PX, PHONE_TILES_ACROSS, parseOption, saveOptions, TILE_PX, type Options } from './options.ts';
@@ -117,6 +120,8 @@ export class App {
   dash!: Dashboard;
   /** Look mode: the tile under the inspection cursor. */
   look: Pos | null = null;
+  /** What the last item used from the pack did, shown at the top of the Pack until the next action. */
+  packNote: PackNote | null = null;
   /** Mouse hover inspection (when Look mode is off). */
   hover: Pos | null = null;
   /** The hover card was opened by a long press (touch), so the next action clears it. */
@@ -710,7 +715,7 @@ export class App {
     const nowMs = performance.now();
     if (!fast || nowMs - this.sideAt > 400) {
       this.sideAt = nowMs;
-      const sideHtml = sidebarHTML(game, this.fresh);
+      const sideHtml = sidebarHTML(game, this.fresh, this.packNote);
       if (side.dataset.html !== sideHtml) {
         side.innerHTML = sideHtml;
         side.dataset.html = sideHtml;
@@ -836,7 +841,10 @@ export class App {
     }
     game.autoPickup = this.options.autoPickup;
     game.aiPlaying = fromTravel === 'watch';
+    const lastLine = game.run.log[game.run.log.length - 1];
+    const used = a.type === 'use' && !fromTravel ? p.inventory.find((i) => i.id === a.id) : undefined;
     game.act(a);
+    this.packNote = used && !p.inventory.includes(used) ? this.noteFor(game, used, lastLine) : null;
     if (target && this.renderer) {
       this.renderer.flash(target.x, target.y, COLORS.player);
       this.renderer.lunge(target.x - before.x, target.y - before.y);
@@ -857,6 +865,13 @@ export class App {
     if (game.run.over) {
       this.deathTimer = window.setTimeout(() => this.death(), 900);
     }
+  }
+
+  /** The Pack's note for an item just used: its name now (an unknown one shows what it was) and the lines it logged. */
+  noteFor(game: Game, item: Item, lastLine: LogLine | undefined): PackNote {
+    const log = game.run.log;
+    const lines = log.slice(lastLine ? log.lastIndexOf(lastLine) + 1 : 0).slice(0, 4);
+    return { title: usedTitle(item.kind, itemLabel(item, game.ctx, game.lex)), lines: lines.map((l) => ({ text: l.text, tone: l.tone })) };
   }
 
   /**

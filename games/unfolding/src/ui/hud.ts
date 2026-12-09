@@ -110,7 +110,18 @@ function itemRow(item: Item, game: Game, slot?: 'weapon' | 'armor'): string {
     <div class="item-btns">${buttons.join('')}</div></li>`;
 }
 
-export function sidebarHTML(game: Game, fresh: ReadonlySet<string>): string {
+/** What the last item used from the pack did: its name (now known) and the log lines it brought. */
+export interface PackNote {
+  title: string;
+  lines: { text: string; tone: string }[];
+}
+
+function packNoteHTML(note: PackNote | null | undefined): string {
+  if (!note) return '';
+  return `<div class="pack-note" role="status"><b>${esc(note.title)}</b>${note.lines.map((l) => `<span class="tone-${l.tone}">${esc(l.text)}</span>`).join('')}</div>`;
+}
+
+export function sidebarHTML(game: Game, fresh: ReadonlySet<string>, note?: PackNote | null): string {
   const run = game.run;
   const p = run.player;
   const s = game.stats;
@@ -204,7 +215,7 @@ export function sidebarHTML(game: Game, fresh: ReadonlySet<string>): string {
     const items = p.inventory.length
       ? `<ul class="items">${p.inventory.map((i) => itemRow(i, game)).join('')}</ul>`
       : '<p class="muted">Empty.</p>';
-    out.push(section('things', `${esc(L.t('hud.pack'))} <small>${p.inventory.length}/12 · ${esc(L.t('item.currency', { n: p.gold }))}</small>`, items, fresh, 'pack'));
+    out.push(section('things', `${esc(L.t('hud.pack'))} <small>${p.inventory.length}/12 · ${esc(L.t('item.currency', { n: p.gold }))}</small>`, packNoteHTML(note) + items, fresh, 'pack'));
   } else if (!game.has('arms') && !here.length) {
     // Phones only: the Pack sheet says why it's empty instead of opening blank.
     out.push(section('core', esc(L.t('hud.pack')), `<p class="muted">${esc(L.t('hud.packEmpty'))}</p>`, fresh, 'pack', 'sheet-only'));
