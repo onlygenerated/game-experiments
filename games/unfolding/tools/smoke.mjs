@@ -143,6 +143,14 @@ try {
     await page.evaluate(() => { const d = window.unfolding.dash; d.many.lanes[0].waiting = { id: 'levelup', response: 'pause', detail: 'a level-up' }; d.paint(true); });
     ok(`${vp.name}: a waiting world shows at the top under Needs you, with Decide`, (await page.isVisible('.dash-needs .need-row [data-cmd="dash-look"] >> text=Decide')) && /level-up/.test((await page.textContent('.dash-needs')) ?? ''));
     await shot(page, `${vp.name}-1e3-needs-you`);
+    // B-08: looking in on a paused world keeps it paused and says why.
+    const turn0 = await page.evaluate(() => window.unfolding.dash.many.lanes[0].game.run.turn);
+    await page.evaluate(() => { const d = window.unfolding.dash; d.many.lanes[0].waiting = { id: 'boss', response: 'pause', detail: 'a boss: test, depth 1' }; d.paint(true); });
+    await page.click('.dash-needs [data-cmd="dash-look"]');
+    await page.waitForTimeout(700);
+    const held = await page.evaluate(() => { const a = window.unfolding; return { watch: !!a.watch, turn: a.game.run.turn, log: a.game.run.log.map((l) => l.text).join('|') }; });
+    ok(`${vp.name}: looking in on a paused world keeps it paused and says why`, !held.watch && held.turn === turn0 && /Paused: a boss/.test(held.log));
+    await goHome(page);
     await page.evaluate(() => { const d = window.unfolding.dash; d.many.lanes[0].waiting = null; d.paint(true); });
     ok(`${vp.name}: Highlights is the live strip's default speed`, (await page.getAttribute('.dash-speed button:last-child', 'aria-pressed')) === 'true' && /Highlights/.test((await page.textContent('.dash-speed button:last-child')) ?? ''));
     ok(`${vp.name}: a live tile is compact: name, hero, mini view, health, latest line`, ((await page.locator('.dash-card').boundingBox())?.height ?? 999) < 420 && (await page.isVisible('.dash-card .dc-mini')) && (await page.isVisible('.dash-card .dc-who')));

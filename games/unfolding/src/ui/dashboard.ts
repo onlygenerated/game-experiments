@@ -259,6 +259,8 @@ export class Dashboard {
     const lane = this.many.lane(worldId);
     if (!lane || this.looking || lane.game.run.over) return;
     const wasRunning = lane.running;
+    // A world an alert paused stays paused when you look in, so you can see why (Phil, 2026-12-09, B-08).
+    const paused = lane.running ? lane.waiting : null;
     this.looking = lane;
     lane.watched = true;
     this.app.play(lane.game);
@@ -271,7 +273,12 @@ export class Dashboard {
     lane.memo.pending = null; // a decision still open when you come home calls again
     // Looking in plays at Watch's speeds; from Highlights it opens at 2×.
     this.app.watchSpeed = this.highlights ? 1 : this.speed;
-    if (wasRunning) this.app.startWatch();
+    if (paused) {
+      const why = `Paused: ${paused.detail}. Tap Watch to let the AI carry on, or play yourself.`;
+      lane.game.log(why, 'info');
+      this.app.toast(why, 'info');
+      this.app.refresh();
+    } else if (wasRunning) this.app.startWatch();
     this.schedule();
   }
 
