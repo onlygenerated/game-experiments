@@ -67,6 +67,13 @@ for future runs.
 **Defining:** Tight combat; unlocks widen the item pool rather than raise raw power.
 **Cited in:** [roguelike-design](reference/roguelike-design.md).
 
+### Diablo II
+**Genres:** action RPG, loot.
+**How it works:** Kill monsters across four (later five) acts for randomly rolled gear.
+**Defining:** Item quality tiers (Normal, Superior, Magic, Rare, Unique, Set) shown by the
+name's colour, so a good drop reads at a glance.
+**Cited in:** U bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (rare items).
+
 ### Dicey Dungeons
 **Genres:** roguelike deckbuilder, dice.
 **How it works:** Roll dice and place them into equipment cards to fight; each character and
@@ -164,7 +171,7 @@ planar die can move everyone to the next plane.
 interacts with everything.
 **Defining:** Enormous depth of interactions; the player's knowledge is the progression; its
 deepest region, Gehennom, is mostly mazes.
-**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03; bet [008](../games/unfolding/bets/008-world-variables.md) (potion types).
+**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03; bet [008](../games/unfolding/bets/008-world-variables.md) (potion types); bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (special rooms, treasure zoo).
 
 ### Noita
 **Genres:** roguelite, action, falling-sand physics.
@@ -213,7 +220,7 @@ genetic traits; gold buys permanent upgrades.
 **Genres:** classic roguelike, mobile.
 **How it works:** A 26-floor dive in five regions, built for phones; free and open source.
 **Defining:** Phone scale and small-screen UI; quick start; tap to move, long-press to inspect.
-**Cited in:** [phil-taste](reference/phil-taste.md), [roguelike-design](reference/roguelike-design.md), U DECISIONS (UI line), I-03.
+**Cited in:** [phil-taste](reference/phil-taste.md), [roguelike-design](reference/roguelike-design.md), U DECISIONS (UI line), I-03; bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (special rooms).
 
 ### Slay the Spire
 **Genres:** roguelike deckbuilder.

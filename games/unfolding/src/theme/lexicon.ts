@@ -1,5 +1,5 @@
 import type { PotionId } from '../rules/world-model.ts';
-import { POTION_WORDS } from './world-text.ts';
+import { POTION_WORDS, rareName } from './world-text.ts';
 import { BALANCE } from '../engine/balance.ts';
 import { DIAL } from '../rules/dials.ts';
 import { pct, times } from './numbers.ts';
@@ -222,7 +222,8 @@ export class Lexicon {
   }
 
   /** What an item is called in this world: by its genotype key when it has one. */
-  itemName(item: Pick<Item, 'name' | 'key'>): string {
+  itemName(item: Pick<Item, 'name' | 'key'> & { rare?: boolean }): string {
+    if (item.rare) return rareName(this.itemName({ ...item, rare: false }));
     const key = item.key;
     if (!key) return item.name;
     const [kind, i] = key.split(':');

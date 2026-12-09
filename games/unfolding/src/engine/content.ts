@@ -101,7 +101,7 @@ export function makeItem(kind: ItemKind, depth: number, g: GenCtx): Item {
       const i = pickArms(table, depth, rng);
       const def = table[i];
       const element = kind === 'weapon' && rng.chance(B.loot.elementalWeaponChance) ? pickElement(g.ctx.almanac, rng) : null;
-      return {
+      const item: Item = {
         ...base,
         key: `${kind}:${i}`,
         name: (kind === 'weapon' ? g.lex.premise.items.weapons : g.lex.premise.items.armors)[i],
@@ -111,8 +111,22 @@ export function makeItem(kind: ItemKind, depth: number, g: GenCtx): Item {
         dur: def.dur * B.durability.scale,
         maxDur: def.dur * B.durability.scale,
       };
+      // Bet 011: in a world of variables, now and then a piece is rare (an extra draw only there, and only while the chance is above 0).
+      if (g.ctx.model && B.rare.chance > 0 && rng.chance(B.rare.chance)) makeRare(item);
+      return item;
     }
   }
+}
+
+/** Bet 011: make a weapon or armour rare: better numbers, longer life, its own name. */
+export function makeRare(item: Item): Item {
+  if (item.rare || (item.kind !== 'weapon' && item.kind !== 'armor')) return item;
+  item.rare = true;
+  if (item.kind === 'weapon') item.atk = (item.atk ?? 0) + B.rare.atk;
+  else item.def = (item.def ?? 0) + B.rare.def;
+  item.dur *= B.rare.dur;
+  item.maxDur *= B.rare.dur;
+  return item;
 }
 
 export function makeMonster(kind: MonsterKind, depth: number, g: GenCtx, x: number, y: number): Monster {

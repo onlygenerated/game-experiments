@@ -21,6 +21,8 @@ import {
   lootFor,
   makeItem,
   makeMonster,
+  makeRare,
+  monsterKindFor,
   monsterCount,
   MONSTERS,
   populate,
@@ -36,13 +38,13 @@ import type { RuleHost } from '../rules/modules.ts';
 import { computeVisible, lineOfSight } from './fov.ts';
 import { applyCharacter, type CharacterId, type StyleId } from '../rules/characters.ts';
 import { hashSeed, Rng } from './rng.ts';
-import { T_FLOOR, T_UP, type FloorItem, type MonsterKind, type Rect, type Schism, type SpaceId, type TimeId, type Grave, type Item, type Monster, type Player, type Pos, type RuleId, type RunState, type Tone, type World } from './types.ts';
+import { T_FLOOR, T_UP, type FloorItem, type MonsterKind, type Rect, type Schism, type SpaceId, type TimeId, type Grave, type Item, type Monster, type Player, type Pos, type RuleId, type RunState, type SpecialKind, type SpecialRoom, type Tone, type World } from './types.ts';
 import { floorTypeAt, floorWeights, type FlagId } from '../rules/world-model.ts';
 import { heirName, openRulebook, rollHeart } from './world.ts';
 import { SPACE, SPACES, TIME, TIMES } from '../rules/axioms.ts';
 import { dial, isDialled, levelOf, rulebookRows, type Level } from '../rules/dials.ts';
 import { dialMessage, gauge } from '../theme/dials-text.ts';
-import { flagMessage, FLOOR_TYPE_WORDS, potionMessage, worldLines } from '../theme/world-text.ts';
+import { flagMessage, FLOOR_TYPE_WORDS, potionMessage, RARE_WORDS, SPECIAL_WORDS, worldLines } from '../theme/world-text.ts';
 
 export type Action =
   | { type: 'move'; dx: number; dy: number }
@@ -94,7 +96,11 @@ export type GameEvent =
   /** The player reached the Heart: the world's Age is over. */
   | { type: 'victory' }
   /** The player moved to another floor (either direction). */
-  | { type: 'floor'; depth: number };
+  | { type: 'floor'; depth: number }
+  /** Bet 011: the hero stepped into a special room for the first time. */
+  | { type: 'room'; kind: SpecialKind; depth: number }
+  /** Bet 011: a rare item came into sight for the first time. */
+  | { type: 'rare'; id: number; name: string; depth: number };
 
 export const INVENTORY_CAP = 12;
 
@@ -344,6 +350,26 @@ export class Game implements RuleHost {
     for (const i of this.visible) floor.explored[i] = 1;
     // Detection (bet 008): every monster's tile shows, without exploring it.
     if (player.detect) for (const m of this.run.monsters) this.visible.add(idx(floor, m.x, m.y));
+    // Bet 011: a rare item is news the first time it comes into sight.
+    for (const fi of this.run.items) {
+      if (!fi.item.rare || fi.item.spotted || !this.visible.has(idx(floor, fi.x, fi.y))) continue;
+      fi.item.spotted = true;
+      const name = this.lex.itemName(fi.item);
+      this.log(RARE_WORDS.seen.replace('{item}', name), 'good', true);
+      this.events.push({ type: 'rare', id: fi.item.id, name, depth: this.run.depth });
+    }
+  }
+
+  /** Bet 011: the special room the hero is standing in, if any. */
+  specialRoomHere(): SpecialRoom | null {
+    const s = this.run.floor.special;
+    const p = this.run.player;
+    return s && inRect(s.room, p.x, p.y) ? s : null;
+  }
+
+  /** Bet 011: rare items lying in sight right now. */
+  rareInSight(): FloorItem[] {
+    return this.run.items.filter((fi) => fi.item.rare && this.isVisible(fi.x, fi.y));
   }
 
   genCtx(tag: string | number): GenCtx {
@@ -386,6 +412,7 @@ export class Game implements RuleHost {
       this.placeSchism();
       if (this.has('commerce')) this.placeMerchant();
       if (this.flag('locked-stairs') && !run.floor.heart) this.placeKey();
+      this.placeSpecial();
       if (this.testing) this.arrangeForTesting(true);
     }
     arrive();
@@ -558,6 +585,13 @@ export class Game implements RuleHost {
       this.count('keysFound');
       this.log(flagMessage('keyFound'), 'good', true);
     }
+    const sp = floor.special;
+    if (sp && !sp.found && inRect(sp.room, p.x, p.y)) {
+      sp.found = true;
+      this.count('specialRooms');
+      this.log(SPECIAL_WORDS[sp.kind].found, 'rule', true);
+      this.events.push({ type: 'room', kind: sp.kind, depth: this.run.depth });
+    }
     const left: string[] = [];
     for (const fi of this.itemsHere()) {
       const counted = fi.item.kind === 'gold' || fi.item.kind === 'ammo';
@@ -707,6 +741,75 @@ export class Game implements RuleHost {
       if (!taken(x, y)) spots.push({ x, y });
     }
     f.key = spots.length ? rng.pick(spots) : null;
+  }
+
+  /**
+   * Bet 011: now and then a floor has a special room: a treasury, armoury,
+   * larder or den, filled on its own stream so the rest of the floor is
+   * unchanged. Only in a world of variables, from floor 2.
+   */
+  private placeSpecial() {
+    const run = this.run;
+    const f = run.floor;
+    f.special = null;
+    const model = this.world.model;
+    if (!model || run.depth < 2 || f.heart) return;
+    const g = this.genCtx('special');
+    const rng = g.rng;
+    if (!rng.chance(B.special.chance)) return;
+    const at = (p: Pos | null | undefined, r: Rect) => !!p && inRect(r, p.x, p.y);
+    const rooms = f.rooms.filter(
+      (r) =>
+        r.w * r.h >= 9 &&
+        !at(f.start, r) &&
+        !at(f.stairs, r) &&
+        !at(f.shrine?.pos, r) &&
+        !at(f.merchant?.pos, r) &&
+        !at(f.schism?.pos, r) &&
+        !at(f.key, r),
+    );
+    if (!rooms.length) return;
+    const room = rng.pick(rooms);
+    const kinds: Record<SpecialKind, number> = { ...B.special.kinds };
+    kinds[SETTING_FAVOURS[model.descriptors.setting]] *= 2;
+    const kind = rng.weighted(Object.entries(kinds).map(([k, w]) => [k as SpecialKind, w] as [SpecialKind, number]));
+    f.special = { kind, room, found: false };
+    const free: Pos[] = [];
+    for (let y = room.y; y < room.y + room.h; y++)
+      for (let x = room.x; x < room.x + room.w; x++) {
+        if (f.tiles[idx(f, x, y)] !== T_FLOOR) continue;
+        if (run.items.some((fi) => fi.x === x && fi.y === y) || run.monsters.some((m) => m.x === x && m.y === y)) continue;
+        free.push({ x, y });
+      }
+    rng.shuffle(free);
+    const put = (item: Item) => {
+      const p = free.pop();
+      if (p) run.items.push({ item, x: p.x, y: p.y });
+    };
+    const sleeper = (kind: MonsterKind) => {
+      const p = free.pop();
+      if (!p) return;
+      const m = makeMonster(kind, run.depth, g, p.x, p.y);
+      m.aware = false;
+      run.monsters.push(m);
+    };
+    const n = rng.int(B.special.hoard[0], B.special.hoard[1]);
+    const arms = (): Item => makeItem(rng.chance(0.5) ? 'weapon' : 'armor', run.depth, g);
+    if (kind === 'treasury') {
+      put(makeRare(arms()));
+      for (let i = 0; i < n; i++) put(makeItem('gold', run.depth, g));
+      const guards = rng.int(B.special.guards[0], B.special.guards[1]);
+      for (let i = 0; i < guards; i++) sleeper(monsterKindFor(run.depth, g));
+    } else if (kind === 'armoury') {
+      put(makeRare(arms()));
+      for (let i = 1; i < n; i++) put(arms());
+    } else if (kind === 'larder') {
+      for (let i = 0; i < n; i++) put(makeItem(i % 2 ? 'potion' : 'food', run.depth, g));
+    } else {
+      const foes = rng.int(B.special.denFoes[0], B.special.denFoes[1]);
+      for (let i = 0; i < foes; i++) sleeper(model.descriptors.family);
+      for (let i = 0; i < 2; i++) put(makeItem('gold', run.depth, g));
+    }
   }
 
   /** Hunted: the hunter comes down the stairs you took, as hurt as you left it. */
@@ -2164,4 +2267,11 @@ function layoutOpts(world: World, depth: number): LayoutOpts {
     type: world.model ? floorTypeAt(world.model, world.seed, depth) : undefined,
     heart: !!world.heart && depth === world.heart,
   };
+}
+
+/** Bet 011: the special room each Setting leans to (its weight doubles). */
+const SETTING_FAVOURS: Record<string, SpecialKind> = { caves: 'den', crypt: 'treasury', fortress: 'armoury', mines: 'treasury', sewers: 'larder' };
+
+function inRect(r: Rect, x: number, y: number): boolean {
+  return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
 }

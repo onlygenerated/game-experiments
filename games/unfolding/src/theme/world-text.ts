@@ -5,7 +5,7 @@
  * For the world card: `worldCard(model)` gives every row with its words and
  * numbers, in display order. Modifiers are plain numbers (DECISIONS 2026-12-08).
  */
-import type { MonsterKind } from '../engine/types.ts';
+import type { MonsterKind, SpecialKind } from '../engine/types.ts';
 import {
   SCALE_EFFECT,
   worldSheet,
@@ -116,6 +116,20 @@ export const FLAG_MESSAGES = {
 
 export function flagMessage(id: keyof typeof FLAG_MESSAGES, vars: Record<string, string> = {}): string {
   return FLAG_MESSAGES[id].replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+}
+
+/** Bet 011: special rooms and rare items. */
+export const SPECIAL_WORDS: Record<SpecialKind, { name: string; found: string }> = {
+  treasury: { name: 'Treasury', found: 'A treasury: gold and a rare piece, and something guarding them.' },
+  armoury: { name: 'Armoury', found: 'An armoury: racks of weapons and armour.' },
+  larder: { name: 'Larder', found: 'A larder: food and potions, left behind.' },
+  den: { name: 'Den', found: 'A den: monsters asleep on a hoard of gold.' },
+};
+
+export const RARE_WORDS = { prefix: 'Masterwork', seen: 'Something rare catches the light: {item}.' } as const;
+
+export function rareName(name: string): string {
+  return `${RARE_WORDS.prefix} ${name.charAt(0).toLowerCase()}${name.slice(1)}`;
 }
 
 export function potionMessage(id: keyof typeof POTION_MESSAGES, n = 0): string {

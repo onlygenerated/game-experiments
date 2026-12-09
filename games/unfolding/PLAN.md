@@ -25,6 +25,7 @@ and [phil-taste](../../docs/reference/phil-taste.md). Mobile first. Last scored 
 | 007 | [Alerts: when a live world calls you](bets/007-alerts.md) | UI | Building: per-world Pause/Flag alerts (low health, shop, level-up, shrine), Alerts setup screen, Edit setup, defaults in Options |
 | 008 | [World variables](bets/008-world-variables.md) | mechanics, UI | Played: first time Phil felt like playing; loves Maze. Keep suggested; next: [I-07 floor types by floor](IDEAS.md) |
 | 009 | [Floor types that vary by floor](bets/009-floor-types.md) | mechanics, UI | Building: six floor types, each floor rolls its own from world odds (slice 1 built); UI: floor mix on the card |
+| 011 | [Special rooms and rare items](bets/011-special-rooms-and-rare-items.md) | mechanics, UI | Building: treasury, armoury, larder, den; Masterwork gear (slice 1 built); UI: Special room and Rare item alerts |
 
 ## Next up (ranked; Phil reorders)
 
