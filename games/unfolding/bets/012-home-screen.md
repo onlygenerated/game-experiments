@@ -1,5 +1,5 @@
 # 012 Home screen: what needs me right now?
-Status: Open · Stream: UI · Opened 2026-12-09
+Status: Keep · Stream: UI · Opened 2026-12-09
 Draws on: [phil-taste](../../../docs/reference/phil-taste.md) (Shattered Pixel Dungeon's quick start). Grows from the proposal
 "Unfolding: start and home screens from the ground up"
 (https://claude.ai/artifact/75YqHMEJ5e6pq3gxMJtWvK), which Phil asked to build on 2026-12-09.
@@ -42,6 +42,7 @@ and does making a new world feel like a reveal rather than a form?
 - **Fallout Shelter.** Many small live scenes on one screen, each glanceable.
 
 ## Results
+- Phil (2026-12-09): "12 is keep."
 - Slice 1 (quick fixes): built.
 - Slice 2 (compact rows and world page): built. A row is about 80 px on a phone (name, status pill,
   Setting · Ruling family · commonest floor type, flags and the two furthest scales, hero in a
