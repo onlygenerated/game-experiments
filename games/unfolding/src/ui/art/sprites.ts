@@ -1094,3 +1094,30 @@ export function drawRareSparkle(ctx: Ctx, cx: number, cy: number, c: number, col
   ctx.closePath();
   ctx.fill();
 }
+
+/** Bet 014: the quest relic, a gold chalice in a soft halo. */
+export function drawRelic(ctx: Ctx, cx: number, cy: number, c: number, color: string, t: number, still: boolean) {
+  const pulse = still ? 1 : 0.75 + 0.25 * Math.sin(t * 2.5);
+  ctx.fillStyle = alpha(color, 0.22 * pulse);
+  ctx.beginPath();
+  ctx.arc(cx, cy, c * 0.46, 0, TAU);
+  ctx.fill();
+  const w = c * 0.44;
+  const top = cy - c * 0.3;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  // Cup
+  ctx.moveTo(cx - w / 2, top);
+  ctx.lineTo(cx + w / 2, top);
+  ctx.quadraticCurveTo(cx + w / 2, cy + c * 0.05, cx, cy + c * 0.07);
+  ctx.quadraticCurveTo(cx - w / 2, cy + c * 0.05, cx - w / 2, top);
+  ctx.fill();
+  // Stem and foot
+  ctx.fillRect(cx - c * 0.04, cy + c * 0.05, c * 0.08, c * 0.16);
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + c * 0.24, c * 0.17, c * 0.06, 0, 0, TAU);
+  ctx.fill();
+  // A glint
+  ctx.fillStyle = alpha('#ffffff', 0.7 * pulse);
+  ctx.fillRect(cx - w / 4, top + c * 0.05, c * 0.05, c * 0.12);
+}

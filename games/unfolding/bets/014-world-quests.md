@@ -56,6 +56,12 @@ to worlds (the north star) matter more, and gives each run a clear finish line.
   `questLine(goal, questTarget(seed, goal, family), world.heart)`), a quest chip on the map,
   draw the relic on the map and mini map, draw the Warden like a boss with its name, a "Quest"
   alert (Pause/Flag) on `quest` near/seen, and the end screen wording for a quest win.
+- **Slice 2 (UI):** the quest shows as a gold line on the world card (World setup, world page)
+  and on each home row; a top-bar chip ("⚑ Slay … · floor 12"), lit on the quest's floor (on a
+  phone only there); the relic drawn as a gold chalice on the map and mini map once seen; the
+  Warden wears the boss crown; the win screen says what was done ("♛ Ines slew Gnawbone, the
+  Rat King") and a live tile's last line does too; a **Quest** alert (Pause in Hands-on and
+  Balanced, Flag in Hands-off) on reaching the quest's floor and on first sight of the relic.
 - **AI:** the explorer always fights the Warden (Speed potion as it closes in), walks to the
   relic once the floor is explored, and never runs for a quest floor's stairs.
 - Bot probe (`npx vite-node tools/quest-probe.ts 30`, 30 worlds per Goal, full runs):

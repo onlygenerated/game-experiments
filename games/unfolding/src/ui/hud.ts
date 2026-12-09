@@ -237,13 +237,21 @@ export function spellsHTML(game: Game, isNew: boolean, keys: boolean): string {
   return spell('cleave', CLEAVE_COST, adjacent, 'Z') + spell('mend', MEND_COST, hurt, 'X');
 }
 
+/** Bet 014: the world's quest as a chip in the top bar ("⚑ Slay Gnawbone, the Rat King · floor 12"), lit on its floor. */
+function questChipHTML(game: Game): string {
+  if (!game.world.model || !game.world.heart) return '';
+  const q = game.quest();
+  const here = game.questFloor(game.run.depth);
+  return `<span class="tb-quest${here ? ' here' : ''}" title="${esc(q.line)}">⚑ ${esc(q.short)}</span>`;
+}
+
 export function topbarHTML(game: Game, look: boolean): string {
   const run = game.run;
   const L = game.lex;
   return `<span class="brand">Unfolding</span>
     <span class="tb-world">${esc(game.world.name)}</span>
     <span class="tb-heir">${esc(run.player.name)}</span>
-    <span class="tb-depth">${esc(L.t('hud.depth', { n: run.depth }))}${floorNameHTML(game)}</span>${game.testing ? '<span class="tb-testing" title="Testing mode is on (Options)">Testing</span>' : ''}
+    <span class="tb-depth">${esc(L.t('hud.depth', { n: run.depth }))}${floorNameHTML(game)}</span>${questChipHTML(game)}${game.testing ? '<span class="tb-testing" title="Testing mode is on (Options)">Testing</span>' : ''}
     ${game.has('peril') ? `<span data-cmd="stats" role="button" tabindex="0" class="tb-hp${run.player.hp <= game.stats.maxHp / 3 ? ' low' : ''}"><span class="tb-heart" aria-hidden="true"></span><span class="tb-hp-text">${esc(L.t('hud.hpOf', { n: Math.max(0, run.player.hp), max: game.stats.maxHp }))}</span><span class="tb-hp-bar" aria-hidden="true"><span style="width:${Math.max(0, Math.min(100, (run.player.hp / game.stats.maxHp) * 100)).toFixed(0)}%"></span></span></span>` : ''}
     ${game.stats.maxMana > 0 ? `<span data-cmd="stats" role="button" tabindex="0" class="tb-mana" title="${esc(L.t('hud.mana'))}" aria-label="${esc(L.t('hud.mana'))}">${game.run.player.mana}/${game.stats.maxMana}</span>` : ''}
     <span class="spacer"></span>

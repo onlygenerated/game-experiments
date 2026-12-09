@@ -26,7 +26,7 @@ import { endLine, ManyWorlds, MAX_LANES, worldState, type Lane, type WorldState 
 import { WatchStats } from './watch-stats.ts';
 import { drawMini, MINI_H, MINI_W } from './mini-view.ts';
 import type { App } from './app.ts';
-import { worldLineHTML, worldPartHTML } from './world-view.ts';
+import { questOf, worldLineHTML, worldPartHTML } from './world-view.ts';
 import { ALERT_IDS, ALERT_PRESETS, HP_STEPS, type AlertId, type AlertResponse, type Alerts } from './alerts.ts';
 import { openingStep, type SetupMode } from './opening.ts';
 
@@ -766,7 +766,7 @@ function heroPartHTML(w: World, p: Player | null, style: StyleId | undefined): s
 /** World details and hero details, side by side (stacked on a phone). */
 function twoPartsHTML(w: World, p: Player | null, style: StyleId | undefined, plain: boolean): string {
   return `<div class="dl-parts">
-      ${w.model ? worldPartHTML(w.model) : `<div class="dl-world"><span class="dl-label">World</span>${ruleStripHTML(w, plain)}</div>`}
+      ${w.model ? worldPartHTML(w.model, questOf(w)) : `<div class="dl-world"><span class="dl-label">World</span>${ruleStripHTML(w, plain)}</div>`}
       ${heroPartHTML(w, p, style)}
     </div>`;
 }
@@ -831,6 +831,7 @@ function rowHTML(w: World, state: WorldState, lane: Lane | undefined, p: Player 
   return `<li class="dash-row compact" data-world-id="${w.id}" data-state="${live ? 'pinned' : state}" data-cmd="dash-world" data-world="${w.id}" role="button" tabindex="0" aria-label="Open ${esc(w.name)}">
       <div class="dl-top"><h3>${esc(w.name)}</h3><span class="dl-pill ${live ? 'live' : state}">${esc(statusWords(w, state, lane, depth))}</span></div>
       <div class="dl-line">${w.model ? worldLineHTML(w.model) : '<span class="wl-words muted">Old-style world</span>'}</div>
+      ${w.model ? `<div class="dl-quest small">⚑ ${esc(questOf(w, true))}</div>` : ''}
       <div class="dl-heroline muted small">${heroLine(p)}</div>
     </li>`;
 }

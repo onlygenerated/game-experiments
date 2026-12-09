@@ -233,3 +233,6 @@
 /* Bet 013: Highlights pace on a live tile. */
 .dc-pace { grid-column: 1 / -1; font-size: 0.75rem; color: var(--muted); }
 .dc-pace.hot { color: var(--gold); }
+/* Bet 014: the quest on the world card and on a row. */
+.wv-quest { margin: 6px 0 2px; padding: 6px 10px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent); color: var(--gold); font-weight: 600; }
+.dl-quest { color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -11,7 +11,7 @@ function setup() {
 }
 
 function only(on: Partial<Alerts['on']>, hpPct = 0.25): Alerts {
-  return { on: { lowhp: 'off', levelup: 'off', shrine: 'off', shop: 'off', boss: 'off', room: 'off', rare: 'off', ...on }, hpPct };
+  return { on: { lowhp: 'off', levelup: 'off', shrine: 'off', shop: 'off', boss: 'off', room: 'off', rare: 'off', quest: 'off', ...on }, hpPct };
 }
 
 function hero(many: ManyWorlds, seed: number) {
@@ -144,5 +144,26 @@ describe('alert presets (Phil, 2026-12-09)', () => {
     // Hands-off keeps a world running: nothing but very low health pauses it.
     const off = ALERT_PRESETS.find((p) => p.id === 'handsoff')!.alerts;
     expect(Object.entries(off.on).filter(([, r]) => r === 'pause').map(([id]) => id)).toEqual(['lowhp']);
+  });
+});
+
+describe('quest alert (bet 014)', () => {
+  it('calls once on reaching the quest floor and once when the relic comes into sight', () => {
+    const { many } = setup();
+    const id = many.create(5, { almanac: 'goal:relic' }).id;
+    many.quickHero(id);
+    const g = many.pin(id)!.game;
+    const a = only({ quest: 'pause' });
+    const memo = newMemo();
+    expect(checkAlerts(g, a, memo)).toBe(null);
+    g.run.depth = g.world.heart!;
+    const hit = checkAlerts(g, a, memo);
+    expect(hit?.id).toBe('quest');
+    expect(hit?.detail).toMatch(/^the quest floor: Recover /);
+    expect(checkAlerts(g, a, memo)).toBe(null);
+    g.run.floor.relic = { x: 1, y: 1 };
+    g.run.floor.relicSeen = true;
+    expect(checkAlerts(g, a, memo)?.detail).toMatch(/^the relic in sight: /);
+    expect(checkAlerts(g, a, memo)).toBe(null);
   });
 });

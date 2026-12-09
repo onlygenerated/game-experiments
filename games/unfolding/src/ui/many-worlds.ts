@@ -105,7 +105,9 @@ export function laneOrders(game: Game): Orders {
 /** How a finished run ended, in a line. */
 export function endLine(game: Game): string {
   const run = game.run;
-  return run.won ? `${run.player.name} reached the Heart.` : `${run.player.name} fell on depth ${run.depth}: ${(run.cause ?? 'the run ended').replace(/ on depth \d+$/, '')}.`;
+  // Bet 014: a quest win says what was done ("Ines slew Gnawbone, the Rat King on floor 12.").
+  if (run.won && game.world.model && game.quest().goal !== 'bottom' && run.cause) return `${run.player.name} ${run.cause}.`;
+  return run.won ? `${run.player.name} reached the bottom.` : `${run.player.name} fell on depth ${run.depth}: ${(run.cause ?? 'the run ended').replace(/ on depth \d+$/, '')}.`;
 }
 
 export class ManyWorlds {

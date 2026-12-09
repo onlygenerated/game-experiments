@@ -129,6 +129,7 @@ try {
     await shot(page, `${vp.name}-1e1-home-row`);
     await page.click('.dash-row[data-state="ready"]');
     ok(`${vp.name}: tapping the row opens its page, ready to play or go live`, (await page.isVisible('.world-page [data-cmd="dash-play"]')) && (await page.isVisible('.world-page [data-cmd="dash-golive"]')));
+    ok(`${vp.name}: the row and the page show the world's quest`, /floor \d+/.test((await page.textContent('.dash-row .dl-quest')) ?? '') && /Goal: /.test((await page.textContent('.world-page .wv-quest')) ?? ''));
     ok(`${vp.name}: the page shows the world's four descriptors and the hero's stats`, (await page.locator('.world-page .wv-desc > div').count()) === 4 && /Lamplighter/.test((await page.textContent('.world-page .dl-hero')) ?? ''));
     await page.click('.world-page .wv-more summary');
     ok(`${vp.name}: the arrow opens all twelve scales`, (await page.locator('.world-page .wv-scale').count()) === 12);
