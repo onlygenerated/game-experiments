@@ -5,7 +5,6 @@ import { UNKNOWN_POTION_DOES } from '../copy/potion-looks.ts';
 import { enchantDoes } from '../copy/enchant-text.ts';
 import { GIFT_WORDS } from '../copy/gate-text.ts';
 import { READ_LABEL, SCROLL_WORDS, UNKNOWN_SCROLL_DOES } from '../copy/scrolls-text.ts';
-import { WATCH_KEYS_HELP } from '../copy/watch-keys-text.ts';
 import { itemLabel } from '../engine/content.ts';
 import type { TileInfo } from './describe.ts';
 import { aboutWorldHTML } from './world-view.ts';
@@ -18,6 +17,7 @@ import { aims, MEANS, type HarmId } from '../rules/harm.ts';
 import { driftLeft, tideLeft } from '../rules/axioms.ts';
 import { OPTIONS_SCREEN } from '../copy/options-text.ts';
 import { CHARACTER_WORDS, heroTitle } from '../copy/characters-text.ts';
+import { WATCH_KEYS_HELP } from '../copy/watch-keys-text.ts';
 import {
   alt,
   derive,
