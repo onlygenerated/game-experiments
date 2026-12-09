@@ -2,7 +2,7 @@
  * Bet 015: the words for scrolls. Log lines are second person ("you"); the log retells them
  * about the character when the AI plays (copy/voice.ts).
  */
-import { scrollIdOf, SCROLLS, type ScrollId } from '../engine/scrolls.ts';
+import { SCROLLS, type ScrollId } from '../engine/scrolls.ts';
 import type { Lexicon } from './lexicon.ts';
 
 const S = SCROLLS;
@@ -58,19 +58,13 @@ export function unknownScrollName(label: string): string {
 export const UNKNOWN_SCROLL_DOES = 'Unknown: read it to find out';
 
 /**
- * One game's lexicon with its world's scroll knowledge: unread kinds go by their label, and
- * have no gloss (which would give the real name away). Everything else is the world's own.
+ * One game's lexicon with its world's knowledge (I-09): an item kind the hero hasn't learned
+ * goes by `hidden(item)` (a scroll's label, a potion's look) and has no gloss, which would
+ * give the real name away. Everything else is the world's own words.
  */
-export function withScrollNames(lex: Lexicon, isKnown: (id: ScrollId) => boolean, labels: Record<ScrollId, string>): Lexicon {
+export function withHiddenNames(lex: Lexicon, hidden: (item: { key?: string }) => string | null): Lexicon {
   const l = Object.create(lex) as Lexicon;
-  const unknown = (item: { key?: string }) => {
-    const id = scrollIdOf(item);
-    return id && !isKnown(id) ? id : null;
-  };
-  l.itemName = (item) => {
-    const id = unknown(item);
-    return id ? unknownScrollName(labels[id]) : lex.itemName(item);
-  };
-  l.itemGloss = (item) => (unknown(item) ? null : lex.itemGloss(item));
+  l.itemName = (item) => hidden(item) ?? lex.itemName(item);
+  l.itemGloss = (item) => (hidden(item) ? null : lex.itemGloss(item));
   return l;
 }

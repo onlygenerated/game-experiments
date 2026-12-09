@@ -291,7 +291,7 @@ promoted.
   - Brogue — unknown potions and scrolls; the game shows how many of each kind remain, so you
     can reason about what's left ([RogueBasin](https://www.roguebasin.com/index.php/Brogue)).
 - **Streams:** mechanics (per-world appearances, known set), UI (unknown names, notes).
-- **Status:** scrolls done in bet [015](bets/015-scrolls.md) slice 2 (2026-12-09); potions still labelled.
+- **Status:** done in bet [015](bets/015-scrolls.md): scrolls (slice 2) and potions (slice 3), 2026-12-09.
 
 ## I-10 World goals and side quests
 *Added 2026-12-08 (grooming).*

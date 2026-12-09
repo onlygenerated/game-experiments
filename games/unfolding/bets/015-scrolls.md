@@ -17,6 +17,8 @@ adds small stories to a run.
 - **Brogue, unknown scrolls.** Scrolls are "entitled" with random words until read, and the
   item list shows which kinds you have yet to find, so you can reason about what's left.
   https://www.roguebasin.com/index.php/Brogue
+- **NetHack, potion appearances.** Potion looks ("bubbly", "murky", "ruby") are shuffled every
+  game and learned by drinking, price or identify. https://nethackwiki.com/wiki/Potion
 - **Shattered Pixel Dungeon, rune names.** Unknown scrolls carry a rune name (KAUNAN, SOWILO)
   shuffled every run.
 - **NetHack, scrolls.** Read-once items with shuffled appearances. The commonest are identify,
@@ -57,6 +59,15 @@ adds small stories to a run.
   and what it does. Unread ones show "Unknown: read it to find out" and no gloss. The AI tries
   an unread scroll in any quiet moment, and gambles on one when hurt, out of healing and
   cornered.
+- **Slice 3, unknown potions** (finishes I-09): in a world of variables, an untried potion
+  type goes by its look, `Fizzing amber potion`, shuffled per world from 12 looks
+  (`POTION_LOOKS`). Drinking one names the type for the whole world (`world.potionsKnown`);
+  Speed, Detection and Experience say "That was a Potion of Speed." after their effect. The
+  plain potion of older worlds is always known. The pack shows what a known type does, and
+  "Unknown: drink it to find out" before. The AI only counts potions it knows (healing for
+  bosses and fleeing), tries an untried one in a quiet moment once hurt, and gambles on one
+  when low with no known healing. Bot cost: 20 worlds, 3,000 actions each, average depth 9.5
+  with every type known against 9.3 unknown, deaths 0 against 1.
 - Bot numbers (6 worlds, 2,500 actions each, about 9 floors): 4 to 9 scrolls found per run,
   3 to 4 read.
 
