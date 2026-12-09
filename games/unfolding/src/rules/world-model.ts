@@ -1,8 +1,8 @@
 /**
  * World variables (bet 008): what a world is made of, rolled from its seed.
  *
- *   Descriptors: Setting, Ruling family, Layout (and Goal, fixed for now). You
- *     could guess them the moment a run starts; the first three tilt the scales.
+ *   Descriptors: Setting, Ruling family, Layout and Goal (bet 014). You could
+ *     guess them the moment a run starts; the first three tilt the scales.
  *   Scales: twelve numbers from 0 to 100, each rolled around 50 plus the
  *     descriptors' tilts. 50 is today's game exactly (the golden tests hold).
  *   Shares: how the monster mix and the potion mix split, 0–100 each.
@@ -44,7 +44,8 @@ export type SettingId = (typeof SETTING_IDS)[number];
 export const FLOOR_TYPE_IDS = ['rooms', 'caverns', 'maze', 'hall', 'warrens', 'ruins'] as const;
 export type FloorTypeId = (typeof FLOOR_TYPE_IDS)[number];
 
-export const GOAL_IDS = ['bottom'] as const;
+/** World quests (bet 014): reach the bottom (the Heart), slay the Warden, or recover the relic. */
+export const GOAL_IDS = ['bottom', 'slay', 'relic'] as const;
 export type GoalId = (typeof GOAL_IDS)[number];
 
 export const FLAG_IDS = ['hunted', 'locked-stairs'] as const;
@@ -145,7 +146,8 @@ export function rollModel(seed: number): WorldModel {
   const descriptors: Descriptors = {
     setting: rng.pick([...SETTING_IDS]),
     family: rng.pick([...FAMILY_IDS]),
-    goal: 'bottom',
+    // The Goal rolls on a stream of its own, so the scales below roll as they always have.
+    goal: rollGoal(seed),
   };
   const roll = (key: TiltKey) => {
     const centre = centreOf(descriptors, key);
@@ -168,8 +170,15 @@ export function rollModel(seed: number): WorldModel {
   return m;
 }
 
+/** A world's Goal (bet 014), from its seed alone. */
+export function rollGoal(seed: number): GoalId {
+  const rng = new Rng(hashSeed(seed, 'goal'));
+  const w = BALANCE.quests.goals;
+  return rng.weighted(GOAL_IDS.map((g) => [g, w[g]] as [GoalId, number]));
+}
+
 /**
- * Overrides for testing, as `light:10,density:90,setting:crypt,family:goblin,
+ * Overrides for testing, as `light:10,density:90,setting:crypt,family:goblin,goal:relic,
  * potion:speed:80,family:bat:70`. Unknown names are ignored, so the same
  * string can carry almanac overrides too.
  */
@@ -189,6 +198,7 @@ export function withModelOverrides(m: WorldModel, s: string | null | undefined):
       if (bits.length === 2) out.descriptors.family = a as MonsterKind;
       else if (num(b) !== null) out.families[a as MonsterKind] = num(b)!;
     } else if (k === 'potion' && (POTION_IDS as readonly string[]).includes(a) && num(b) !== null) out.potions[a as PotionId] = num(b)!;
+    else if (k === 'goal' && (GOAL_IDS as readonly string[]).includes(a)) out.descriptors.goal = a as GoalId;
     else if (k === 'flag' && (FLAG_IDS as readonly string[]).includes(a) && !out.flags.includes(a as FlagId)) out.flags.push(a as FlagId);
   }
   return out;

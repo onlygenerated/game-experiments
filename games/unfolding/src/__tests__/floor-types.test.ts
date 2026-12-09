@@ -42,7 +42,7 @@ describe('floor types that vary by floor (I-07)', () => {
   });
 
   it('a run changes shape as you descend, and the log names each new shape', () => {
-    const g = Game.start(createWorld(3, { almanac: 'floor:rooms:50,floor:maze:50,floor:hall:50,floor:caverns:0,floor:warrens:0,floor:ruins:0' }), true);
+    const g = Game.start(createWorld(3, { almanac: 'floor:rooms:50,floor:maze:50,floor:hall:50,floor:caverns:0,floor:warrens:0,floor:ruins:0,goal:bottom' }), true);
     const rng = new Rng(3);
     const types = new Set<string>();
     for (let i = 0; i < 8000 && !g.run.over && g.run.depth < 7; i++) {

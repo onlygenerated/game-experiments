@@ -22,7 +22,7 @@ and watching (or steering) how it turns out.
    themselves live while you watch one, play another, or do anything else.
 4. **The AI plays, you can take over.** Every world is played by the AI under the behaviour you
    set; any move of yours takes control, and Watch hands it back.
-5. **One hero per world.** When the hero falls or reaches the Heart, that world's story is over.
+5. **One hero per world.** When the hero falls or wins the world's quest, that world's story is over.
 
 ---
 
@@ -88,15 +88,17 @@ whether it helps depends on the character and the gear. Numbers per level are in
 durability, element, STR/AGI/VIT…); only rules that are on read them.
 
 **Floors.** Layouts are a pure function of world seed and depth. Every floor below the first
-has stairs up; floors you leave are remembered for the rest of the run. The **Heart** sits on a
-floor rolled between 10 and 20; reaching it wins the world.
+has stairs up; floors you leave are remembered for the rest of the run. Each world's **Goal**
+(bet 014) sets its last floor and how it is won: *Reach the bottom* (the Heart, on a floor
+rolled between 10 and 20), *Slay the Warden* (a named boss by the last stairs, floor 8 to 14)
+or *Recover the relic* (a named relic, guarded, far from the stairs, floor 6 to 12).
 
 ## 5. Core loop
 
 ```
 create a world → read its rulebook → pick a character and behaviour
       → the AI explores, fights, loots and descends (you can take over any time)
-      → it pauses for your calls → the hero falls or reaches the Heart: the world is over
+      → it pauses for your calls → the hero falls or wins the quest: the world is over
 ```
 
 ---

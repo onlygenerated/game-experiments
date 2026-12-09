@@ -12,6 +12,7 @@ import {
   almanacOf,
   centreOf,
   FAMILY_IDS,
+  GOAL_IDS,
   neutralModel,
   POTION_IDS,
   rollModel,
@@ -45,7 +46,7 @@ describe('world variables (bet 008)', () => {
         expect(v).toBeGreaterThanOrEqual(0);
         expect(v).toBeLessThanOrEqual(100);
       }
-      expect(m.descriptors.goal).toBe('bottom');
+      expect(GOAL_IDS).toContain(m.descriptors.goal);
       expect(m.flags.length).toBeLessThanOrEqual(1);
     }
     expect(seen.size).toBe(5);

@@ -66,6 +66,20 @@ export const BALANCE = {
    * arms made `dropDepth` floors deeper. Only worlds of variables (bet 008) have bosses.
    */
   bosses: { every: 5, depth: 3, hp: 3, atk: 1, xp: 6, dropDepth: 2 },
+  /**
+   * World quests (bet 014): each world of variables rolls a Goal. `goals`: odds by weight.
+   * `depth`: the quest floor (the world's last floor, its Heart), inclusive, by goal;
+   * 'bottom' keeps `heart.depth`. Slay: the Warden is a boss with HP ×`warden.hp`,
+   * attack +`warden.atk`, XP ×`warden.xp` (instead of the boss numbers). Relic: it lies far
+   * from the stairs (at least `relic.far` of the floor's longest walk away), with
+   * `relic.guards` sleeping foes of the Ruling family made `relic.guardDepth` floors deeper.
+   */
+  quests: {
+    goals: { bottom: 1, slay: 1, relic: 1 },
+    depth: { slay: [8, 14] as [number, number], relic: [6, 12] as [number, number] },
+    warden: { hp: 4, atk: 2, xp: 10 },
+    relic: { far: 0.5, guards: [2, 3] as [number, number], guardDepth: 1 },
+  },
   /** Bet 008 flags. */
   flags: {
     /** Chance a new world has each flag (at most one per world). */

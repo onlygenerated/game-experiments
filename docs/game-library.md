@@ -9,6 +9,13 @@ Alphabetical. U = Unfolding.
 
 ---
 
+### Angband
+**Genres:** classic roguelike.
+**How it works:** Descend 100 dungeon levels below a town; the game is won by killing Morgoth
+on level 100, after Sauron on level 99.
+**Defining:** A town to return to; levels regenerate every visit; named uniques from Tolkien.
+**Cited in:** U bet [014](../games/unfolding/bets/014-world-quests.md) (a named foe as the goal).
+
 ### Balatro
 **Genres:** roguelike deckbuilder, poker.
 **How it works:** Play poker hands to beat a score target each round; between rounds buy Jokers
@@ -23,7 +30,7 @@ hit on mobile.
 enchant scrolls and found items.
 **Defining:** Clean, readable design; terrain and gas that interact; floors that mix rooms,
 caves and lakes.
-**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03; I-08, I-09; bet [010](../games/unfolding/bets/010-bosses.md) (horde leaders).
+**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03; I-08, I-09; bet [010](../games/unfolding/bets/010-bosses.md) (horde leaders); bet [014](../games/unfolding/bets/014-world-quests.md) (fetch the Amulet and return)
 
 ### Cataclysm: Dark Days Ahead
 **Genres:** survival roguelike, open world.
@@ -37,7 +44,7 @@ density and how fast monsters evolve.
 **How it works:** An open world of mutants and ruins, part handmade, part generated, with deep
 character building.
 **Defining:** Physical and mental mutations; simulated factions and liquids; long, deep runs.
-**Cited in:** [roguelike-design](reference/roguelike-design.md) (desktop reference); I-10.
+**Cited in:** [roguelike-design](reference/roguelike-design.md) (desktop reference); I-10; bet [014](../games/unfolding/bets/014-world-quests.md) (via I-10)
 
 ### Civilization VI
 **Genres:** 4X, turn-based strategy.
@@ -74,6 +81,14 @@ manage their stress and quirks back in town.
 for future runs.
 **Defining:** Tight combat; unlocks widen the item pool rather than raise raw power.
 **Cited in:** [roguelike-design](reference/roguelike-design.md).
+
+### Diablo
+**Genres:** action RPG, dungeon crawler.
+**How it works:** Clear 16 levels under the town of Tristram to kill Diablo, with quests met
+along the way.
+**Defining:** Each single-player game uses only some of its quests, picked from groups, so
+games differ in what they ask of you.
+**Cited in:** U bet [014](../games/unfolding/bets/014-world-quests.md) (random quests per game).
 
 ### Diablo II
 **Genres:** action RPG, loot.
@@ -116,7 +131,7 @@ controlling follow their tactics.
 win by bringing back the Orb of Zot. Free and open source; playable in a browser.
 **Defining:** Species/background aptitudes; branches with their own layouts (caves, a maze);
 gods with followers; a WebTiles lobby where anyone can watch live games.
-**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), I-01, I-02, I-03, I-05, I-06 (`explore_stop`); bet [006](../games/unfolding/bets/006-many-worlds-at-once.md), bet [007](../games/unfolding/bets/007-alerts.md) (explore_stop); bet [008](../games/unfolding/bets/008-world-variables.md) (themed branches); I-07 (weighted layout builders); bet [009](../games/unfolding/bets/009-floor-types.md); I-08 (throwing); bet [010](../games/unfolding/bets/010-bosses.md) (uniques).; bet [013](../games/unfolding/bets/013-highlights-speed.md) (auto-explore stops when a monster comes into view)
+**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), I-01, I-02, I-03, I-05, I-06 (`explore_stop`); bet [006](../games/unfolding/bets/006-many-worlds-at-once.md), bet [007](../games/unfolding/bets/007-alerts.md) (explore_stop); bet [008](../games/unfolding/bets/008-world-variables.md) (themed branches); I-07 (weighted layout builders); bet [009](../games/unfolding/bets/009-floor-types.md); I-08 (throwing); bet [010](../games/unfolding/bets/010-bosses.md) (uniques).; bet [013](../games/unfolding/bets/013-highlights-speed.md) (auto-explore stops when a monster comes into view); bet [014](../games/unfolding/bets/014-world-quests.md) (runes and the Orb)
 
 ### Dwarf Fortress
 **Genres:** colony simulation, roguelike (adventure mode).
@@ -186,7 +201,7 @@ closed.
 interacts with everything.
 **Defining:** Enormous depth of interactions; the player's knowledge is the progression; its
 deepest region, Gehennom, is mostly mazes.
-**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03; bet [008](../games/unfolding/bets/008-world-variables.md) (potion types); bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (special rooms, treasure zoo); I-09; bet [010](../games/unfolding/bets/010-bosses.md) (Medusa guards the way down).
+**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03; bet [008](../games/unfolding/bets/008-world-variables.md) (potion types); bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (special rooms, treasure zoo); I-09; bet [010](../games/unfolding/bets/010-bosses.md) (Medusa guards the way down); bet [014](../games/unfolding/bets/014-world-quests.md) (the Amulet as the goal)
 
 ### Noita
 **Genres:** roguelite, action, falling-sand physics.
@@ -216,13 +231,20 @@ hero is directly controlled in battle.
 from: a 26-floor dive in five regions.
 **Defining:** Phone-first design; per-floor special terrain (Chasm, Flooded, Vegetation) rolled
 by chance.
-**Cited in:** U I-07; bet [009](../games/unfolding/bets/009-floor-types.md); bet [010](../games/unfolding/bets/010-bosses.md) (boss every 5th floor).
+**Cited in:** U I-07; bet [009](../games/unfolding/bets/009-floor-types.md); bet [010](../games/unfolding/bets/010-bosses.md) (boss every 5th floor); bet [014](../games/unfolding/bets/014-world-quests.md) (quest-givers, via I-10)
 
 ### Pokémon Mystery Dungeon
 **Genres:** roguelike, monster collecting.
 **How it works:** Turn-based dungeon crawls as a Pokémon; you lead, partners follow on AI.
 **Defining:** A friendly roguelike with a party; partner tactics settings.
 **Cited in:** U I-02.
+
+### Rogue
+**Genres:** classic roguelike (the one the genre is named after).
+**How it works:** Fetch the Amulet of Yendor from the deepest level of a random dungeon and
+climb back to the surface with it.
+**Defining:** Random levels, permadeath, turn-based ASCII map.
+**Cited in:** U bet [014](../games/unfolding/bets/014-world-quests.md) (the relic quest and the climb back).
 
 ### Rogue Legacy
 **Genres:** roguelite, action platformer.

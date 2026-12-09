@@ -8,7 +8,7 @@ import type { PremiseId } from '../theme/premise.ts';
 import type { Genome, RuleId, RunState, SpaceId, TimeId, World } from './types.ts';
 import { NEUTRAL, parseAlmanac, rollAlmanac, rollRulebook, withOverrides, type Almanac } from './almanac.ts';
 import { isDialled } from '../rules/dials.ts';
-import { almanacOf, FLOOR_TYPE_IDS, rollModel, withModelOverrides, type FloorTypeId, type WorldModel } from '../rules/world-model.ts';
+import { almanacOf, FLOOR_TYPE_IDS, rollModel, withModelOverrides, type FloorTypeId, type GoalId, type WorldModel } from '../rules/world-model.ts';
 
 export const WORLD_VERSION = 4;
 
@@ -94,8 +94,10 @@ export function rollTime(seed: number): TimeId | null {
 }
 
 /** How deep this Age's Heart lies. Each Age rolls its own, on its own stream. */
-export function rollHeart(seed: number, age: number): number {
-  return new Rng(hashSeed(seed, 'heart', age)).int(...B.heart.depth);
+/** The Heart's depth: the world's last floor. A quest world (bet 014) has its own range for its Goal. */
+export function rollHeart(seed: number, age: number, goal: GoalId = 'bottom'): number {
+  const range = goal === 'bottom' ? B.heart.depth : B.quests.depth[goal];
+  return new Rng(hashSeed(seed, 'heart', age)).int(...range);
 }
 
 export type Look = { premise?: PremiseId; intrusions?: Intrusion[]; harm?: HarmId | null; space?: SpaceId | null; time?: TimeId | null };
@@ -188,7 +190,7 @@ export function newWorld(seed: number, look?: Look, opts: WorldOpts = {}): World
     graves: [],
     deepest: 0,
     age: 1,
-    heart: rollHeart(seed, 1),
+    heart: rollHeart(seed, 1, model?.descriptors.goal),
     ages: [],
     ...(model ? modelWorld(model) : almanacFor(seed, opts)),
   };

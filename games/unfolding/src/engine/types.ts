@@ -107,6 +107,10 @@ export interface Floor {
   special?: SpecialRoom | null;
   /** Locked stairs (bet 008 flag): where this floor's key lies; null once found. Absent: the stairs aren't locked. */
   key?: Pos | null;
+  /** World quests (bet 014): where a Relic world's relic lies on its last floor; null once taken. */
+  relic?: Pos | null;
+  /** The relic has been in sight (its "seen" line and event fired). */
+  relicSeen?: boolean;
   /** Drift: turns since this floor last rearranged itself, and how many times it has. */
   driftClock?: number;
   shifts?: number;
@@ -192,6 +196,8 @@ export interface Monster {
   boss?: boolean;
   /** A boss you have seen: the "boss in sight" event fired for it. */
   spotted?: boolean;
+  /** World quests (bet 014): the Warden a Slay world is after (also a boss). Killing it wins the world. */
+  warden?: boolean;
 }
 
 export interface Player {
