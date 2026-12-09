@@ -74,3 +74,8 @@ export function reasonLine(id: CharacterId, r: FitReason, _ruleName?: unknown): 
   if (r.why === 'disliked-absent') return `${w.name} ${r.value} (${endWord}): one less worry`;
   return `${w.name} ${r.value} (${endWord}): ${what}`;
 }
+
+/** The hero's name with their character, for the play screen: "Yara · Rogue". A plain hero shows just the name. */
+export function heroTitle(name: string, character?: CharacterId): string {
+  return character ? `${name} · ${CHARACTER_WORDS[character].name}` : name;
+}

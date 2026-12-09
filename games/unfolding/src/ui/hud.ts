@@ -13,6 +13,7 @@ import type { Item, RuleId, SpaceId, TimeId, World } from '../engine/types.ts';
 import { aims, MEANS, type HarmId } from '../rules/harm.ts';
 import { driftLeft, tideLeft } from '../rules/axioms.ts';
 import { OPTIONS_SCREEN } from '../copy/options-text.ts';
+import { CHARACTER_WORDS, heroTitle } from '../copy/characters-text.ts';
 import {
   alt,
   derive,
@@ -126,7 +127,7 @@ export function sidebarHTML(game: Game, fresh: ReadonlySet<string>): string {
   if (game.has('growth')) vitals += bar(L.t('hud.level', { n: p.level }), p.xp, xpNeeded(p.level, game.ctx), 'xp', L.t('hud.xp', { n: p.xp, max: xpNeeded(p.level, game.ctx) }), L.roleGloss('xp'));
   // Means of Harm is an old-style world's choice; a world with scales always strikes.
   if (game.has('peril') && !game.world.model) vitals += meansHTML(game);
-  out.push(section('core', esc(p.name), vitals, fresh, 'stats'));
+  out.push(section('core', esc(heroTitle(p.name, p.character)), vitals, fresh, 'stats'));
 
   if (game.has('growth') || game.has('arms')) {
     const rows: [string, string][] = [
@@ -264,7 +265,7 @@ export function topbarHTML(game: Game, look: boolean): string {
   const L = game.lex;
   return `<span class="brand">Unfolding</span>
     <span class="tb-world">${esc(game.world.name)}</span>
-    <span class="tb-heir">${esc(run.player.name)}</span>
+    <span class="tb-heir"${run.player.character ? ` title="${esc(CHARACTER_WORDS[run.player.character].blurb)}"` : ''}>${esc(heroTitle(run.player.name, run.player.character))}</span>
     <span class="tb-depth">${esc(L.t('hud.depth', { n: run.depth }))}${floorNameHTML(game)}</span>${questChipHTML(game)}${game.testing ? '<span class="tb-testing" title="Testing mode is on (Options)">Testing</span>' : ''}
     ${game.has('peril') ? `<span data-cmd="stats" role="button" tabindex="0" class="tb-hp${run.player.hp <= game.stats.maxHp / 3 ? ' low' : ''}"><span class="tb-heart" aria-hidden="true"></span><span class="tb-hp-text">${esc(L.t('hud.hpOf', { n: Math.max(0, run.player.hp), max: game.stats.maxHp }))}</span><span class="tb-hp-bar" aria-hidden="true"><span style="width:${Math.max(0, Math.min(100, (run.player.hp / game.stats.maxHp) * 100)).toFixed(0)}%"></span></span></span>` : ''}
     ${game.stats.maxMana > 0 ? `<span data-cmd="stats" role="button" tabindex="0" class="tb-mana" title="${esc(L.t('hud.mana'))}" aria-label="${esc(L.t('hud.mana'))}">${esc(L.t('hud.mpOf'))} ${game.run.player.mana}/${game.stats.maxMana}</span>` : ''}
