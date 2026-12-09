@@ -30,9 +30,14 @@ and [phil-taste](../../docs/reference/phil-taste.md). Mobile first. Last scored 
 
 Unranked candidates live in [IDEAS.md](IDEAS.md); bugs and minor fixes in [BACKLOG.md](BACKLOG.md).
 
-1. Later: parties across worlds ([I-02](IDEAS.md)) and map shape as a world variable ([I-03](IDEAS.md), now I-07).
-4. Run stories: every run shows what happened along the way and ends in a varied outcome, not pass/fail.
-5. Goals that need portals (a key, an ally or a relic found in another world). World quests are bet 014.
+1. Ranged weapons ([I-22](IDEAS.md)): bows, crossbows and slings with ammo; reuses the parked Volley code.
+2. Ranged magic ([I-23](IDEAS.md)): staffs and wands that fire the same way, paid in charges or mana.
+3. Gated floors ([I-21](IDEAS.md)): steps of floors with a boss that needs something from another world. Needs world unlocks (I-20) or portals (005) to carry that thing across.
+4. Throwing ([I-08](IDEAS.md)), after ranged weapons.
+5. Synergies ([I-17](IDEAS.md)): multipliers and short buffs.
+6. Race and class stats ([I-16](IDEAS.md)).
+7. World unlocks ([I-20](IDEAS.md)): decide first where unlocks show, since totals across worlds were dropped.
+8. Later: parties across worlds ([I-02](IDEAS.md)); run stories; goals that need portals.
 
 ## Parked
 
