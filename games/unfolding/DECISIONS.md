@@ -8,6 +8,15 @@ entry names the principle.
 
 ---
 
+**2026-12-09 — A world without a hero stays open for visitors (bet 005).** When a world's
+hero falls, or walks out through the portal, the world is not over: a hero from another world
+can step through a portal into it and carry on its quest from the portal floor, with the floors
+and graves as the last hero left them. A won world is finished. Every world of variables has one
+portal, on a floor from 3 to 6 (above its last floor). *Why:* Phil's direction from bet 004
+(2026-12-08): a world's own hero may not be able to finish its quest, so heroes from other
+worlds come to help. *Overrides:* "when the hero falls, that world's story is over" (2026-12-08,
+One hero per world). Still one hero in a world at a time; parties are [I-02](IDEAS.md).
+
 **2026-12-09 — Go live replaces Pin then Run (bet 012).** One tap takes a live slot and
 starts the AI; a live world shows once, as its card at the top, not again in the list.
 Answers taken from the home screen proposal: a world can be rerolled only before Keep,

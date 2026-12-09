@@ -41,6 +41,8 @@ import { hashSeed, Rng } from './rng.ts';
 import { T_FLOOR, T_UP, type FloorItem, type MonsterKind, type Rect, type Schism, type SpaceId, type TimeId, type Grave, type Item, type Monster, type Player, type Pos, type RuleId, type RunState, type SpecialKind, type SpecialRoom, type Tone, type World } from './types.ts';
 import { floorTypeAt, floorWeights, type FlagId, type GoalId } from '../rules/world-model.ts';
 import { heirName, openRulebook, rollHeart } from './world.ts';
+import { openToVisitors, portalDepth } from './portal.ts';
+import { portalMessage } from '../copy/portal-text.ts';
 import { SPACE, SPACES, TIME, TIMES } from '../rules/axioms.ts';
 import { dial, isDialled, levelOf, rulebookRows, type Level } from '../rules/dials.ts';
 import { dialMessage, gauge } from '../copy/dials-text.ts';
@@ -109,7 +111,13 @@ export type GameEvent =
    * first comes into sight (the Warden fires `boss`), 'done' when the quest is won
    * (a `victory` event follows).
    */
-  | { type: 'quest'; step: 'near' | 'seen' | 'done'; goal: GoalId; target: string | null; depth: number };
+  | { type: 'quest'; step: 'near' | 'seen' | 'done'; goal: GoalId; target: string | null; depth: number }
+  /**
+   * Portals (bet 005): 'seen' when the portal first comes into sight, 'here' when the hero
+   * steps into it (the UI offers worlds to cross to), 'arrive' when a visitor steps out of
+   * it (`from` names the world they came from).
+   */
+  | { type: 'portal'; step: 'seen' | 'here' | 'arrive'; depth: number; from?: string };
 
 export const INVENTORY_CAP = 12;
 
@@ -381,6 +389,13 @@ export class Game implements RuleHost {
       this.log(questMessage('relicSeen', q.target ?? ''), 'good', true);
       this.events.push({ type: 'quest', step: 'seen', goal: q.goal, target: q.target, depth: this.run.depth });
     }
+    // Bet 005: the portal, the first time it comes into sight.
+    const portal = floor.portal;
+    if (portal && !floor.portalSeen && this.visible.has(idx(floor, portal.x, portal.y))) {
+      floor.portalSeen = true;
+      this.log(portalMessage('seen'), 'rule', true);
+      this.events.push({ type: 'portal', step: 'seen', depth: this.run.depth });
+    }
     // Bet 011: a rare item is news the first time it comes into sight.
     for (const fi of this.run.items) {
       if (!fi.item.rare || fi.item.spotted || !this.visible.has(idx(floor, fi.x, fi.y))) continue;
@@ -413,12 +428,12 @@ export class Game implements RuleHost {
    * `up` on its stairs down. A floor you've been to comes back as you left
    * it, then catches up on any rules the world adopted since.
    */
-  private enterFloor(depth: number, via: 'down' | 'up' = 'down') {
+  private enterFloor(depth: number, via: 'down' | 'up' | 'portal' = 'down') {
     const run = this.run;
     run.depth = depth;
     const stored = run.visited?.[depth];
     const arrive = () => {
-      const at = via === 'down' ? run.floor.start : run.floor.stairs;
+      const at = via === 'portal' && run.floor.portal ? run.floor.portal : via === 'up' ? run.floor.stairs : run.floor.start;
       run.player.x = at.x;
       run.player.y = at.y;
     };
@@ -446,6 +461,7 @@ export class Game implements RuleHost {
       if (this.bossFloor(depth)) this.placeBoss();
       if (this.questFloor(depth) && this.quest().goal === 'relic') this.placeRelic();
       this.placeSpecial();
+      if (depth === portalDepth(this.world)) this.placePortal();
       if (this.testing) this.arrangeForTesting(true);
     }
     arrive();
@@ -453,6 +469,7 @@ export class Game implements RuleHost {
     // I-07: a world whose floors vary says what shape this one is.
     if (run.floor.type && !stored && this.floorsVary()) this.log(FLOOR_TYPE_WORDS[run.floor.type].arrive, 'info');
     if (run.floor.key && !stored) this.log(flagMessage('keyHere'), 'rule');
+    if (run.floor.portal && !stored && via !== 'portal') this.log(portalMessage('near'), 'rule');
     if (!stored && run.monsters.some((m) => m.boss)) this.log(bossMessage('near', ''), 'rule');
     this.clearArrival();
     this.world.deepest = Math.max(this.world.deepest, depth);
@@ -631,6 +648,10 @@ export class Game implements RuleHost {
       const q = this.quest();
       this.winQuest(questMessage('relicDone', q.target ?? ''), questMessage('causeRelic', q.target ?? '', this.run.depth));
       return extra;
+    }
+    if (floor.portal && floor.portal.x === p.x && floor.portal.y === p.y) {
+      this.log(portalMessage('here'), 'rule');
+      this.events.push({ type: 'portal', step: 'here', depth: this.run.depth });
     }
     const sp = floor.special;
     if (sp && !sp.found && inRect(sp.room, p.x, p.y)) {
@@ -835,6 +856,106 @@ export class Game implements RuleHost {
   /** The Warden on this floor, alive, if any. */
   warden(): Monster | undefined {
     return this.run.monsters.find((m) => m.warden);
+  }
+
+  /** Bet 005: is the hero standing in this floor's portal? */
+  onPortal(): boolean {
+    const { floor: f, player: p } = this.run;
+    return !this.run.over && !!f.portal && f.portal.x === p.x && f.portal.y === p.y;
+  }
+
+  /** Bet 005: the portal stands on an open tile well away from where you arrive and from the stairs. */
+  private placePortal() {
+    const run = this.run;
+    const f = run.floor;
+    const rng = new Rng(hashSeed(this.world.seed, run.depth, 'portal-spot'));
+    const start = distanceMap(f, f.start);
+    const stairs = distanceMap(f, f.stairs);
+    let far = 0;
+    for (let i = 0; i < start.length; i++) far = Math.max(far, start[i]);
+    const busy = (x: number, y: number) =>
+      (x === f.stairs.x && y === f.stairs.y) ||
+      (x === f.start.x && y === f.start.y) ||
+      !!this.monsterAt(x, y) ||
+      run.items.some((fi) => fi.x === x && fi.y === y) ||
+      (!!f.merchant && f.merchant.pos.x === x && f.merchant.pos.y === y) ||
+      (!!f.shrine && f.shrine.pos.x === x && f.shrine.pos.y === y) ||
+      (!!f.key && f.key.x === x && f.key.y === y);
+    const open: Pos[] = [];
+    const spots: Pos[] = [];
+    for (let i = 0; i < start.length; i++) {
+      if (f.tiles[i] !== T_FLOOR || start[i] <= 0) continue;
+      const x = i % f.w;
+      const y = (i - x) / f.w;
+      if (busy(x, y)) continue;
+      open.push({ x, y });
+      if (start[i] >= far * B.portals.far && stairs[i] >= 3) spots.push({ x, y });
+    }
+    const pool = spots.length ? spots : open;
+    f.portal = pool.length ? rng.pick(pool) : null;
+  }
+
+  /**
+   * Bet 005: step out of this world through its portal, into `to` (whose saved run is
+   * `toRun`, or null if it has none). The hero takes everything they carry and arrives on
+   * `to`'s portal floor, in its portal; `to`'s quest is theirs now. This run ends for this
+   * world (over, with `left` set) and the world waits for a visitor. Returns the game in
+   * `to`, or null if the hero isn't in a portal or `to` can't take a visitor. Save both
+   * runs and both worlds afterwards.
+   */
+  crossPortal(to: World, toRun: RunState | null, plain = false): Game | null {
+    if (!this.onPortal() || to.id === this.world.id || !openToVisitors(to, toRun)) return null;
+    const run = this.run;
+    const hero = run.player;
+    this.leaveFloor();
+    this.log(portalMessage('leave', { world: this.world.name }), 'rule');
+    run.over = true;
+    run.cause = portalMessage('causeLeft', { world: to.name });
+    run.left = { to: to.id, toName: to.name, name: hero.name };
+    this.snapshot();
+    return Game.arrive(to, toRun, structuredClone(hero), run, this.world, plain);
+  }
+
+  /** Bet 005: a hero from `from` steps out of `world`'s portal (see crossPortal). */
+  private static arrive(world: World, run: RunState | null, hero: Player, came: RunState, from: World, plain: boolean): Game {
+    const depth = portalDepth(world)!;
+    let game: Game;
+    if (!run || !run.over) {
+      // No hero has set off here yet: the world's dungeon starts fresh, with the visitor as its hero.
+      game = Game.start(world, plain);
+      game.events = [];
+    } else {
+      game = new Game(world, run, plain);
+      // The floor the last hero fell (or left) on stays as it was.
+      if (!game.run.visited?.[game.run.depth]) game.leaveFloor();
+    }
+    const r = game.run;
+    // A hero walking back into the world they left is home again, not a visitor.
+    const home = r.left?.name === hero.name;
+    r.player = hero;
+    r.over = false;
+    r.won = undefined;
+    r.cause = null;
+    r.left = undefined;
+    r.pending = null;
+    r.pendingLevelUps = came.pendingLevelUps;
+    r.style = came.style;
+    r.orders = came.orders;
+    // A visitor has set off: the world is taken (openToVisitors reads turn 0 as "nobody has").
+    r.turn = Math.max(r.turn, 1);
+    r.visitor = home ? undefined : { from: from.id, fromName: from.name };
+    game.enterFloor(depth, 'portal');
+    // Another world, other rules: what the hero can hold may change.
+    const d = game.stats;
+    hero.hp = Math.max(1, Math.min(hero.hp, d.maxHp));
+    hero.mana = Math.min(hero.mana, d.maxMana);
+    const lines = [portalMessage('arrive', { name: hero.name, from: from.name, world: world.name })];
+    if (!home) lines.push(portalMessage('arriveHelp', { world: world.name }));
+    if (world.model) lines.push(game.quest().line);
+    for (const line of lines) game.log(line, 'rule');
+    game.events.push({ type: 'story', title: hero.name, eyebrow: world.name, lines });
+    game.events.push({ type: 'portal', step: 'arrive', depth, from: from.name });
+    return game;
   }
 
   /** Bet 014: a Relic world's relic lies far from the stairs, with sleeping guards of the Ruling family around it. */

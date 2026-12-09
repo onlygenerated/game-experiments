@@ -68,6 +68,15 @@ for you when it needs input.
 **Defining:** Many timers in parallel; rules learned by discovery; sparse, eerie writing.
 **Cited in:** U I-01.; bet [006](../games/unfolding/bets/006-many-worlds-at-once.md)
 
+### Dark Souls
+**Genres:** action RPG ("soulslike").
+**How it works:** A hard, interconnected world with bonfire checkpoints. Players can leave a
+summon sign; a stuck player summons them as a phantom into their own world to help beat an
+area's boss, and the phantom returns home when the boss falls.
+**Defining:** Asynchronous multiplayer woven into a single-player world; help and invasion
+across worlds.
+**Cited in:** U bet [005](../games/unfolding/bets/005-two-worlds-and-a-portal.md) (heroes from other worlds come to help finish a world).
+
 ### Darkest Dungeon
 **Genres:** roguelite, turn-based party RPG.
 **How it works:** Keep a roster of heroes, send parties of four on expeditions into regions,
