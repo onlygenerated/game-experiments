@@ -1,4 +1,5 @@
 import type { PotionId } from '../rules/world-model.ts';
+import { enchantName } from './enchant-text.ts';
 import { POTION_WORDS, rareName } from './world-text.ts';
 import { SCROLL_WORDS } from './scrolls-text.ts';
 import type { ScrollId } from '../engine/scrolls.ts';
@@ -224,8 +225,13 @@ export class Lexicon {
   }
 
   /** What an item is called in this world: by its genotype key when it has one. */
-  itemName(item: Pick<Item, 'name' | 'key'> & { rare?: boolean }): string {
+  itemName(item: Pick<Item, 'name' | 'key'> & Partial<Pick<Item, 'rare' | 'kind' | 'enchant' | 'slays'>>): string {
     if (item.rare) return rareName(this.itemName({ ...item, rare: false }));
+    // Bet 016: an enchantment names the piece ("Keen short sword", "Leather armour of Thorns").
+    if (item.enchant) {
+      const kind = item.kind ?? (item.key?.startsWith('armor') ? 'armor' : 'weapon');
+      return enchantName(this.itemName({ ...item, enchant: undefined }), { kind, enchant: item.enchant, slays: item.slays });
+    }
     const key = item.key;
     if (!key) return item.name;
     const [kind, i] = key.split(':');

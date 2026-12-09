@@ -2,6 +2,7 @@
  * The rule graph and what rules do to a character. Behaviour lives in
  * modules.ts; every word a player sees lives in the world's premise.
  */
+import { enchantDerive } from '../engine/enchantments.ts';
 import type { Item, Player, RuleId, World } from '../engine/types.ts';
 import type { Lexicon } from '../copy/lexicon.ts';
 import type { MessageKey } from '../copy/base.ts';
@@ -91,6 +92,8 @@ export function derive(p: Player, ctx: RuleCtx): Derived {
   for (const id of RULE_ORDER) if (has(ctx, id)) RULES[id].derive?.(d, p, ctx);
   // Bet 004: a character's trait reads the rules after they've had their say.
   if (p.character) CHARACTERS[p.character].derive?.(d, p, ctx);
+  // Bet 016: worn enchantments, once every rule (Darkness's sight included) has had its say.
+  if (has(ctx, 'arms')) enchantDerive(d, p);
   d.attack = Math.max(1, d.attack);
   return d;
 }

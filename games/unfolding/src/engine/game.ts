@@ -49,6 +49,8 @@ import { dialMessage, gauge } from '../copy/dials-text.ts';
 import { thirdPerson } from '../copy/voice.ts';
 import { mapFloor, scrollLabels, SCROLL_IDS, SCROLLS, type ScrollId } from './scrolls.ts';
 import { SCROLL_LABELS, scrollMessage, withScrollNames } from '../copy/scrolls-text.ts';
+import { ENCHANT_NOTES, enchantMessage } from '../copy/enchant-text.ts';
+import { ENCHANTS, rollEnchant } from './enchantments.ts';
 import { BOSS_NAMES, bossMessage, questLine, questMessage, questTarget, flagMessage, FLOOR_TYPE_WORDS, potionMessage, RARE_WORDS, SPECIAL_WORDS, worldLines } from '../copy/world-text.ts';
 
 export type Action =
@@ -2103,6 +2105,10 @@ export class Game implements RuleHost {
     }
     // Bet 015: one of each scroll, in a world of variables.
     if (this.world.model) for (const id of SCROLL_IDS) items.push({ ...makeItem('scroll', run.depth, g), scroll: id, key: `scroll:${id}` });
+    // Bet 016: one enchanted weapon and one enchanted armour, in a world of variables.
+    if (this.world.model && this.has('arms')) {
+      for (const kind of ['weapon', 'armor'] as const) items.push(rollEnchant(makeItem(kind, run.depth, g), run.depth, g.rng.state, true));
+    }
     for (const item of items) {
       const at = pick(1, T.items);
       if (at) run.items.push({ item, x: at.x, y: at.y });
@@ -2309,6 +2315,11 @@ export class Game implements RuleHost {
       dmg = s.sneak === 2 ? dmg * 2 : Math.ceil(dmg * s.sneak);
       notes.push(this.lex.t('attack.note.sneak'));
     }
+    // Bet 016: a Slaying weapon against its kind of foe.
+    if (w?.enchant === 'slaying' && w.slays === m.kind) {
+      dmg = Math.ceil(dmg * ENCHANTS.slayMult);
+      notes.push(ENCHANT_NOTES.slaying);
+    }
     dmg = Math.max(1, dmg - m.def);
     if (w && this.has('durability') && this.has('arms')) {
       w.dur -= this.wearOf(w);
@@ -2319,14 +2330,30 @@ export class Game implements RuleHost {
       }
     }
     dmg = this.perilBlow(dmg, m.hp === m.maxHp, notes);
+    // Bet 016: a Keen weapon now and then lands a critical.
+    if (w?.enchant === 'keen' && this.rng.chance(ENCHANTS.keenChance)) {
+      dmg = Math.ceil(dmg * ENCHANTS.keenMult);
+      notes.push(ENCHANT_NOTES.keen);
+    }
     // Darkness at level 4: a sneak attack kills any unaware foe outright.
     if (sneak && dial(this.ctx, 'darkness').assassinate && this.has('darkness')) dmg = Math.max(dmg, m.hp);
     m.hp -= dmg;
     const noteText = notes.length ? this.lex.t('attack.notes', { list: notes.join(this.lex.t('list.sep')) }) : '';
     this.log(this.lex.t('attack.hit', { foe: name, n: dmg, notes: noteText }), 'info');
+    // Bet 016: a Vampiric weapon gives back HP on every hit.
+    if (w?.enchant === 'vampiric' && p.hp < s.maxHp) {
+      const back = Math.min(ENCHANTS.vampiric, s.maxHp - p.hp);
+      p.hp += back;
+      this.log(enchantMessage('vampiric', { n: back }), 'good');
+    }
     if (m.hp <= 0) {
       this.kill(m);
       return;
+    }
+    // Bet 016: a Stunning weapon may stun what it hits.
+    if (w?.enchant === 'stunning' && this.rng.chance(ENCHANTS.stunChance)) {
+      m.stun = Math.max(m.stun, 1);
+      this.log(enchantMessage('stunning', { foe: name }), 'good');
     }
     if (s.stagger > 0 && this.rng.chance(s.stagger)) {
       // Weight at level 4: a heavy enough blow knocks the foe down for longer.
@@ -2376,7 +2403,14 @@ export class Game implements RuleHost {
     p.hp -= dmg;
     this.count('damageTaken', dmg);
     this.log(this.lex.t(ranged ? 'foe.shoots' : 'foe.hit', { foe: name, n: dmg }), 'bad');
-    if (p.hp <= 0) this.die(this.lex.t('cause.slain', { a: article(name), foe: name, n: this.run.depth }));
+    if (p.hp <= 0) return this.die(this.lex.t('cause.slain', { a: article(name), foe: name, n: this.run.depth }));
+    // Bet 016: armour of Thorns hurts a foe that hits you up close.
+    if (!ranged && p.armor?.enchant === 'thorns' && this.run.monsters.includes(m)) {
+      const back = Math.min(ENCHANTS.thorns, m.hp);
+      m.hp -= back;
+      this.log(enchantMessage('thorns', { foe: name, n: back }), 'good');
+      if (m.hp <= 0) this.kill(m);
+    }
   }
 
   monsterName(m: Monster): string {
@@ -2495,6 +2529,8 @@ export class Game implements RuleHost {
     }
     if (p.detect && --p.detect === 0) this.log(potionMessage('detectEnds'), 'dim');
     if (p.light && --p.light === 0) this.log(scrollMessage('lightEnds'), 'dim');
+    // Bet 016: armour of Mending knits you back together.
+    if (p.armor?.enchant === 'mending' && run.turn % ENCHANTS.mendEvery === 0 && p.hp > 0 && p.hp < this.stats.maxHp) p.hp += 1;
     if (run.hunterClock !== undefined && --run.hunterClock <= 0) {
       run.hunterClock = undefined;
       this.hunterArrives();

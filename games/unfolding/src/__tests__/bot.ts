@@ -1,3 +1,4 @@
+import { ENCHANTS } from '../engine/enchantments.ts';
 import { DIRS, distanceMap, idx, passable } from '../engine/dungeon.ts';
 import type { Action, Game } from '../engine/game.ts';
 import type { Rng } from '../engine/rng.ts';
@@ -378,7 +379,9 @@ function stepToward(g: Game, target: { x: number; y: number }, rng: Rng): Action
 function gearScore(g: Game, kind: 'weapon' | 'armor', it: Item | null): number {
   const p = g.run.player;
   const d = derive({ ...p, [kind]: it }, g.ctx);
-  return kind === 'weapon' ? (d.attack / d.attackCost) * (1 + d.stagger) : d.defense / d.moveCost;
+  // Bet 016: an enchantment counts for a little, as a person would weigh it.
+  const extra = it?.enchant ? ENCHANTS.worth : 0;
+  return kind === 'weapon' ? ((d.attack + extra) / d.attackCost) * (1 + d.stagger) : (d.defense + extra) / d.moveCost;
 }
 
 export function botAction(g: Game, rng: Rng): Action {
