@@ -1,5 +1,6 @@
 import type { AutoPickup } from '../engine/game.ts';
 import type { KV } from '../engine/world.ts';
+import { OPTION_TEXT } from '../copy/options-text.ts';
 
 /** Per-viewer play preferences. Kept in browser storage; never part of a world or run. */
 export interface Options {
@@ -14,7 +15,7 @@ export interface Options {
   dpad: 'auto' | 'always' | 'never';
   vibrate: boolean;
   reduceMotion: boolean;
-  /** Call everything by its mechanical name (HP, common foe, healing item) instead of the world's own words. */
+  /** Call everything by its mechanical name (HP, common monster, healing item) instead of the world's own words. */
   plainLabels: boolean;
   /** Testing mode: every new floor puts the shrine, the stairs, sample items and one of every foe and hazard close by. */
   testing: boolean;
@@ -55,122 +56,32 @@ export interface OptionDef {
   choices: Choice[];
 }
 
-const onOff: Choice[] = [
-  { value: 'true', label: 'On' },
-  { value: 'false', label: 'Off' },
+/** Order, group and allowed values of each option. Words: copy/options-text.ts. */
+const LAYOUT: { key: keyof Options; group: OptionDef['group'] }[] = [
+  { key: 'autoPickup', group: 'Gameplay' },
+  { key: 'confirmShrine', group: 'Testing' },
+  { key: 'travelSpeed', group: 'Controls' },
+  { key: 'holdDelay', group: 'Controls' },
+  { key: 'hoverInspect', group: 'Controls' },
+  { key: 'dpad', group: 'Controls' },
+  { key: 'vibrate', group: 'Controls' },
+  { key: 'tileSize', group: 'Display' },
+  { key: 'reduceMotion', group: 'Display' },
+  { key: 'plainLabels', group: 'Display' },
+  { key: 'testing', group: 'Testing' },
+  { key: 'forceFlags', group: 'Testing' },
 ];
 
-export const OPTION_DEFS: OptionDef[] = [
-  {
-    key: 'autoPickup',
-    group: 'Gameplay',
-    label: 'Auto pickup',
-    help: 'What happens when you step onto items. Otherwise tap Pick up.',
-    choices: [
-      { value: 'all', label: 'Everything' },
-      { value: 'gold', label: 'Currency only' },
-      { value: 'none', label: 'Off' },
-    ],
-  },
-  {
-    key: 'confirmShrine',
-    group: 'Testing',
-    label: 'Old-style worlds: warn before leaving a shrine behind',
-    help: 'A shrine is lost once you take the stairs.',
-    choices: onOff,
-  },
-  {
-    key: 'travelSpeed',
-    group: 'Controls',
-    label: 'Walk speed',
-    help: 'How fast you walk to a tapped spot.',
-    choices: [
-      { value: 'slow', label: 'Slow' },
-      { value: 'normal', label: 'Normal' },
-      { value: 'fast', label: 'Fast' },
-    ],
-  },
-  {
-    key: 'holdDelay',
-    group: 'Controls',
-    label: 'Hold to inspect after',
-    help: 'How long to press a spot before it’s described.',
-    choices: [
-      { value: 'short', label: '0.25 s' },
-      { value: 'normal', label: '0.4 s' },
-      { value: 'long', label: '0.6 s' },
-    ],
-  },
-  {
-    key: 'hoverInspect',
-    group: 'Controls',
-    label: 'Describe tiles on hover',
-    help: 'With a mouse, show what’s under the pointer without entering Look mode.',
-    choices: onOff,
-  },
-  {
-    key: 'dpad',
-    group: 'Controls',
-    label: 'Direction pad',
-    help: 'Tapping the map walks you there, so the pad is off by default. Turn it on for single steps with buttons. Off also hides the button bar on wide touch screens (phones always keep it).',
-    choices: [
-      { value: 'auto', label: 'Off' },
-      { value: 'always', label: 'On' },
-      { value: 'never', label: 'Off, no bar' },
-    ],
-  },
-  {
-    key: 'vibrate',
-    group: 'Controls',
-    label: 'Vibrate on a long press',
-    help: 'Only on devices and browsers that allow it.',
-    choices: onOff,
-  },
-  {
-    key: 'tileSize',
-    group: 'Display',
-    label: 'Map tile size',
-    help: 'Larger tiles are easier to tap; smaller ones show more of the floor.',
-    choices: [
-      { value: 'small', label: 'Small' },
-      { value: 'normal', label: 'Normal' },
-      { value: 'large', label: 'Large' },
-    ],
-  },
-  {
-    key: 'reduceMotion',
-    group: 'Display',
-    label: 'Reduce motion',
-    help: 'Turns off hit flashes and panel animations.',
-    choices: onOff,
-  },
-  {
-    key: 'plainLabels',
-    group: 'Display',
-    label: 'Plain labels',
-    help: 'Every world speaks its own language. This calls things what they do instead: HP, common foe, healing item.',
-    choices: onOff,
-  },
-  {
-    key: 'testing',
-    group: 'Testing',
-    label: 'Testing mode',
-    help: 'For trying combinations of rules quickly. Every new floor starts you within 3 tiles of its shrine and its stairs down, with sample items within 10 tiles and one of every foe and hazard within 30. Applies from the next new floor.',
-    choices: onOff,
-  },
-  {
-    key: 'forceFlags',
-    group: 'Testing',
-    label: 'Twists on new worlds',
-    help: 'Give every world you create from now on these twists, to try them out. Hunted: from floor 2, a hunter (red ring) comes down the stairs after you. Locked stairs: each floor has a key (gold) to find before the stairs (padlocked) open.',
-    choices: [
-      { value: 'none', label: 'As rolled' },
-      { value: 'hunted', label: 'Hunted' },
-      { value: 'locked', label: 'Locked stairs' },
-      { value: 'both', label: 'Both' },
-    ],
-  },
-];
+export const OPTION_DEFS: OptionDef[] = LAYOUT.map(({ key, group }) => {
+  const t = OPTION_TEXT[key];
+  return {
+    key,
+    group,
+    label: t.label,
+    help: t.help,
+    choices: Object.entries(t.choices).map(([value, label]) => ({ value, label })),
+  };
+});
 
 const KEY = 'unfolding.options.v1';
 

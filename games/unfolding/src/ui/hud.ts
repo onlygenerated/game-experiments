@@ -12,6 +12,7 @@ import { DEFAULT_PREMISE, lexiconFor, lexiconOf, PREMISES, type Lexicon } from '
 import type { Item, RuleId, SpaceId, TimeId, World } from '../engine/types.ts';
 import { aims, MEANS, type HarmId } from '../rules/harm.ts';
 import { driftLeft, tideLeft } from '../rules/axioms.ts';
+import { OPTIONS_SCREEN } from '../copy/options-text.ts';
 import {
   alt,
   derive,
@@ -468,13 +469,14 @@ export function optionsHTML(o: Options, extra = ''): string {
         .join('')}</div>
       <p class="muted small">${esc(d.help)}</p>
     </fieldset>`;
-  return `<div class="modal options" role="dialog" aria-label="Options">
-    <header class="modal-head"><span class="eyebrow">Saved in this browser</span><h1>Options</h1></header>
+  const W = OPTIONS_SCREEN;
+  return `<div class="modal options" role="dialog" aria-label="${esc(W.title)}">
+    <header class="modal-head"><span class="eyebrow">${esc(W.eyebrow)}</span><h1>${esc(W.title)}</h1></header>
     ${groups
-      .map((g) => `<section class="opt-group"><h3>${g}</h3>${OPTION_DEFS.filter((d) => d.group === g).map(field).join('')}</section>`)
+      .map((g) => `<section class="opt-group"><h3>${esc(W.groups[g])}</h3>${OPTION_DEFS.filter((d) => d.group === g).map(field).join('')}</section>`)
       .join('')}
     ${extra}
-    <footer><button data-cmd="dismiss" class="primary"><kbd>Esc</kbd> Done</button></footer>
+    <footer><button data-cmd="dismiss" class="primary"><kbd>Esc</kbd> ${esc(W.done)}</button></footer>
   </div>`;
 }
 

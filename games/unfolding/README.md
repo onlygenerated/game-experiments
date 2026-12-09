@@ -128,7 +128,7 @@ part in one small PR and the UI part in another.
 
 | Path | What |
 |---|---|
-| `src/copy/` | Player-facing text: the lexicon and premises (`lexicon.ts`, `base.ts`, *The Old Stone*, *The Plain*), world card and log lines (`world-text.ts`), characters (`characters-text.ts`), dials (`dials-text.ts`), number formats (`numbers.ts`) |
+| `src/copy/` | Player-facing text: the lexicon and premises (`lexicon.ts`, `base.ts`, *The Old Stone*, *The Plain*), world card and log lines (`world-text.ts`), characters (`characters-text.ts`), dials (`dials-text.ts`), number formats (`numbers.ts`), Options screen (`options-text.ts`) |
 | `GLOSSARY.md` | One word per thing: the terms the game uses, and the ones it doesn't |
 
 `src/copy/` may import numbers and types from the engine and rules (so text can quote
@@ -151,7 +151,7 @@ Some UI text is still written inline in `src/ui/`; it moves here one screen at a
 | `src/ui/art/` | Procedural sprites, tiles, foe traits, depth strata |
 | `src/ui/hud.ts` | HTML for the sidebar, top bar, log and modals |
 | `src/ui/describe.ts` | What Look mode and hover say about a tile |
-| `src/ui/options.ts` | Play options: definitions, defaults, storage |
+| `src/ui/options.ts` | Play options: keys, order, defaults, storage (words in `src/copy/options-text.ts`) |
 | `src/ui/dashboard.ts` | The home screen: your worlds and the live worlds |
 | `src/ui/many-worlds.ts` | Live worlds: lanes, state, decisions that wait (tested) |
 | `src/ui/mini-view.ts` | The mini map on each live card |
