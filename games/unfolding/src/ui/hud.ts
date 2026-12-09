@@ -3,7 +3,7 @@ import type { TileInfo } from './describe.ts';
 import { OPTION_DEFS, type OptionDef, type Options } from './options.ts';
 import { CLEAVE_COST, MEND_COST, xpNeeded, type Game } from '../engine/game.ts';
 import { BALANCE } from '../engine/balance.ts';
-import { DEFAULT_PREMISE, lexiconFor, lexiconOf, PREMISES, type Lexicon } from '../theme/lexicon.ts';
+import { DEFAULT_PREMISE, lexiconFor, lexiconOf, PREMISES, type Lexicon } from '../copy/lexicon.ts';
 import type { Item, RuleId, SpaceId, TimeId, World } from '../engine/types.ts';
 import { aims, MEANS, type HarmId } from '../rules/harm.ts';
 import { driftLeft, tideLeft } from '../rules/axioms.ts';

@@ -6,7 +6,7 @@ import { Rng } from '../engine/rng.ts';
 import type { Item } from '../engine/types.ts';
 import { createWorld } from '../engine/world.ts';
 import { POTION_IDS, type PotionId } from '../rules/world-model.ts';
-import { worldCard } from '../theme/world-text.ts';
+import { worldCard } from '../copy/world-text.ts';
 import { explorerAction, potionAction } from './bot.ts';
 
 /** Shares that make every potion in the world this one type. */

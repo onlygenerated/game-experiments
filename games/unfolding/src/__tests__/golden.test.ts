@@ -15,7 +15,7 @@ import { Game } from '../engine/game.ts';
 import { Rng } from '../engine/rng.ts';
 import type { RuleId } from '../engine/types.ts';
 import type { HarmId } from '../rules/harm.ts';
-import type { PremiseId } from '../theme/premise.ts';
+import type { PremiseId } from '../copy/premise.ts';
 import { newWorld } from '../engine/world.ts';
 import { RULE_ORDER } from '../rules/rules.ts';
 import { describeTile } from '../ui/describe.ts';

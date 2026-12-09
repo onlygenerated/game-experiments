@@ -1,5 +1,5 @@
 import type { HarmId } from '../rules/harm.ts';
-import type { PremiseId } from '../theme/premise.ts';
+import type { PremiseId } from '../copy/premise.ts';
 import type { Almanac } from './almanac.ts';
 import type { FloorTypeId, PotionId, WorldModel } from '../rules/world-model.ts';
 import type { CharacterId, StyleId } from '../rules/characters.ts';

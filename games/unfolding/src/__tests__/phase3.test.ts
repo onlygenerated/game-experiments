@@ -8,7 +8,7 @@ import { Game } from '../engine/game.ts';
 import { T_HEART, T_STAIRS, T_UP, T_WALL, type RuleId, type SpaceId, type TimeId, type World } from '../engine/types.ts';
 import { memoryKV, migrateWorld, newWorld, rollHeart, Store } from '../engine/world.ts';
 import { SPACES, TIMES } from '../rules/axioms.ts';
-import { lexiconOf, PREMISES, ROLLABLE } from '../theme/lexicon.ts';
+import { lexiconOf, PREMISES, ROLLABLE } from '../copy/lexicon.ts';
 import { codexHTML, sidebarHTML } from '../ui/hud.ts';
 
 function start(rules: RuleId[], opts: { seed?: number; space?: SpaceId; time?: TimeId } = {}) {

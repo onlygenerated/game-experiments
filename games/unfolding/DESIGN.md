@@ -82,7 +82,7 @@ the rest at 1 or 2. Peril and Bestiary creep up with depth. There are no shrines
 
 Halls and Arms are structure, not dials: always on at level 2. Every rule cuts both ways, so
 whether it helps depends on the character and the gear. Numbers per level are in
-`src/rules/dials.ts`; the words are in `src/theme/dials-text.ts`. Monsters obey the same dials.
+`src/rules/dials.ts`; the words are in `src/copy/dials-text.ts`. Monsters obey the same dials.
 
 **Latent properties.** Every item, foe and the hero carry their full property set (weight,
 durability, element, STR/AGI/VIT…); only rules that are on read them.
@@ -106,12 +106,12 @@ create a world → read its rulebook → pick a character and behaviour
 ## 6. Architecture
 
 - **Pure TypeScript, no framework.** Canvas renders the map; DOM renders panels. Mechanics
-  (`src/engine/`, `src/rules/`, `src/theme/`) never import from `src/ui/`; the README's Layout
+  (`src/engine/`, `src/rules/`, `src/copy/`) never import from `src/ui/`; the README's Layout
   section lists which files are UI and which are mechanics.
 - **Rules as modules** (`src/rules/modules.ts`): each rule's behaviour plus hooks the engine
   calls (`derive` for derived stats, `loot` for floor items, `reinterpretFloor`, `onAdopt`).
 - **Derived stats are a pure function** of character + rules and their levels.
-- **Words live in `src/theme/`.** The engine writes messages as `lex.t('foe.hit', { foe, n })`;
+- **Words live in `src/copy/`.** The engine writes messages as `lex.t('foe.hit', { foe, n })`;
   a test fails if prose appears in engine or rule source.
 - **The AI** is the explorer bot in `src/sim/batch.ts`, driven by the Orders; Watch mode
   (`src/ui/autoplay.ts`) and the live worlds (`src/ui/many-worlds.ts`) run it.

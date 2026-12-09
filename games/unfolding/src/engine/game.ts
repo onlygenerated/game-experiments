@@ -33,7 +33,7 @@ import {
 import { DIRS, distanceMap, driftLayout, generateLayout, idx, passable, randomFloorTile, soloRoom, type LayoutOpts } from './dungeon.ts';
 import { ray } from './aim.ts';
 import { HARMS, MEANS, type HarmId, type MeansModule } from '../rules/harm.ts';
-import { article, lexiconFor, PREMISES, type Lexicon } from '../theme/lexicon.ts';
+import { article, lexiconFor, PREMISES, type Lexicon } from '../copy/lexicon.ts';
 import type { RuleHost } from '../rules/modules.ts';
 import { computeVisible, lineOfSight } from './fov.ts';
 import { applyCharacter, type CharacterId, type StyleId } from '../rules/characters.ts';
@@ -43,8 +43,8 @@ import { floorTypeAt, floorWeights, type FlagId, type GoalId } from '../rules/wo
 import { heirName, openRulebook, rollHeart } from './world.ts';
 import { SPACE, SPACES, TIME, TIMES } from '../rules/axioms.ts';
 import { dial, isDialled, levelOf, rulebookRows, type Level } from '../rules/dials.ts';
-import { dialMessage, gauge } from '../theme/dials-text.ts';
-import { BOSS_NAMES, bossMessage, questLine, questMessage, questTarget, flagMessage, FLOOR_TYPE_WORDS, potionMessage, RARE_WORDS, SPECIAL_WORDS, worldLines } from '../theme/world-text.ts';
+import { dialMessage, gauge } from '../copy/dials-text.ts';
+import { BOSS_NAMES, bossMessage, questLine, questMessage, questTarget, flagMessage, FLOOR_TYPE_WORDS, potionMessage, RARE_WORDS, SPECIAL_WORDS, worldLines } from '../copy/world-text.ts';
 
 export type Action =
   | { type: 'move'; dx: number; dy: number }

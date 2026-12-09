@@ -6,7 +6,7 @@ import { Rng } from '../engine/rng.ts';
 import { T_WALL } from '../engine/types.ts';
 import { createWorld } from '../engine/world.ts';
 import { rollModel } from '../rules/world-model.ts';
-import { worldCard } from '../theme/world-text.ts';
+import { worldCard } from '../copy/world-text.ts';
 import { explorerAction } from './bot.ts';
 
 /** Play with the explorer until a depth is reached (or the run ends). */

@@ -6,7 +6,7 @@ import type { HarmId } from '../rules/harm.ts';
 import { alt, hiddenProps } from '../rules/rules.ts';
 import { BALANCE } from '../engine/balance.ts';
 import { itemFacts } from './hud.ts';
-import { lexiconFor } from '../theme/lexicon.ts';
+import { lexiconFor } from '../copy/lexicon.ts';
 
 export interface TileInfo {
   title: string;

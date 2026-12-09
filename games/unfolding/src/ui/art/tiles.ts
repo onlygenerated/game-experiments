@@ -4,7 +4,7 @@
  * floors take a soft shadow under walls. Colours come from the premise's
  * Tileset, lifted so they read under the lighting pass.
  */
-import type { Tileset } from '../../theme/premise.ts';
+import type { Tileset } from '../../copy/premise.ts';
 import { alpha, darken, lighten, luma, mix } from './color.ts';
 
 type Ctx = CanvasRenderingContext2D;

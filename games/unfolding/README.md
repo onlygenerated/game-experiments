@@ -58,7 +58,7 @@ parked: the code and the batch page stay, but they are not the direction (bet 00
 
 Every dialled rule has a level, 0 (off) to 4; **level 2 is the game as it
 was**, so golden tests and probes still describe it. Numbers per level: `src/rules/dials.ts`;
-words: `src/theme/dials-text.ts`. Monsters obey the same dials (Peril hits them and you
+words: `src/copy/dials-text.ts`. Monsters obey the same dials (Peril hits them and you
 alike, Darkness shrinks how far they see, Things lets them carry and drink potions).
 
 The **almanac** (`src/engine/almanac.ts`) is what a world is made of: item mix, items per
@@ -122,8 +122,19 @@ part in one small PR and the UI part in another.
 | `src/engine/world.ts` | World creation, hero names, persistence |
 | `src/engine/travel.ts`, `aim.ts`, `fov.ts` | Pathing for auto-travel, aiming lines, sight |
 | `src/rules/` | Each rule's behaviour (`modules.ts`), the rule graph (`rules.ts`), Means of Harm (`harm.ts`), dials and axioms |
-| `src/theme/` | Every word a player sees: lexicon, premises, *The Old Stone* and *The Plain* |
 | `src/sim/` | The branch simulator and Run batches pages |
+
+**Copy** (every word a player sees; owned by the Copy stream):
+
+| Path | What |
+|---|---|
+| `src/copy/` | Player-facing text: the lexicon and premises (`lexicon.ts`, `base.ts`, *The Old Stone*, *The Plain*), world card and log lines (`world-text.ts`), characters (`characters-text.ts`), dials (`dials-text.ts`), number formats (`numbers.ts`) |
+| `GLOSSARY.md` | One word per thing: the terms the game uses, and the ones it doesn't |
+
+`src/copy/` may import numbers and types from the engine and rules (so text can quote
+`BALANCE`), never anything from `src/ui/`. A UI or mechanics thread building a feature adds
+the new words for it here; the Copy stream rewords existing text and keeps the glossary.
+Some UI text is still written inline in `src/ui/`; it moves here one screen at a time.
 
 **UI** (what the game looks like and how you control it):
 

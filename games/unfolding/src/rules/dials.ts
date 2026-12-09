@@ -28,7 +28,7 @@ export type StartClass = 'starter' | 'seeded' | 'never';
 /**
  * The twenty rulesets of the design, by id: whether they can start a world,
  * and whether the engine has them yet (nine don't). Their words live in
- * theme/dials-text.ts.
+ * copy/dials-text.ts.
  */
 export interface DialInfo {
   start: StartClass;

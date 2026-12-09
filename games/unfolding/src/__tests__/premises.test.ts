@@ -5,12 +5,12 @@ import { Rng } from '../engine/rng.ts';
 import type { World } from '../engine/types.ts';
 import { newWorld, rollLook } from '../engine/world.ts';
 import { RULE_ORDER } from '../rules/rules.ts';
-import { BASE_TEXT, BUNDLES, ROLE_KEYS, type BundleId, type MessageKey } from '../theme/base.ts';
-import { lexiconFor, lexiconOf, placeholders, PREMISES, ROLLABLE, withMeans } from '../theme/lexicon.ts';
+import { BASE_TEXT, BUNDLES, ROLE_KEYS, type BundleId, type MessageKey } from '../copy/base.ts';
+import { lexiconFor, lexiconOf, placeholders, PREMISES, ROLLABLE, withMeans } from '../copy/lexicon.ts';
 import { HARMS } from '../rules/harm.ts';
-import { OLD_STONE } from '../theme/old-stone.ts';
-import { PLAIN } from '../theme/plain.ts';
-import type { PremiseId } from '../theme/premise.ts';
+import { OLD_STONE } from '../copy/old-stone.ts';
+import { PLAIN } from '../copy/plain.ts';
+import type { PremiseId } from '../copy/premise.ts';
 
 const BUILTIN = new Set<string>([...ROLE_KEYS, 'ember', 'frost', 'foes_rat', 'foes_bat', 'foes_goblin', 'foes_slime']);
 const isBuiltin = (ph: string) => BUILTIN.has(ph) || BUILTIN.has(ph[0].toLowerCase() + ph.slice(1));

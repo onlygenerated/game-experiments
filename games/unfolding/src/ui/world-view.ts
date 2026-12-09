@@ -3,10 +3,10 @@
  * family, Layout, Goal), then only the scales far from the usual (below 25 or
  * above 75), with an arrow that opens every scale with big labels and icons.
  * Used by the home screen's rows and cards and by the World setup screen.
- * Numbers and words come from theme/world-text.ts (worldCard).
+ * Numbers and words come from copy/world-text.ts (worldCard).
  */
 import type { ScaleId, WorldModel } from '../rules/world-model.ts';
-import { questLine, questTarget, worldCard, type WorldCard } from '../theme/world-text.ts';
+import { questLine, questTarget, worldCard, type WorldCard } from '../copy/world-text.ts';
 import type { World } from '../engine/types.ts';
 
 /** Bet 014: a world's quest in words, from the world alone (no game needed). Empty for an old-style world. */

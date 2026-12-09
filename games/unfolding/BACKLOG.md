@@ -5,8 +5,8 @@ directions (those go in [IDEAS.md](IDEAS.md) and [bets/](bets/README.md)). Small
 they don't need a bet; pick one up in its stream's files and note the PR here when it merges.
 
 **Status:** Open · In progress · Fixed · Won't fix. Newest at the bottom; fixed items stay for
-the record. **Stream:** UI (`src/ui`, `src/styles`) · mechanics (`src/engine`, `src/rules`,
-`src/theme`) · other (build, tests, tools, docs).
+the record. **Stream:** UI (`src/ui`, `src/styles`) · mechanics (`src/engine`, `src/rules`)
+· copy (`src/copy`, `GLOSSARY.md`) · other (build, tests, tools, docs).
 
 | # | What | Stream | Status | Fixed in |
 |---|---|---|---|---|
