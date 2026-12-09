@@ -28,3 +28,11 @@ Rules for every line a player reads (from the copy report, 2026-12-09):
 | gold | currency, coin | |
 | HP, MP (mana), XP, level | lvl, ✦ on its own | The top bar reads "HP 22/22" and "MP 6/6"; abilities say "2 mana" |
 | scale | rule, dial | Rules and dials are the retired system; world variables are scales |
+| bow (sling, short bow, longbow, crossbow) | ranged weapon, launcher | Fired with Fire. One shot is a stone, arrow or bolt; bows never run out |
+| staff (Staff of Firebolt, Lightning, Frost) | wand, rod | Fires a bolt. Holds **charges** ("Charges 2/3"), one comes back every N turns |
+| enchantment, enchanted | magic, blessed, ego | Weapons wear it in front ("Keen short sword"), armour after ("Leather armour of Thorns"). Slaying names the monster: "Goblin-slaying mace" |
+| curse, cursed | hex, doomed | A cursed piece won't come off until an **Enchant scroll** lifts it. Named like an enchantment once known ("Clumsy short sword") |
+| Potion of Might, Stoneskin, Regeneration | buff, boost | "Buff" stays in code. The pack says what it does and for how many turns |
+| untried potion ("Fizzing amber potion") | unidentified, unknown | Named by its look until the hero drinks one |
+| hard floors | gate, gated floors, hard step | "Floors 9–12: much harder." Gates and the hard step stay in code. The help is a Slaying weapon, often from another world's portal |
+| Defense | Defence | Matches the stat panel. Armour keeps its British spelling |

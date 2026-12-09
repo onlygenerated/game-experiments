@@ -7,20 +7,18 @@
 import type { Gate } from '../engine/gates.ts';
 import type { MonsterKind } from '../engine/types.ts';
 import { SLAY_FOES } from './enchant-text.ts';
+import { fill } from './fill.ts';
 
 const slayer = (k: MonsterKind) => `${SLAY_FOES[k].one}-slaying`;
 
 export const GATE_MESSAGES = {
-  enter: 'The air grows heavy. The next floors are much harder. A {family} weapon would help, and none is found in this world.',
+  enter: 'The air grows heavy. The next floors are much harder. A {family} weapon would help, but this world has none.',
   boss: '{Boss} looks far stronger than the bosses above. A {family} weapon from another world would help.',
   bossHave: '{Boss} looks far stronger than the bosses above, but you carry a {family} weapon.',
 };
 
 export function gateMessage(id: keyof typeof GATE_MESSAGES, vars: { boss?: string; family?: MonsterKind } = {}): string {
-  const boss = vars.boss ?? '';
-  return GATE_MESSAGES[id]
-    .replace('{Boss}', boss.charAt(0).toUpperCase() + boss.slice(1))
-    .replace('{family}', vars.family ? slayer(vars.family) : '');
+  return fill(GATE_MESSAGES[id], { boss: vars.boss ?? '', family: vars.family ? slayer(vars.family) : '' });
 }
 
 /** The hard step in one line for the world card and page. */
@@ -37,7 +35,7 @@ export function giftLine(family: MonsterKind): string {
 /** The pack's lines. */
 export const GIFT_WORDS = {
   /** The weapon left beside a portal. */
-  pack: 'Left beside a portal. It may help on another world\'s hard floors.',
+  pack: 'Left beside a portal. It may help on another world’s hard floors.',
   /** A weapon that slays this world's Ruling family. */
-  eases: "Helps on this world's hard floors",
+  eases: 'Helps on this world’s hard floors',
 };

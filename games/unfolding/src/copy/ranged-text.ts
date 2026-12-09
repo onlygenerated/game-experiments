@@ -19,7 +19,7 @@ const indexOf = (item: Pick<Item, 'key'>) => Number(item.key?.split(':')[1] ?? 0
 /** Bet 018: staffs, index for index with engine/ranged.ts STAFFS. `shot`: what one bolt is called. */
 export const STAFF_WORDS: { name: string; shot: string; does: string }[] = [
   { name: 'Staff of Firebolt', shot: 'firebolt', does: 'A bolt of fire' },
-  { name: 'Staff of Lightning', shot: 'lightning', does: 'Passes through every foe on its line' },
+  { name: 'Staff of Lightning', shot: 'lightning', does: 'Passes through every monster in its line' },
   { name: 'Staff of Frost', shot: 'frost bolt', does: `Stuns what it hits for ${STAFFS[2].stun} turns` },
 ];
 
@@ -52,7 +52,7 @@ export const MAGIC_MESSAGES = {
 
 export function magicMessage(id: keyof typeof MAGIC_MESSAGES, vars: { item?: string; n?: number; turns?: number } = {}): string {
   const item = vars.item ? vars.item.charAt(0).toLowerCase() + vars.item.slice(1) : '';
-  return MAGIC_MESSAGES[id].replace('{item}', item).replace('{n}', String(vars.n ?? '')).replace('{turns}', String(vars.turns ?? ''));
+  return fill(MAGIC_MESSAGES[id], { item, n: String(vars.n ?? ''), turns: String(vars.turns ?? '') });
 }
 
 /** The pack's facts for a bow: damage, range, and a slow load. */
@@ -71,7 +71,7 @@ export const EQUIP_BOW = 'Equip';
 
 /** Log lines for shooting ({shot}: stone, arrow or bolt). */
 export const RANGED_MESSAGES = {
-  equip: 'You take up the {item}. Fire it at a foe in range; it never runs out.',
+  equip: 'You take up the {item}. Fire it at a monster in range. It never runs out.',
   hit: 'Your {shot} hits the {foe} for {n}{notes}.',
   miss: 'Your {shot} misses the {foe}.',
   wide: 'Your {shot} flies wide.',
