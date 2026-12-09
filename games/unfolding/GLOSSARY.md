@@ -28,3 +28,5 @@ Rules for every line a player reads (from the copy report, 2026-12-09):
 | gold | currency, coin | |
 | HP, MP (mana), XP, level | lvl, ✦ on its own | The top bar reads "HP 22/22" and "MP 6/6"; abilities say "2 mana" |
 | scale | rule, dial | Rules and dials are the retired system; world variables are scales |
+| throw, Throw (button) | fire, toss, hurl | Bet 021: darts, javelins and fire flasks are thrown from the pack; Fire stays for bows and staffs |
+| darts, javelins, fire flask | throwing knives, bombs, grenades | A stack reads "Darts ×6"; darts and javelins land and are picked up again, a flask is used up |

@@ -55,6 +55,8 @@ export const COLORS = {
   bow: '#c89a5a',
   /** Bet 018. */
   staff: '#9fd0ff',
+  /** Bet 021. */
+  thrown: '#d8c8a8',
   armor: '#9fb3c8',
   food: '#d6b48a',
   bad: '#ff8a7a',

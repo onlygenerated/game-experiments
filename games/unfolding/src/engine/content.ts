@@ -11,6 +11,8 @@ import { enchantedName } from '../copy/scrolls-text.ts';
 import { rollEnchant } from './enchantments.ts';
 import { GATES } from './gates.ts';
 import { BOWS, pickBow, STAFFS } from './ranged.ts';
+import { pickThrown, THROWN } from './throwing.ts';
+import { thrownLabel } from '../copy/throw-text.ts';
 import type { Element, Floor, FloorItem, Item, ItemKind, Monster, MonsterKind } from './types.ts';
 
 /** Arms genotypes. Their names come from the premise, index for index. */
@@ -124,6 +126,12 @@ export function makeItem(kind: ItemKind, depth: number, g: GenCtx): Item {
       const i = rng.int(0, STAFFS.length - 1);
       const def = STAFFS[i];
       return { ...base, key: `staff:${i}`, name: 'staff', atk: def.dmg, range: def.range, charges: def.charges, maxCharges: def.charges };
+    }
+    case 'thrown': {
+      // Bet 021: a pile of darts, javelins or fire flasks; one pack slot for the stack.
+      const i = pickThrown(depth, (w) => rng.weighted(w));
+      const def = THROWN[i];
+      return { ...base, key: `thrown:${i}`, name: 'thrown', atk: def.dmg, range: def.range, amount: rng.int(def.pile[0], def.pile[1]) };
     }
     case 'weapon':
     case 'armor': {
@@ -299,11 +307,12 @@ export function populate(floor: Floor, g: GenCtx): { monsters: Monster[]; items:
 export function itemLabel(item: Item, ctx: RuleCtx, lex: Lexicon): string {
   if (item.kind === 'gold') return lex.t('item.currency', { n: item.amount ?? 0 });
   if (item.kind === 'ammo') return lex.t('item.ammo', { n: item.amount ?? 0 });
+  if (item.kind === 'thrown') return thrownLabel(item);
   const name = enchantedName(lex.itemName(item), item.plus);
   if (item.element && has(ctx, 'elements')) return lex.t('item.elemental', { Element: lex.element(item.element).Adj, item: name });
   return name;
 }
 
 export function itemGlyph(item: Item): string {
-  return { potion: '!', gold: '$', weapon: ')', armor: '[', food: '%', ammo: '/', scroll: '?', bow: '}', staff: '/' }[item.kind];
+  return { potion: '!', gold: '$', weapon: ')', armor: '[', food: '%', ammo: '/', scroll: '?', bow: '}', staff: '/', thrown: '(' }[item.kind];
 }

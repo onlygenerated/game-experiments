@@ -206,7 +206,8 @@ describe('ranged weapons (bet 017)', () => {
       const rng = new Rng(seed);
       for (let i = 0; i < 600 && !g.run.over; i++) g.act(explorerAction(g, rng));
       if (g.run.player.bow) withBow++;
-      shots += g.tally['shots'] ?? 0;
+      // Bet 021: darts now and then beat a sling, so count throws as ranged attacks too.
+      shots += (g.tally['shots'] ?? 0) + (g.tally['throws'] ?? 0);
     }
     expect(withBow).toBeGreaterThan(2);
     expect(shots).toBeGreaterThan(10);

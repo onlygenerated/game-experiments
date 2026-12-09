@@ -280,6 +280,7 @@ promoted.
   - Dungeon Crawl Stone Soup — a Throwing skill for darts, boomerangs and javelins, with
     special darts (curare, poison) ([wiki](https://en.wikipedia.org/wiki/Dungeon_Crawl_Stone_Soup)).
 - **Streams:** mechanics (throw action, hit and splash), UI (aim on the map, a throw button).
+- **Status:** now bet [021](bets/021-throwing.md) (2026-12-09): darts, javelins and fire flasks in stacks; harmful potions thrown are a later slice.
 
 ## I-09 Identification
 *Added 2026-12-08 (grooming); parked by bet 008 (potions labelled for now).*
