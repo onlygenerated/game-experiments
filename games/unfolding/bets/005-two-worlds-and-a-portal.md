@@ -42,7 +42,6 @@ world that needs it". Parties of visitors: [I-02](../IDEAS.md).
     map, offer the open worlds when the hero steps in (only an unstarted world whose hero is not
     yet approved, or a fallen/left one), save both runs after crossing, a "waits for a hero"
     state on home for left and fallen worlds, "visiting from …" on rows, a Portal alert.
-- The AI doesn't cross on its own: crossing is the player's choice.
 - **Slice 2, UI** (this PR). The portal is drawn on the map and mini map (a turning violet
   swirl) and in Look. Stepping into it while you play (not while the AI plays) opens "Step into
   another world?": each world that can take a visitor, with who was there last, its portal
@@ -52,6 +51,15 @@ world that needs it". Parties of visitors: [I-02](../IDEAS.md).
   Finished. Code: `src/ui/portal-view.ts`, app.ts (`crossPortal`), many-worlds.ts (`'left'`
   state, runs of fallen heroes kept, `adopt`). Words: `PORTAL_SCREEN` in
   `src/copy/portal-text.ts`.
+- **Slice 3, the AI crosses and a Portal alert** (this PR). A new alert, Portal (fires once
+  per floor when the portal comes into sight): Pause stops the world so you choose; Flag (the
+  default, and Balanced and Hands-off) or Off lets the AI decide. The AI crosses when an open
+  world suits its hero's character better by at least 2 fit points (`CROSS_MARGIN`); ties go to
+  a world whose hero fell or left, then the deepest. It walks to the portal (fighting first if
+  foes are close), steps through, and the live slot follows the hero into the new world (the
+  card flags the crossing). "Carry on" on a portal pause lets the AI decide. Code:
+  `ManyWorlds.openWorlds / bestCrossing / aiCrossing` in `src/ui/many-worlds.ts`; alert in
+  `src/ui/alerts.ts`; words `PORTAL_ALERT` in `src/copy/portal-text.ts`.
 
 ## Fun test
 - Did you want to cross? Did crossing feel like a decision or an obvious move?

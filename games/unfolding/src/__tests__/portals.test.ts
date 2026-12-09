@@ -179,3 +179,90 @@ describe('portal screen and home (bet 005)', async () => {
     expect(store.run(home.world.id)?.visited?.[portalDepth(home.world)!]).toBeTruthy();
   });
 });
+
+describe('the AI and the Portal alert (bet 005)', async () => {
+  const { memoryKV, Store } = await import('../engine/world.ts');
+  const { ManyWorlds, CROSS_MARGIN } = await import('../ui/many-worlds.ts');
+  const { checkAlerts, newMemo, DEFAULT_ALERTS } = await import('../ui/alerts.ts');
+  const { fitOf } = await import('../rules/characters.ts');
+  const { ctxOf } = await import('../rules/rules.ts');
+
+  /** A live world whose hero stands next to its portal, and an empty world that suits them much better. */
+  function setup(portalAlert: 'pause' | 'flag') {
+    const kv = memoryKV();
+    const store = new Store(kv);
+    let t = 0;
+    const many = new ManyWorlds(store, kv, true, () => (t += 100));
+    for (let seed = 1; seed < 400; seed++) {
+      const home = many.create(seed);
+      many.quickHero(home.id);
+      const ch = store.run(home.id)!.player.character!;
+      const here = fitOf(ch, ctxOf(home)).score;
+      const other = [1000 + seed, 2000 + seed, 3000 + seed].map((s) => createWorld(s)).find((w) => fitOf(ch, ctxOf(w)).score >= here + CROSS_MARGIN);
+      if (!other) {
+        many.forget(home.id);
+        continue;
+      }
+      store.saveWorld(other);
+      const lane = many.pin(home.id)!;
+      const book = many.alertsOf(home.id);
+      many.book.set(home.id, { ...book, on: { ...book.on, portal: portalAlert, levelup: 'off', lowhp: 'off', boss: 'off', quest: 'off' } });
+      const g = lane.game;
+      enter(g, portalDepth(g.world)!);
+      g.run.turn = 50;
+      g.run.monsters = [];
+      const p = g.run.floor.portal!;
+      Object.assign(g.run.player, p);
+      g.refreshVision();
+      g.run.player.x = g.run.floor.start.x;
+      g.run.player.y = g.run.floor.start.y;
+      g.refreshVision();
+      lane.running = true;
+      return { many, store, lane, home, other };
+    }
+    throw new Error('no pair found');
+  }
+
+  it('the Portal alert fires once per floor when the portal comes into sight', () => {
+    const g = atPortal(61);
+    g.refreshVision();
+    const memo = newMemo();
+    const hit = checkAlerts(g, DEFAULT_ALERTS, memo);
+    expect(hit?.id).toBe('portal');
+    expect(hit?.response).toBe('flag');
+    expect(checkAlerts(g, DEFAULT_ALERTS, memo)?.id).not.toBe('portal');
+  });
+
+  it('on Flag, the AI walks to the portal and crosses into a world that suits its hero better; the live slot follows', () => {
+    const { many, store, lane, home, other } = setup('flag');
+    const name = lane.game.run.player.name;
+    for (let i = 0; i < 400 && lane.worldId === home.id; i++) many.step(lane, true);
+    expect(lane.worldId).toBe(other.id);
+    expect(lane.game.run.player.name).toBe(name);
+    expect(lane.game.run.visitor?.from).toBe(home.id);
+    expect(store.run(home.id)?.left?.to).toBe(other.id);
+    expect(store.run(other.id)?.player.name).toBe(name);
+  });
+
+  it('on Pause, the world stops for you and the AI does not cross', () => {
+    const { many, lane, home } = setup('pause');
+    for (let i = 0; i < 50; i++) many.step(lane);
+    expect(lane.worldId).toBe(home.id);
+    expect(lane.waiting?.id).toBe('portal');
+    // "Carry on" lets the AI decide: it crosses.
+    many.aiDecides(home.id);
+    for (let i = 0; i < 400 && lane.worldId === home.id; i++) many.step(lane);
+    expect(lane.worldId).not.toBe(home.id);
+  });
+
+  it('the AI stays when no world suits the hero clearly better', () => {
+    const kv = memoryKV();
+    const store = new Store(kv);
+    const many = new ManyWorlds(store, kv, true);
+    const home = many.create(5);
+    many.quickHero(home.id);
+    const g = many.pin(home.id)!.game;
+    store.saveWorld(createWorld(5));
+    expect(many.bestCrossing(g)).toBeNull();
+  });
+});
