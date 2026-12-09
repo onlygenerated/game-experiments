@@ -334,9 +334,9 @@ export class Dashboard {
     let acts = '';
     if (live && lane!.running && lane!.waiting) {
       const decision = lane!.waiting.id === 'levelup' || lane!.waiting.id === 'shrine';
-      acts = `<p class="dc-ask">Your call: ${esc(lane!.waiting.detail)}</p>${b('primary big', 'dash-look', decision ? 'Decide' : 'Look in')}${b('ghost', 'dash-ai', decision ? 'Let the AI pick' : 'Carry on')}${b('ghost', 'dash-stop', 'Stop')}`;
+      acts = `<p class="dc-ask">Your call: ${esc(lane!.waiting.detail)}</p>${b('primary big', 'dash-look', decision ? 'Decide' : 'Look in')}${b('ghost', 'dash-ai', decision ? 'Let the AI choose' : 'Carry on')}${b('ghost', 'dash-stop', 'Pause')}`;
     } else if (live) {
-      acts = `${b('primary big', 'dash-look', 'Look in')}${lane!.running ? b('ghost', 'dash-stop', 'Stop') : b('ghost', 'dash-start', '▶ Resume')}${setup}${b('ghost', 'dash-unpin', 'Remove from live')}`;
+      acts = `${b('primary big', 'dash-look', 'Look in')}${lane!.running ? b('ghost', 'dash-stop', 'Pause') : b('ghost', 'dash-start', '▶ Resume')}${setup}${b('ghost', 'dash-unpin', 'Remove from live')}`;
     } else if (state === 'new') {
       acts = `${b('primary big', 'dash-build', 'Build a hero')}${forget}`;
     } else if (state === 'ready' || state === 'going') {
@@ -370,7 +370,7 @@ export class Dashboard {
         return `<li class="need-row" data-world-id="${l.worldId}">
           <div class="need-what"><b>${esc(l.game.world.name)}</b><span>${esc(call)}</span></div>
           <button class="primary" data-cmd="dash-look" data-world="${l.worldId}">${decision ? 'Decide' : 'Look in'}</button>
-          <button class="ghost" data-cmd="dash-ai" data-world="${l.worldId}">${decision ? 'AI picks' : 'Carry on'}</button>
+          <button class="ghost" data-cmd="dash-ai" data-world="${l.worldId}">${decision ? 'Let the AI choose' : 'Carry on'}</button>
         </li>`;
       })
       .join('');
@@ -815,17 +815,17 @@ function buttonsHTML(lane: Lane, state: string): string {
 /** Where a world stands, as a short pill on its row and its page. */
 function statusWords(w: World, state: WorldState, lane: Lane | undefined, depth: number): string {
   const end = w.history[w.history.length - 1];
-  if (lane && !lane.game.run.over) return `Live · depth ${lane.game.run.depth}`;
-  if (state === 'going') return `Depth ${depth}`;
+  if (lane && !lane.game.run.over) return `Live · floor ${lane.game.run.depth}`;
+  if (state === 'going') return `Floor ${depth}`;
   if (state === 'fallen') return end ? `Fallen at ${end.depth}` : 'Fallen';
   if (state === 'won') return 'Won';
   return state === 'new' ? 'New' : 'Ready';
 }
 
-/** The hero in a few words: "Yara · Rogue · lvl 3". */
+/** The hero in a few words: "Yara · Rogue · Level 3". */
 function heroLine(p: Player | null): string {
   if (!p?.character) return 'No hero yet';
-  return `${esc(p.name)} · ${esc(CHARACTER_WORDS[p.character as CharacterId].name)} · lvl ${p.level}`;
+  return `${esc(p.name)} · ${esc(CHARACTER_WORDS[p.character as CharacterId].name)} · Level ${p.level}`;
 }
 
 /** One world in the list, compact (bet 012): name, status, the world in a line, the hero in a few words. Tap opens its page. */

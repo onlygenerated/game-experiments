@@ -136,7 +136,7 @@ export function playHeir(world: World, index: number, seed: number, orders: Orde
 /** What an heir's run came to, from the game it ended in (played by the bot or watched in the game). */
 export function resultOf(g: Game, index: number, seed: number, rulesAtStart: number, maxDepth = 99, lastHabit = 'explore', habits: Record<string, number> = {}): HeirResult {
   const raw = g.run.over ? (g.run.cause ?? '') : g.run.depth > maxDepth ? `got below depth ${maxDepth}` : 'ran out of time';
-  const cause = raw.replace(/ on depth \d+$/, '');
+  const cause = raw.replace(/ on (floor|depth) \d+$/, '');
   const m = /^slain by an? (.+)$/.exec(cause);
   return {
     index,

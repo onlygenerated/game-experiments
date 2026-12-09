@@ -107,7 +107,7 @@ export function endLine(game: Game): string {
   const run = game.run;
   // Bet 014: a quest win says what was done ("Ines slew Gnawbone, the Rat King on floor 12.").
   if (run.won && game.world.model && game.quest().goal !== 'bottom' && run.cause) return `${run.player.name} ${run.cause}.`;
-  return run.won ? `${run.player.name} reached the bottom.` : `${run.player.name} fell on depth ${run.depth}: ${(run.cause ?? 'the run ended').replace(/ on depth \d+$/, '')}.`;
+  return run.won ? `${run.player.name} reached the bottom.` : `${run.player.name} fell on floor ${run.depth}: ${(run.cause ?? 'the run ended').replace(/ on (floor|depth) \d+$/, '')}.`;
 }
 
 export class ManyWorlds {
@@ -382,7 +382,7 @@ export class ManyWorlds {
       memo: newMemo(),
       pace: newPace(game),
       savedAt: 0,
-      last: run.over ? endLine(game) : run.turn ? `${run.player.name} is on depth ${run.depth}.` : `${run.player.name} sets out.`,
+      last: run.over ? endLine(game) : run.turn ? `${run.player.name} is on floor ${run.depth}.` : `${run.player.name} sets out.`,
     };
   }
 

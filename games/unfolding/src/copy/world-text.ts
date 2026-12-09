@@ -65,14 +65,14 @@ export interface ScaleWords {
 }
 
 export const SCALE_WORDS: Record<ScaleId, ScaleWords> = {
-  density: { name: 'Density', low: 'Sparse', high: 'Swarming', does: `Foes per floor ${ends('density', 'foes', times)}` },
-  toughness: { name: 'Toughness', low: 'Weak', high: 'Brutal', does: `Foe HP ${ends('toughness', 'hp', times)}, foe attack ${ends('toughness', 'atk', plus)}` },
-  ramp: { name: 'Ramp', low: 'Gentle', high: 'Steep', does: `How fast foes grow with depth ${ends('ramp', 'foeScale', times)}` },
+  density: { name: 'Density', low: 'Sparse', high: 'Swarming', does: `Monsters per floor ${ends('density', 'foes', times)}` },
+  toughness: { name: 'Toughness', low: 'Weak', high: 'Brutal', does: `Monster HP ${ends('toughness', 'hp', times)}, monster attack ${ends('toughness', 'atk', plus)}` },
+  ramp: { name: 'Ramp', low: 'Gentle', high: 'Steep', does: `How fast monsters grow as you go down ${ends('ramp', 'foeScale', times)}` },
   aggression: {
     name: 'Aggression',
     low: 'Docile',
     high: 'Relentless',
-    does: `Foes notice you from ${ends('aggression', 'notice', tiles)} tiles and lose you ${ends('aggression', 'lose', pctOf)} of turns out of sight`,
+    does: `Monsters notice you from ${ends('aggression', 'notice', tiles)} tiles and lose you ${ends('aggression', 'lose', pctOf)} of turns out of sight`,
   },
   abundance: { name: 'Abundance', low: 'Scarce', high: 'Plentiful', does: `Items per floor ${ends('abundance', 'items', times)}` },
   weapons: { name: 'Weapons', low: 'Few', high: 'Many', does: `Weapons' share of items ${ends('weapons', 'share', times)}` },
@@ -197,7 +197,7 @@ export function worldLines(m: WorldModel): string[] {
   const out = [c.descriptors.map((x) => x.value).join(' · ')];
   const odd = c.scales.filter((s) => s.outlier);
   if (odd.length) out.push(odd.map((s) => `${s.name} ${s.value} (${s.outlier === 'low' ? s.low : s.high})`).join(', '));
-  else out.push('Nothing far from the usual.');
+  else out.push('Nothing unusual.');
   for (const f of c.flags) out.push(`${f.name}: ${f.does}`);
   return out;
 }
