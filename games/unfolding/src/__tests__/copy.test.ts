@@ -277,3 +277,26 @@ describe('modifiers are numbers (DECISIONS 2026-12-08)', () => {
     expect(text).not.toMatch(/half again|twice|double|triple|thrice|a quarter|a third|half as|half the|eats for two/i);
   });
 });
+
+describe('names that bring their own "the"', () => {
+  const boss = { foe: 'the Rat King', n: 3, notes: '' };
+  it('never reads "the the"', () => {
+    expect(fill('You hit the {foe} for {n}{notes}.', boss)).toBe('You hit the Rat King for 3.');
+    expect(fill('The {foe} hits you.', boss)).toBe('The Rat King hits you.');
+    expect(fill('{A:foe} appears.', boss)).toBe('The Rat King appears.');
+    expect(fill('Thorns: the {foe} takes {n} damage.', boss)).toBe('Thorns: the Rat King takes 3 damage.');
+  });
+  it('leaves ordinary names alone', () => {
+    expect(fill('You hit the {foe}. {A:foe} waits.', { foe: 'rat' })).toBe('You hit the rat. A rat waits.');
+    expect(fill('{Foe} is dead.', boss)).toBe('The Rat King is dead.');
+  });
+});
+
+describe('boss names in ranged and enchant lines', async () => {
+  const { rangedMessage } = await import('../copy/ranged-text.ts');
+  const { enchantMessage } = await import('../copy/enchant-text.ts');
+  it('never reads "the the"', () => {
+    expect(rangedMessage('hit', { shot: 'arrow', foe: 'the Rat King', n: 4, notes: '' })).not.toMatch(/the the/i);
+    expect(enchantMessage('thorns', { foe: 'the Rat King', n: 2 })).toBe('Thorns: the Rat King takes 2 damage.');
+  });
+});
