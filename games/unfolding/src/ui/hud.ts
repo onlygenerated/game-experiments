@@ -1,5 +1,6 @@
 import { POTION_WORDS } from '../copy/world-text.ts';
 import { UNKNOWN_POTION_DOES } from '../copy/potion-looks.ts';
+import { enchantDoes } from '../copy/enchant-text.ts';
 import { READ_LABEL, SCROLL_WORDS, UNKNOWN_SCROLL_DOES } from '../copy/scrolls-text.ts';
 import { itemLabel } from '../engine/content.ts';
 import type { TileInfo } from './describe.ts';
@@ -66,6 +67,9 @@ export function itemFacts(item: Item, game: Game): string[] {
   if (item.kind === 'food') facts.push(L.t('fact.nourish', { n: item.nourish ?? 0 }));
   if (item.kind === 'weapon') facts.push(L.t('fact.attack', { n: item.atk ?? 0 }));
   if (item.kind === 'armor') facts.push(L.t('fact.defense', { n: item.def ?? 0 }));
+  // Bet 016: what its enchantment does.
+  const enchant = enchantDoes(item);
+  if (enchant) facts.push(enchant);
   if (item.kind === 'weapon' || item.kind === 'armor') {
     if (has(ctx, 'weight')) {
       const w = weightOf(item, ctx);

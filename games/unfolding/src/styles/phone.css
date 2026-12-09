@@ -38,6 +38,10 @@
   .topbar .tb-long {
     display: none;
   }
+  /* The map's own ‹ Home button is always there on a phone; the top bar's copy only pushed ⚙ off a 360px screen. */
+  .topbar .tb-leave {
+    display: none;
+  }
   .topbar .tb-short {
     display: inline;
   }
@@ -178,5 +182,12 @@
   }
   .title-cols {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Narrow phones (360px): the health number says enough, so its bar goes. */
+@media (max-width: 400px) {
+  .topbar .tb-hp-bar {
+    display: none;
   }
 }

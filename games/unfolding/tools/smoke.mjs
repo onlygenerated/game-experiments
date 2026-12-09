@@ -171,6 +171,19 @@ try {
     const slow = await page.evaluate(() => window.unfolding.watch?.slow ?? null);
     ok(`${vp.name}: at 16× a foe in sight drops Watch to 2× (${slow})`, slow === 'fight' && /2× · fight/.test((await page.textContent('.pad-speed')) ?? ''));
     await shot(page, `${vp.name}-1e4-watch-highlights`);
+    if (!vp.isMobile) {
+      // Desktop has no pad: Watch, speed and Highlights float over the map.
+      const bar = await page.evaluate(() => [...document.querySelectorAll('.watch-bar button')].map((b) => (b.hidden ? '' : b.textContent)).join('|'));
+      ok(`desktop: the watch bar shows Stop, speed and Highlights (${bar})`, (await page.isVisible('.watch-bar')) && /^Stop\|2× · fight\|Highlights$/.test(bar));
+      await page.click('.watch-bar .wb-hl');
+      ok('desktop: the bar turns Highlights off', (await page.getAttribute('.wb-hl', 'aria-pressed')) === 'false' && (await page.evaluate(() => window.unfolding.watchHighlights)) === false);
+      await page.click('.watch-bar .wb-speed');
+      ok('desktop: the bar steps the speed', (await page.evaluate(() => window.unfolding.watchSpeed)) === 0 && (await page.textContent('.wb-speed')) === '2×');
+      await page.click('.watch-bar .wb-hl');
+      await page.click('.watch-bar .wb-watch');
+      ok('desktop: the bar stops Watch and offers it again', (await page.evaluate(() => !window.unfolding.watch)) && (await page.textContent('.wb-watch')) === 'Watch' && !(await page.isVisible('.wb-speed')));
+      await page.evaluate(() => window.unfolding.startWatch());
+    } else ok(`${vp.name}: no watch bar while the pad shows`, !(await page.isVisible('.watch-bar')));
     await page.evaluate(() => { const a = window.unfolding; a.stopWatch(null); a.game.run.monsters = a.game.run.monsters.filter((m) => m.id !== 9901); });
     await goHome(page);
     await page.evaluate(() => { const d = window.unfolding.dash; d.many.lanes[0].waiting = null; d.paint(true); });
@@ -510,6 +523,12 @@ try {
       });
       ok('phone: Arcana puts its spells on the map', (await page.isVisible('.spell-cleave')) && (await page.isVisible('.spell-mend')));
       ok('phone: the top bar shows mana', await page.isVisible('.tb-mana'));
+      // B-09: on a 360px phone the ⚙ button used to be pushed off the top bar.
+      await page.setViewportSize({ width: 360, height: 740 });
+      await page.waitForTimeout(100);
+      const gear = await page.evaluate(() => { const r = document.querySelector('.tb-options').getBoundingClientRect(); return Math.round(r.right); });
+      ok(`phone: at 360px the ⚙ button fits the top bar (right edge ${gear})`, gear <= 360);
+      await page.setViewportSize(vp.viewport);
       ok('phone: Mend glows when you are hurt', await page.isVisible('.spell-mend.ready'));
       await shot(page, 'phone-2h-spells');
       await page.click('.spell-mend', { force: true });
