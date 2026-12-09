@@ -14,6 +14,8 @@ const only = (type: PotionId) => POTION_IDS.map((t) => `potion:${t}:${t === type
 
 function gameWith(type: PotionId, seed = 4): { g: Game; potion: Item } {
   const g = Game.start(createWorld(seed, { almanac: `layout:rooms,${only(type)}` }), true);
+  // Known types: these tests are about effects; unknown potions (I-09) are tested in scrolls.test.ts.
+  g.world.potionsKnown = [...POTION_IDS];
   const potion = makeItem('potion', 1, g.genCtx('test-potion'));
   g.run.player.inventory.push(potion);
   return { g, potion };
@@ -29,7 +31,9 @@ describe('potions (bet 008)', () => {
     const seen = new Set(Array.from({ length: 300 }, (_, i) => makeItem('potion', 1, g.genCtx(i)).potion));
     expect(seen.has('speed')).toBe(false);
     expect(seen.size).toBe(4);
-    expect(g.lex.itemName(makeItem('potion', 1, Game.start(createWorld(9, { almanac: only('juice') }), true).genCtx(1)))).toBe('Fruit Juice');
+    const j = Game.start(createWorld(9, { almanac: only('juice') }), true);
+    j.world.potionsKnown = ['juice'];
+    expect(j.lex.itemName(makeItem('potion', 1, j.genCtx(1)))).toBe('Fruit Juice');
   });
 
   it('Healing restores 40% of max HP, never less than the old 8', () => {

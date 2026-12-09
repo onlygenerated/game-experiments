@@ -326,6 +326,8 @@ export interface World {
   genome: Genome;
   /** Bet 015 (I-09): scroll kinds the hero has read in this world; the rest go by their label. */
   scrollsKnown?: ScrollId[];
+  /** Bet 015 slice 3 (I-09): potion types the hero has drunk in this world; the rest go by their look. */
+  potionsKnown?: PotionId[];
   generation: number;
   history: Chronicle[];
   graves: Grave[];
