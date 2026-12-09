@@ -7,6 +7,7 @@
  * Player-facing words: copy/scrolls-text.ts. Reading them: Game.read (engine/game.ts).
  */
 import { T_WALL, type Floor } from './types.ts';
+import { hashSeed, Rng } from './rng.ts';
 
 export const SCROLL_IDS = ['enchantWeapon', 'enchantArmour', 'teleport', 'mapping', 'light'] as const;
 export type ScrollId = (typeof SCROLL_IDS)[number];
@@ -59,4 +60,22 @@ export function exploredShare(f: Floor): number {
     if (f.explored[i]) seen++;
   }
   return open ? seen / open : 1;
+}
+
+/**
+ * Slice 2 (I-09): this world's label for each scroll kind, shuffled from `labels` on the
+ * world's own stream, so two worlds rarely share a label for the same scroll.
+ */
+export function scrollLabels(seed: number, labels: readonly string[]): Record<ScrollId, string> {
+  const rng = new Rng(hashSeed(seed, 'scroll-labels'));
+  const pool = [...labels];
+  rng.shuffle(pool);
+  return Object.fromEntries(SCROLL_IDS.map((id, i) => [id, pool[i]])) as Record<ScrollId, string>;
+}
+
+/** A scroll item's kind, from its key ('scroll:light'), or null for anything else. */
+export function scrollIdOf(item: { key?: string; kind?: string }): ScrollId | null {
+  if (!item.key?.startsWith('scroll:')) return null;
+  const id = item.key.slice(7);
+  return (SCROLL_IDS as readonly string[]).includes(id) ? (id as ScrollId) : null;
 }

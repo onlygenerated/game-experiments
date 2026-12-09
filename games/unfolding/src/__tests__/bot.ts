@@ -92,21 +92,27 @@ export function scrollAction(g: Game): Action | null {
   const scrolls = p.inventory.filter((i) => i.kind === 'scroll');
   if (!scrolls.length) return null;
   if (g.run.monsters.some((m) => g.isVisible(m.x, m.y) && Math.max(Math.abs(m.x - p.x), Math.abs(m.y - p.y)) <= 4)) return null;
-  const of = (id: NonNullable<Item['scroll']>) => scrolls.find((i) => i.scroll === id);
+  // Bet 015 slice 2: only kinds this world has taught; an unread one is tried in a quiet moment.
+  const of = (id: NonNullable<Item['scroll']>) => (g.scrollKnown(id) ? scrolls.find((i) => i.scroll === id) : undefined);
+  const unread = scrolls.find((i) => i.scroll && !g.scrollKnown(i.scroll));
   const explored = exploredShare(g.run.floor);
   const pick =
     (p.weapon && of('enchantWeapon')) ||
     (p.armor && of('enchantArmour')) ||
     (explored < 0.25 && of('mapping')) ||
     (!p.light && explored < 0.6 && of('light')) ||
+    unread ||
     null;
   return pick ? { type: 'use', id: pick.id } : null;
 }
 
-/** Bet 015: badly hurt, nothing to heal with and a foe next to you: read Teleportation. */
+/** Bet 015: badly hurt, nothing to heal with and a foe next to you: read Teleportation (or gamble on an unread scroll). */
 export function escapeAction(g: Game): Action | null {
   const p = g.run.player;
-  const tele = p.inventory.find((i) => i.kind === 'scroll' && i.scroll === 'teleport');
+  // A known Teleportation; failing that, an unread scroll is worth the gamble.
+  const tele =
+    p.inventory.find((i) => i.kind === 'scroll' && i.scroll === 'teleport' && g.scrollKnown('teleport')) ??
+    p.inventory.find((i) => i.kind === 'scroll' && !!i.scroll && !g.scrollKnown(i.scroll));
   if (!tele || p.inventory.some(isHealing)) return null;
   const adjacent = g.run.monsters.some((m) => Math.max(Math.abs(m.x - p.x), Math.abs(m.y - p.y)) <= 1);
   return adjacent ? { type: 'use', id: tele.id } : null;
