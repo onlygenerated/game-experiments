@@ -8,6 +8,7 @@
  * worlds keep running while you play another or look in on one. The worlds
  * themselves are src/ui/many-worlds.ts.
  */
+import { portalScreen } from '../copy/portal-text.ts';
 import { Game } from '../engine/game.ts';
 import type { Player, RuleId, World } from '../engine/types.ts';
 import { randomSeed, worldOptsFromUrl } from '../engine/world.ts';
@@ -45,7 +46,7 @@ const SORTS: { id: SortId; label: string }[] = [
   { id: 'deepest', label: 'Deepest' },
   { id: 'status', label: 'Status' },
 ];
-const STATUS_ORDER: Record<WorldState | 'pinned', number> = { pinned: 0, going: 1, ready: 2, new: 3, won: 4, fallen: 5 };
+const STATUS_ORDER: Record<WorldState | 'pinned', number> = { pinned: 0, going: 1, ready: 2, new: 3, won: 4, fallen: 5, left: 5 };
 /** Stats run 1 to about 8; bars are drawn against this. */
 const STAT_TOP = 8;
 
@@ -343,7 +344,9 @@ export class Dashboard {
       const full = this.many.full;
       acts = `${b('primary big', 'dash-play', state === 'going' ? 'Play on' : 'Play')}${b('ghost', 'dash-golive', '▶ Go live', full ? ` disabled title="${MAX_LANES} worlds are live; remove one first"` : '')}${setup}${forget}`;
     } else {
-      acts = `${lane ? b('ghost', 'dash-unpin', 'Remove from live') : ''}${forget}`;
+      // Bet 005: a world without a hero waits for one from another world.
+      const waits = state === 'fallen' || state === 'left' ? `<p class="muted">${esc(portalScreen('homeWaits'))}</p>` : '';
+      acts = `${waits}${lane ? b('ghost', 'dash-unpin', 'Remove from live') : ''}${forget}`;
     }
     return `<div class="modal world-page" role="dialog" aria-label="${esc(w.name)}">
       <header><button class="ghost wp-back" data-cmd="dismiss">‹ Home</button><span class="eyebrow">${esc(statusWords(w, state, lane, depth))}</span><h1>${esc(w.name)}</h1></header>
@@ -657,8 +660,9 @@ export class Dashboard {
     const wc = this.app.root.querySelector('.dash-wcount');
     if (wc) wc.textContent = String(rows.length);
     const open = keepOpen(list);
-    // Finished worlds fold into one group at the bottom (bet 012).
-    const done = (r: (typeof rows)[number]) => r.state === 'fallen' || r.state === 'won';
+    // Finished (won) worlds fold into one group at the bottom (bet 012). Bet 005: a world whose
+    // hero fell or left isn't finished: it waits for a hero from another world.
+    const done = (r: (typeof rows)[number]) => r.state === 'won';
     const row = (r: (typeof rows)[number]) => rowHTML(r.w, r.state, r.lane, r.player, r.depth);
     const going = rows.filter((r) => !done(r));
     const finished = rows.filter(done);
@@ -819,6 +823,7 @@ function statusWords(w: World, state: WorldState, lane: Lane | undefined, depth:
   if (state === 'going') return `Floor ${depth}`;
   if (state === 'fallen') return end ? `Fallen at ${end.depth}` : 'Fallen';
   if (state === 'won') return 'Won';
+  if (state === 'left') return portalScreen('statusLeft');
   return state === 'new' ? 'New' : 'Ready';
 }
 
@@ -835,6 +840,6 @@ function rowHTML(w: World, state: WorldState, lane: Lane | undefined, p: Player 
       <div class="dl-top"><h3>${esc(w.name)}</h3><span class="dl-pill ${live ? 'live' : state}">${esc(statusWords(w, state, lane, depth))}</span></div>
       <div class="dl-line">${w.model ? worldLineHTML(w.model) : '<span class="wl-words muted">Old-style world</span>'}</div>
       ${w.model ? `<div class="dl-quest small">⚑ ${esc(questOf(w, true))}</div>` : ''}
-      <div class="dl-heroline muted small">${heroLine(p)}</div>
+      <div class="dl-heroline muted small">${state === 'left' ? esc(portalScreen('rowWaits')) : heroLine(p)}</div>
     </li>`;
 }

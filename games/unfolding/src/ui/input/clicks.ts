@@ -76,6 +76,10 @@ export function onClick(app: App, e: MouseEvent) {
     case 'stairs':
       app.tryStairs();
       break;
+    case 'portal-cross':
+      app.overlays.shift();
+      if (d.world) app.crossPortal(d.world);
+      break;
     case 'stairs-confirmed': {
       const top = app.overlays.shift();
       app.act({ type: top?.kind === 'confirm-stairs' && top.dir === 'up' ? 'ascend' : 'descend' });

@@ -22,7 +22,9 @@ and watching (or steering) how it turns out.
    themselves live while you watch one, play another, or do anything else.
 4. **The AI plays, you can take over.** Every world is played by the AI under the behaviour you
    set; any move of yours takes control, and Watch hands it back.
-5. **One hero per world.** When the hero falls or wins the world's quest, that world's story is over.
+5. **One hero in a world at a time.** When the hero wins the world's quest, its story is over.
+   When the hero falls, or walks out through the world's portal (floor 3 to 6), the world waits
+   for a hero from another world to step in through a portal and carry on its quest (bet 005).
 
 ---
 

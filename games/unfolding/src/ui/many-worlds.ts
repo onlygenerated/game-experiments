@@ -52,7 +52,7 @@ export interface Lane {
  * Where a world stands: no hero yet (you build and approve one first), a hero
  * approved and waiting at the top, a hero on the way down, or over (fallen or won).
  */
-export type WorldState = 'new' | 'ready' | 'going' | 'fallen' | 'won';
+export type WorldState = 'new' | 'ready' | 'going' | 'fallen' | 'won' | 'left';
 
 /** Which worlds have an approved hero. */
 export function approvedSet(kv: KV): Set<string> {
@@ -71,13 +71,17 @@ function saveApproved(kv: KV, set: Set<string>) {
   }
 }
 
-/** One hero per world: once its hero's run has ended, the world's story is over. */
+/**
+ * One hero in a world at a time. When the hero falls (or, bet 005, walks out through the
+ * portal: 'left') the world waits for a visitor from another world; a won world is over.
+ */
 export function worldState(world: World, store: Store): WorldState {
   const run = store.run(world.id);
   if (run && !run.over) {
     if (run.turn > 0) return 'going';
     return run.player.character && approvedSet(store.kv).has(world.id) ? 'ready' : 'new';
   }
+  if (run?.left) return 'left';
   const end = world.history[world.history.length - 1];
   if (end) return end.won ? 'won' : 'fallen';
   return 'new';
@@ -106,6 +110,8 @@ export function laneOrders(game: Game): Orders {
 export function endLine(game: Game): string {
   const run = game.run;
   // Bet 014: a quest win says what was done ("Ines slew Gnawbone, the Rat King on floor 12.").
+  // Bet 005: a hero who walked out through the portal.
+  if (run.left) return `${run.left.name} crossed to ${run.left.toName}.`;
   if (run.won && game.world.model && game.quest().goal !== 'bottom' && run.cause) return `${run.player.name} ${run.cause}.`;
   return run.won ? `${run.player.name} reached the bottom.` : `${run.player.name} fell on floor ${run.depth}: ${(run.cause ?? 'the run ended').replace(/ on (floor|depth) \d+$/, '')}.`;
 }
@@ -332,8 +338,21 @@ export class ManyWorlds {
   save(lane: Lane) {
     lane.savedAt = this.clock();
     this.store.saveWorld(lane.game.world);
-    if (lane.game.run.over) this.store.clearRun(lane.worldId);
+    // Bet 005: a fallen hero's run stays (floors, graves) for a visitor; a won one goes.
+    if (lane.game.run.over && lane.game.run.won) this.store.clearRun(lane.worldId);
     else this.store.saveRun(lane.game.snapshot());
+  }
+
+  /** Bet 005: a visitor stepped into this world. If it is live, its card follows the new hero. */
+  adopt(game: Game) {
+    const lane = this.lane(game.world.id);
+    if (!lane) return;
+    lane.game = game;
+    lane.running = false;
+    lane.waiting = null;
+    lane.memo = newMemo();
+    lane.pace = newPace(game);
+    lane.last = `${game.run.player.name} steps out of the portal on depth ${game.run.depth}.`;
   }
 
   saveAll() {

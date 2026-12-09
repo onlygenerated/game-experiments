@@ -1121,3 +1121,26 @@ export function drawRelic(ctx: Ctx, cx: number, cy: number, c: number, color: st
   ctx.fillStyle = alpha('#ffffff', 0.7 * pulse);
   ctx.fillRect(cx - w / 4, top + c * 0.05, c * 0.05, c * 0.12);
 }
+
+/** Bet 005: a portal, an upright swirl of light (it slowly turns unless `still`). */
+export function drawPortal(ctx: Ctx, cx: number, cy: number, c: number, color: string, t: number, still: boolean) {
+  const spin = still ? 0 : t * 1.6;
+  const rx = c * 0.3;
+  const ry = c * 0.44;
+  ctx.fillStyle = alpha(color, 0.18);
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx * 1.35, ry * 1.1, 0, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = alpha('#0b0716', 0.85);
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx, ry, 0, 0, TAU);
+  ctx.fill();
+  ctx.lineWidth = Math.max(1, c * 0.07);
+  for (let i = 0; i < 3; i++) {
+    const k = 1 - i * 0.28;
+    ctx.strokeStyle = alpha(color, 0.95 - i * 0.25);
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx * k, ry * k, 0, spin + i * 2.1, spin + i * 2.1 + TAU * 0.7);
+    ctx.stroke();
+  }
+}

@@ -8,7 +8,7 @@ import { MONSTERS } from '../engine/content.ts';
 import { idx } from '../engine/dungeon.ts';
 import type { Game } from '../engine/game.ts';
 import { T_HEART, T_STAIRS, T_UP, T_WALL } from '../engine/types.ts';
-import { drawBossMark, drawFoe, drawHeart, drawHunterMark, drawRareSparkle, drawRelic, drawItem, drawKey, drawLock, drawPlayer, drawStairs } from './art/sprites.ts';
+import { drawBossMark, drawFoe, drawHeart, drawHunterMark, drawRareSparkle, drawRelic, drawPortal, drawItem, drawKey, drawLock, drawPlayer, drawStairs } from './art/sprites.ts';
 import { strataPalette } from './art/strata.ts';
 import { drawFloor, drawWall, palette, tileHash } from './art/tiles.ts';
 import { foeTraits } from './art/traits.ts';
@@ -92,6 +92,8 @@ export function drawMini(canvas: HTMLCanvasElement, game: Game): boolean {
   }
   const relic = run.floor.relic;
   if (relic && inCrop(relic.x, relic.y) && sees(relic.x, relic.y)) drawRelic(ctx, cx(relic.x), cy(relic.y), c, COLORS.relic, 0, true);
+  const portal = run.floor.portal;
+  if (portal && inCrop(portal.x, portal.y) && sees(portal.x, portal.y)) drawPortal(ctx, cx(portal.x), cy(portal.y), c, COLORS.portal, 0, true);
   const key = run.floor.key;
   if (key) {
     const st = run.floor.stairs;

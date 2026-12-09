@@ -22,3 +22,28 @@ export type PortalMessage = keyof typeof PORTAL_MESSAGES;
 export function portalMessage(id: PortalMessage, vars: Record<string, string> = {}): string {
   return PORTAL_MESSAGES[id].replace(/\{(\w+)\}/g, (_, k: string) => vars[k] ?? '');
 }
+
+/** Words on the portal screen and on home (bet 005). */
+export const PORTAL_SCREEN = {
+  eyebrow: 'Portal · floor {n}',
+  title: 'Step into another world?',
+  lede: 'Worlds with no hero can take {name}. They keep everything they carry and arrive in that world’s portal; its quest becomes theirs. {world} will wait for a hero.',
+  none: 'No other world can take a visitor right now. A world opens when its hero falls or leaves, or before anyone has set off in it.',
+  cross: 'Step through',
+  stay: 'Stay here',
+  rowNobody: 'No hero yet',
+  rowFell: '{name} fell on floor {n}',
+  rowLeft: '{name} crossed to {world}',
+  rowPortal: 'portal on floor {n}',
+  statusLeft: 'Hero left',
+  rowWaits: 'Waits for a hero from another world',
+  homeWaits: 'Waits for a hero: one from another world can step in through a portal.',
+  visiting: 'Visiting from {world}',
+  look: 'A portal. Step in to cross into another world.',
+  lookTitle: 'Portal',
+} as const;
+
+/** A portal-screen line with its blanks filled. */
+export function portalScreen(id: keyof typeof PORTAL_SCREEN, vars: Record<string, string | number> = {}): string {
+  return PORTAL_SCREEN[id].replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+}
