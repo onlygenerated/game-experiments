@@ -9,6 +9,8 @@
  * themselves are src/ui/many-worlds.ts.
  */
 import { portalScreen } from '../copy/portal-text.ts';
+import { PIN_WORDS } from '../copy/home-text.ts';
+import { ICON } from './icons.ts';
 import { Game } from '../engine/game.ts';
 import type { Player, RuleId, World } from '../engine/types.ts';
 import { randomSeed, worldOptsFromUrl } from '../engine/world.ts';
@@ -483,6 +485,11 @@ export class Dashboard {
       case 'dash-stop':
         this.many.setRunning(id, false);
         break;
+      case 'dash-pin':
+        // A pin puts the world live at the top, paused: Resume sets the AI playing it.
+        this.many.pin(id);
+        this.build();
+        return this.schedule();
       case 'dash-unpin':
         this.many.remove(id);
         this.build();
@@ -606,6 +613,7 @@ export class Dashboard {
     grid.innerHTML = this.many.lanes
       .map(
         (l) => `<li class="dash-card" data-lane="${l.worldId}">
+          ${pinHTML(l.worldId, true)}
           <div class="dc-look" data-cmd="dash-look" data-world="${l.worldId}" role="button" tabindex="0" title="Look in on this world">
             <div class="dc-head"></div>
             <div class="dc-row"><canvas class="dc-mini" style="aspect-ratio:${MINI_W}/${MINI_H}" aria-hidden="true"></canvas><div class="dc-live"></div></div>
@@ -663,7 +671,8 @@ export class Dashboard {
     // Finished (won) worlds fold into one group at the bottom (bet 012). Bet 005: a world whose
     // hero fell or left isn't finished: it waits for a hero from another world.
     const done = (r: (typeof rows)[number]) => r.state === 'won';
-    const row = (r: (typeof rows)[number]) => rowHTML(r.w, r.state, r.lane, r.player, r.depth);
+    const full = this.many.full;
+    const row = (r: (typeof rows)[number]) => rowHTML(r.w, r.state, r.lane, r.player, r.depth, full);
     const going = rows.filter((r) => !done(r));
     const finished = rows.filter(done);
     const wasOpen = !!list.querySelector('.dash-finished[open]');
@@ -833,11 +842,19 @@ function heroLine(p: Player | null): string {
   return `${esc(p.name)} · ${esc(CHARACTER_WORDS[p.character as CharacterId].name)} · Level ${p.level}`;
 }
 
+/** The pin in a card's corner: pins a world live at the top (paused), or unpins it. */
+function pinHTML(id: string, pinned: boolean, full = false): string {
+  const label = pinned ? PIN_WORDS.unpin : full ? PIN_WORDS.full(MAX_LANES) : PIN_WORDS.pin;
+  return `<button class="ghost dash-pin${pinned ? ' on' : ''}" data-cmd="${pinned ? 'dash-unpin' : 'dash-pin'}" data-world="${id}" aria-label="${esc(label)}" title="${esc(label)}" aria-pressed="${pinned}"${!pinned && full ? ' disabled' : ''}>${ICON.pin}</button>`;
+}
+
 /** One world in the list, compact (bet 012): name, status, the world in a line, the hero in a few words. Tap opens its page. */
-function rowHTML(w: World, state: WorldState, lane: Lane | undefined, p: Player | null, depth: number): string {
+function rowHTML(w: World, state: WorldState, lane: Lane | undefined, p: Player | null, depth: number, full = false): string {
   const live = !!lane && !lane.game.run.over;
+  // Only a world with a hero ready can be pinned (the same worlds that can go live).
+  const pin = !live && (state === 'ready' || state === 'going') ? pinHTML(w.id, false, full) : '';
   return `<li class="dash-row compact" data-world-id="${w.id}" data-state="${live ? 'pinned' : state}" data-cmd="dash-world" data-world="${w.id}" role="button" tabindex="0" aria-label="Open ${esc(w.name)}">
-      <div class="dl-top"><h3>${esc(w.name)}</h3><span class="dl-pill ${live ? 'live' : state}">${esc(statusWords(w, state, lane, depth))}</span></div>
+      <div class="dl-top"><h3>${esc(w.name)}</h3>${pin}<span class="dl-pill ${live ? 'live' : state}">${esc(statusWords(w, state, lane, depth))}</span></div>
       <div class="dl-line">${w.model ? worldLineHTML(w.model) : '<span class="wl-words muted">Old-style world</span>'}</div>
       ${w.model ? `<div class="dl-quest small">⚑ ${esc(questOf(w, true))}</div>` : ''}
       <div class="dl-heroline muted small">${state === 'left' ? esc(portalScreen('rowWaits')) : heroLine(p)}</div>
