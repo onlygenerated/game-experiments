@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NEUTRAL } from '../engine/almanac.ts';
+import { BALANCE as B } from '../engine/balance.ts';
 import { Game } from '../engine/game.ts';
 import { Rng } from '../engine/rng.ts';
 import type { World } from '../engine/types.ts';
@@ -65,8 +66,7 @@ describe('world variables (bet 008)', () => {
     }
     expect(ruled / 399).toBeGreaterThan(0.75);
     expect(crypt / nc).toBeLessThan(fort / nf - 20);
-    expect(centreOf({ setting: 'crypt', family: 'slime', layout: 'caverns' }, 'light')).toBe(15);
-    expect(centreOf({ setting: 'crypt', family: 'slime', layout: 'caverns' }, 'light')).toBeGreaterThanOrEqual(10);
+    expect(centreOf({ setting: 'crypt', family: 'slime' }, 'light')).toBe(20);
   });
 
   it('at 50, every scale gives level 2 numbers exactly, and the almanac is today\'s', () => {
@@ -90,13 +90,22 @@ describe('world variables (bet 008)', () => {
       return out;
     };
     const healingOnly = withModelOverrides(neutralModel(), 'potion:speed:0,potion:detection:0,potion:juice:0,potion:experience:0');
-    for (const seed of [3, 8]) {
-      const base = createWorld(seed, { almanac: 'layout:rooms' });
-      const neutral = { ...base, model: healingOnly, almanac: almanacOf(healingOnly) };
-      const none = { ...base, model: undefined, almanac: undefined };
-      const a = trace(neutral);
-      expect(a.length).toBeGreaterThan(100);
-      expect(a).toEqual(trace(none));
+    // Bet 011's special rooms and rare items are new content, not a scale: switch them off for this comparison.
+    const special = B.special as { chance: number };
+    const rare = B.rare as { chance: number };
+    const was = [special.chance, rare.chance];
+    special.chance = rare.chance = 0;
+    try {
+      for (const seed of [3, 8]) {
+        const base = createWorld(seed, { almanac: 'layout:rooms' });
+        const neutral = { ...base, model: healingOnly, almanac: almanacOf(healingOnly) };
+        const none = { ...base, model: undefined, almanac: undefined };
+        const a = trace(neutral);
+        expect(a.length).toBeGreaterThan(100);
+        expect(a).toEqual(trace(none));
+      }
+    } finally {
+      [special.chance, rare.chance] = was;
     }
   });
 
@@ -125,7 +134,7 @@ describe('world variables (bet 008)', () => {
     expect(m.families.bat).toBe(80);
     expect(m.potions.speed).toBe(90);
     const w = createWorld(4, { almanac: 'layout:caverns' });
-    expect(w.genome.axioms.space).toBe('caverns');
+    expect(Game.start(w, true).run.floor.caverns).toBe(true);
   });
 
   it('the world card lists every descriptor, scale, share and flag with words', () => {

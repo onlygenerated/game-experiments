@@ -67,6 +67,13 @@ for future runs.
 **Defining:** Tight combat; unlocks widen the item pool rather than raise raw power.
 **Cited in:** [roguelike-design](reference/roguelike-design.md).
 
+### Diablo II
+**Genres:** action RPG, loot.
+**How it works:** Kill monsters across four (later five) acts for randomly rolled gear.
+**Defining:** Item quality tiers (Normal, Superior, Magic, Rare, Unique, Set) shown by the
+name's colour, so a good drop reads at a glance.
+**Cited in:** U bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (rare items).
+
 ### Dicey Dungeons
 **Genres:** roguelike deckbuilder, dice.
 **How it works:** Roll dice and place them into equipment cards to fight; each character and
@@ -80,7 +87,7 @@ episode bends the dice rules differently.
 shoot demons, pick perks.
 **Defining:** Fast tactical gunplay in turns; special level types (Cave, Arena) that roll in at
 set odds by depth.
-**Cited in:** U I-07.
+**Cited in:** U I-07; bet [009](../games/unfolding/bets/009-floor-types.md).
 
 ### Downwell
 **Genres:** roguelite, vertical action.
@@ -101,7 +108,7 @@ controlling follow their tactics.
 win by bringing back the Orb of Zot. Free and open source; playable in a browser.
 **Defining:** Species/background aptitudes; branches with their own layouts (caves, a maze);
 gods with followers; a WebTiles lobby where anyone can watch live games.
-**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), I-01, I-02, I-03, I-05, I-06 (`explore_stop`); bet [006](../games/unfolding/bets/006-many-worlds-at-once.md), bet [007](../games/unfolding/bets/007-alerts.md) (explore_stop); bet [008](../games/unfolding/bets/008-world-variables.md) (themed branches); I-07 (weighted layout builders); I-08 (throwing).
+**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), I-01, I-02, I-03, I-05, I-06 (`explore_stop`); bet [006](../games/unfolding/bets/006-many-worlds-at-once.md), bet [007](../games/unfolding/bets/007-alerts.md) (explore_stop); bet [008](../games/unfolding/bets/008-world-variables.md) (themed branches); I-07 (weighted layout builders); bet [009](../games/unfolding/bets/009-floor-types.md); I-08 (throwing).
 
 ### Dwarf Fortress
 **Genres:** colony simulation, roguelike (adventure mode).
@@ -171,7 +178,7 @@ closed.
 interacts with everything.
 **Defining:** Enormous depth of interactions; the player's knowledge is the progression; its
 deepest region, Gehennom, is mostly mazes.
-**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03; bet [008](../games/unfolding/bets/008-world-variables.md) (potion types); I-09.
+**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03; bet [008](../games/unfolding/bets/008-world-variables.md) (potion types); bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (special rooms, treasure zoo); I-09.
 
 ### Noita
 **Genres:** roguelite, action, falling-sand physics.
@@ -201,7 +208,7 @@ hero is directly controlled in battle.
 from: a 26-floor dive in five regions.
 **Defining:** Phone-first design; per-floor special terrain (Chasm, Flooded, Vegetation) rolled
 by chance.
-**Cited in:** U I-07.
+**Cited in:** U I-07; bet [009](../games/unfolding/bets/009-floor-types.md).
 
 ### Pokémon Mystery Dungeon
 **Genres:** roguelike, monster collecting.
@@ -220,7 +227,7 @@ genetic traits; gold buys permanent upgrades.
 **Genres:** classic roguelike, mobile.
 **How it works:** A 26-floor dive in five regions, built for phones; free and open source.
 **Defining:** Phone scale and small-screen UI; quick start; tap to move, long-press to inspect.
-**Cited in:** [phil-taste](reference/phil-taste.md), [roguelike-design](reference/roguelike-design.md), U DECISIONS (UI line), I-03; I-10 (quest-givers).
+**Cited in:** [phil-taste](reference/phil-taste.md), [roguelike-design](reference/roguelike-design.md), U DECISIONS (UI line), I-03; bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (special rooms); I-10 (quest-givers).
 
 ### Slay the Spire
 **Genres:** roguelike deckbuilder.
@@ -240,7 +247,7 @@ decide.
 **Genres:** roguelike, platformer.
 **How it works:** Short runs through levels assembled from hand-made room templates.
 **Defining:** Constrained generation; systemic interactions; mastery as progression.
-**Cited in:** [roguelike-design](reference/roguelike-design.md); bet [008](../games/unfolding/bets/008-world-variables.md) (level feelings); I-07; I-14 (daily challenge).
+**Cited in:** [roguelike-design](reference/roguelike-design.md); bet [008](../games/unfolding/bets/008-world-variables.md) (level feelings); I-07; bet [009](../games/unfolding/bets/009-floor-types.md); I-14 (daily challenge).
 
 ### Vampire Survivors
 **Genres:** roguelite, auto-attacker ("bullet heaven").

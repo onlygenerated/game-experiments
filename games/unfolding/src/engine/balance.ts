@@ -35,6 +35,30 @@ export const BALANCE = {
   },
   /** Bet 008 Layout Maze: chance a dead end is knocked through into a loop; 3×3 chambers per floor. */
   maze: { braid: 0.3, chambers: 4 },
+  /** Bet 011: special rooms and rare items. */
+  special: {
+    /** Chance a floor (from depth 2) has a special room. */
+    chance: 0.4,
+    /** Kinds by weight; a Setting doubles the one it favours. */
+    kinds: { treasury: 2, armoury: 3, larder: 3, den: 2 },
+    /** Items laid out in a treasury, armoury and larder. */
+    hoard: [3, 4] as [number, number],
+    /** Extra sleeping foes in a den, and in a treasury (its guards). */
+    denFoes: [4, 6] as [number, number],
+    guards: [1, 2] as [number, number],
+  },
+  rare: {
+    /** Chance any weapon or armour found is rare (treasuries and armouries hold one for sure). */
+    chance: 0.03,
+    /** A rare weapon's attack +, a rare armour's defence +, and durability ×. */
+    atk: 2,
+    def: 2,
+    dur: 2,
+  },
+  /** I-07 Pillared hall: chance a pillar is missing; alcoves in the outer wall. */
+  hall: { gap: 0.25, alcoves: 6 },
+  /** I-07 Ruins: chance each wall between open tiles has fallen; chance of rubble on a room tile. */
+  ruins: { fall: 0.5, rubble: 0.12 },
   /** Bet 008 flags. */
   flags: {
     /** Chance a new world has each flag (at most one per world). */

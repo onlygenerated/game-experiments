@@ -256,6 +256,7 @@ it should be just one type of floor with varying probability."
   a little UI (floor-type line on arrival, odds on the world card).
 - **Fits:** Grows straight out of 008 (descriptors tilt shares). Suggested as the next bet: the
   Maze is the part Phil liked most, and this multiplies it.
+- **Status:** became [bet 009](bets/009-floor-types.md) (2026-12-08).
 
 ## Priorities (groomed 2026-12-08)
 After the current builds (bet 007 Alerts, bet 008 world variables with floor types and bosses):
