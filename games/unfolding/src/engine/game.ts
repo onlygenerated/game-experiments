@@ -45,6 +45,8 @@ import { SPACE, SPACES, TIME, TIMES } from '../rules/axioms.ts';
 import { dial, isDialled, levelOf, rulebookRows, type Level } from '../rules/dials.ts';
 import { dialMessage, gauge } from '../copy/dials-text.ts';
 import { thirdPerson } from '../copy/voice.ts';
+import { mapFloor, SCROLL_IDS, SCROLLS } from './scrolls.ts';
+import { scrollMessage } from '../copy/scrolls-text.ts';
 import { BOSS_NAMES, bossMessage, questLine, questMessage, questTarget, flagMessage, FLOOR_TYPE_WORDS, potionMessage, RARE_WORDS, SPECIAL_WORDS, worldLines } from '../copy/world-text.ts';
 
 export type Action =
@@ -361,7 +363,7 @@ export class Game implements RuleHost {
 
   refreshVision() {
     const { floor, player } = this.run;
-    this.visible = computeVisible(floor, player, this.stats.sight);
+    this.visible = computeVisible(floor, player, this.stats.sight + (player.light ? SCROLLS.lightSight : 0));
     for (const i of this.visible) floor.explored[i] = 1;
     // Detection (bet 008): every monster's tile shows, without exploring it.
     if (player.detect) for (const m of this.run.monsters) this.visible.add(idx(floor, m.x, m.y));
@@ -446,6 +448,7 @@ export class Game implements RuleHost {
       if (this.bossFloor(depth)) this.placeBoss();
       if (this.questFloor(depth) && this.quest().goal === 'relic') this.placeRelic();
       this.placeSpecial();
+      this.placeScrolls();
       if (this.testing) this.arrangeForTesting(true);
     }
     arrive();
@@ -738,7 +741,9 @@ export class Game implements RuleHost {
     const p = this.run.player;
     const item = p.inventory.find((i) => i.id === id);
     if (!item) return 0;
-    if (item.kind === 'potion' && item.potion) {
+    if (item.kind === 'scroll') {
+      this.read(item);
+    } else if (item.kind === 'potion' && item.potion) {
       this.drinkTyped(item);
     } else if (item.kind === 'potion') {
       const heal = Math.round((item.heal ?? 0) * (alt(this.ctx, 'things') ? B.potion.generousMult : 1) * this.stats.potion);
@@ -1018,6 +1023,81 @@ export class Game implements RuleHost {
     run.hunter = { hp: m.hp, maxHp: m.maxHp };
     const name = this.monsterName(m);
     this.log(first ? flagMessage('hunterFirst') : flagMessage('hunterComes', { foe: name.charAt(0).toUpperCase() + name.slice(1) }), 'bad', true);
+  }
+
+  /**
+   * Bet 015: scrolls lie about on floors 2 and down of a world of variables, on their own
+   * random stream (so the rest of the floor is as it was), never in a special room.
+   */
+  private placeScrolls() {
+    const run = this.run;
+    const f = run.floor;
+    if (!this.world.model || run.depth < 2 || f.heart) return;
+    const g = this.genCtx('scrolls');
+    const rng = g.rng;
+    const n = SCROLLS.perFloor.filter((c) => rng.chance(c)).length;
+    for (let k = 0; k < n; k++) {
+      const at = randomFloorTile(f, rng, (x, y) =>
+        (x === f.start.x && y === f.start.y) ||
+        (x === f.stairs.x && y === f.stairs.y) ||
+        (!!f.special && inRect(f.special.room, x, y)) ||
+        run.items.some((fi) => fi.x === x && fi.y === y) ||
+        run.monsters.some((m) => m.x === x && m.y === y),
+      );
+      if (!at) return;
+      const item = makeItem('scroll', run.depth, g);
+      run.items.push({ item, x: at.x, y: at.y });
+      this.countSpawned([item]);
+    }
+  }
+
+  /** Bet 015: read a scroll (numbers in engine/scrolls.ts). It is used up either way. */
+  private read(item: Item) {
+    const run = this.run;
+    const p = run.player;
+    const f = run.floor;
+    this.count('scrollsRead');
+    this.count(`scroll:${item.scroll}`);
+    switch (item.scroll) {
+      case 'enchantWeapon':
+      case 'enchantArmour': {
+        const weapon = item.scroll === 'enchantWeapon';
+        const gear = weapon ? p.weapon : p.armor;
+        if (!gear) {
+          this.log(scrollMessage(weapon ? 'enchantWeaponNone' : 'enchantArmourNone'), 'dim');
+          break;
+        }
+        const name = this.lex.itemName(gear);
+        if (weapon) gear.atk = (gear.atk ?? 0) + SCROLLS.enchant;
+        else gear.def = (gear.def ?? 0) + SCROLLS.enchant;
+        gear.plus = (gear.plus ?? 0) + SCROLLS.enchant;
+        this.log(scrollMessage(item.scroll, name), 'good');
+        break;
+      }
+      case 'teleport': {
+        const from = { x: p.x, y: p.y };
+        const far = (x: number, y: number) => Math.max(Math.abs(x - from.x), Math.abs(y - from.y)) < SCROLLS.teleportMin;
+        const busy = (x: number, y: number) => run.monsters.some((m) => m.x === x && m.y === y);
+        const at = randomFloorTile(f, this.rng, (x, y) => far(x, y) || busy(x, y)) ?? randomFloorTile(f, this.rng, (x, y) => (x === from.x && y === from.y) || busy(x, y));
+        if (!at) {
+          this.log(scrollMessage('teleportFailed'), 'dim');
+          break;
+        }
+        p.x = at.x;
+        p.y = at.y;
+        this.log(scrollMessage('teleport'), 'good');
+        break;
+      }
+      case 'mapping':
+        mapFloor(f);
+        this.log(scrollMessage('mapping'), 'good');
+        break;
+      case 'light':
+        p.light = SCROLLS.lightTurns;
+        this.log(scrollMessage('light'), 'good');
+        break;
+    }
+    this.refreshVision();
   }
 
   /** Bet 008: one of the five potion types of a world of variables (numbers in BALANCE.potions). */
@@ -1368,6 +1448,7 @@ export class Game implements RuleHost {
     const d = this.run.depth;
     const base =
       item.kind === 'potion' ? C.potion[0] + C.potion[1] * d
+      : item.kind === 'scroll' ? SCROLLS.price[0] + SCROLLS.price[1] * d
       : item.kind === 'food' ? C.food[0] + C.food[1] * d
       : item.kind === 'weapon' ? C.weapon[0] + C.weapon[1] * (item.atk ?? 0) + C.weapon[2] * d
       : item.kind === 'armor' ? C.armor[0] + C.armor[1] * (item.def ?? 0) + C.armor[2] * d
@@ -1883,6 +1964,8 @@ export class Game implements RuleHost {
       // An elemental implement of each kind, so Elements has something to show.
       for (const el of ['ember', 'frost'] as const) items.push({ ...makeItem('weapon', run.depth, g), element: el });
     }
+    // Bet 015: one of each scroll, in a world of variables.
+    if (this.world.model) for (const id of SCROLL_IDS) items.push({ ...makeItem('scroll', run.depth, g), scroll: id, key: `scroll:${id}` });
     for (const item of items) {
       const at = pick(1, T.items);
       if (at) run.items.push({ item, x: at.x, y: at.y });
@@ -2274,6 +2357,7 @@ export class Game implements RuleHost {
       this.log(potionMessage('speedEnds'), 'dim');
     }
     if (p.detect && --p.detect === 0) this.log(potionMessage('detectEnds'), 'dim');
+    if (p.light && --p.light === 0) this.log(scrollMessage('lightEnds'), 'dim');
     if (run.hunterClock !== undefined && --run.hunterClock <= 0) {
       run.hunterClock = undefined;
       this.hunterArrives();

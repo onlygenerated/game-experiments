@@ -1,3 +1,4 @@
+import { READ_LABEL, SCROLL_WORDS } from '../copy/scrolls-text.ts';
 import { itemLabel } from '../engine/content.ts';
 import type { TileInfo } from './describe.ts';
 import { aboutWorldHTML } from './world-view.ts';
@@ -57,6 +58,7 @@ export function itemFacts(item: Item, game: Game): string[] {
   const p = game.run.player;
   const facts: string[] = [];
   if (item.kind === 'potion') facts.push(L.t('fact.heals', { n: Math.round((item.heal ?? 0) * (alt(ctx, 'things') ? BALANCE.potion.generousMult : 1)) }));
+  if (item.kind === 'scroll' && item.scroll) facts.push(SCROLL_WORDS[item.scroll].does);
   if (item.kind === 'food') facts.push(L.t('fact.nourish', { n: item.nourish ?? 0 }));
   if (item.kind === 'weapon') facts.push(L.t('fact.attack', { n: item.atk ?? 0 }));
   if (item.kind === 'armor') facts.push(L.t('fact.defense', { n: item.def ?? 0 }));
@@ -86,6 +88,7 @@ function itemRow(item: Item, game: Game, slot?: 'weapon' | 'armor'): string {
   if (slot) buttons.push(`<button data-cmd="unequip" data-slot="${slot}" title="Put away">Unequip</button>`);
   else {
     if (item.kind === 'potion') buttons.push(`<button data-cmd="use" data-id="${item.id}">Drink</button>`);
+    if (item.kind === 'scroll') buttons.push(`<button data-cmd="use" data-id="${item.id}">${READ_LABEL}</button>`);
     if (item.kind === 'food') buttons.push(`<button data-cmd="use" data-id="${item.id}">Eat</button>`);
     if ((item.kind === 'weapon' || item.kind === 'armor') && game.has('arms'))
       buttons.push(`<button data-cmd="equip" data-id="${item.id}">Equip</button>`);

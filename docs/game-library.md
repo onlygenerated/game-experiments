@@ -30,7 +30,7 @@ hit on mobile.
 enchant scrolls and found items.
 **Defining:** Clean, readable design; terrain and gas that interact; floors that mix rooms,
 caves and lakes.
-**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03; I-08, I-09; bet [010](../games/unfolding/bets/010-bosses.md) (horde leaders); bet [014](../games/unfolding/bets/014-world-quests.md) (fetch the Amulet and return); I-18 (runics).
+**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03; I-08, I-09; bet [010](../games/unfolding/bets/010-bosses.md) (horde leaders); bet [014](../games/unfolding/bets/014-world-quests.md) (fetch the Amulet and return); I-18 (runics); bet [015](../games/unfolding/bets/015-scrolls.md) (Scroll of Enchanting).
 
 ### Cataclysm: Dark Days Ahead
 **Genres:** survival roguelike, open world.
@@ -208,7 +208,7 @@ closed.
 interacts with everything.
 **Defining:** Enormous depth of interactions; the player's knowledge is the progression; its
 deepest region, Gehennom, is mostly mazes.
-**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03; bet [008](../games/unfolding/bets/008-world-variables.md) (potion types); bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (special rooms, treasure zoo); I-09; bet [010](../games/unfolding/bets/010-bosses.md) (Medusa guards the way down); bet [014](../games/unfolding/bets/014-world-quests.md) (the Amulet as the goal); I-19 (scrolls).
+**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03; bet [008](../games/unfolding/bets/008-world-variables.md) (potion types); bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (special rooms, treasure zoo); I-09; bet [010](../games/unfolding/bets/010-bosses.md) (Medusa guards the way down); bet [014](../games/unfolding/bets/014-world-quests.md) (the Amulet as the goal); I-19, bet [015](../games/unfolding/bets/015-scrolls.md) (scrolls).
 
 ### Noita
 **Genres:** roguelite, action, falling-sand physics.
@@ -251,7 +251,7 @@ by chance.
 **How it works:** Fetch the Amulet of Yendor from the deepest level of a random dungeon and
 climb back to the surface with it.
 **Defining:** Random levels, permadeath, turn-based ASCII map.
-**Cited in:** U bet [014](../games/unfolding/bets/014-world-quests.md) (the relic quest and the climb back).
+**Cited in:** U bet [014](../games/unfolding/bets/014-world-quests.md) (the relic quest and the climb back); bet [015](../games/unfolding/bets/015-scrolls.md) (the original scrolls).
 
 ### Rogue Legacy
 **Genres:** roguelite, action platformer.
@@ -264,7 +264,7 @@ genetic traits; gold buys permanent upgrades.
 **Genres:** classic roguelike, mobile.
 **How it works:** A 26-floor dive in five regions, built for phones; free and open source.
 **Defining:** Phone scale and small-screen UI; quick start; tap to move, long-press to inspect.
-**Cited in:** [phil-taste](reference/phil-taste.md), [roguelike-design](reference/roguelike-design.md), U DECISIONS (UI line), I-03; bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (special rooms); I-10 (quest-givers); bet [010](../games/unfolding/bets/010-bosses.md) (boss floors).; bet [012](../games/unfolding/bets/012-home-screen.md) (pick a hero, then one tap in: four-tap Create); I-18 (enchantments, glyphs); I-19 (scrolls).
+**Cited in:** [phil-taste](reference/phil-taste.md), [roguelike-design](reference/roguelike-design.md), U DECISIONS (UI line), I-03; bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (special rooms); I-10 (quest-givers); bet [010](../games/unfolding/bets/010-bosses.md) (boss floors).; bet [012](../games/unfolding/bets/012-home-screen.md) (pick a hero, then one tap in: four-tap Create); I-18 (enchantments, glyphs); I-19, bet [015](../games/unfolding/bets/015-scrolls.md) (scrolls).
 
 ### Slay the Spire
 **Genres:** roguelike deckbuilder.

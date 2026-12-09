@@ -107,7 +107,8 @@ describe('potions (bet 008)', () => {
     for (let seed = 1; seed <= 6; seed++) {
       const g = Game.start(createWorld(seed, { almanac: 'potions:100,abundance:80' }), true);
       const rng = new Rng(seed);
-      for (let i = 0; i < 2500 && !g.run.over; i++) g.act(explorerAction(g, rng));
+      // Drink Healing at 70% HP, not the usual 40%, so a sturdy hero (scrolls, bet 015) still drinks some.
+      for (let i = 0; i < 2500 && !g.run.over; i++) g.act(explorerAction(g, rng, { healBelow: 0.7 }));
       for (const t of POTION_IDS) drunk[t] = (drunk[t] ?? 0) + (g.tally[`potion:${t}`] ?? 0);
     }
     for (const t of POTION_IDS) expect(drunk[t], t).toBeGreaterThan(0);

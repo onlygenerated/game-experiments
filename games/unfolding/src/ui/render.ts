@@ -45,6 +45,8 @@ export const COLORS = {
   /** The stun marker. Foe and hazard colours come from the premise. */
   stun: '#7cc8ff',
   potion: '#ff8fb8',
+  /** Bet 015. */
+  scroll: '#efe2b8',
   gold: '#f2c46d',
   ammo: '#c9d3e0',
   weapon: '#d9dde6',

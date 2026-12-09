@@ -6,6 +6,8 @@ import type { Rng } from './rng.ts';
 import { dial, levelOf, scaleCount } from '../rules/dials.ts';
 import { foeWeight, itemFactor, pickElement } from './almanac.ts';
 import { potionWeights } from '../rules/world-model.ts';
+import { SCROLL_IDS, SCROLLS, type ScrollId } from './scrolls.ts';
+import { enchantedName } from '../copy/scrolls-text.ts';
 import type { Element, Floor, FloorItem, Item, ItemKind, Monster, MonsterKind } from './types.ts';
 
 /** Arms genotypes. Their names come from the premise, index for index. */
@@ -81,6 +83,11 @@ export function makeItem(kind: ItemKind, depth: number, g: GenCtx): Item {
       }
       const type = rng.weighted(weights);
       return { ...base, key: `potion:${type}`, name: g.lex.premise.items.restorative, potion: type, ...(type === 'healing' ? { heal: B.potion.heal } : {}) };
+    }
+    case 'scroll': {
+      // Bet 015: one of the five scrolls, by SCROLLS.weights.
+      const type = rng.weighted(SCROLL_IDS.map((id) => [id, SCROLLS.weights[id]] as [ScrollId, number]));
+      return { ...base, key: `scroll:${type}`, name: 'scroll', scroll: type };
     }
     case 'gold':
     {
@@ -260,11 +267,11 @@ export function populate(floor: Floor, g: GenCtx): { monsters: Monster[]; items:
 export function itemLabel(item: Item, ctx: RuleCtx, lex: Lexicon): string {
   if (item.kind === 'gold') return lex.t('item.currency', { n: item.amount ?? 0 });
   if (item.kind === 'ammo') return lex.t('item.ammo', { n: item.amount ?? 0 });
-  const name = lex.itemName(item);
+  const name = enchantedName(lex.itemName(item), item.plus);
   if (item.element && has(ctx, 'elements')) return lex.t('item.elemental', { Element: lex.element(item.element).Adj, item: name });
   return name;
 }
 
 export function itemGlyph(item: Item): string {
-  return { potion: '!', gold: '$', weapon: ')', armor: '[', food: '%', ammo: '/' }[item.kind];
+  return { potion: '!', gold: '$', weapon: ')', armor: '[', food: '%', ammo: '/', scroll: '?' }[item.kind];
 }

@@ -1,5 +1,7 @@
 import type { PotionId } from '../rules/world-model.ts';
 import { POTION_WORDS, rareName } from './world-text.ts';
+import { SCROLL_WORDS } from './scrolls-text.ts';
+import type { ScrollId } from '../engine/scrolls.ts';
 import { BALANCE } from '../engine/balance.ts';
 import { DIAL } from '../rules/dials.ts';
 import { pct, times } from './numbers.ts';
@@ -229,6 +231,7 @@ export class Lexicon {
     const [kind, i] = key.split(':');
     const items = this.premise.items;
     if (kind === 'potion') return i && i in POTION_WORDS ? POTION_WORDS[i as PotionId].item : items.restorative;
+    if (kind === 'scroll') return i && i in SCROLL_WORDS ? SCROLL_WORDS[i as ScrollId].item : item.name;
     if (kind === 'gold') return items.currency;
     const list = kind === 'food' ? items.foods : kind === 'weapon' ? items.weapons : kind === 'armor' ? items.armors : null;
     return list?.[Number(i)] ?? item.name;

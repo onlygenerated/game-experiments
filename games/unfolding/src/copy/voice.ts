@@ -14,8 +14,8 @@
 export const SUBJECT_VERBS = new Set([
   'act', 'are', 'buy', 'can', 'can’t', 'carry', 'catch', 'cleave', 'climb', 'consume', 'descend',
   'die', 'don', 'don’t', 'drink', 'drop', 'eat', 'gather', 'get', 'go', 'have', 'hear', 'hit',
-  'hold', 'lose', 'miss', 'pick', 'put', 'reach', 'recover', 'sell', 'sense', 'see', 'shove',
-  'spot', 'step', 'stop', 'strike', 'take', 'use', 'wake', 'were', 'wield', 'leave',
+  'hold', 'lose', 'miss', 'pick', 'put', 'reach', 'read', 'recover', 'sell', 'sense', 'see', 'shove',
+  'spot', 'step', 'stop', 'strike', 'take', 'use', 'wake', 'wear', 'were', 'wield', 'leave', 'land', 'stay',
 ]);
 
 const IRREGULAR: Record<string, string> = {

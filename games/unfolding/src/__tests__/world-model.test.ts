@@ -1,3 +1,4 @@
+import { SCROLLS } from '../engine/scrolls.ts';
 import { describe, expect, it } from 'vitest';
 import { NEUTRAL } from '../engine/almanac.ts';
 import { BALANCE as B } from '../engine/balance.ts';
@@ -96,6 +97,9 @@ describe('world variables (bet 008)', () => {
     const rare = B.rare as { chance: number };
     const was = [special.chance, rare.chance];
     special.chance = rare.chance = 0;
+    // Bet 015's scrolls too.
+    const scrollsWere = SCROLLS.perFloor;
+    SCROLLS.perFloor = [0, 0];
     try {
       for (const seed of [3, 8]) {
         const base = createWorld(seed, { almanac: 'layout:rooms' });
@@ -107,6 +111,7 @@ describe('world variables (bet 008)', () => {
       }
     } finally {
       [special.chance, rare.chance] = was;
+      SCROLLS.perFloor = scrollsWere;
     }
   });
 
