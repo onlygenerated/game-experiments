@@ -13,6 +13,7 @@ import type { Item, RuleId, SpaceId, TimeId, World } from '../engine/types.ts';
 import { aims, MEANS, type HarmId } from '../rules/harm.ts';
 import { driftLeft, tideLeft } from '../rules/axioms.ts';
 import { OPTIONS_SCREEN } from '../copy/options-text.ts';
+import { CHARACTER_WORDS, heroTitle } from '../copy/characters-text.ts';
 import {
   alt,
   derive,
@@ -109,7 +110,18 @@ function itemRow(item: Item, game: Game, slot?: 'weapon' | 'armor'): string {
     <div class="item-btns">${buttons.join('')}</div></li>`;
 }
 
-export function sidebarHTML(game: Game, fresh: ReadonlySet<string>): string {
+/** What the last item used from the pack did: its name (now known) and the log lines it brought. */
+export interface PackNote {
+  title: string;
+  lines: { text: string; tone: string }[];
+}
+
+function packNoteHTML(note: PackNote | null | undefined): string {
+  if (!note) return '';
+  return `<div class="pack-note" role="status"><b>${esc(note.title)}</b>${note.lines.map((l) => `<span class="tone-${l.tone}">${esc(l.text)}</span>`).join('')}</div>`;
+}
+
+export function sidebarHTML(game: Game, fresh: ReadonlySet<string>, note?: PackNote | null): string {
   const run = game.run;
   const p = run.player;
   const s = game.stats;
@@ -126,7 +138,7 @@ export function sidebarHTML(game: Game, fresh: ReadonlySet<string>): string {
   if (game.has('growth')) vitals += bar(L.t('hud.level', { n: p.level }), p.xp, xpNeeded(p.level, game.ctx), 'xp', L.t('hud.xp', { n: p.xp, max: xpNeeded(p.level, game.ctx) }), L.roleGloss('xp'));
   // Means of Harm is an old-style world's choice; a world with scales always strikes.
   if (game.has('peril') && !game.world.model) vitals += meansHTML(game);
-  out.push(section('core', esc(p.name), vitals, fresh, 'stats'));
+  out.push(section('core', esc(heroTitle(p.name, p.character)), vitals, fresh, 'stats'));
 
   if (game.has('growth') || game.has('arms')) {
     const rows: [string, string][] = [
@@ -203,7 +215,7 @@ export function sidebarHTML(game: Game, fresh: ReadonlySet<string>): string {
     const items = p.inventory.length
       ? `<ul class="items">${p.inventory.map((i) => itemRow(i, game)).join('')}</ul>`
       : '<p class="muted">Empty.</p>';
-    out.push(section('things', `${esc(L.t('hud.pack'))} <small>${p.inventory.length}/12 · ${esc(L.t('item.currency', { n: p.gold }))}</small>`, items, fresh, 'pack'));
+    out.push(section('things', `${esc(L.t('hud.pack'))} <small>${p.inventory.length}/12 · ${esc(L.t('item.currency', { n: p.gold }))}</small>`, packNoteHTML(note) + items, fresh, 'pack'));
   } else if (!game.has('arms') && !here.length) {
     // Phones only: the Pack sheet says why it's empty instead of opening blank.
     out.push(section('core', esc(L.t('hud.pack')), `<p class="muted">${esc(L.t('hud.packEmpty'))}</p>`, fresh, 'pack', 'sheet-only'));
@@ -264,7 +276,7 @@ export function topbarHTML(game: Game, look: boolean): string {
   const L = game.lex;
   return `<span class="brand">Unfolding</span>
     <span class="tb-world">${esc(game.world.name)}</span>
-    <span class="tb-heir">${esc(run.player.name)}</span>
+    <span class="tb-heir"${run.player.character ? ` title="${esc(CHARACTER_WORDS[run.player.character].blurb)}"` : ''}>${esc(heroTitle(run.player.name, run.player.character))}</span>
     <span class="tb-depth">${esc(L.t('hud.depth', { n: run.depth }))}${floorNameHTML(game)}</span>${questChipHTML(game)}${game.testing ? '<span class="tb-testing" title="Testing mode is on (Options)">Testing</span>' : ''}
     ${game.has('peril') ? `<span data-cmd="stats" role="button" tabindex="0" class="tb-hp${run.player.hp <= game.stats.maxHp / 3 ? ' low' : ''}"><span class="tb-heart" aria-hidden="true"></span><span class="tb-hp-text">${esc(L.t('hud.hpOf', { n: Math.max(0, run.player.hp), max: game.stats.maxHp }))}</span><span class="tb-hp-bar" aria-hidden="true"><span style="width:${Math.max(0, Math.min(100, (run.player.hp / game.stats.maxHp) * 100)).toFixed(0)}%"></span></span></span>` : ''}
     ${game.stats.maxMana > 0 ? `<span data-cmd="stats" role="button" tabindex="0" class="tb-mana" title="${esc(L.t('hud.mana'))}" aria-label="${esc(L.t('hud.mana'))}">${esc(L.t('hud.mpOf'))} ${game.run.player.mana}/${game.stats.maxMana}</span>` : ''}
