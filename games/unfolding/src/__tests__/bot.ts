@@ -336,6 +336,19 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
   if (quaff) return quaff;
   const fight = fightAction(g, boss);
   if (fight) return fight;
+  // Bet 019 slice 2: on an errand for help, fetch the weapon, then wait in the portal to go home.
+  if (p.errand) {
+    const want = g.errandItem();
+    if (want && !g.errandDone()) {
+      why('errand');
+      return stepToward(g, want, rng);
+    }
+    if (g.errandDone() && f.portal) {
+      why('errand');
+      if (g.onPortal()) return { type: 'wait' };
+      return stepToward(g, f.portal, rng);
+    }
+  }
   why(run.depth >= (opts.diveFrom ?? Infinity) ? 'dive' : 'explore');
   // Like a person, drop spare arms (keeping one spare weapon) rather than walk past food with a full pack.
   const spares = p.inventory.filter((i) => i.kind === 'weapon' || i.kind === 'armor');

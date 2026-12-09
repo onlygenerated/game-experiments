@@ -17,7 +17,7 @@
 import { BALANCE as B } from './balance.ts';
 import { SLAYABLE } from './enchantments.ts';
 import { hashSeed, Rng } from './rng.ts';
-import type { MonsterKind, World } from './types.ts';
+import type { Item, MonsterKind, Player, World } from './types.ts';
 
 export const GATES = {
   /** The hard step: 3 → floors 7–9 when steps are 3 floors. */
@@ -57,4 +57,29 @@ export function onHardStep(world: World, depth: number): boolean {
 export function giftOf(world: World): MonsterKind {
   const own = world.model?.descriptors.family;
   return new Rng(hashSeed(world.seed, 'gate-gift')).pick(SLAYABLE.filter((k) => k !== own));
+}
+
+/** Does this piece slay `family`? */
+export function slays(item: Item | null | undefined, family: MonsterKind): boolean {
+  return !!item && (item.kind === 'weapon' || item.kind === 'bow') && item.enchant === 'slaying' && item.slays === family;
+}
+
+/** Does the hero hold or carry a weapon that slays `family`? */
+export function carriesSlayer(p: Player, family: MonsterKind): boolean {
+  return slays(p.weapon, family) || slays(p.bow, family) || p.inventory.some((i) => slays(i, family));
+}
+
+/**
+ * Slice 2: would help from another world make sense for this hero? Their world has a hard step
+ * they haven't reached yet, and they carry nothing that slays its family.
+ */
+export function needsHelp(world: World, p: Player, depth: number): boolean {
+  const gate = gateOf(world);
+  return !!gate && depth < gate.from && !carriesSlayer(p, gate.family);
+}
+
+/** Slice 2: does `there` hold the help `home`'s hard step needs (its portal gift slays home's family)? */
+export function holdsHelp(there: World, home: World): boolean {
+  const gate = gateOf(home);
+  return !!gate && !!there.model && giftOf(there) === gate.family;
 }
