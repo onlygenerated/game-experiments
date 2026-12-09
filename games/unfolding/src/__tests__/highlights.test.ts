@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { memoryKV, Store } from '../engine/world.ts';
 import { ManyWorlds } from '../ui/many-worlds.ts';
 import { HIGHLIGHTS, highlightOf, movesThisTick, newPace } from '../ui/highlights.ts';
@@ -47,12 +47,23 @@ describe('highlights speed (bet 013)', () => {
     expect(highlightOf(g, memo)).toBe(null);
   });
 
-  it('over many ticks, Highlights covers more turns than one move a tick', () => {
+  it('at a chosen speed, a quiet world takes that many moves a tick', () => {
     const many = setup();
     const a = live(many, 21);
     a.running = true;
-    for (let i = 0; i < 40; i++) many.stepHighlights();
+    for (let i = 0; i < 40; i++) many.stepHighlights(4, 4);
     expect(a.game.run.turn).toBeGreaterThan(40);
+  });
+
+  it('a world with something worth watching drops to one move every slowTicks ticks (2×)', () => {
+    const many = setup();
+    const a = live(many, 21);
+    a.running = true;
+    const step = vi.spyOn(many, 'step');
+    a.pace.why = 'fight';
+    a.pace.hold = 99;
+    for (let i = 0; i < 12; i++) many.stepHighlights(4, 4);
+    expect(step).toHaveBeenCalledTimes(3);
   });
 });
 
