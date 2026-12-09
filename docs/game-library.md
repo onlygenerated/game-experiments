@@ -157,6 +157,13 @@ on their own while you set jobs and orders.
 pop-up, log) for what interrupts you.
 **Cited in:** U I-06, bet [007](../games/unfolding/bets/007-alerts.md) (announcements); bet [008](../games/unfolding/bets/008-world-variables.md) (world generation parameters).
 
+### FTL: Faster Than Light
+**Genres:** roguelite, spaceship management, real-time with pause.
+**How it works:** Jump a ship beacon by beacon across sectors, each jump costing fuel, with
+events and fights at each stop, while a rebel fleet chases you.
+**Defining:** Scarce fuel and scrap force route choices; crew and systems managed in real time.
+**Cited in:** U I-24 (fuel per jump).
+
 ### Factorio: Space Age
 **Genres:** factory building, automation.
 **How it works:** Build automated factories, then ship between planets that each have their own
@@ -195,7 +202,7 @@ the story moves on.
 **Genres:** turn-based tactics, roguelite.
 **How it works:** Mechs defend cities from monsters whose next moves are shown in advance.
 **Defining:** Perfect information; one pilot jumps to a new timeline when one ends.
-**Cited in:** U bet [005](../games/unfolding/bets/005-two-worlds-and-a-portal.md).
+**Cited in:** U bet [005](../games/unfolding/bets/005-two-worlds-and-a-portal.md); I-24 (one pilot crosses: which one).
 
 ### Magic: The Gathering — Planechase
 **Genres:** collectible card game (casual variant).
@@ -321,7 +328,7 @@ speed booster) open doors and routes that were visible but closed before.
 **How it works:** A party of heroes ages through campaigns told as comic panels; events change
 heroes' looks and personalities.
 **Defining:** Procedurally written, illustrated stories per hero.
-**Cited in:** U I-13.
+**Cited in:** U I-13; I-24 (legacy heroes).
 
 ### World of Warcraft damage meters (Details!, Recount)
 **Genres:** MMORPG add-ons (UI).

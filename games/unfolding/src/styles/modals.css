@@ -80,6 +80,25 @@
   display: flex;
   justify-content: center;
 }
+/* A long modal's way out (Close, Done, Keep this world, Step away) stays pinned to its bottom
+   edge instead of waiting at the end of the scroll. --mp is the modal's padding. */
+.modal {
+  --mp: 22px;
+}
+.modal.opening {
+  --mp: 16px;
+}
+.modal:not(.history) > footer,
+.modal.opening .opening-go {
+  position: sticky;
+  bottom: calc(-1 * var(--mp));
+  z-index: 2;
+  margin-inline: calc(-1 * var(--mp));
+  margin-bottom: calc(-1 * var(--mp));
+  padding: 12px var(--mp) var(--mp);
+  background: linear-gradient(180deg, transparent, var(--panel) 12px);
+  border-radius: 0 0 13px 13px;
+}
 
 .cards {
   display: grid;

@@ -52,7 +52,17 @@
 .dc-more .watch-stats.in-card .ws-toggle { display: none; }
 .dc-last { margin: 0; min-height: 2.6em; color: var(--text); opacity: 0.85; }
 .dc-btns { display: flex; gap: 8px; }
-.dc-btns .primary, .dc-btns .ghost:first-child { flex: 1; }
+.dc-btns > .primary, .dc-btns > .ghost:not(.dc-page) { flex: 1; }
+/* Pin in a card's corner: unpins a live card, pins a row to the live strip at the top. */
+.dash-card { position: relative; }
+.dash-pin { flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 8px; color: var(--muted); }
+.dash-pin .ico { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.dash-pin.on { color: var(--gold); }
+.dash-pin.on .ico { fill: color-mix(in srgb, currentColor 35%, transparent); }
+.dash-card > .dash-pin { position: absolute; top: 6px; right: 6px; z-index: 1; }
+.dash-card .dc-head { padding-right: 40px; }
+.dash-row.compact .dash-pin { margin-left: auto; margin-block: -6px; }
+.dash-pin:disabled { opacity: 0.35; }
 .dash-add { margin-top: 16px; display: grid; gap: 8px; justify-items: start; }
 .dash-others { display: flex; flex-wrap: wrap; gap: 6px; }
 .front-door [data-cmd='dash-open'] { margin-top: 8px; }
@@ -147,7 +157,7 @@
 /* Bet 007: alerts. A Flag lights the card without stopping it; rows the engine can't report yet are greyed. */
 .dash-card.flagged { border-color: var(--accent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent); }
 .dc-flag { flex-basis: 100%; margin: 0; display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--accent); }
-.dc-flag button { padding: 2px 8px; min-height: 28px; margin-left: auto; }
+.dc-flag button { flex: none; width: 32px; padding: 2px 0; min-height: 28px; margin-left: auto; }
 .alert-row { list-style: none; }
 .alert-row.soon { opacity: 0.55; }
 .alert-row .oslider { margin-top: 4px; }
