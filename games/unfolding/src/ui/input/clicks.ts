@@ -186,14 +186,10 @@ export function onClick(app: App, e: MouseEvent) {
       app.refresh();
       break;
     case 'watch-highlights':
-      app.watchHighlights = !app.watchHighlights;
-      saveWatchHighlights(app.watchHighlights);
-      if (app.watch) app.watch.slow = null;
-      app.refresh();
+      toggleHighlights(app);
       break;
     case 'watch-speed':
-      app.watchSpeed = (app.watchSpeed + 1) % WATCH_MS.length;
-      app.refresh();
+      stepWatchSpeed(app, 1, true);
       break;
     case 'watch-handover':
       app.watchAsk[d.kind as AskKind] = false;
@@ -212,4 +208,21 @@ export function onClick(app: App, e: MouseEvent) {
       if (app.root.querySelector('.pad-stats') && getComputedStyle(app.root.querySelector('.pad-stats')!).display !== 'none') app.toggleSheet(true, 'stats');
       break;
   }
+}
+
+/** Watch's Highlights switch (button and Shift+H). */
+export function toggleHighlights(app: App) {
+  app.watchHighlights = !app.watchHighlights;
+  saveWatchHighlights(app.watchHighlights);
+  if (app.watch) app.watch.slow = null;
+  app.refresh();
+}
+
+/** Watch's speed: one step slower (-1) or faster (+1). `wrap`: the button goes round from 16× to 2×; keys stop at the ends. */
+export function stepWatchSpeed(app: App, by: 1 | -1, wrap = false) {
+  const n = WATCH_MS.length;
+  const next = wrap ? (app.watchSpeed + by + n) % n : Math.max(0, Math.min(n - 1, app.watchSpeed + by));
+  if (next === app.watchSpeed) return;
+  app.watchSpeed = next;
+  app.refresh();
 }

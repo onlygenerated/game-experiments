@@ -5,6 +5,7 @@ import { UNKNOWN_POTION_DOES } from '../copy/potion-looks.ts';
 import { enchantDoes } from '../copy/enchant-text.ts';
 import { GIFT_WORDS } from '../copy/gate-text.ts';
 import { READ_LABEL, SCROLL_WORDS, UNKNOWN_SCROLL_DOES } from '../copy/scrolls-text.ts';
+import { WATCH_KEYS_HELP } from '../copy/watch-keys-text.ts';
 import { itemLabel } from '../engine/content.ts';
 import type { TileInfo } from './describe.ts';
 import { aboutWorldHTML } from './world-view.ts';
@@ -461,6 +462,7 @@ export function helpHTML(L: Lexicon = lexiconOf(DEFAULT_PREMISE)): string {
       <div><dt>m · mouse wheel</dt><dd>Map: switch between the whole floor and a close-up · zoom</dd></div>
       <div><dt>c</dt><dd>About this world</dd></div>
       <div><dt>o</dt><dd>Options</dd></div>
+      ${WATCH_KEYS_HELP.map((r) => `<div><dt>${esc(r.keys)}</dt><dd>${esc(r.does)}</dd></div>`).join('')}
     </dl>
     <footer><button data-cmd="dismiss" class="primary"><kbd>Esc</kbd> Close</button></footer>
   </div>`;
