@@ -23,15 +23,15 @@ const TEXT: Record<MessageKey, string> = {
   'graves.many': 'You sense {n} graves on this floor.',
 
   // --- Stairs --------------------------------------------------------------
-  'stairs.down.here': 'Stairs lead down. Press > to descend.',
-  'stairs.up.here': 'Stairs lead up to depth {n}. Press < to climb.',
+  'stairs.down.here': 'Stairs lead down.',
+  'stairs.up.here': 'Stairs lead up to depth {n}.',
   'stairs.down.none': 'There are no stairs here.',
   'stairs.up.none': 'There are no stairs up here.',
   'stairs.descend': 'You descend to depth {n}.',
   'stairs.ascend': 'You climb back up to depth {n}.',
 
   // --- Items ---------------------------------------------------------------
-  'pickup.see': 'You see {what} here. Press g to pick up.',
+  'pickup.see': 'You see {what} here.',
   'list.sep': ', ',
   'list.and': '{rest} and {last}',
   'pickup.currency': 'You pick up {n} gold.',

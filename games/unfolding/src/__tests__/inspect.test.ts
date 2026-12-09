@@ -60,7 +60,7 @@ describe('pickup', () => {
     const { g } = step('gold');
     expect(g.run.player.gold).toBeGreaterThan(0);
     expect(g.itemsHere().map((fi) => fi.item.kind)).toEqual(['potion']);
-    expect(g.run.log.at(-1)?.text).toMatch(/You see a Healing Potion here\. Press g/);
+    expect(g.run.log.at(-1)?.text).toMatch(/You see a Healing Potion here\.$/);
   });
 
   it('Off leaves everything, and g picks it up for a turn', () => {

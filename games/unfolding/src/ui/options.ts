@@ -65,7 +65,7 @@ export const OPTION_DEFS: OptionDef[] = [
     key: 'autoPickup',
     group: 'Gameplay',
     label: 'Auto pickup',
-    help: 'What happens when you step onto items. Otherwise press g, or use the Here panel.',
+    help: 'What happens when you step onto items. Otherwise tap Pick up.',
     choices: [
       { value: 'all', label: 'Everything' },
       { value: 'gold', label: 'Currency only' },

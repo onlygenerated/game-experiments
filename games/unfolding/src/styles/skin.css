@@ -389,3 +389,13 @@ button.primary:hover:not(:disabled) {
   background: #1d1530;
   color: #ecdfff;
 }
+
+/* Copy report 2026-12-09: a touch screen shows no keyboard hints ("Enter", "Esc", "C"),
+   and the Controls sheet shows only touch controls. A mouse or keyboard device keeps them. */
+@media (hover: none) and (pointer: coarse) {
+  kbd,
+  .help .key-head,
+  .help .board-keys {
+    display: none;
+  }
+}

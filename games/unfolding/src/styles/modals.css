@@ -301,3 +301,10 @@
     transition: none !important;
   }
 }
+.key-head {
+  font-size: 15px;
+  margin: 8px 0 6px;
+}
+.touch-keys dt {
+  font-family: inherit;
+}

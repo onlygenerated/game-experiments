@@ -7,6 +7,7 @@ import { alt, hiddenProps } from '../rules/rules.ts';
 import { BALANCE } from '../engine/balance.ts';
 import { itemFacts } from './hud.ts';
 import { lexiconFor } from '../copy/lexicon.ts';
+import { QUEST_MESSAGES } from '../copy/world-text.ts';
 
 export interface TileInfo {
   title: string;
@@ -86,7 +87,7 @@ export function describeTile(game: Game, x: number, y: number): TileInfo {
   }
   if (t === T_HEART) {
     terrain = L.t('look.heart');
-    lines.push(L.t('look.heart.line'));
+    lines.push(game.world.model ? QUEST_MESSAGES.bottomLook : L.t('look.heart.line'));
   }
   if (t === T_UP) {
     terrain = L.t('look.stairsUp');
