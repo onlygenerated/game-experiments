@@ -433,6 +433,7 @@ ones."
 - **Streams:** mechanics (item kind, effects, world shares), UI (inventory, read action), AI
   (when the bot reads one).
 - **Fits:** mirrors bet 008's potion types. Enchant scrolls feed I-17 and I-18.
+- **Status:** promoted to bet [015](bets/015-scrolls.md) (2026-12-09).
 
 ## I-20 Finishing a world unlocks things for later worlds
 *Added 2026-12-09.* Phil: "Completing a world unlocks benefits and challenges for future worlds.

@@ -3,6 +3,7 @@ import type { Action, Game } from '../engine/game.ts';
 import type { Rng } from '../engine/rng.ts';
 import { MONSTERS } from '../engine/content.ts';
 import { BALANCE } from '../engine/balance.ts';
+import { exploredShare } from '../engine/scrolls.ts';
 import { T_UP, type Item, type Monster } from '../engine/types.ts';
 import { derive } from '../rules/rules.ts';
 
@@ -78,6 +79,37 @@ export function potionAction(g: Game, phase: 'fight' | 'calm'): Action | null {
     return { type: 'use', id: det.id };
   }
   return null;
+}
+
+/**
+ * When to read scrolls (bet 015), in a quiet moment with no foe near: Enchant Weapon or
+ * Armour once there is something to enchant; Magic Mapping on a fresh floor (under a quarter
+ * explored); Light while a floor is still mostly unexplored. Teleportation is kept for
+ * escapes (see `escapeAction`).
+ */
+export function scrollAction(g: Game): Action | null {
+  const p = g.run.player;
+  const scrolls = p.inventory.filter((i) => i.kind === 'scroll');
+  if (!scrolls.length) return null;
+  if (g.run.monsters.some((m) => g.isVisible(m.x, m.y) && Math.max(Math.abs(m.x - p.x), Math.abs(m.y - p.y)) <= 4)) return null;
+  const of = (id: NonNullable<Item['scroll']>) => scrolls.find((i) => i.scroll === id);
+  const explored = exploredShare(g.run.floor);
+  const pick =
+    (p.weapon && of('enchantWeapon')) ||
+    (p.armor && of('enchantArmour')) ||
+    (explored < 0.25 && of('mapping')) ||
+    (!p.light && explored < 0.6 && of('light')) ||
+    null;
+  return pick ? { type: 'use', id: pick.id } : null;
+}
+
+/** Bet 015: badly hurt, nothing to heal with and a foe next to you: read Teleportation. */
+export function escapeAction(g: Game): Action | null {
+  const p = g.run.player;
+  const tele = p.inventory.find((i) => i.kind === 'scroll' && i.scroll === 'teleport');
+  if (!tele || p.inventory.some(isHealing)) return null;
+  const adjacent = g.run.monsters.some((m) => Math.max(Math.abs(m.x - p.x), Math.abs(m.y - p.y)) <= 1);
+  return adjacent ? { type: 'use', id: tele.id } : null;
 }
 
 /**
@@ -198,6 +230,8 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
     why('heal');
     if (potion) return { type: 'use', id: potion.id };
     if (g.has('arcana') && p.mana >= 3) return { type: 'ability', ability: 'mend' };
+    const escape = escapeAction(g);
+    if (escape) return escape;
   }
   if (g.has('hunger') && p.satiety < (opts.eatBelow ?? 250)) {
     const food = p.inventory.find((i) => i.kind === 'food') ?? typed(g, 'juice');
@@ -238,7 +272,7 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
     return stepToward(g, f.stairs, rng);
   }
   why('fight');
-  const quaff = potionAction(g, 'fight') ?? potionAction(g, 'calm');
+  const quaff = potionAction(g, 'fight') ?? potionAction(g, 'calm') ?? scrollAction(g);
   if (quaff) return quaff;
   const fight = fightAction(g);
   if (fight) return fight;

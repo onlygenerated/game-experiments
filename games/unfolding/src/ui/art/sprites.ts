@@ -635,6 +635,32 @@ export function drawItem(ctx: Ctx, cx: number, cy: number, c: number, it: Item, 
       ctx.fill();
       break;
     }
+    case 'scroll': {
+      // Bet 015: a parchment sheet with rolled ends and a few lines of writing.
+      const w = s * 0.34;
+      const h = s * 0.26;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.rect(cx - w / 2, y - h / 2, w, h);
+      ctx.fill();
+      outline();
+      for (const ex of [cx - w / 2, cx + w / 2]) {
+        ctx.beginPath();
+        ctx.ellipse(ex, y, s * 0.045, h / 2 + s * 0.03, 0, 0, TAU);
+        ctx.fillStyle = darken(color, 0.85);
+        ctx.fill();
+        outline(0.03);
+      }
+      ctx.strokeStyle = 'rgba(90,60,40,0.7)';
+      ctx.lineWidth = Math.max(1, s * 0.02);
+      for (let k = -1; k <= 1; k++) {
+        ctx.beginPath();
+        ctx.moveTo(cx - w * 0.3, y + k * h * 0.25);
+        ctx.lineTo(cx + w * (k === 1 ? 0.1 : 0.3), y + k * h * 0.25);
+        ctx.stroke();
+      }
+      break;
+    }
     case 'gold': {
       const coin = (x: number, yy: number) => {
         ctx.beginPath();

@@ -2,6 +2,7 @@ import type { HarmId } from '../rules/harm.ts';
 import type { PremiseId } from '../copy/premise.ts';
 import type { Almanac } from './almanac.ts';
 import type { FloorTypeId, PotionId, WorldModel } from '../rules/world-model.ts';
+import type { ScrollId } from './scrolls.ts';
 import type { CharacterId, StyleId } from '../rules/characters.ts';
 import type { Orders } from '../sim/batch.ts';
 
@@ -137,7 +138,7 @@ export interface Merchant {
   stock: Item[];
 }
 
-export type ItemKind = 'potion' | 'gold' | 'weapon' | 'armor' | 'food' | 'ammo';
+export type ItemKind = 'potion' | 'gold' | 'weapon' | 'armor' | 'food' | 'ammo' | 'scroll';
 
 /**
  * Items carry every property for every rule, active or not. Weight, element and
@@ -160,6 +161,10 @@ export interface Item {
   spotted?: boolean;
   /** Bet 008: which potion this is (rules/world-model.ts). Absent: the plain healing potion. */
   potion?: PotionId;
+  /** Bet 015: which scroll this is (engine/scrolls.ts). */
+  scroll?: ScrollId;
+  /** Bet 015: how many times Enchant Weapon or Enchant Armour raised this piece (shown as +N). */
+  plus?: number;
   amount?: number;
   nourish?: number;
   weight: number;
@@ -234,6 +239,8 @@ export interface Player {
   hasteSpent?: boolean;
   /** Turns of Detection left: every monster on the floor shows. */
   detect?: number;
+  /** Bet 015: turns of Light left (sight + SCROLLS.lightSight). */
+  light?: number;
 }
 
 export interface Grave {
