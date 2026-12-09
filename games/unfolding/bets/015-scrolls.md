@@ -1,5 +1,5 @@
 # 015 Scrolls, five to start
-Status: Open · Stream: mechanics (small UI hooks) · Opened 2026-12-09
+Status: Keep · Stream: mechanics (small UI hooks) · Opened 2026-12-09
 Draws on: roguelike-design, "Decisions under uncertainty" (when to spend a one-shot item).
 Grows from [I-19](../IDEAS.md#i-19-scrolls-nethack-style-five-to-start); feeds I-17 and I-18
 (enchant scrolls are the first way to raise gear you already have).
@@ -53,6 +53,10 @@ adds small stories to a run.
 3. Do Magic Mapping and Light feel different from each other and from Detection?
 
 ## Results
+**Phil, 2026-12-09:** "keep all of those" (with bosses, special rooms, alerts and quests).
+
+## Verdict
+**Keep** (Phil, 2026-12-09). Next slices are candidates under "Next (if Keep)".
 
 ## Next (if Keep)
 - Unknown scrolls: shuffled labels per world until read (I-09 identification).
