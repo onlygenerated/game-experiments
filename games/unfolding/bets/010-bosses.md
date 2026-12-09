@@ -1,5 +1,5 @@
 # 010 Bosses
-Status: Open · Stream: mechanics (UI for alerts and drawing) · Opened 2026-12-08
+Status: Keep · Stream: mechanics (UI for alerts and drawing) · Opened 2026-12-08
 Draws on: roguelike-design, "Decisions under uncertainty". Fills the *Boss in sight* trigger
 that bet [007](007-alerts.md) left greyed.
 
@@ -46,7 +46,7 @@ moment worth calling you for.
 - Fights: too easy, about right, or too hard? (The bot wins most fights it picks.)
 
 ## Results
-(Phil's notes first, then any numbers.)
+- Phil (2026-12-09): "10 is keep."
 
 ## Verdict
-(Keep / Reshape / Kill, and what we learned.)
+**Keep** (Phil, 2026-12-09).

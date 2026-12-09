@@ -1,5 +1,5 @@
 # 011 Special rooms and rare items
-Status: Open · Stream: mechanics (rooms, rare gear, alert hooks), UI (the Special room and Rare
+Status: Keep · Stream: mechanics (rooms, rare gear, alert hooks), UI (the Special room and Rare
 item alerts) · Opened 2026-12-08
 Draws on: roguelike-design (finds worth a detour). Grows out of [007](007-alerts.md)'s greyed-out
 alert triggers and [008](008-world-variables.md)'s Settings; idea [I-06](../IDEAS.md).
@@ -39,5 +39,7 @@ rest. Those are also the moments a world running on its own should call you back
 - Is a Masterwork piece exciting, or just a bigger number?
 
 ## Results
+- Phil (2026-12-09): "11 is keep."
 
 ## Verdict
+**Keep** (Phil, 2026-12-09).

@@ -1,5 +1,5 @@
 # 007 Alerts: when a live world calls you
-Status: Open · Stream: UI (mechanics for boss, special room and rare item) · Opened 2026-12-08
+Status: Keep · Stream: UI (mechanics for boss, special room and rare item) · Opened 2026-12-08
 Draws on: roguelike-design, "Decisions under uncertainty". Grows from [I-06](../IDEAS.md#i-06-alerts-when-a-live-world-calls-you) and bet [006](006-many-worlds-at-once.md)'s verdict ("when to call the player needs work").
 
 ## Hypothesis
@@ -45,5 +45,7 @@ babysitting every card.
 - Is Flag useful, or does everything you care about want Pause?
 
 ## Results
+- Phil (2026-12-09): "7 is keep."
 
 ## Verdict
+**Keep** (Phil, 2026-12-09).
