@@ -2,7 +2,7 @@
  * Bet 017: the words for ranged weapons (bows, slings, crossbows). Log lines are second person
  * ("you"); the log retells them about the character when the AI plays (copy/voice.ts).
  */
-import { BOWS, RANGED } from '../engine/ranged.ts';
+import { BOWS, RANGED, STAFFS } from '../engine/ranged.ts';
 import type { Item } from '../engine/types.ts';
 
 /** Index for index with engine/ranged.ts BOWS. `shot`: what one shot is called. */
@@ -15,9 +15,43 @@ export const BOW_WORDS: { name: string; shot: string }[] = [
 
 const indexOf = (item: Pick<Item, 'key'>) => Number(item.key?.split(':')[1] ?? 0);
 
-/** A bow's plain name ("Short bow"). */
+/** Bet 018: staffs, index for index with engine/ranged.ts STAFFS. `shot`: what one bolt is called. */
+export const STAFF_WORDS: { name: string; shot: string; does: string }[] = [
+  { name: 'Staff of Firebolt', shot: 'firebolt', does: 'A bolt of fire' },
+  { name: 'Staff of Lightning', shot: 'lightning', does: 'Passes through every foe on its line' },
+  { name: 'Staff of Frost', shot: 'frost bolt', does: `Stuns what it hits for ${STAFFS[2].stun} turns` },
+];
+
+const isStaff = (item: Pick<Item, 'key'>) => !!item.key?.startsWith('staff');
+
+/** A bow's or staff's plain name ("Short bow", "Staff of Frost"). */
 export function bowName(item: Pick<Item, 'key'>): string {
+  if (isStaff(item)) return (STAFF_WORDS[indexOf(item)] ?? STAFF_WORDS[0]).name;
   return (BOW_WORDS[indexOf(item)] ?? BOW_WORDS[0]).name;
+}
+
+/** Bet 018: the pack's facts for a staff: bolt damage, range, charges and how fast they come back. */
+export function staffFacts(item: Item, dmgNow: number): string[] {
+  const i = indexOf(item);
+  const def = STAFFS[i] ?? STAFFS[0];
+  return [
+    `Bolt ${dmgNow}`,
+    `Range ${item.range ?? def.range}`,
+    `Charges ${item.charges ?? 0}/${item.maxCharges ?? def.charges}`,
+    `+1 charge every ${def.recharge} turns`,
+    (STAFF_WORDS[i] ?? STAFF_WORDS[0]).does,
+  ];
+}
+
+/** Bet 018: log lines for staffs. */
+export const MAGIC_MESSAGES = {
+  equip: 'You take up the {item}. It holds {n} charges and gets one back every {turns} turns.',
+  empty: 'Your {item} has no charges left. The next comes back in {turns} turns.',
+} as const;
+
+export function magicMessage(id: keyof typeof MAGIC_MESSAGES, vars: { item?: string; n?: number; turns?: number } = {}): string {
+  const item = vars.item ? vars.item.charAt(0).toLowerCase() + vars.item.slice(1) : '';
+  return MAGIC_MESSAGES[id].replace('{item}', item).replace('{n}', String(vars.n ?? '')).replace('{turns}', String(vars.turns ?? ''));
 }
 
 /** The pack's facts for a bow: damage, range, and a slow load. */
@@ -55,5 +89,6 @@ export function rangedMessage(id: keyof typeof RANGED_MESSAGES, vars: { item?: s
 
 /** What one shot from this bow is called. */
 export function shotWord(item: Pick<Item, 'key'>): string {
+  if (isStaff(item)) return (STAFF_WORDS[indexOf(item)] ?? STAFF_WORDS[0]).shot;
   return (BOW_WORDS[indexOf(item)] ?? BOW_WORDS[0]).shot;
 }

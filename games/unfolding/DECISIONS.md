@@ -8,6 +8,11 @@ entry names the principle.
 
 ---
 
+**2026-12-09 — Ranged magic is paid in charges that refill, not mana (bet 018).** A staff holds
+a few charges that come back on their own over time, and goes in the same ranged slot as a bow.
+*Why:* Phil's pick, 2026-12-09: it stays close to endless ammo and doesn't compete with Mend for
+mana. *Overrides:* I-23's open question "charges or mana".
+
 **2026-12-09 — Ranged weapons never run out of ammo (bet 017).** A bow, sling or crossbow
 sits in its own slot beside the melee weapon and its shots are endless: no counting, no picking
 up, no "out of ammo". Shots hit weaker than a good melee weapon and grow +1 every 2 hero levels.

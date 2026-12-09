@@ -509,7 +509,7 @@ another world. Or they need to unlock a particular skill type by finishing anoth
 
 ## I-23 Ranged magic
 *Added 2026-12-09.* Phil: "Ranged magic attacks. Should work the same as ranged weapons."
-Priority 2.
+**Now bet [018](bets/018-ranged-magic.md)** (2026-12-09): staffs with charges that refill.
 - **Idea:** a staff or wand (or a skill) that fires a bolt the same way a bow fires an arrow: same
   aim, same range rules. It pays in charges or mana instead of ammo.
 - **What exists today:** parked *Arcanum* (a bolt that pierces everything on its line, range

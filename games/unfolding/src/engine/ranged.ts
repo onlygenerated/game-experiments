@@ -36,8 +36,8 @@ export const RANGED = {
   levelsPerDmg: 2,
   /** Floor 1 of a world of variables always has a launcher lying on it (a sling or short bow). */
   firstFloor: true as boolean,
-  /** Chance a deeper floor has one. */
-  perFloor: 0.25,
+  /** Chance a floor below 2 has one (bow or staff). */
+  perFloor: 0.3,
   /** What a merchant asks: [base, per damage point]. */
   price: [10, 4] as [number, number],
 };
@@ -51,7 +51,11 @@ export interface Shot {
   dmg: number;
   cost: number;
   pierce: boolean;
+  /** Bet 018: turns a hit stuns the foe. */
+  stun?: number;
   from: Item;
+  /** Bet 018: each use spends one of the item's charges. */
+  charged?: boolean;
 }
 
 /** The launcher def for a bow item. */
@@ -65,12 +69,71 @@ export function shotDamage(p: Pick<Player, 'level'>, bow: Item): number {
   return (bow.atk ?? 0) + Math.floor((Math.max(1, p.level) - 1) / RANGED.levelsPerDmg);
 }
 
-/** The shot the hero's bow makes, or null without one. */
+/** The shot the hero's ranged slot makes (a bow's arrow or a staff's bolt), or null without one. */
 export function bowShot(p: Player): Shot | null {
   const bow = p.bow;
   if (!bow) return null;
+  if (bow.kind === 'staff') {
+    const def = staffDef(bow);
+    return { range: bow.range ?? def.range, dmg: shotDamage(p, bow), cost: 1, pierce: def.pierce, stun: def.stun, from: bow, charged: true };
+  }
   const def = bowDef(bow);
   return { range: bow.range ?? def.range, dmg: shotDamage(p, bow), cost: def.cost, pierce: false, from: bow };
+}
+
+/**
+ * Bet 018: ranged magic (I-23). A staff goes in the same ranged slot as a bow and fires a bolt
+ * down the same line. It holds a few charges that refill by themselves, one every `recharge`
+ * turns, whether wielded or carried (Brogue's staffs, Shattered Pixel Dungeon's wands): it
+ * never runs out for good. Index for index with `key: 'staff:i'` and copy/ranged-text.ts.
+ */
+export interface StaffDef {
+  dmg: number;
+  range: number;
+  charges: number;
+  /** Turns per charge regained. */
+  recharge: number;
+  /** The bolt passes through every body on its line. */
+  pierce: boolean;
+  /** Turns a hit stuns the foe. */
+  stun: number;
+  minDepth: number;
+}
+
+export const STAFFS: StaffDef[] = [
+  { dmg: 4, range: 6, charges: 3, recharge: 12, pierce: false, stun: 0, minDepth: 2 }, // Firebolt
+  { dmg: 3, range: 5, charges: 3, recharge: 15, pierce: true, stun: 0, minDepth: 2 }, // Lightning
+  { dmg: 2, range: 5, charges: 3, recharge: 12, pierce: false, stun: 2, minDepth: 2 }, // Frost
+];
+
+export const MAGIC = {
+  /** Floor 2 of a world of variables always has a staff lying on it. */
+  secondFloor: true as boolean,
+  /** Below floor 2, a launcher lying there is a staff this often. */
+  staffShare: 0.4,
+  /** What a merchant asks: [base, per damage point]. */
+  price: [16, 4] as [number, number],
+};
+
+export function staffDef(item: Item): StaffDef {
+  const i = Number(item.key?.split(':')[1] ?? 0);
+  return STAFFS[i] ?? STAFFS[0];
+}
+
+/** Bet 018: staffs regain a charge every `recharge` turns. Called once a turn. */
+export function rechargeStaffs(p: Player, turn: number) {
+  for (const it of [p.bow, ...p.inventory]) {
+    if (it?.kind !== 'staff') continue;
+    const def = staffDef(it);
+    const max = it.maxCharges ?? def.charges;
+    if ((it.charges ?? 0) < max && turn % def.recharge === 0) it.charges = (it.charges ?? 0) + 1;
+  }
+}
+
+/** Turns until a staff's next charge. */
+export function nextCharge(item: Item, turn: number): number {
+  const r = staffDef(item).recharge;
+  return r - (turn % r) || r;
 }
 
 /** Index of a launcher kind for this depth, favouring the newest unlocked. */

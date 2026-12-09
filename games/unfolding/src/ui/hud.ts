@@ -1,4 +1,4 @@
-import { bowFacts, NO_BOW } from '../copy/ranged-text.ts';
+import { bowFacts, NO_BOW, staffFacts } from '../copy/ranged-text.ts';
 import { shotDamage } from '../engine/ranged.ts';
 import { POTION_WORDS } from '../copy/world-text.ts';
 import { UNKNOWN_POTION_DOES } from '../copy/potion-looks.ts';
@@ -73,6 +73,8 @@ export function itemFacts(item: Item, game: Game): string[] {
   if (item.kind === 'armor') facts.push(L.t('fact.defense', { n: item.def ?? 0 }));
   // Bet 017: a bow's shot damage for this hero, its range and load.
   if (item.kind === 'bow') facts.push(...bowFacts(item, shotDamage(p, item)));
+  // Bet 018: a staff's bolt, range and charges.
+  if (item.kind === 'staff') facts.push(...staffFacts(item, shotDamage(p, item)));
   // Bet 016: what its enchantment does.
   const enchant = enchantDoes(item);
   if (enchant) facts.push(enchant);
@@ -104,7 +106,7 @@ function itemRow(item: Item, game: Game, slot?: 'weapon' | 'armor' | 'bow'): str
     if (item.kind === 'potion') buttons.push(`<button data-cmd="use" data-id="${item.id}">Drink</button>`);
     if (item.kind === 'scroll') buttons.push(`<button data-cmd="use" data-id="${item.id}">${READ_LABEL}</button>`);
     if (item.kind === 'food') buttons.push(`<button data-cmd="use" data-id="${item.id}">Eat</button>`);
-    if ((item.kind === 'weapon' || item.kind === 'armor' || item.kind === 'bow') && game.has('arms'))
+    if ((item.kind === 'weapon' || item.kind === 'armor' || item.kind === 'bow' || item.kind === 'staff') && game.has('arms'))
       buttons.push(`<button data-cmd="equip" data-id="${item.id}">Equip</button>`);
     buttons.push(`<button data-cmd="drop" data-id="${item.id}" class="ghost" title="Drop">Drop</button>`);
   }

@@ -1,4 +1,4 @@
-import { RANGED } from '../engine/ranged.ts';
+import { MAGIC, RANGED } from '../engine/ranged.ts';
 import { SCROLLS } from '../engine/scrolls.ts';
 import { describe, expect, it } from 'vitest';
 import { NEUTRAL } from '../engine/almanac.ts';
@@ -102,8 +102,8 @@ describe('world variables (bet 008)', () => {
     const scrollsWere = SCROLLS.perFloor;
     SCROLLS.perFloor = [0, 0];
     // Bet 017's bows too.
-    const bowsWere = [RANGED.firstFloor, RANGED.perFloor] as const;
-    RANGED.firstFloor = false;
+    const bowsWere = [RANGED.firstFloor, RANGED.perFloor, MAGIC.secondFloor] as const;
+    RANGED.firstFloor = MAGIC.secondFloor = false;
     RANGED.perFloor = 0;
     try {
       for (const seed of [3, 8]) {
@@ -117,7 +117,7 @@ describe('world variables (bet 008)', () => {
     } finally {
       [special.chance, rare.chance] = was;
       SCROLLS.perFloor = scrollsWere;
-      [RANGED.firstFloor, RANGED.perFloor] = bowsWere;
+      [RANGED.firstFloor, RANGED.perFloor, MAGIC.secondFloor] = bowsWere;
     }
   });
 

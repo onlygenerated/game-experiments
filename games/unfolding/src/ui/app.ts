@@ -618,7 +618,11 @@ export class App {
     const target = this.canAim() ? (game.targets()[0] ?? null) : null;
     const pad = q('.pad');
     const padShown = !!pad && getComputedStyle(pad).display !== 'none';
-    const html = `${esc(game.lex.t('hud.fire'))}${target ? `<small>${esc(game.monsterName(target))}</small>` : ''}`;
+    // Bet 018: a staff shows its charges beside the target.
+    const staff = game.run.player.bow?.kind === 'staff' && game.shot ? game.run.player.bow : null;
+    const charges = staff ? `${staff.charges ?? 0}/${staff.maxCharges ?? 0}` : '';
+    const small = [target ? game.monsterName(target) : '', charges].filter(Boolean).join(' · ');
+    const html = `${esc(game.lex.t('hud.fire'))}${small ? `<small>${esc(small)}</small>` : ''}`;
     for (const [sel, show] of [['.pad-fire', padShown], ['.fire-fab', !padShown]] as const) {
       const btn = q(sel) as HTMLButtonElement | null;
       if (!btn) continue;

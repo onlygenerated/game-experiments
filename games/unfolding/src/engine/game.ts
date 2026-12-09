@@ -52,8 +52,8 @@ import { SCROLL_LABELS, scrollMessage, unknownScrollName, withHiddenNames } from
 import { POTION_LOOKS, potionLearned, unknownPotionName } from '../copy/potion-looks.ts';
 import { curseDoes, curseMessage, ENCHANT_NOTES, enchantMessage } from '../copy/enchant-text.ts';
 import { ENCHANTS, rollEnchant, stuck, WEAPON_CURSES } from './enchantments.ts';
-import { BOWS, bowShot, RANGED, type Shot } from './ranged.ts';
-import { rangedMessage, shotWord } from '../copy/ranged-text.ts';
+import { BOWS, bowShot, MAGIC, nextCharge, RANGED, rechargeStaffs, STAFFS, staffDef, type Shot } from './ranged.ts';
+import { magicMessage, rangedMessage, shotWord } from '../copy/ranged-text.ts';
 import { BOSS_NAMES, bossMessage, questLine, questMessage, questTarget, flagMessage, FLOOR_TYPE_WORDS, potionMessage, RARE_WORDS, SPECIAL_WORDS, worldLines } from '../copy/world-text.ts';
 
 export type Action =
@@ -1210,7 +1210,10 @@ export class Game implements RuleHost {
     const f = run.floor;
     if (!this.world.model || !this.has('arms') || f.heart) return;
     const g = this.genCtx('bows');
-    if (!(run.depth === 1 ? RANGED.firstFloor : g.rng.chance(RANGED.perFloor))) return;
+    // Bet 018: floor 2 always has a staff; deeper, a floor's launcher is a staff this often.
+    const place = run.depth === 1 ? RANGED.firstFloor : run.depth === 2 ? MAGIC.secondFloor : g.rng.chance(RANGED.perFloor);
+    if (!place) return;
+    const staff = run.depth === 2 || (run.depth > 2 && g.rng.chance(MAGIC.staffShare));
     const at = randomFloorTile(f, g.rng, (x, y) =>
       (x === f.start.x && y === f.start.y) ||
       (x === f.stairs.x && y === f.stairs.y) ||
@@ -1220,7 +1223,7 @@ export class Game implements RuleHost {
       run.monsters.some((m) => m.x === x && m.y === y),
     );
     if (!at) return;
-    const item = makeItem('bow', run.depth, g);
+    const item = makeItem(staff ? 'staff' : 'bow', run.depth, g);
     run.items.push({ item, x: at.x, y: at.y });
     this.countSpawned([item]);
   }
@@ -1374,8 +1377,9 @@ export class Game implements RuleHost {
   private equip(id: number): number {
     const p = this.run.player;
     const item = p.inventory.find((i) => i.id === id);
-    if (!item || (item.kind !== 'weapon' && item.kind !== 'armor' && item.kind !== 'bow') || !this.has('arms')) return 0;
-    const slot = item.kind;
+    if (!item || (item.kind !== 'weapon' && item.kind !== 'armor' && item.kind !== 'bow' && item.kind !== 'staff') || !this.has('arms')) return 0;
+    // Bet 018: a staff goes in the ranged slot, like a bow.
+    const slot = item.kind === 'staff' ? 'bow' : item.kind;
     const old = p[slot] ?? null;
     // Bet 016: a cursed piece won't come off.
     if (stuck(old)) {
@@ -1386,7 +1390,8 @@ export class Game implements RuleHost {
     p.inventory = p.inventory.filter((i) => i !== item);
     if (old) p.inventory.push(old);
     const label = itemLabel(item, this.ctx, this.lex);
-    if (slot === 'bow') this.log(rangedMessage('equip', { item: label }), 'good');
+    if (item.kind === 'staff') this.log(magicMessage('equip', { item: label, n: item.maxCharges ?? staffDef(item).charges, turns: staffDef(item).recharge }), 'good');
+    else if (slot === 'bow') this.log(rangedMessage('equip', { item: label }), 'good');
     else this.log(this.lex.t(slot === 'weapon' ? 'equip.weapon' : 'equip.armor', { item: label }), 'good');
     if (slot !== 'bow' && this.has('weight') && weightOf(item, this.ctx) > p.str) {
       this.log(this.lex.t(slot === 'weapon' ? 'heavy.weapon' : 'heavy.armor', { item: label }), 'bad');
@@ -1689,6 +1694,7 @@ export class Game implements RuleHost {
       : item.kind === 'armor' ? C.armor[0] + C.armor[1] * (item.def ?? 0) + C.armor[2] * d
       : item.kind === 'ammo' ? C.ammoEach * (item.amount ?? 0)
       : item.kind === 'bow' ? RANGED.price[0] + RANGED.price[1] * (item.atk ?? 0)
+      : item.kind === 'staff' ? MAGIC.price[0] + MAGIC.price[1] * (item.atk ?? 0)
       : 0;
     return Math.max(1, Math.round(base * (alt(this.ctx, 'commerce') ? C.discount : 1) * dial(this.ctx, 'commerce').prices));
   }
@@ -1989,6 +1995,16 @@ export class Game implements RuleHost {
       this.log(rangedMessage('none'), 'dim');
       return 0;
     }
+    // Bet 018: a staff spends a charge, and waits for the next when it has none.
+    if (shot.charged) {
+      const it = shot.from;
+      if ((it.charges ?? 0) <= 0) {
+        this.log(magicMessage('empty', { item: this.lex.itemName(it), turns: nextCharge(it, this.run.turn) }), 'dim');
+        return 0;
+      }
+      it.charges = (it.charges ?? 0) - 1;
+      this.count('bolts');
+    }
     const path = ray(this.run.floor, p, goal, shot.range);
     const struck: Monster[] = [];
     let flown = path;
@@ -2247,6 +2263,8 @@ export class Game implements RuleHost {
       items.push(cursed);
       // Bet 017: one of each launcher.
       for (let i = 0; i < BOWS.length; i++) items.push({ ...makeItem('bow', run.depth, g), key: `bow:${i}`, atk: BOWS[i].dmg, range: BOWS[i].range });
+      // Bet 018: and one of each staff.
+      for (let i = 0; i < STAFFS.length; i++) items.push({ ...makeItem('staff', run.depth, g), key: `staff:${i}`, atk: STAFFS[i].dmg, range: STAFFS[i].range, charges: STAFFS[i].charges, maxCharges: STAFFS[i].charges });
     }
     for (const item of items) {
       const at = pick(1, T.items);
@@ -2348,7 +2366,7 @@ export class Game implements RuleHost {
     this.log(this.lex.t('grave.epitaph', { name: g.name, gen: g.gen, epitaph: g.epitaph }), 'dim');
     if (g.looted || !g.item) return;
     const usable =
-      (g.item.kind === 'weapon' || g.item.kind === 'armor' || g.item.kind === 'bow') ? this.has('arms')
+      (g.item.kind === 'weapon' || g.item.kind === 'armor' || g.item.kind === 'bow' || g.item.kind === 'staff') ? this.has('arms')
       : g.item.kind === 'food' ? this.has('hunger')
       : this.has('things');
     if (!usable) {
@@ -2510,6 +2528,11 @@ export class Game implements RuleHost {
         m.hp += back;
         this.log(curseMessage('mercy', { foe: name, n: back }), 'bad');
       }
+    }
+    // Bet 018: a Frost bolt stuns what it hits.
+    if (shot?.stun) {
+      m.stun = Math.max(m.stun, shot.stun);
+      this.log(enchantMessage('stunning', { foe: name }), 'good');
     }
     // Bet 016: a Stunning weapon may stun what it hits.
     if (w?.enchant === 'stunning' && this.rng.chance(ENCHANTS.stunChance)) {
@@ -2693,6 +2716,7 @@ export class Game implements RuleHost {
     if (p.detect && --p.detect === 0) this.log(potionMessage('detectEnds'), 'dim');
     if (p.light && --p.light === 0) this.log(scrollMessage('lightEnds'), 'dim');
     // Bet 016: armour of Mending knits you back together.
+    rechargeStaffs(p, run.turn);
     if (p.armor?.enchant === 'mending' && run.turn % ENCHANTS.mendEvery === 0 && p.hp > 0 && p.hp < this.stats.maxHp) p.hp += 1;
     if (run.hunterClock !== undefined && --run.hunterClock <= 0) {
       run.hunterClock = undefined;
