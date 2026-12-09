@@ -8,6 +8,12 @@ entry names the principle.
 
 ---
 
+**2026-12-09 — Ranged gear is carried, not a world rule (bets 017, 018 kept).** Bows and staffs
+sit in a ranged slot beside the melee weapon and share one Fire; a bow's ammo never runs out
+(staff charges: see the entry below). *Why:* Phil kept
+both bets. *Overrides:* the parked Volley and Arcanum Means of Harm as the way to get ranged
+attacks.
+
 **2026-12-09 — Ranged magic is paid in charges that refill, not mana (bet 018).** A staff holds
 a few charges that come back on their own over time, and goes in the same ranged slot as a bow.
 *Why:* Phil's pick, 2026-12-09: it stays close to endless ammo and doesn't compete with Mend for
