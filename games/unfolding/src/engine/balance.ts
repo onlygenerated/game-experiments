@@ -87,6 +87,13 @@ export const BALANCE = {
    * everything they carry, to another world's portal floor.
    */
   portals: { depth: [3, 6] as [number, number], far: 0.35 },
+  /**
+   * Bet 026 slice 2 (I-26): a world's hidden scales become known as heroes explore it. Each
+   * scale needs `need` credits; every new floor a hero reaches from floor 2 down gives `floor`,
+   * plus `own` more for the scales the hero's character likes or dislikes; each level gained gives
+   * `levelUp` to every scale. Until known, a scale shows as a range that narrows.
+   */
+  lore: { need: 5, floor: 1, own: 1, levelUp: 1 },
   /** Bet 008 flags. */
   flags: {
     /** Chance a new world has each flag (at most one per world). */

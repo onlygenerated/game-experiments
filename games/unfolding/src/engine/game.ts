@@ -39,7 +39,7 @@ import { computeVisible, lineOfSight } from './fov.ts';
 import { applyCharacter, type CharacterId, type StyleId } from '../rules/characters.ts';
 import { hashSeed, Rng } from './rng.ts';
 import { T_FLOOR, T_UP, type FloorItem, type MonsterKind, type Rect, type Schism, type SpaceId, type TimeId, type Grave, type Item, type Monster, type Player, type Pos, type RuleId, type RunState, type SpecialKind, type SpecialRoom, type Tone, type World, type FloorNote, type StoredFloor } from './types.ts';
-import { floorTypeAt, floorWeights, POTION_IDS, type FlagId, type GoalId, type PotionId } from '../rules/world-model.ts';
+import { floorTypeAt, floorWeights, POTION_IDS, type FlagId, type GoalId, type PotionId, type ScaleId } from '../rules/world-model.ts';
 import { heirName, openRulebook, rollHeart } from './world.ts';
 import { openToVisitors, portalDepth } from './portal.ts';
 import { giveBuff, tickBuffs } from './buffs.ts';
@@ -53,6 +53,8 @@ import { SPACE, SPACES, TIME, TIMES } from '../rules/axioms.ts';
 import { dial, isDialled, levelOf, rulebookRows, type Level } from '../rules/dials.ts';
 import { dialMessage, gauge } from '../copy/dials-text.ts';
 import { thirdPerson } from '../copy/voice.ts';
+import { learnFloor, learnLevel } from '../rules/lore.ts';
+import { loreLearned } from '../copy/lore-text.ts';
 import { mapFloor, potionLooks, scrollIdOf, scrollLabels, SCROLL_IDS, SCROLLS, type ScrollId } from './scrolls.ts';
 import { SCROLL_LABELS, scrollMessage, unknownScrollName, withHiddenNames } from '../copy/scrolls-text.ts';
 import { POTION_LOOKS, potionLearned, unknownPotionName } from '../copy/potion-looks.ts';
@@ -518,6 +520,8 @@ export class Game implements RuleHost {
       run.items = items;
       this.countSpawned(items.map((fi) => fi.item));
       this.count('floorsEntered');
+      // Bet 026 slice 2: a new floor teaches the world's hidden scales.
+      if (depth >= 2 && this.world.model) this.learned(learnFloor((this.world.lore ??= {}), this.run.player.character));
       this.placeSchism();
       if (this.has('commerce')) this.placeMerchant();
       if (this.flag('locked-stairs') && !run.floor.heart) this.placeKey();
@@ -1559,7 +1563,13 @@ export class Game implements RuleHost {
       p.hp += 2;
       run.pendingLevelUps += dial(this.ctx, 'growth').points;
       this.log(this.lex.t('levelup.reached', { n: p.level }), 'rule', true);
+      if (this.world.model) this.learned(learnLevel((this.world.lore ??= {})));
     }
+  }
+
+  /** Bet 026 slice 2: say which hidden scales just became known. */
+  private learned(scales: ScaleId[]) {
+    for (const s of scales) this.log(loreLearned(s, this.world.model!.scales[s]), 'rule');
   }
 
   private equip(id: number): number {

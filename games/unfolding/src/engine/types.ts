@@ -1,7 +1,7 @@
 import type { HarmId } from '../rules/harm.ts';
 import type { PremiseId } from '../copy/premise.ts';
 import type { Almanac } from './almanac.ts';
-import type { FloorTypeId, PotionId, WorldModel } from '../rules/world-model.ts';
+import type { FloorTypeId, PotionId, ScaleId, WorldModel } from '../rules/world-model.ts';
 import type { BuffId } from './buffs.ts';
 import type { SynergyId } from './synergies.ts';
 import type { ScrollId } from './scrolls.ts';
@@ -359,6 +359,8 @@ export interface World {
   scrollsKnown?: ScrollId[];
   /** Bet 015 slice 3 (I-09): potion types the hero has drunk in this world; the rest go by their look. */
   potionsKnown?: PotionId[];
+  /** Bet 026 slice 2 (I-26): credits toward knowing each hidden scale (rules/lore.ts). Missing: nothing learned. */
+  lore?: Partial<Record<ScaleId, number>>;
   generation: number;
   history: Chronicle[];
   graves: Grave[];

@@ -181,6 +181,12 @@
 .wv-does { grid-area: does; font-size: 0.8rem; }
 .wv-scale.odd > .wv-ico, .wv-scale.odd .wv-val { color: var(--bad); }
 .wv-scale.odd .wv-bar i { background: var(--bad); }
+/* Bet 026 slice 2: scales as heroes know them: "?", a narrowing range, or the number. */
+.wv-scale.lore { grid-template-columns: 24px 7.5em minmax(0, 1fr) 4.2em; }
+.wv-scale.lore .wv-val { font-size: 0.95rem; }
+.wv-scale.lore.unknown { opacity: 0.6; }
+.wv-scale.lore.unknown .wv-bar { background: repeating-linear-gradient(90deg, var(--bg-2) 0 6px, transparent 6px 10px); }
+.wv-scale.lore.range .wv-bar i { opacity: 0.45; }
 .wv-share { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0; font-size: 0.9rem; }
 .wv-head { font-size: 1rem; margin: 14px 0 6px; }
 .wv-flags { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
