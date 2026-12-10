@@ -101,7 +101,7 @@ export class App {
   /** Auto-travel in progress: where to, and which nearby foes we've already accounted for. */
   travel: { target: Pos; timer: number; known: Set<number> } | null = null;
   /** Watch mode: the hero plays itself under your Orders (from the Run batches page). */
-  watch: { timer: number; rng: Rng; waiting: boolean; pace: PaceMemo; slow: Highlight | null } | null = null;
+  watch: { timer: number; rng: Rng; waiting: boolean; pace: PaceMemo; slow: Highlight | null; linger: boolean } | null = null;
   watchSpeed = 0;
   /** Bet 013: at 4× and faster, Watch drops to 2× for the moments worth watching. */
   watchHighlights = loadWatchHighlights();
@@ -704,7 +704,7 @@ export class App {
     if (speedBtn) {
       speedBtn.hidden = !this.watch;
       const slow = this.watch?.slow;
-      const text = slow ? `2× · ${slow}` : WATCH_LABEL[this.watchSpeed];
+      const text = slow ? (this.watch?.linger ? slow : `2× · ${slow}`) : WATCH_LABEL[this.watchSpeed];
       const lbl = speedBtn.querySelector('.lbl') ?? speedBtn;
       if (lbl.textContent !== text) lbl.textContent = text;
       speedBtn.classList.toggle('slowed', !!slow);
@@ -730,7 +730,7 @@ export class App {
       if (sb) {
         sb.hidden = !this.watch;
         const slow = this.watch?.slow;
-        const text = slow ? `2× · ${slow}` : WATCH_LABEL[this.watchSpeed];
+        const text = slow ? (this.watch?.linger ? slow : `2× · ${slow}`) : WATCH_LABEL[this.watchSpeed];
         if (sb.textContent !== text) sb.textContent = text;
         sb.classList.toggle('slowed', !!slow);
       }
@@ -892,6 +892,9 @@ export class App {
     if (!game || game.run.over) return;
     const p = game.run.player;
     const before = { hp: p.hp, x: p.x, y: p.y, depth: game.run.depth, level: p.level };
+    const gearBefore = [p.weapon, p.armor, p.bow];
+    const goldBefore = p.gold;
+    const shopping = game.run.pending?.kind === 'shop';
     const satietyBefore = p.satiety;
     const foesBefore = new Map(game.run.monsters.map((m) => [m.id, { hp: m.hp, x: m.x, y: m.y }]));
     const target = a.type === 'move' ? game.monsterAt(p.x + a.dx, p.y + a.dy) : undefined;
@@ -921,6 +924,11 @@ export class App {
     this.liveStats.record(game, before, foesBefore);
     this.consumeEvents(game.events.splice(0), before);
     if (p.level > before.level) this.renderer?.sparkle(p.x, p.y, '#ffe7a3');
+    // B-12, B-13: while watching, mark the hero when the AI trades or puts on new gear.
+    if (fromTravel === 'watch') {
+      if (shopping && p.gold !== goldBefore) this.renderer?.sparkle(p.x, p.y, '#ffd36b');
+      else if ([p.weapon, p.armor, p.bow].some((it, i) => it !== gearBefore[i])) this.renderer?.sparkle(p.x, p.y, '#9fd3ff');
+    }
     if (this.renderer) this.renderer.hitDelay = 0;
     // Fast Watch saves about once a second, not every 40 ms tick (B-05); stopping Watch saves.
     if (fromTravel !== 'watch' || this.watchSpeed < 2 || game.run.over || performance.now() - this.savedAt > 1000) this.save();

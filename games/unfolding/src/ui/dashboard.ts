@@ -21,7 +21,7 @@ import { CHARACTER_WORDS, FIT_WORDS, STYLE_WORDS } from '../copy/characters-text
 import { fitOf, type CharacterId, type StyleId } from '../rules/characters.ts';
 import { levelOf } from '../rules/dials.ts';
 import { WATCH_2X, WATCH_LABEL, WATCH_MS } from './autoplay.ts';
-import { saveWatchHighlights } from './highlights.ts';
+import { HIGHLIGHTS, saveWatchHighlights } from './highlights.ts';
 
 /** The live strip never ticks faster than this; above it, a tick carries more moves. */
 const DASH_MIN_MS = 50;
@@ -589,7 +589,8 @@ export class Dashboard {
     const tickMs = Math.max(DASH_MIN_MS, WATCH_MS[this.speed]);
     const moves = Math.max(1, Math.round(DASH_MIN_MS / WATCH_MS[this.speed]));
     // Highlights: a world with something worth seeing drops to 2× (one move per 2×-length of ticks).
-    if (this.highlights && this.speed > WATCH_2X) this.many.stepHighlights(moves, Math.round(WATCH_MS[WATCH_2X] / tickMs));
+    // B-12, B-13: with Highlights on, even at 2× a trade or new gear lingers for HIGHLIGHTS.lingerMs.
+    if (this.highlights) this.many.stepHighlights(moves, Math.max(1, Math.round(WATCH_MS[WATCH_2X] / tickMs)), Math.max(1, Math.round(HIGHLIGHTS.lingerMs / tickMs)));
     else for (let i = 0; i < moves; i++) this.many.stepAll();
     this.paint(false);
     if (performance.now() - this.listedAt > LIST_MS) this.buildList(false);

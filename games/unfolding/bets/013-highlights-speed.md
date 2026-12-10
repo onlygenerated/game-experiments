@@ -50,3 +50,6 @@ and does it feel faster than 4× without missing anything?
   have a speed selected, and the highlights button is an additional flag that turns on or off
   the slowing down for important events." Highlights stops being a fifth speed on home and
   becomes one switch for home and Watch.
+- B-12, B-13 (Phil, 2026-12-09): the AI trading with a merchant or putting on new gear is a
+  Highlight too, and slower than 2×: with Highlights on, that move lingers 0.9 s at any speed
+  (`HIGHLIGHTS.lingerMs`), the line flashes over the map, and the hero sparkles.
