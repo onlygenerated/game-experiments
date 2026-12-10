@@ -848,9 +848,9 @@ export class App {
     else if (top?.kind === 'banner') html = bannerHTML(top.rule, top.how, game.world, game.lex);
     else if (top?.kind === 'axiom') html = axiomBannerHTML(top.harm, top.how, game.lex);
     else if (top?.kind === 'story') html = storyHTML(top);
-    else if (top?.kind === 'opening') html = openingHTML(game, this.dash.many.alertsOf(game.world.id), top.lines, top.step, this.dash.setupMode, this.dash.revealing === game.world.id, this.dash.setupMode === 'build' ? this.dash.many.freeHeroes(game.world.id) : null);
+    else if (top?.kind === 'opening') html = openingHTML(game, this.dash.many.alertsOf(game.world.id), top.lines, top.step, this.dash.setupMode, this.dash.revealing === game.world.id, this.dash.setupMode === 'build' ? this.dash.many.freeHeroes(game.world.id) : null, this.options.showScales);
     else if (top?.kind === 'home') html = this.dash.homeHTML();
-    else if (top?.kind === 'codex') html = codexHTML(game.world, game.lex, game.run.depth);
+    else if (top?.kind === 'codex') html = codexHTML(game.world, game.lex, game.run.depth, this.options.showScales);
     else if (top?.kind === 'history') html = historyHTML(game);
     else if (top?.kind === 'confirm-stairs') html = confirmDescendHTML(game, top.dir);
     else if (top?.kind === 'portal') html = game.onPortal() ? portalHTML(game, portalChoices(game, this.store, this.dash.many)) : '';

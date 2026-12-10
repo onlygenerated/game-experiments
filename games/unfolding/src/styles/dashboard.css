@@ -28,10 +28,6 @@
 .dash-card[data-state='over'] { opacity: 0.85; border-style: dashed; }
 .dc-head h3 { margin: 0 0 2px; font-size: 1.05rem; }
 .dc-who { display: block; color: var(--muted); font-size: 0.85rem; }
-.dc-who .fit { margin-left: 2px; padding: 0 5px; border-radius: 4px; font-size: 0.8em; border: 1px solid currentColor; }
-.dc-who .fit.good { color: var(--good); }
-.dc-who .fit.mixed { color: var(--warn); }
-.dc-who .fit.hard { color: var(--bad); }
 .dc-rules { margin-top: 6px; gap: 4px; }
 .dc-rules .chip { font-size: 0.75rem; padding: 1px 6px; }
 .dc-row { display: grid; grid-template-columns: minmax(0, 46%) minmax(0, 1fr); gap: 10px; align-items: center; }
@@ -136,10 +132,6 @@
 .rs-cell.lv3 span, .rs-cell.lv4 span { color: var(--text); }
 .rs-cell.lv4 b, .rs-cell.lv4 span { color: var(--accent-ink); }
 .dl-hero .dl-who { display: block; font-size: 0.85rem; }
-.dl-hero .fit { padding: 0 5px; border-radius: 4px; font-size: 0.8em; border: 1px solid currentColor; }
-.dl-hero .fit.good { color: var(--good); }
-.dl-hero .fit.mixed { color: var(--warn); }
-.dl-hero .fit.hard { color: var(--bad); }
 .dl-hero.none .muted { font-size: 0.85rem; }
 .hero-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
 .hs-stat { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px; font-size: 0.75rem; }
@@ -250,6 +242,15 @@
 /* Bet 019: the gate and the gift beside the portal. */
 .wv-gate { list-style: none; margin: 4px 0 2px; padding: 0; font-size: 0.85em; opacity: 0.85; }
 .wv-gate li { margin: 2px 0; }
+/* Bet 026: the teller's story, in place of the scales. */
+.wv-story { margin: 8px 0 4px; }
+.wv-story .wv-teller { margin: 0 0 4px; font-weight: 600; color: var(--gold); }
+.wv-story blockquote { margin: 0; padding: 8px 12px; border-left: 3px solid color-mix(in srgb, var(--gold) 55%, transparent); background: var(--panel-2, rgba(255, 255, 255, 0.03)); border-radius: 0 8px 8px 0; font-style: italic; }
+.wv-story blockquote p { margin: 0 0 6px; line-height: 1.4; }
+.wv-story blockquote p:last-child { margin-bottom: 0; font-style: normal; font-weight: 600; }
+.wv-story.recap .wv-teller { font-size: 0.9em; }
+.wv-story.recap ul { margin: 0; padding-left: 18px; font-size: 0.9em; font-style: italic; }
+.wv-story.recap li { margin: 2px 0; }
 .wv-quest { margin: 6px 0 2px; padding: 6px 10px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent); color: var(--gold); font-weight: 600; }
 .dl-quest { color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 

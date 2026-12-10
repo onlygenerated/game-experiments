@@ -21,6 +21,8 @@ export interface Options {
   testing: boolean;
   /** Bet 008, for testing: give every new world these twists. */
   forceFlags: 'none' | 'hunted' | 'locked' | 'both';
+  /** Bet 026, for testing: show a world's hidden scales and twists under its story. */
+  showScales: boolean;
 }
 
 export const DEFAULT_OPTIONS: Options = {
@@ -36,6 +38,7 @@ export const DEFAULT_OPTIONS: Options = {
   plainLabels: false,
   testing: false,
   forceFlags: 'none',
+  showScales: false,
 };
 
 export const TRAVEL_STEP_MS = { slow: 140, normal: 70, fast: 25 } as const;
@@ -70,6 +73,7 @@ const LAYOUT: { key: keyof Options; group: OptionDef['group'] }[] = [
   { key: 'plainLabels', group: 'Display' },
   { key: 'testing', group: 'Testing' },
   { key: 'forceFlags', group: 'Testing' },
+  { key: 'showScales', group: 'Testing' },
 ];
 
 export const OPTION_DEFS: OptionDef[] = LAYOUT.map(({ key, group }) => {

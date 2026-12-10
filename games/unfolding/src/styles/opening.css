@@ -233,13 +233,6 @@
   background: var(--panel-2);
   text-align: left;
 }
-.hero-chip.good { --c: #7fc46a; }
-.hero-chip.hard { --c: var(--ember); }
-.hero-chip .fit {
-  font-family: var(--mono);
-  font-size: 12px;
-  color: var(--c);
-}
 .hero-chip.on {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px var(--accent);

@@ -9,12 +9,13 @@ import type { RuleId } from '../engine/types.ts';
 import { isDialled, rulebookRows } from '../rules/dials.ts';
 import { RULES } from '../rules/rules.ts';
 import { DIAL_WORDS } from '../copy/dials-text.ts';
-import { CHARACTER_IDS, fitOf, STYLE_IDS, type CharacterId, type StyleId } from '../rules/characters.ts';
+import { CHARACTER_IDS, STYLE_IDS, type CharacterId, type StyleId } from '../rules/characters.ts';
 import { DEFAULT_ORDERS, STYLE_ORDERS, type Orders } from '../sim/batch.ts';
-import { CHARACTER_WORDS, FIT_WORDS, reasonLine, STYLE_WORDS } from '../copy/characters-text.ts';
+import { CHARACTER_WORDS, STYLE_WORDS } from '../copy/characters-text.ts';
+import { leaningLines } from '../copy/story-text.ts';
 import { esc } from './hud.ts';
 import { alertPresetsHTML, alertsEditorHTML } from './alerts-view.ts';
-import { allScalesHTML, descriptorsHTML, flagsHTML, gateHTML, outliersHTML, questHTML } from './world-view.ts';
+import { descriptorsHTML, gateHTML, hiddenScalesHTML, questHTML, storyHTML } from './world-view.ts';
 import { worldCard } from '../copy/world-text.ts';
 import { ALERT_IDS, ALERT_WORDS, type AlertId, type AlertResponse, type Alerts } from './alerts.ts';
 import type { App } from './app.ts';
@@ -139,19 +140,16 @@ function stepsHTML(step: OpeningStep, picked: boolean): string {
   }).join('')}</nav>`;
 }
 
-function worldHTML(game: Game, lines: string[], reveal = false): string {
+function worldHTML(game: Game, lines: string[], reveal = false, peek = false): string {
   const m = game.world.model;
   if (m) {
-    // Bet 008: a world of variables. Descriptors first, the odd ones out, then every scale.
+    // Bet 026: Setting, Ruling family and Goal are known; the rest comes as the teller's story.
     const c = worldCard(m);
     return `${descriptorsHTML(c, true)}
     ${questHTML(game.quest().line)}
     ${gateHTML(game.world)}
-    ${flagsHTML(c)}
-    <h2 class="wv-head">Unusual in this world</h2>
-    ${outliersHTML(c)}
-    <h2 class="wv-head">Every scale</h2>
-    ${allScalesHTML(c)}
+    ${storyHTML(game.world)}
+    ${peek ? hiddenScalesHTML(m) : ''}
     ${
       reveal
         ? `<div class="opening-go">
@@ -178,26 +176,21 @@ function worldHTML(game: Game, lines: string[], reveal = false): string {
 
 /**
  * Who goes: free heroes from your roster (bet 024), or a new hero built from one of the four
- * characters. Each chip wears a fit badge against this world; the picked one says why.
+ * characters. Bet 026: no fit badges; the picked one says what it thrives and struggles with,
+ * to weigh against the story.
  * `free` is null outside building a world's hero (no roster to pick from).
  */
 function heroHTML(game: Game, free: RosterHero[] | null): string {
   const p = game.run.player;
   const W = ROSTER_WORDS;
-  const ruleName = (id: RuleId) => game.lex.rule(id).name;
-  const badge = (id: CharacterId) => {
-    const fit = fitOf(id, game.ctx);
-    return { cls: fit.verdict, text: FIT_WORDS[fit.verdict] };
-  };
   const roster = free
     ? `<h3 class="hero-sub">${esc(W.fromRoster)}</h3>${
         free.length
           ? `<div class="hero-chips roster">${free
               .map((h) => {
                 const on = p.heroId === h.id;
-                const b = badge(h.character);
-                return `<button class="hero-chip ${b.cls}${on ? ' on' : ''}" data-cmd="pick-hero" data-hero="${esc(h.id)}" aria-pressed="${on}">
-      <b>${esc(h.name)}</b><span class="who">${esc(CHARACTER_WORDS[h.character].name)}${h.kit && h.kit.level > 1 ? ` · ${esc(levelTag(h.kit.level))}` : ''}</span><span class="fit">${esc(b.text)}</span></button>`;
+                return `<button class="hero-chip${on ? ' on' : ''}" data-cmd="pick-hero" data-hero="${esc(h.id)}" aria-pressed="${on}">
+      <b>${esc(h.name)}</b><span class="who">${esc(CHARACTER_WORDS[h.character].name)}${h.kit && h.kit.level > 1 ? ` · ${esc(levelTag(h.kit.level))}` : ''}</span></button>`;
               })
               .join('')}</div>`
           : `<p class="muted small">${esc(W.noneFree)}</p>`
@@ -205,17 +198,16 @@ function heroHTML(game: Game, free: RosterHero[] | null): string {
       <h3 class="hero-sub">${esc(W.newHero)}</h3>`
     : '';
   const chips = CHARACTER_IDS.map((id) => {
-    const b = badge(id);
     const on = !p.heroId && p.character === id;
-    return `<button class="hero-chip ${b.cls}${on ? ' on' : ''}" data-cmd="pick-char" data-char="${id}" aria-pressed="${on}">
-      <b>${esc(CHARACTER_WORDS[id].name)}</b><span class="fit">${esc(b.text)}</span></button>`;
+    return `<button class="hero-chip${on ? ' on' : ''}" data-cmd="pick-char" data-char="${id}" aria-pressed="${on}">
+      <b>${esc(CHARACTER_WORDS[id].name)}</b></button>`;
   }).join('');
   const c = p.character;
   const why = c
-    ? `<div class="hero-why"><p class="muted small">${esc(CHARACTER_WORDS[c].blurb)}</p><ul>${fitOf(c, game.ctx)
-        .reasons.map((r) => `<li class="${r.good ? 'good' : 'bad'}">${esc(reasonLine(c, r, ruleName))}</li>`)
+    ? `<div class="hero-why"><p class="muted small">${esc(CHARACTER_WORDS[c].blurb)}</p><ul>${leaningLines(c)
+        .map((l, i) => `<li class="${i === 0 ? 'good' : 'bad'}">${esc(l)}</li>`)
         .join('')}</ul></div>`
-    : `<p class="hero-why muted small">${free ? esc(W.pickHint) : "Pick who descends. The badge is how their strengths meet this world's rules."}</p>`;
+    : `<p class="hero-why muted small">${free ? esc(W.pickHint) : esc(W.pickNew)}</p>`;
   return `<section class="hero-pick" aria-label="Who descends">
       <h2>${free ? esc(W.ask) : 'Who descends?'}</h2>
       ${roster}
@@ -369,13 +361,13 @@ export function descendWatching(app: App) {
   if (!app.watch) app.startWatch();
 }
 
-export function openingHTML(game: Game, alerts: Alerts, lines: string[] = [], step: OpeningStep = 'world', mode: SetupMode = 'play', reveal = false, free: RosterHero[] | null = null): string {
+export function openingHTML(game: Game, alerts: Alerts, lines: string[] = [], step: OpeningStep = 'world', mode: SetupMode = 'play', reveal = false, free: RosterHero[] | null = null, peek = false): string {
   const p = game.run.player;
   const picked = !!p.character;
   if (step === 'alerts') step = 'style';
   if (step === 'style' && !picked) step = 'hero';
   const eyebrow = reveal ? 'A new world' : mode === 'build' ? `Build your hero · ${esc(p.name)}` : mode === 'edit' ? `Edit setup · ${esc(p.name)}` : `A new world · ${esc(p.name)} descends`;
-  const body = step === 'world' ? worldHTML(game, lines, reveal) : step === 'hero' ? heroHTML(game, free) : habitsHTML(game, alerts, mode);
+  const body = step === 'world' ? worldHTML(game, lines, reveal, peek) : step === 'hero' ? heroHTML(game, free) : habitsHTML(game, alerts, mode);
   return `<div class="modal opening step-${step}" role="dialog" aria-label="${esc(game.world.name)}: ${STEPS.find((s) => s.id === step)!.name}">
     <header>
       <span class="eyebrow">${eyebrow}</span>

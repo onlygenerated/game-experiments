@@ -576,8 +576,8 @@ the discovered features of that world. For example: 1: cavern. store / 2: cavern
   seen, not what exists: a boss you never saw doesn't show.
 
 ## I-26 World variables start unknown
-*Next up 3 (2026-12-10): unknown world variables, with an NPC story intro that gives hints in
-place of the shown scales (see I-27).*
+*Story intro half built as bet [026](bets/026-story-intros.md) (2026-12-10): scales hidden, hinted
+in the story. Learning them in play is still open.*
 *Added 2026-12-10.* Phil: "Most of the world variables should be unknown but as the user or AI
 explores the dungeon, the variables become closer to known. Maybe certain character types can
 identify world variables immediately or more quickly, or it is earned as an ability."
@@ -610,7 +610,8 @@ identify world variables immediately or more quickly, or it is earned as an abil
   Feeds I-25. Interacts with race and class (I-16) and world unlocks (I-20) as sources of "senses".
 
 ## I-27 Quest-givers and a roster of heroes
-*Roster built as bet [024](bets/024-character-roster.md) (2026-12-10); quest offers still open.*
+*Roster built as bet [024](bets/024-character-roster.md) (2026-12-10); quest offers built as bet
+[026](bets/026-story-intros.md).*
 *Added 2026-12-10.* Phil: "Maybe the setup is that the player is being offered quests by NPCs,
 who share that basic info and maybe some hints about what will be found, through a story. The
 player has a roster of heroes they can choose to play that world. We would remove fit badges,
@@ -628,6 +629,7 @@ others."
     length, and you pick four heroes to send.
   - Shattered Pixel Dungeon — quest-givers on the way (already cited in I-10).
   - Wildermyth — each chapter opens with a written scene that sets up the threat.
+  - Spelunky — level feelings hint at a hidden feature of a level (bet 026).
 - **Tensions to settle:**
   - DECISIONS 2026-12-08 "One hero per world; home is your worlds": a world gets one hero, and
     that stays true, but heroes would no longer be born with a world. A roster means heroes exist
