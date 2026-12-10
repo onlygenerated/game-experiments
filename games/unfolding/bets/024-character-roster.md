@@ -32,6 +32,10 @@ a world, instead of making up a new hero every time. That sets up hero reuse and
   when you approve them. A hero waiting in one world is not offered to another.
 - **Heroes page (UI):** a Heroes button on home lists every hero and where they are; tap a hero
   who is in a world to open that world's page.
+- **Slice 2** (Phil, 2026-12-10): tap a hero on the Heroes page for their own page: character,
+  level, XP, HP, STR/AGI/VIT, progress in their current (or last) world, gear and pack. **Delete
+  hero** with a confirm tap (not while they are in a world). **Start over** at the foot of the
+  Heroes page forgets every world and hero and hands out four new starters.
 - **Words:** `src/copy/roster-text.ts`.
 - Tests: `src/__tests__/roster.test.ts`; smoke checks the four starters on the Hero step.
 

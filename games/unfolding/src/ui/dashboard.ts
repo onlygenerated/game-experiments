@@ -34,7 +34,10 @@ import { floorLogHTML, gateHTML, questOf, worldLineHTML, worldPartHTML } from '.
 import { ALERT_IDS, ALERT_PRESETS, HP_STEPS, type AlertId, type AlertResponse, type Alerts } from './alerts.ts';
 import { openingStep, type SetupMode } from './opening.ts';
 import { unassignHero } from '../engine/roster.ts';
-import { ROSTER_WORDS, whereLine } from '../copy/roster-text.ts';
+import { levelLine, progressLine, ROSTER_WORDS, whereLine } from '../copy/roster-text.ts';
+import { itemLabel } from '../engine/content.ts';
+import { xpNeeded } from '../engine/game.ts';
+import { CHARACTERS } from '../rules/characters.ts';
 
 /** Cards redraw at most this often, however fast the worlds play. */
 const PAINT_MS = 150;
@@ -367,24 +370,85 @@ export class Dashboard {
     </div>`;
   }
 
-  /** Bet 024: the roster page: every hero, their character and where they are now. */
+  /** Bet 024: the roster page: every hero, their character and where they are now. Tap one for their page. */
   heroesHTML(): string {
     const W = ROSTER_WORDS;
     const rows = this.many
       .heroes()
-      .map(({ hero, where }) => {
-        const link = where.state === 'waiting' || where.state === 'out' ? ` data-cmd="dash-world" data-world="${where.worldId}"` : '';
-        const tag = link ? 'button' : 'div';
-        return `<li class="roster-row ${where.state}"><${tag} class="roster-hero"${link}>
+      .map(
+        ({ hero, where }) => `<li class="roster-row ${where.state}"><button class="roster-hero" data-cmd="dash-hero" data-hero="${esc(hero.id)}">
           <b>${esc(hero.name)}</b><span class="muted">${esc(CHARACTER_WORDS[hero.character].name)}</span>
-          <span class="roster-where">${esc(whereLine(where))}</span></${tag}></li>`;
-      })
+          <span class="roster-where">${esc(whereLine(where))}</span></button></li>`,
+      )
       .join('');
     return `<div class="modal world-page roster-page" role="dialog" aria-label="${esc(W.title)}">
       <header><button class="ghost wp-back" data-cmd="dismiss">‹ Home</button><h1>${esc(W.title)}</h1></header>
       <p class="muted small">${esc(W.note)}</p>
       ${rows ? `<ul class="roster-list">${rows}</ul>` : `<p class="muted">${esc(W.empty)}</p>`}
+      <div class="roster-foot">
+        <button class="ghost danger" data-cmd="dash-startover">${esc(W.startOver)}</button>
+        <p class="muted small">${esc(W.startOverNote)}</p>
+      </div>
     </div>`;
+  }
+
+  /** One hero's page: who they are, stats, gear and pack, and how far they got (from their run). */
+  heroHTML(heroId: string): string {
+    const W = ROSTER_WORDS;
+    const at = this.many.heroes().find((h) => h.hero.id === heroId);
+    if (!at) return '';
+    const { hero, where } = at;
+    const ch = hero.character;
+    const found = this.many.heroRun(heroId);
+    const bar = (k: string, v: number) => `<span class="hs-stat"><i>${k}</i><span class="hs-bar"><span style="width:${Math.min(100, (v / STAT_TOP) * 100).toFixed(0)}%"></span></span><b>${v}</b></span>`;
+    let body: string;
+    if (!found) {
+      const c = CHARACTERS[ch];
+      body = `<h2 class="wv-head">${esc(W.stats)}</h2>
+        <span class="hero-stats">${bar('STR', c.str)}${bar('AGI', c.agi)}${bar('VIT', c.vit)}</span>
+        <p class="muted small">${esc(W.neverSent)}</p>`;
+    } else {
+      const { world, run } = found;
+      const game = found.game ?? new Game(world, run, this.app.options.plainLabels);
+      const p = run.player;
+      const label = (it: Player['weapon'] | undefined) => (it ? esc(itemLabel(it, game.ctx, game.lex)) : `<span class="muted">${esc(W.noGear)}</span>`);
+      const pack = p.inventory.length
+        ? `<ul class="hero-pack">${p.inventory.map((it) => `<li>${esc(itemLabel(it, game.ctx, game.lex))}</li>`).join('')}</ul>`
+        : `<p class="muted small">${esc(W.packEmpty)}</p>`;
+      body = `<h2 class="wv-head">${esc(W.stats)}</h2>
+        <p>${esc(levelLine(p.level, p.xp, xpNeeded(p.level, game.ctx), Math.max(0, p.hp), game.stats.maxHp))}</p>
+        <span class="hero-stats">${bar('STR', p.str)}${bar('AGI', p.agi)}${bar('VIT', p.vit)}</span>
+        <h2 class="wv-head">${esc(W.progress)}</h2>
+        <p><b>${esc(world.name)}</b></p>
+        <p class="muted small">${esc(progressLine(run.depth, run.turn, p.kills, p.gold))}</p>
+        <h2 class="wv-head">${esc(W.gear)}</h2>
+        <dl class="hero-gear"><dt>${esc(W.weapon)}</dt><dd>${label(p.weapon)}</dd><dt>${esc(W.armour)}</dt><dd>${label(p.armor)}</dd><dt>${esc(W.ranged)}</dt><dd>${label(p.bow)}</dd></dl>
+        <h2 class="wv-head">${esc(W.pack)} <span class="muted small">${p.inventory.length}</span></h2>
+        ${pack}`;
+    }
+    const busy = where.state === 'waiting' || where.state === 'out';
+    const acts = busy
+      ? `<button class="primary" data-cmd="dash-world" data-world="${where.worldId}">${esc(W.openWorld)}</button>
+        <button class="ghost danger" disabled>${esc(W.delete)}</button><p class="muted small">${esc(W.deleteBusy)}</p>`
+      : `<button class="ghost danger" data-cmd="dash-hero-delete" data-hero="${esc(hero.id)}">${esc(W.delete)}</button>`;
+    return `<div class="modal world-page hero-page" role="dialog" aria-label="${esc(hero.name)}">
+      <header><button class="ghost wp-back" data-cmd="dismiss">${esc(W.back)}</button><span class="eyebrow">${esc(whereLine(where))}</span><h1>${esc(hero.name)}</h1></header>
+      <p><b>${esc(CHARACTER_WORDS[ch].name)}</b> <span class="muted small">${esc(CHARACTER_WORDS[ch].blurb)}</span></p>
+      ${body}
+      <div class="wp-acts hero-acts">${acts}</div>
+    </div>`;
+  }
+
+  /** A two-step button in the page itself (embedded viewers suppress confirm() dialogs). True once armed and tapped again. */
+  private armed(cmd: string, sure: string): boolean {
+    const btn = this.app.root.querySelector<HTMLElement>(`.overlay [data-cmd="${cmd}"]`);
+    if (btn && !btn.dataset.armed) {
+      btn.dataset.armed = '1';
+      btn.textContent = sure;
+      btn.classList.add('armed');
+      return false;
+    }
+    return true;
   }
 
   /** Bet 012: Needs you, at the top of home: one slim row per live world waiting on your call. */
@@ -476,10 +540,26 @@ export class Dashboard {
     switch (cmd) {
       case 'dash-world':
         // From the Heroes page, a hero's world opens in its place.
-        if (this.app.overlays[0]?.kind === 'heroes') this.app.overlays.shift();
+        while (this.app.overlays[0]?.kind === 'hero' || this.app.overlays[0]?.kind === 'heroes') this.app.overlays.shift();
         return this.app.openOverlay({ kind: 'world', worldId: id });
       case 'dash-heroes':
         return this.app.openOverlay({ kind: 'heroes' });
+      case 'dash-hero':
+        return this.app.openOverlay({ kind: 'hero', heroId: d.hero ?? '' });
+      case 'dash-hero-delete': {
+        if (!this.armed(cmd, ROSTER_WORDS.deleteSure)) return;
+        this.many.deleteHero(d.hero ?? '');
+        // Back to the Heroes page.
+        this.app.overlays = this.app.overlays.filter((o) => o.kind !== 'hero');
+        return this.app.renderOverlay();
+      }
+      case 'dash-startover': {
+        if (!this.armed(cmd, ROSTER_WORDS.startOverSure)) return;
+        this.many.startOver();
+        this.app.overlays = this.app.overlays.filter((o) => o.kind !== 'hero' && o.kind !== 'heroes' && o.kind !== 'world');
+        this.app.renderOverlay();
+        return this.show();
+      }
       case 'dash-look':
         return this.lookIn(id);
       case 'dash-home':
