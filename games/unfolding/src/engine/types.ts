@@ -216,6 +216,8 @@ export interface Monster {
   atk: number;
   def: number;
   xp: number;
+  /** I-28: the floor it was made for (deeper on hard floors and in harder worlds); its level for XP. Absent in old saves. */
+  lvl?: number;
   aware: boolean;
   stun: number;
   /** Latent: only matters once Elements is adopted. */

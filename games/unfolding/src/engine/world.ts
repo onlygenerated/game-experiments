@@ -120,6 +120,8 @@ export interface WorldOpts {
   model?: boolean;
   /** I-20: settings, families and flags a new world of variables may not roll yet. */
   locks?: ModelLocks;
+  /** I-36: the difficulty of the offer this world came from (engine/pool.ts). 1 or absent: today's game. */
+  difficulty?: number;
 }
 
 /**
@@ -174,6 +176,7 @@ export function newWorld(seed: number, look?: Look, opts: WorldOpts = {}): World
   else delete genome.axioms.time;
   // A world of variables builds its floors in its Layout's shape.
   const model = opts.model ? withModelOverrides(rollModel(seed, opts.locks), typeof opts.almanac === 'string' ? opts.almanac : null) : null;
+  if (model && opts.difficulty && opts.difficulty > 1) model.difficulty = Math.round(opts.difficulty);
   // A world of variables picks each floor's shape from its floor shares (I-07), not from Space.
   if (model) genome.axioms.space = 'rooms';
   const naming = PREMISES[genome.premise].naming;

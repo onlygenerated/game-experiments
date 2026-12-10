@@ -67,6 +67,7 @@ import { applyEnchant, ENCHANTS, rollEnchant, stuck, WEAPON_CURSES } from './enc
 import { BOWS, bowShot, MAGIC, nextCharge, RANGED, rechargeStaffs, STAFFS, staffDef, type Shot } from './ranged.ts';
 import { magicMessage, rangedMessage, shotWord } from '../copy/ranged-text.ts';
 import { THROWING, THROWN, throwShot } from './throwing.ts';
+import { deeperFor } from './pool.ts';
 import { ARCHERS } from './archers.ts';
 import { archerName } from '../copy/archer-text.ts';
 import { throwMessage, thrownName } from '../copy/throw-text.ts';
@@ -173,6 +174,16 @@ export function newPlayer(name: string): Player {
     manaClock: 0,
     starveClock: 0,
   };
+}
+
+/**
+ * I-28: the share of a foe's XP a hero of `level` gets: all of it from a foe of their level or
+ * above, BALANCE.growth.outlevelledPer less per level they are above it, never under
+ * outlevelledMin. A foe with no level (old saves) gives all of it.
+ */
+export function outlevelled(level: number, foeLevel: number | undefined): number {
+  if (foeLevel === undefined || level <= foeLevel) return 1;
+  return Math.max(B.growth.outlevelledMin, 1 - B.growth.outlevelledPer * (level - foeLevel));
 }
 
 export function xpNeeded(level: number, ctx: RuleCtx): number {
@@ -498,7 +509,9 @@ export class Game implements RuleHost {
     // Bet 019: Slaying found here never slays the Ruling family; the hard step's foes come deeper.
     const hard = onHardStep(this.world, this.run.depth) && this.has('peril');
     const family = this.world.model?.descriptors.family;
-    return { rng, ctx: this.ctx, lex: this.lex, nextId: () => this.run.nextId++, noSlay: family, deeper: hard ? GATES.deeper : 0, stronghold: hard ? family : undefined };
+    // I-36: a harder world's foes are all made deeper, by its difficulty.
+    const deeper = (hard ? GATES.deeper : 0) + deeperFor(this.world.model?.difficulty);
+    return { rng, ctx: this.ctx, lex: this.lex, nextId: () => this.run.nextId++, noSlay: family, deeper, stronghold: hard ? family : undefined };
   }
 
   /**
@@ -2995,7 +3008,8 @@ export class Game implements RuleHost {
     // Routine: the log has it; on-screen headlines are kept for milestones.
     this.log(this.lex.t('foe.dies', { foe: this.monsterName(m) }), 'good');
     if (this.has('growth')) {
-      const xp = dial(this.ctx, 'peril').xp;
+      // I-28: a foe below the hero's level is worth less (outlevelled()).
+      const xp = dial(this.ctx, 'peril').xp * outlevelled(p.level, m.lvl);
       p.xp += xp === 1 ? m.xp : Math.max(1, Math.round(m.xp * xp));
       // Growth at level 4: every third kill also offers a stat point.
       const every = dial(this.ctx, 'growth').bonusEvery;
