@@ -90,7 +90,7 @@ across worlds.
 **How it works:** Keep a roster of heroes, send parties of four on expeditions into regions,
 manage their stress and quirks back in town.
 **Defining:** Stress as a second health bar; quirks tied to regions; heroes as expendable.
-**Cited in:** U bets [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), [005](../games/unfolding/bets/005-two-worlds-and-a-portal.md), [006](../games/unfolding/bets/006-many-worlds-at-once.md) (embark: confirm the party first).; bet [012](../games/unfolding/bets/012-home-screen.md) (roster rows open a full sheet: compact world rows plus a world page); I-20 (bench roster); I-26 (scouting); I-27 (roster, expedition briefing); I-28 (expedition difficulty); I-29 (stagecoach recruits); I-31 (class trinkets); bet [024](../games/unfolding/bets/024-character-roster.md) (roster, pick who goes); bet [025](../games/unfolding/bets/025-world-unlocks-and-hero-reuse.md) (heroes come back with levels and trinkets); bet [026](../games/unfolding/bets/026-story-intros.md) (region and goal read before picking heroes).
+**Cited in:** U bets [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), [005](../games/unfolding/bets/005-two-worlds-and-a-portal.md), [006](../games/unfolding/bets/006-many-worlds-at-once.md) (embark: confirm the party first).; bet [012](../games/unfolding/bets/012-home-screen.md) (roster rows open a full sheet: compact world rows plus a world page); I-20 (bench roster); I-26 (scouting); I-27 (roster, expedition briefing); I-28 (expedition difficulty); I-29 (stagecoach recruits); I-31 (class trinkets); bet [024](../games/unfolding/bets/024-character-roster.md) (roster, pick who goes); bet [025](../games/unfolding/bets/025-world-unlocks-and-hero-reuse.md) (heroes come back with levels and trinkets); bet [026](../games/unfolding/bets/026-story-intros.md) (region and goal read before picking heroes); I-32 (shared trinkets); I-33 (two trinket slots); I-35 (stagecoach upgrades); I-36 (quest board).
 
 ### Dead Cells
 **Genres:** roguelite, action platformer ("roguevania").
@@ -112,7 +112,7 @@ games differ in what they ask of you.
 **How it works:** Kill monsters across four (later five) acts for randomly rolled gear.
 **Defining:** Item quality tiers (Normal, Superior, Magic, Rare, Unique, Set) shown by the
 name's colour, so a good drop reads at a glance.
-**Cited in:** U bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (rare items); I-18, bet [016](../games/unfolding/bets/016-enchantments.md) (affixes).; bet [020](../games/unfolding/bets/020-temporary-buffs.md) (shrines with timed bonuses); bet [016](../games/unfolding/bets/016-enchantments.md) slice 3 (Magic Find: how often items are magic); bet [022](../games/unfolding/bets/022-synergies.md) (set items: pieces worn together add bonuses); I-28 (Normal, Nightmare, Hell); I-31 (class-specific items).
+**Cited in:** U bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (rare items); I-18, bet [016](../games/unfolding/bets/016-enchantments.md) (affixes).; bet [020](../games/unfolding/bets/020-temporary-buffs.md) (shrines with timed bonuses); bet [016](../games/unfolding/bets/016-enchantments.md) slice 3 (Magic Find: how often items are magic); bet [022](../games/unfolding/bets/022-synergies.md) (set items: pieces worn together add bonuses); I-28 (Normal, Nightmare, Hell); I-31 (class-specific items); I-32 (shared stash); I-34 (Horadric Cube).
 
 ### Dicey Dungeons
 **Genres:** roguelike deckbuilder, dice.
@@ -211,7 +211,7 @@ follow "gambits".
 **How it works:** Fight out of the underworld in real-time runs; return home between runs where
 the story moves on.
 **Defining:** Story as meta-progression; Heat, a chosen difficulty ladder after the first win.
-**Cited in:** [roguelike-design](reference/roguelike-design.md); I-17 (Duo boons); I-20 (Pact of Punishment).; bet [022](../games/unfolding/bets/022-synergies.md) (Duo Boons: two gods' boons combine); I-28 (Heat).
+**Cited in:** [roguelike-design](reference/roguelike-design.md); I-17 (Duo boons); I-20 (Pact of Punishment).; bet [022](../games/unfolding/bets/022-synergies.md) (Duo Boons: two gods' boons combine); I-28 (Heat); I-33 (Keepsake); I-36 (choice of doors).
 
 ### Into the Breach
 **Genres:** turn-based tactics, roguelite.
@@ -246,7 +246,7 @@ closed.
 those parts to take on bigger hunts.
 **Defining:** Each monster has elemental weaknesses, so the right weapon (often made from
 another monster) makes a hard fight much easier.
-**Cited in:** U bet [019](../games/unfolding/bets/019-gated-floors.md) (monster-specific weapons ease a hard step); bet [026](../games/unfolding/bets/026-story-intros.md) slice 2 (a monster's notes fill in as you track and hunt it).
+**Cited in:** U bet [019](../games/unfolding/bets/019-gated-floors.md) (monster-specific weapons ease a hard step); bet [026](../games/unfolding/bets/026-story-intros.md) slice 2 (a monster's notes fill in as you track and hunt it); I-34 (crafting from parts); I-36 (quest ranks).
 
 ### NetHack
 **Genres:** classic roguelike.
@@ -255,6 +255,14 @@ interacts with everything.
 **Defining:** Enormous depth of interactions; the player's knowledge is the progression; its
 deepest region, Gehennom, is mostly mazes.
 **Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03; bet [008](../games/unfolding/bets/008-world-variables.md) (potion types); bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (special rooms, treasure zoo); I-09; bet [010](../games/unfolding/bets/010-bosses.md) (Medusa guards the way down); bet [014](../games/unfolding/bets/014-world-quests.md) (the Amulet as the goal); I-19, bet [015](../games/unfolding/bets/015-scrolls.md) (scrolls); I-22, bet [017](../games/unfolding/bets/017-ranged-weapons.md) (launchers, quiver); I-23, bet [018](../games/unfolding/bets/018-ranged-magic.md) (wands); bet [016](../games/unfolding/bets/016-enchantments.md) (cursed gear that won't come off); bet [021](../games/unfolding/bets/021-throwing.md) (throw daggers in a stack; thrown potions shatter); bet [015](../games/unfolding/bets/015-scrolls.md) slice 4 (scroll of identify); bet [017](../games/unfolding/bets/017-ranged-weapons.md) slice 2 (monsters fire arrows when lined up); I-25, bet [023](../games/unfolding/bets/023-floor-log.md) (dungeon overview).; I-30 (hunger status on screen); bet [026](../games/unfolding/bets/026-story-intros.md) slice 2 (knowledge as progression), slice 4 (enlightenment, identify), slice 6 (Priests see curses: a role that knows hidden things)
+
+### Moonlighter
+**Genres:** action roguelite, shop management.
+**How it works:** By night the hero delves randomly generated dungeons for loot and carries what
+a limited backpack will hold; by day it is sold in the hero's shop or used to craft gear and
+enchantments in town.
+**Defining:** The loop of delving for loot, bringing it home and choosing what to carry.
+**Cited in:** U I-32 (the delve-and-return loop); I-33 (backpack limit); I-34 (crafting in town).
 
 ### Noita
 **Genres:** roguelite, action, falling-sand physics.
@@ -269,7 +277,7 @@ burns, melts and flows.
 tree and socketed skill gems.
 **Defining:** Maps roll modifiers that each change one thing about the area (burning ground,
 extra monster damage) and add loot in return.
-**Cited in:** U bet [008](../games/unfolding/bets/008-world-variables.md) (map modifiers).; bet [016](../games/unfolding/bets/016-enchantments.md) slice 3 (map modifiers raise item rarity); I-26 (unidentified maps); bet [026](../games/unfolding/bets/026-story-intros.md) slice 2.
+**Cited in:** U bet [008](../games/unfolding/bets/008-world-variables.md) (map modifiers).; bet [016](../games/unfolding/bets/016-enchantments.md) slice 3 (map modifiers raise item rarity); I-26 (unidentified maps); bet [026](../games/unfolding/bets/026-story-intros.md) slice 2; I-36 (Atlas of maps).
 
 ### Persona 3
 **Genres:** JRPG, social sim.
@@ -297,7 +305,7 @@ so the team must include one that can (later games replaced them with ride Poké
 **Genres:** roguelike, monster collecting.
 **How it works:** Turn-based dungeon crawls as a Pokémon; you lead, partners follow on AI.
 **Defining:** A friendly roguelike with a party; partner tactics settings.
-**Cited in:** U I-02; I-28 (later dungeons); I-29 (recruits).
+**Cited in:** U I-02; I-28 (later dungeons); I-29 (recruits); I-32 (town storage); I-33 (small bag).
 
 ### Rogue
 **Genres:** classic roguelike (the one the genre is named after).
@@ -311,7 +319,7 @@ climb back to the surface with it.
 **How it works:** Each death passes the castle to one of three heirs, each with a class and odd
 genetic traits; gold buys permanent upgrades.
 **Defining:** Heirs with traits that change how you play; a lineage across runs.
-**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md); [roguelike-design](reference/roguelike-design.md); I-21 (Rogue Legacy 2 heirlooms).
+**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md); [roguelike-design](reference/roguelike-design.md); I-21 (Rogue Legacy 2 heirlooms); I-35 (pick one of a few heirs).
 
 ### Shattered Pixel Dungeon
 **Genres:** classic roguelike, mobile.
@@ -324,7 +332,7 @@ genetic traits; gold buys permanent upgrades.
 **How it works:** Climb a branching map, fight with a deck you build one card pick at a time.
 **Defining:** Pick one of three; enemy intent shown in advance; Ascension ladder; Custom and
 Daily modifiers.
-**Cited in:** U bet [003](../games/unfolding/bets/003-full-rulebook-from-the-start.md); [roguelike-design](reference/roguelike-design.md); I-14 (Daily Climb); I-17 (Strength, Vulnerable); I-20 (unlocks, Ascension).; bet [020](../games/unfolding/bets/020-temporary-buffs.md) (temporary Strength); bet [022](../games/unfolding/bets/022-synergies.md) (Strength × multi-hit, Vulnerable); I-28 (Ascension); bet [025](../games/unfolding/bets/025-world-unlocks-and-hero-reuse.md) (unlocks in a fixed order).
+**Cited in:** U bet [003](../games/unfolding/bets/003-full-rulebook-from-the-start.md); [roguelike-design](reference/roguelike-design.md); I-14 (Daily Climb); I-17 (Strength, Vulnerable); I-20 (unlocks, Ascension).; bet [020](../games/unfolding/bets/020-temporary-buffs.md) (temporary Strength); bet [022](../games/unfolding/bets/022-synergies.md) (Strength × multi-hit, Vulnerable); I-28 (Ascension); bet [025](../games/unfolding/bets/025-world-unlocks-and-hero-reuse.md) (unlocks in a fixed order); I-35 (characters unlocked by play).
 
 ### Slice & Dice
 **Genres:** roguelike, dice, party.

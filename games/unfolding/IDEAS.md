@@ -644,6 +644,10 @@ others."
     dislikes still work in play.
   - Words: the offer and its hints are player-facing text, so they sit in the Copy stream
     (`src/copy/`) unless a Story stream is set up for them.
+- **Phil's answers (2026-12-10):** a hero keeps their level across worlds; the roster starts with
+  4 random pre-built heroes (race plus class); building, drafting or hiring more has to be earned
+  by completing worlds (I-35); worlds are offered from a pool (I-36); and there is to be a Story
+  stream for the offers and other story text (DECISIONS 2026-12-10).
 - **Streams:** Copy (offers and hints), mechanics (roster, hints drawn from the world's scales),
   UI (an offer screen in place of the World reveal; a roster picker in place of Hero).
 - **Fits:** goes with I-26 (hidden variables: the story is what you know at the start), the home
@@ -675,9 +679,11 @@ they would need to challenge harder monsters to improve."
   card and the offer), copy (names).
 - **Fits:** gives portals (005) and I-24 a reason: you cross to a harder world to keep levelling.
   Pairs with I-27 offers ("an easy world needs a hero") and I-20 unlocks (harder tiers unlock as
-  you finish worlds). Open question: is the tier rolled with the world, or chosen by the player?
-  And does XP need to be per-world (a hero's level resets on crossing) or carried? Today a hero
-  carries all gear into the next world (bet 005).
+  you finish worlds). **Answered (Phil, 2026-12-10):** the tier is not chosen. Worlds are
+  offered from a pool at mixed difficulties, centred on the party's average experience
+  (I-36), and a hero keeps their level between worlds, so the steeper XP curve is what makes a
+  harder world worth choosing. Today a hero carries all gear into the next world (bets 005,
+  025); I-33 cuts that to one item.
 
 ## I-29 Ways to get roster heroes
 *Building heroes and four starters built in bet [024](bets/024-character-roster.md); rescue and reward still open.*
@@ -693,6 +699,10 @@ heroes in the dungeon to add, or earn them by finishing quests."
   - Wildermyth — heroes join the party through story events in a chapter.
   - Battle Brothers — you hire mercenaries at towns to fill your company (see I-27).
   - Shattered Pixel Dungeon — quest-givers' rewards (already in I-10 and I-27).
+- **Phil's answers (2026-12-10):** "Let's start with 4 randomly pre-built heroes (race plus
+  class). Players will need to earn the ability to build / draft / hire new heroes by completing
+  worlds." So the start is four random heroes, not one of each character, and building a hero is
+  no longer free (I-35).
 - **Streams:** mechanics (a hero as a reward or a dungeon encounter, the roster's size limit),
   UI (a roster page, "a hero joins" moment), copy (rescue text).
 - **Fits:** needs I-27 (the roster). Dungeon heroes link to bet 014's quests (a quest can pay
@@ -781,3 +791,121 @@ difficulty world."
   - The AI: carry flagged items for another hero, or leave them?
 
 *Designed in bet [027](bets/027-race-character-and-skill-flags.md) (2026-12-10): one flag per character, about 10% of gear flagged, hard-step boss wards as soft gates. Waits for Phil's OK.*
+
+## I-32 A shared depot, and mining worlds for items
+*Added 2026-12-10.* Phil: "I'm imagining we have one shared depot for all heroes to share items
+with each other between runs. One of the core game loops would be using heroes to 'mine' worlds
+for items to reuse later."
+- **Idea:** one store, outside any world, that every hero can put items into and take from
+  between runs. A world is a place you send a hero to bring something back. The loop: pick a
+  world from the pool (I-36), send a hero, bring one item home (I-33), spend it at the depot or
+  craft with it (I-34), send the next hero better prepared.
+- **What exists today:** a hero who wins keeps all their gear on the roster as a "kit" (bet 025).
+  The depot replaces the per-hero kit as the place things live between runs.
+- **Prior art:**
+  - Diablo II: Resurrected — a stash shared by all of a player's characters, so one character
+    can pass gear to another ([forum thread](https://us.forums.blizzard.com/en/d2r/t/classic-the-shared-stash/334)).
+  - Pokémon Mystery Dungeon — storage in town (Kangaskhan Storage) that holds items between
+    dungeon runs, separate from the small bag you carry in.
+  - Darkest Dungeon — unequipped trinkets sit in a pool shared by the whole roster, for any hero
+    to pick up before the next expedition.
+  - Moonlighter — the whole game is the loop: delve a dungeon for loot, bring it home to sell or
+    to craft better gear, delve again ([review](https://www.pcgamer.com/moonlighter-review)).
+- **Streams:** mechanics (the depot, what a win or a retreat brings home), UI (a depot page,
+  put and take), Story (what the depot is called and who keeps it).
+- **Fits:** the shared resource that makes heroes feel like one team across worlds. Needs the
+  roster (bet 024) and replaces the kit of bet 025. Limits (I-33) stop it being a free ride.
+  Pairs with gear only some heroes can use (I-31): the depot is where one hero's find waits for
+  the hero who can use it.
+
+## I-33 Carry back one item, more as heroes grow
+*Added 2026-12-10.* Phil: "Let them keep their level. Allow them to bring back only one item. As
+they level up or build skills or modifiers, they may be able to bring back more."
+- **Idea:** a hero keeps their level between worlds, but when they come home (win, or retreat)
+  they bring back at most one item, chosen by the player, into the depot (I-32). The limit
+  rises with level, skills or modifiers (say a pack skill, an enchantment or a race trait).
+- **What exists today:** a hero who wins keeps all their gear and starts the next world with it
+  (bet 025's "kit"). This replaces that with the depot plus a limit; levels are already kept.
+- **Prior art:**
+  - Hades — one Keepsake can be taken into each run, chosen before you go, which gives a small
+    standing choice about what to bring.
+  - Moonlighter — a backpack with a fixed number of slots limits what the hero can bring home,
+    so deciding what is worth the space is part of the game.
+  - Darkest Dungeon — each hero has two trinket slots; gear that matters is a choice of what to
+    equip.
+  - Pokémon Mystery Dungeon — a small bag in the dungeon with town storage behind it.
+- **Streams:** mechanics (the carry limit, what raises it), UI (choose what comes home),
+  Story (why only one thing: a hero can only hold on to so much through the portal).
+- **Fits:** it is what makes I-32's "mining" a choice: you won't haul everything, so you pick
+  what is worth carrying. Also the natural place for I-24's idea of cost on portals. Tension:
+  today's win screen and the Hero step both mention a returning kit; those words change.
+- **Open questions:** does an item found in a world and worn there still go home (counts as the
+  one), and does a fallen hero bring anything home (a lost hero is gone, so probably not)?
+
+## I-34 Crafting at the depot
+*Added 2026-12-10.* Phil: "There could be a sort of light crafting mechanic that occurs at the
+main depot to combine elements from worlds to build new, more powerful or strategic items."
+- **Idea:** at the depot, combine two or three things from different worlds into one new item:
+  a world's rare drop plus an enchantment from another, say. The result is stronger or does
+  something neither part does. Light: a few recipes, no crafting skill tree.
+- **Prior art:**
+  - Monster Hunter — weapons and armour are crafted from parts of the monsters you hunt, so what
+    you hunt decides what you can make ([PC Gamer guide](https://www.pcgamer.com/how-crafting-and-armor-skills-work-in-monster-hunter-world)).
+  - Diablo II — the Horadric Cube combines items by fixed recipes (gems upgrade, runes make
+    runewords), so the player has to learn the combinations.
+  - Moonlighter — loot from the dungeon is turned into better gear and enchantments in town.
+- **Streams:** mechanics (recipes, what items carry as ingredients, the "element from a world"
+  tag), UI (a crafting table at the depot), Story (who works the bench).
+- **Fits:** gives a use to the "elements from worlds" (a world's Setting, Ruling family or
+  scale could tag its drops). It would also sit with enchantments (bet 016) and synergies (bet
+  022): crafting is where a player builds toward a pair. Later than the depot itself.
+
+## I-35 Earning the right to build, draft or hire heroes
+*Added 2026-12-10.* Phil: "Yes, let's start with 4 randomly pre-built heroes (race plus class).
+Players will need to earn the ability to build / draft / hire new heroes by completing worlds."
+- **Idea:** the roster starts as four random heroes, each a race plus a class (bet 027). Making a
+  new hero is not free. Finishing a world earns a way to add one: build one from scratch, draft
+  one from a few random offers, or hire one from a pool. A first win might give a draft, a
+  later one a build.
+- **What exists today:** bet 024 starts the roster with four heroes (one of each character) and
+  lets you build more freely; bet 025 adds recruits to the world-win unlock track. This idea
+  changes the starters to four random race and class heroes, and takes away free building.
+- **Prior art:**
+  - Darkest Dungeon — recruits arrive on the stagecoach each week, and stagecoach upgrades widen
+    the choice; you pay in gold ([wiki](https://darkestdungeon.wiki.gg/wiki/Expedition)).
+  - Rogue Legacy — after each death you pick one of a few randomly generated heirs, each with
+    a class and traits (already in the library).
+  - Slay the Spire — extra characters are unlocked by playing, rather than all being open from
+    the start (already in the library).
+- **Streams:** mechanics (random starters, the build/draft/hire rights and how a win earns one),
+  UI (the way to spend a right), Story (who offers the recruits).
+- **Fits:** builds on I-29 (where heroes come from) and bet 025 (unlock track). It is the
+  reason to finish worlds besides the world itself. Risk to watch: a player with four weak
+  random heroes and no way to build; the early worlds should be survivable by anyone (I-28).
+
+## I-36 A pool of offered worlds
+*Added 2026-12-10.* Phil: "The worlds are randomly presented to the user as options to explore
+from a pool. They should be a mix of varied difficulties, centered around the average experience
+of the party. Completing worlds and quests unlock opportunities to explore new worlds that get
+added to the pool."
+- **Idea:** instead of "New world" making one on demand, home shows a handful of offered worlds
+  (each a story offer, I-27) drawn from a pool. The mix spans difficulties and centres on the
+  party's average level. Finishing worlds and quests adds new kinds of worlds to the pool.
+- **What exists today:** a player can make any number of worlds, unlimited, rolled from the
+  seed; the unlock track (bet 025) already gates some settings, families and twists from rolling.
+  A pool replaces unlimited free creation with a limited set of offers.
+- **Prior art:**
+  - Path of Exile — the Atlas: you choose from the maps available, completing a map unlocks new
+    ones, and map tiers climb with how strong your character is
+    ([guide](https://maxroll.gg/poe/getting-started/unlocking-new-maps)).
+  - Darkest Dungeon — a quest board offering expeditions of different lengths and difficulties,
+    of which you pick one for your party.
+  - Monster Hunter — a quest board of hunts ranked by difficulty, with higher ranks opening as
+    you finish key quests.
+  - Hades — a choice of doors (rewards and rooms differ) at the end of every room.
+- **Streams:** mechanics (the pool, how it is drawn around party level, what adds to it), UI
+  (the offer board on home), Story (each offer is a short story).
+- **Fits:** answers I-28 (the tier isn't chosen; the pool offers a spread). Gives home a reason
+  to come back (new offers) and makes the world list a choice, not a pile. Questions: how many
+  offers at once, how often they refresh, and whether an unchosen offer expires; and whether the
+  old "make as many worlds as you like" home list stays for the worlds in progress.
