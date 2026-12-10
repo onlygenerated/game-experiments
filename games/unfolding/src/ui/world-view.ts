@@ -7,7 +7,7 @@
  */
 import { OUTLIER_HIGH, OUTLIER_LOW, type ScaleId, type WorldModel } from '../rules/world-model.ts';
 import { loreView } from '../rules/lore.ts';
-import { LORE_WORDS, loreRange, loreWord } from '../copy/lore-text.ts';
+import { LORE_WORDS, loreFrom, loreRange, loreWord } from '../copy/lore-text.ts';
 import { questLine, questTarget, SCALE_WORDS, worldCard, type WorldCard } from '../copy/world-text.ts';
 import type { World } from '../engine/types.ts';
 import { gateOf, giftOf } from '../engine/gates.ts';
@@ -49,9 +49,9 @@ export function knownScalesHTML(w: World): string {
     .map((k) => {
       const n = SCALE_WORDS[k.scale];
       if (k.state === 'unknown')
-        return `<li class="wv-scale lore unknown">${SCALE_ICON[k.scale]}<b class="wv-name">${esc(n.name)}</b><span class="wv-bar" role="img" aria-label="unknown"></span><b class="wv-val">${esc(LORE_WORDS.unknown)}</b></li>`;
+        return `<li class="wv-scale lore unknown">${SCALE_ICON[k.scale]}<b class="wv-name">${esc(n.name)}</b><span class="wv-bar" role="img" aria-label="unknown"></span><b class="wv-val">${esc(LORE_WORDS.unknown)}</b><span class="wv-ends muted">${esc(loreFrom(k.scale))}</span></li>`;
       if (k.state === 'range')
-        return `<li class="wv-scale lore range">${SCALE_ICON[k.scale]}<b class="wv-name">${esc(n.name)}</b><span class="wv-bar" role="img" aria-label="${k.lo} to ${k.hi} of 100"><i style="left:${k.lo}%;width:${Math.max(2, k.hi - k.lo)}%"></i></span><b class="wv-val">${esc(loreRange(k.lo, k.hi))}</b></li>`;
+        return `<li class="wv-scale lore range">${SCALE_ICON[k.scale]}<b class="wv-name">${esc(n.name)}</b><span class="wv-bar" role="img" aria-label="${k.lo} to ${k.hi} of 100"><i style="left:${k.lo}%;width:${Math.max(2, k.hi - k.lo)}%"></i></span><b class="wv-val">${esc(loreRange(k.lo, k.hi))}</b><span class="wv-ends muted">${esc(loreFrom(k.scale))}</span></li>`;
       const odd = k.value < OUTLIER_LOW ? 'low' : k.value > OUTLIER_HIGH ? 'high' : '';
       return `<li class="wv-scale lore known${odd ? ` odd ${odd}` : ''}">${SCALE_ICON[k.scale]}<b class="wv-name">${esc(n.name)}</b><span class="wv-bar" role="img" aria-label="${k.value} of 100"><i style="width:${k.value}%"></i></span><b class="wv-val">${k.value}</b><span class="wv-ends muted">${esc(loreWord(k.scale, k.value))}</span></li>`;
     })

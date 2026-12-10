@@ -164,6 +164,8 @@ export interface Item {
   gift?: boolean;
   /** Bet 011: a rare item already announced on sight. */
   spotted?: boolean;
+  /** Bet 026: already counted toward the world's lore (seen once). */
+  noted?: boolean;
   /** Bet 008: which potion this is (rules/world-model.ts). Absent: the plain healing potion. */
   potion?: PotionId;
   /** Bet 015: which scroll this is (engine/scrolls.ts). */
@@ -222,6 +224,8 @@ export interface Monster {
   boss?: boolean;
   /** A boss you have seen: the "boss in sight" event fired for it. */
   spotted?: boolean;
+  /** Bet 026: already counted toward the world's lore (seen once). */
+  noted?: boolean;
   /** World quests (bet 014): the Warden a Slay world is after (also a boss). Killing it wins the world. */
   warden?: boolean;
   /** Gated floors (bet 019): the hard step's boss, tougher than the others. */

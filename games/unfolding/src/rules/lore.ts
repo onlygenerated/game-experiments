@@ -1,12 +1,13 @@
 /**
- * Bet 026 slice 2 (I-26): a world's hidden scales become known as heroes explore it.
+ * Bet 026 (I-26): a world's hidden scales become known as heroes run into things.
  *
  * Knowledge belongs to the world (`World.lore`), so every hero sent there adds to it. Each
- * scale collects credits (BALANCE.lore): a new floor reached from floor 2 down, more for the
- * scales the hero's character cares about (they read those faster), and every level gained.
- * Until a scale has enough, it shows as a range around its real value that narrows with each
- * credit; where the real value sits inside the range is fixed per world, so the range doesn't
- * give it away by being centred on it.
+ * scale collects credits from the things that show it (BALANCE.lore.teach): monsters seen and
+ * fought teach Density, Aggression and Toughness; items seen teach Abundance and their own kind;
+ * hunger teaches Appetite; new floors teach Ramp and Light; levels teach everything. The hero's
+ * character learns the scales they care about faster. Until a scale has enough, it shows as a
+ * range around its real value that narrows with each credit; where the real value sits inside
+ * the range is fixed per world, so the range doesn't give it away by being centred on it.
  */
 import { BALANCE } from '../engine/balance.ts';
 import { hashSeed, Rng } from '../engine/rng.ts';
@@ -16,6 +17,13 @@ import { SCALE_IDS, type ScaleId, type WorldModel } from './world-model.ts';
 const L = BALANCE.lore;
 
 export type Lore = Partial<Record<ScaleId, number>>;
+/** Something a hero ran into that teaches some scales. */
+export type LoreSignal = keyof typeof L.teach;
+
+/** Which signals teach each scale (for the words under the list). */
+export function teachersOf(s: ScaleId): LoreSignal[] {
+  return (Object.keys(L.teach) as LoreSignal[]).filter((k) => k !== 'level' && s in L.teach[k]);
+}
 
 /** The scales a character likes or dislikes: they learn these faster. */
 export function ownScales(id: CharacterId | undefined): ScaleId[] {
@@ -24,29 +32,27 @@ export function ownScales(id: CharacterId | undefined): ScaleId[] {
   return [...new Set([...c.likes, ...c.dislikes].map((p) => p.scale))];
 }
 
-export const isKnown = (lore: Lore | undefined, s: ScaleId) => (lore?.[s] ?? 0) >= L.need;
+export const isKnown = (lore: Lore | undefined, s: ScaleId) => (lore?.[s] ?? 0) >= L.need - 1e-9;
 
-/** Add credits; returns the scales that became known just now. */
-function credit(lore: Lore, add: (s: ScaleId) => number): ScaleId[] {
+/**
+ * The hero ran into something (`times` of it): add its credits, faster for the character's own
+ * scales. Returns the scales that became known just now.
+ */
+export function learn(lore: Lore, signal: LoreSignal, character?: CharacterId, times = 1): ScaleId[] {
+  const own = new Set(ownScales(character));
+  const teach = L.teach[signal] as Partial<Record<ScaleId, number>>;
   const now: ScaleId[] = [];
   for (const s of SCALE_IDS) {
+    const per = teach[s];
+    if (!per) continue;
     const before = lore[s] ?? 0;
-    const after = Math.min(L.need, before + add(s));
-    if (after !== before) lore[s] = after;
-    if (before < L.need && after >= L.need) now.push(s);
+    if (before >= L.need) continue;
+    // Round to hundredths so many small credits add up exactly.
+    const after = Math.min(L.need, Math.round((before + per * times * (own.has(s) ? L.own : 1)) * 100) / 100);
+    lore[s] = after;
+    if (after >= L.need) now.push(s);
   }
   return now;
-}
-
-/** A hero reached a new floor (from floor 2 down). */
-export function learnFloor(lore: Lore, character: CharacterId | undefined): ScaleId[] {
-  const own = new Set(ownScales(character));
-  return credit(lore, (s) => L.floor + (own.has(s) ? L.own : 0));
-}
-
-/** A hero gained a level. */
-export function learnLevel(lore: Lore): ScaleId[] {
-  return credit(lore, () => L.levelUp);
 }
 
 /** What is known of one scale: nothing yet, a range, or its value. */

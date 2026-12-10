@@ -59,6 +59,16 @@ instead of reading a badge, and a world feels like a place someone told you abou
     number. The real value sits at a fixed, random place inside the range, not always the middle.
   - Words: `src/copy/lore-text.ts`. Tests: `src/__tests__/lore.test.ts`.
 
+- **Slice 3: learned from what heroes run into** (Phil 2026-12-10, "both"). Floors reached no
+  longer teach every scale. Each scale learns from what shows it (`BALANCE.lore.teach`):
+  Density from monsters seen (0.25 each), Aggression from monsters seen and blows taken,
+  Toughness from blows taken and kills (0.5 a kill), Growth from kills, Abundance from any item
+  seen, Weapons, Armour, Potions and Food from items of that kind seen (1 each, and 0.1 for any
+  item, so a world short of them still shows it), Magic from enchanted or cursed gear seen,
+  Appetite from hunger (0.5 every 50 turns), Ramp and Light from new floors (1 each). A level
+  gained is still 1 for every scale (2 for Growth). The character's own scales still learn 2x.
+  Each row says what teaches it ("Learned from monsters seen, blows taken").
+
 ## Fun test (for Phil)
 1. Make a few worlds. From the story alone, can you tell who to send? Does it feel like you
    picked them, not the game?
@@ -69,8 +79,7 @@ instead of reading a badge, and a world feels like a place someone told you abou
    steps too fast or too slow? Should a character know their own scales at once?
 
 ## Open
-- Learning by what you see (monsters fought for Toughness, food found for Food) instead of floors
-  reached; an item or ability that names a scale outright; the AI playing on what is known.
+- An item or ability that names a scale outright (next slice); the AI playing on what is known.
 - Layout and Magic are hidden too (Magic can be hinted); gate lines stay shown.
 
 ## Results

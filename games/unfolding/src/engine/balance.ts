@@ -88,12 +88,38 @@ export const BALANCE = {
    */
   portals: { depth: [3, 6] as [number, number], far: 0.35 },
   /**
-   * Bet 026 slice 2 (I-26): a world's hidden scales become known as heroes explore it. Each
-   * scale needs `need` credits; every new floor a hero reaches from floor 2 down gives `floor`,
-   * plus `own` more for the scales the hero's character likes or dislikes; each level gained gives
-   * `levelUp` to every scale. Until known, a scale shows as a range that narrows.
+   * Bet 026 (I-26): a world's hidden scales become known as heroes run into things. Each scale
+   * needs `need` credits; `teach` says what each thing a hero meets is worth to which scales.
+   * The hero's character learns the scales they like or dislike `own` times as fast. Until
+   * known, a scale shows as a range that narrows (rules/lore.ts).
    */
-  lore: { need: 5, floor: 1, own: 1, levelUp: 1 },
+  lore: {
+    need: 5,
+    own: 2,
+    /** Every this many turns in a world with hunger, one 'hungry' lesson. */
+    hungerEvery: 50,
+    teach: {
+      /** A new floor reached, from floor 2 down. */
+      floor: { ramp: 1, light: 1 },
+      /** A monster seen for the first time. */
+      monster: { density: 0.25, aggression: 0.1 },
+      /** A monster's blow lands on the hero. */
+      hurt: { aggression: 0.25, toughness: 0.1 },
+      /** A monster killed (and the XP it gives). */
+      kill: { toughness: 0.5, growth: 0.25 },
+      /** Any item seen for the first time (absence teaches too). */
+      item: { abundance: 0.25, weapons: 0.1, armour: 0.1, potions: 0.1, food: 0.1, magic: 0.1 },
+      weapon: { weapons: 1 },
+      armour: { armour: 1 },
+      potion: { potions: 1 },
+      food: { food: 1 },
+      /** An enchanted or cursed piece of gear seen. */
+      enchanted: { magic: 1 },
+      hungry: { appetite: 0.5 },
+      /** A level gained: a step for every scale, and more for Growth. */
+      level: { density: 1, toughness: 1, ramp: 1, aggression: 1, abundance: 1, weapons: 1, armour: 1, potions: 1, food: 1, appetite: 1, light: 1, growth: 2, magic: 1 },
+    },
+  },
   /** Bet 008 flags. */
   flags: {
     /** Chance a new world has each flag (at most one per world). */

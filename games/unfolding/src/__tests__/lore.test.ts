@@ -1,31 +1,36 @@
-/** Bet 026 slice 2 (I-26): hidden scales become known as heroes explore. */
+/** Bet 026 (I-26): hidden scales become known as heroes run into things. */
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../engine/balance.ts';
-import { isKnown, learnFloor, learnLevel, loreView, ownScales, type Lore } from '../rules/lore.ts';
+import { isKnown, learn, loreView, ownScales, teachersOf, type Lore } from '../rules/lore.ts';
 import { rollModel, SCALE_IDS } from '../rules/world-model.ts';
-import { loreLearned } from '../copy/lore-text.ts';
+import { loreFrom, loreLearned } from '../copy/lore-text.ts';
 import { Game } from '../engine/game.ts';
 import { createWorld } from '../engine/world.ts';
 
+const L = BALANCE.lore;
 const enter = (g: Game, depth: number) => (g as unknown as { enterFloor(d: number): void }).enterFloor(depth);
-
-const need = BALANCE.lore.need;
+const kill = (g: Game, m: unknown) => (g as unknown as { kill(m: unknown): void }).kill(m);
 
 describe('lore', () => {
   it('starts with nothing known', () => {
-    const v = loreView(rollModel(1), undefined, 1);
-    expect(v.every((k) => k.state === 'unknown')).toBe(true);
+    expect(loreView(rollModel(1), undefined, 1).every((k) => k.state === 'unknown')).toBe(true);
   });
 
-  it('a range always holds the real value and narrows with every step', () => {
+  it('every scale has something that teaches it besides levels', () => {
+    for (const s of SCALE_IDS) {
+      expect(teachersOf(s).length).toBeGreaterThan(0);
+      expect(loreFrom(s)).toMatch(/^Learned from \w/);
+    }
+  });
+
+  it('a range always holds the real value and only narrows', () => {
     for (let seed = 1; seed <= 60; seed++) {
       const m = rollModel(seed);
       const lore: Lore = {};
       const width: Record<string, number> = Object.fromEntries(SCALE_IDS.map((s) => [s, 101]));
-      for (let step = 1; step < need; step++) {
-        learnFloor(lore, undefined);
+      for (let step = 1; step < L.need; step++) {
+        learn(lore, 'level');
         for (const k of loreView(m, lore, seed)) {
-          expect(k.state).toBe('range');
           if (k.state !== 'range') continue;
           const v = m.scales[k.scale];
           expect(k.lo).toBeLessThanOrEqual(v);
@@ -34,43 +39,62 @@ describe('lore', () => {
           width[k.scale] = k.hi - k.lo;
         }
       }
-      expect(learnFloor(lore, undefined)).toHaveLength(SCALE_IDS.length);
+      learn(lore, 'level');
       expect(loreView(m, lore, seed).every((k) => k.state === 'known' && k.value === m.scales[k.scale])).toBe(true);
     }
   });
 
-  it("a character learns the scales they care about faster", () => {
+  it('kills teach Toughness, not Food; food seen teaches Food', () => {
     const lore: Lore = {};
-    const own = ownScales('lamplighter');
-    expect(own).toContain('light');
-    const steps = Math.ceil(need / (BALANCE.lore.floor + BALANCE.lore.own));
-    let learned: string[] = [];
-    for (let i = 0; i < steps; i++) learned = learned.concat(learnFloor(lore, 'lamplighter'));
-    expect(learned.sort()).toEqual([...own].sort());
-    expect(isKnown(lore, 'density')).toBe(false);
+    learn(lore, 'kill', undefined, 3);
+    expect(lore.toughness).toBeCloseTo(3 * L.teach.kill.toughness);
+    expect(lore.food).toBeUndefined();
+    learn(lore, 'food');
+    expect(lore.food).toBe(L.teach.food.food);
   });
 
-  it('a level gained counts for every scale, and nothing goes past known', () => {
+  it('a character learns the scales they care about faster', () => {
+    const own = ownScales('lamplighter');
+    expect(own).toContain('light');
+    const a: Lore = {};
+    const b: Lore = {};
+    learn(a, 'floor', 'lamplighter');
+    learn(b, 'floor', 'fighter');
+    expect(a.light).toBe(L.teach.floor.light * L.own);
+    expect(b.ramp).toBe(L.teach.floor.ramp);
+  });
+
+  it('many small credits add up exactly and stop at known, once', () => {
     const lore: Lore = {};
-    for (let i = 0; i < need + 3; i++) learnLevel(lore);
-    expect(SCALE_IDS.every((s) => lore[s] === need)).toBe(true);
-    expect(learnLevel(lore)).toEqual([]);
+    let known: string[] = [];
+    for (let i = 0; i < 40; i++) known = known.concat(learn(lore, 'monster'));
+    expect(lore.density).toBe(L.need);
+    expect(known.filter((s) => s === 'density')).toHaveLength(1);
   });
 
   it('says what was learned in plain numbers', () => {
     expect(loreLearned('light', 12)).toBe("This world's Light is known now: 12 (Dark).");
+    expect(loreLearned('light', 53)).toBe("This world's Light is known now: 53 (normal).");
   });
 
-  it('in play: floor 1 teaches nothing, each new floor below does, for the world', () => {
+  it('in play: floors, sights and kills feed the world', () => {
     const g = Game.start(createWorld(31));
     g.chooseCharacter('lamplighter');
-    expect(g.world.lore ?? {}).toEqual({});
     enter(g, 2);
-    expect(g.world.lore!.density).toBe(BALANCE.lore.floor);
-    expect(g.world.lore!.light).toBe(BALANCE.lore.floor + BALANCE.lore.own);
+    const lore = g.world.lore!;
+    expect(lore.light).toBe(L.teach.floor.light * L.own);
+    // Things in sight on arrival were counted once, and stay counted.
+    const d = lore.density ?? 0;
+    g.refreshVision();
+    expect(lore.density ?? 0).toBe(d);
+    const m = g.run.monsters.find((x) => !x.boss)!;
+    const tough = lore.toughness ?? 0;
+    kill(g, m);
+    expect(lore.toughness).toBeGreaterThan(tough);
     enter(g, 3);
+    expect(isKnown(lore, 'light')).toBe(false);
     enter(g, 4);
-    expect(isKnown(g.world.lore, 'light')).toBe(true);
+    expect(isKnown(lore, 'light')).toBe(true);
     expect(g.run.log.some((l) => /Light is known now/.test(l.text))).toBe(true);
   });
 });
