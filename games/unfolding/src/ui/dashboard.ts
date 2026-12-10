@@ -175,7 +175,7 @@ export class Dashboard {
     // Bet 024: a roster hero picked here earlier who has since gone to another world isn't this world's.
     const held = game.run.player.heroId;
     if (held && !this.many.freeHeroes(worldId).some((h) => h.id === held)) {
-      unassignHero(game);
+      unassignHero(game, this.many.roster.depot);
       game.run.player.name = heirName(world, game.run.gen);
     }
     if (!world.rulebook) {

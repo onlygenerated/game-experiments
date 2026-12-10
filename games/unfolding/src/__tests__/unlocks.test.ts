@@ -18,7 +18,7 @@ function setup() {
 function winWith(many: ManyWorlds, seed: number, heroId?: string) {
   const w = many.create(seed);
   const game = Game.start(w, true);
-  if (heroId) assignHero(game, many.heroes().find((h) => h.hero.id === heroId)!.hero);
+  if (heroId) assignHero(game, many.heroes().find((h) => h.hero.id === heroId)!.hero, many.roster.depot);
   else game.chooseCharacter('fighter');
   many.store.saveWorld(w);
   many.store.saveRun(game.snapshot());
@@ -54,13 +54,13 @@ describe('world unlocks and hero reuse (I-20)', () => {
     // Sent to another world, they start it at their level with that one thing, and no gold.
     const w2 = many.create(32);
     const g2 = Game.start(w2, true);
-    expect(assignHero(g2, me.hero)).toBe(true);
+    expect(assignHero(g2, me.hero, many.roster.depot)).toBe(true);
     expect(g2.run.player).toMatchObject({ level: 5, xp: 40, gold: 0, name: me.hero.name });
     expect(g2.run.player.weapon?.name).toBe('Test blade');
     expect(g2.run.player.inventory).toHaveLength(0);
     expect(g2.run.player.hp).toBe(g2.stats.maxHp);
     // Picking a new hero instead drops everything they brought.
-    unassignHero(g2);
+    unassignHero(g2, many.roster.depot);
     expect(g2.run.player).toMatchObject({ level: 1, xp: 0, gold: 0, weapon: null });
     expect(g2.run.player.str).toBe(5); // a Fighter as built
   });
@@ -79,7 +79,7 @@ describe('world unlocks and hero reuse (I-20)', () => {
     many.roster.keep(id, haul.length);
     expect(keptOf(hero().kit!)).toEqual([haul.length]);
     const g = Game.start(many.create(36), true);
-    assignHero(g, hero());
+    assignHero(g, hero(), many.roster.depot);
     expect(g.run.player.weapon).toBeNull();
     expect(g.run.player.inventory.map((i) => i.name)).toEqual(['Test potion']);
   });
@@ -133,7 +133,7 @@ describe('world unlocks and hero reuse (I-20)', () => {
     many.heroes();
     const w2 = many.create(52);
     const g2 = Game.start(w2, true);
-    assignHero(g2, many.heroes().find((h) => h.hero.id === id)!.hero);
+    assignHero(g2, many.heroes().find((h) => h.hero.id === id)!.hero, many.roster.depot);
     many.store.saveWorld(w2);
     many.approve(w2.id);
     const r = g2.snapshot();

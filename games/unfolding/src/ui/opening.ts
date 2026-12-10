@@ -355,7 +355,7 @@ export function pickCharacter(app: App, id: CharacterId) {
   if (!game || (app.dash.setupMode === 'build' && !app.dash.many.canBuild())) return;
   // Bet 024: from a roster hero back to a new one, who gets a name of their own.
   if (game.run.player.heroId && game.run.turn === 0) {
-    unassignHero(game);
+    unassignHero(game, app.dash.many.roster.depot);
     game.run.player.name = heirName(game.world, game.run.gen);
   }
   if (game.chooseCharacter(id, game.run.player.race ?? 'human')) redrawKeepingScroll(app);
@@ -373,7 +373,7 @@ export function pickHero(app: App, heroId: string) {
   const game = app.game;
   if (!game || app.dash.setupMode !== 'build') return;
   const hero = app.dash.many.freeHeroes(game.world.id).find((h) => h.id === heroId);
-  if (hero && assignHero(game, hero)) redrawKeepingScroll(app);
+  if (hero && assignHero(game, hero, app.dash.many.roster.depot)) redrawKeepingScroll(app);
 }
 
 /** A preset: its Orders become the run's, as a starting point for the sliders. */
