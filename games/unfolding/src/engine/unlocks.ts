@@ -108,6 +108,11 @@ export class Unlocks {
     return this.earned().slice(Math.min(s.seen, s.won.length));
   }
 
+  /** Start over (Heroes page): no wins, nothing unlocked. */
+  clear() {
+    this.kv.removeItem(UNLOCKS_KEY);
+  }
+
   markSeen() {
     const s = this.read();
     if (s.seen !== s.won.length) this.write({ ...s, seen: s.won.length });

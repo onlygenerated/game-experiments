@@ -18,11 +18,41 @@ export const ROSTER_WORDS = {
   note: 'Send a free hero to a world from its Hero step. Each world has one hero at a time.',
   empty: 'No heroes yet. Create a world to build your first.',
   close: 'Close',
+  /** The hero's own page. */
+  back: '‹ Heroes',
+  stats: 'Stats',
+  gear: 'Gear',
+  pack: 'Pack',
+  packEmpty: 'Nothing in the pack.',
+  progress: 'Progress',
+  neverSent: 'Not sent to a world yet. Pick them on a new world\'s Hero step.',
+  noGear: 'nothing',
+  weapon: 'Weapon',
+  armour: 'Armour',
+  ranged: 'Ranged',
+  openWorld: 'Open their world',
+  delete: 'Delete hero',
+  deleteSure: 'Delete for good?',
+  deleteBusy: 'In a world now: forget that world first to delete them.',
+  /** Start over, at the foot of the Heroes page. */
+  startOver: 'Start over',
+  startOverSure: 'Forget every world, hero and unlock?',
+  startOverNote: 'Forgets every world, every hero and everything unlocked, then gives you the four starter heroes again.',
   /** I-20: a hero back from a win, on the Hero step chip and the Heroes page. */
   level: 'Level {n}',
   wonCount: { one: 'Won 1 world', many: 'Won {n} worlds' },
   recruit: 'Joined as an unlock',
 } as const;
+
+/** "Floor 4 · turn 312 · 18 kills · 140 gold" ("1 kill"). */
+export function progressLine(depth: number, turn: number, kills: number, gold: number): string {
+  return fill('Floor {depth} · turn {turn} · {kills} · {gold} gold', { depth, turn, kills: kills === 1 ? '1 kill' : `${kills} kills`, gold });
+}
+
+/** "Level 3 · XP 40/90 · HP 18/26". */
+export function levelLine(level: number, xp: number, need: number, hp: number, maxHp: number): string {
+  return fill('Level {level} · XP {xp}/{need} · HP {hp}/{maxHp}', { level, xp, need, hp, maxHp });
+}
 
 /** I-20: "Level 4". */
 export function levelTag(n: number): string {

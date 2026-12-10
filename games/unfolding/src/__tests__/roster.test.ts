@@ -125,4 +125,51 @@ describe('roster of heroes (bet 024)', () => {
     expect(old.where).toMatchObject({ state: 'waiting', worldId: w.id });
     expect(store.run(w.id)!.player.heroId).toBe(old.hero.id);
   });
+
+  it('a hero can be deleted unless they are in a world', () => {
+    const { many } = setup();
+    many.load();
+    const free = many.heroes()[0].hero.id;
+    expect(many.deleteHero(free)).toBe(true);
+    expect(many.heroes().map((h) => h.hero.id)).not.toContain(free);
+    const w = many.create(31);
+    many.quickHero(w.id);
+    const busy = many.store.run(w.id)!.player.heroId!;
+    expect(many.deleteHero(busy)).toBe(false);
+    expect(many.heroes().map((h) => h.hero.id)).toContain(busy);
+  });
+
+  it('heroRun finds the run a hero is in, or ended in', () => {
+    const { many, store } = setup();
+    many.load();
+    expect(many.heroRun(many.heroes()[0].hero.id)).toBe(null);
+    const w = many.create(32);
+    many.quickHero(w.id);
+    const id = store.run(w.id)!.player.heroId!;
+    expect(many.heroRun(id)!.world.id).toBe(w.id);
+    const run = store.run(w.id)!;
+    run.over = true;
+    store.saveRun(run);
+    expect(many.heroRun(id)!.run.over).toBe(true);
+  });
+
+  it('start over forgets every world and hero and brings back four starters', () => {
+    const { many } = setup();
+    many.load();
+    const before = many.heroes().map((h) => h.hero.id);
+    const a = many.create(33);
+    many.quickHero(a.id);
+    many.pin(a.id);
+    many.create(34);
+    many.roster.unlocks.record(a.id);
+    expect(many.roster.unlocks.wins).toBe(1);
+    many.startOver(99);
+    expect(many.roster.unlocks.wins).toBe(0);
+    expect(many.store.worlds()).toEqual([]);
+    expect(many.lanes).toEqual([]);
+    const after = many.heroes();
+    expect(after).toHaveLength(4);
+    expect(after.every((h) => h.where.state === 'free')).toBe(true);
+    expect(after.some((h) => before.includes(h.hero.id))).toBe(false);
+  });
 });

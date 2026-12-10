@@ -256,6 +256,38 @@ export class ManyWorlds {
     p.heroId = this.roster.add(p.name, p.character, game.world.seed).id;
   }
 
+  /**
+   * The run a roster hero is in, or was last in: the live one first (a pinned world's game is
+   * fresher than its save), then a saved run still going, then one that ended. Null: never sent.
+   */
+  heroRun(heroId: string): { world: World; run: RunState; game?: Game } | null {
+    let ended: { world: World; run: RunState } | null = null;
+    for (const world of this.store.worlds()) {
+      const lane = this.lane(world.id);
+      const run = lane ? lane.game.run : this.store.run(world.id);
+      if (run?.player.heroId !== heroId) continue;
+      if (!run.over) return { world: lane ? lane.game.world : world, run, game: lane?.game };
+      if (!run.left) ended = { world, run };
+    }
+    return ended;
+  }
+
+  /** Delete a roster hero. Not while they are in a world (waiting or on the way down). */
+  deleteHero(heroId: string): boolean {
+    const at = this.heroes().find((h) => h.hero.id === heroId);
+    if (!at || at.where.state === 'waiting' || at.where.state === 'out') return false;
+    this.roster.remove(heroId);
+    return true;
+  }
+
+  /** Start over: every world and hero gone, and the four starter heroes again. */
+  startOver(seed = randomSeed()) {
+    for (const w of this.store.worlds()) this.forget(w.id);
+    this.lanes = [];
+    this.remember();
+    this.roster.reset(seed);
+  }
+
   /** You approved this world's hero: it can now be played or pinned. */
   approve(worldId: string) {
     if (!this.book.has(worldId)) this.book.copyDefaults(worldId);

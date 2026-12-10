@@ -153,6 +153,19 @@ export class Roster {
     this.write(this.heroes().map((h) => (h.id === id ? { ...h, name: name.slice(0, 24) } : h)));
   }
 
+  /** Take a hero off the roster for good. */
+  remove(id: string) {
+    this.write(this.heroes().filter((h) => h.id !== id));
+  }
+
+  /** Start over: no heroes and no unlocks, then the four starters again. */
+  reset(seed: number) {
+    this.write([]);
+    this.unlocks.clear();
+    this.kv.removeItem(SEEDED_KEY);
+    this.seedStarters(seed);
+  }
+
   /** The four starters, one of each character, once per browser. */
   seedStarters(seed: number) {
     if (this.kv.getItem(SEEDED_KEY)) return;

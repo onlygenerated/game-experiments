@@ -72,7 +72,9 @@ export type Overlay =
   /** Bet 012: one world's page, opened from its row on home. */
   | { kind: 'world'; worldId: string }
   /** Bet 024: the roster of heroes, opened from home. */
-  | { kind: 'heroes' };
+  | { kind: 'heroes' }
+  /** One roster hero's page (stats, gear, pack, progress), over the Heroes page. */
+  | { kind: 'hero'; heroId: string };
 
 export class App {
   root: HTMLElement;
@@ -841,6 +843,7 @@ export class App {
     else if (top?.kind === 'help') html = helpHTML(game?.lex);
     else if (top?.kind === 'world') html = this.dash.pageHTML(top.worldId);
     else if (top?.kind === 'heroes') html = this.dash.heroesHTML();
+    else if (top?.kind === 'hero') html = this.dash.heroHTML(top.heroId);
     else if (!game) html = '';
     else if (top?.kind === 'banner') html = bannerHTML(top.rule, top.how, game.world, game.lex);
     else if (top?.kind === 'axiom') html = axiomBannerHTML(top.harm, top.how, game.lex);
