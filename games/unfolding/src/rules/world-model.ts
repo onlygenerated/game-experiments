@@ -72,6 +72,8 @@ export interface WorldModel {
   /** Each floor type's share of the floors, 0–100 (relative to the others; I-07). */
   floors: Record<FloorTypeId, number>;
   flags: FlagId[];
+  /** I-20: families not unlocked yet when the world was made: none of them on its floors. */
+  absent?: MonsterKind[];
 }
 
 // ---------------------------------------------------------------------------
@@ -142,12 +144,29 @@ export function neutralModel(d: Partial<Descriptors> = {}): WorldModel {
   };
 }
 
-/** A new world's variables, from its seed alone (on a stream of their own). */
-export function rollModel(seed: number): WorldModel {
+/** What a new world may not roll yet (I-20: unlocked by winning worlds, engine/unlocks.ts). */
+export interface ModelLocks {
+  families: readonly MonsterKind[];
+  settings: readonly SettingId[];
+  flags: readonly FlagId[];
+}
+
+/** Every id not locked; all of them if locking would leave none. */
+function open<T>(all: readonly T[], locked: readonly T[] | undefined): T[] {
+  const left = all.filter((x) => !locked?.includes(x));
+  return left.length ? left : [...all];
+}
+
+/**
+ * A new world's variables, from its seed alone (on a stream of their own). `locks` keeps
+ * settings, families and flags not unlocked yet out of the roll; with none, every roll is
+ * as it always was.
+ */
+export function rollModel(seed: number, locks?: ModelLocks): WorldModel {
   const rng = new Rng(hashSeed(seed, 'world-model'));
   const descriptors: Descriptors = {
-    setting: rng.pick([...SETTING_IDS]),
-    family: rng.pick([...FAMILY_IDS]),
+    setting: rng.pick(open(SETTING_IDS, locks?.settings)),
+    family: rng.pick(open(FAMILY_IDS, locks?.families)),
     // The Goal rolls on a stream of its own, so the scales below roll as they always have.
     goal: rollGoal(seed),
   };
@@ -161,6 +180,8 @@ export function rollModel(seed: number): WorldModel {
   // Magic (how common enchantments and curses are) came later: its own stream, so older worlds keep every other roll.
   m.scales.magic = roll('magic', new Rng(hashSeed(seed, 'magic-scale')));
   for (const k of FAMILY_IDS) m.families[k] = roll(`family:${k}`);
+  const absent = FAMILY_IDS.filter((k) => locks?.families.includes(k) && k !== descriptors.family);
+  if (absent.length) m.absent = absent;
   for (const k of POTION_IDS) if (!BUFF_POTIONS.includes(k)) m.potions[k] = roll(`potion:${k}`);
   const buffs = new Rng(hashSeed(seed, 'buff-potions'));
   for (const k of BUFF_POTIONS) m.potions[k] = roll(`potion:${k}`, buffs);
@@ -168,7 +189,7 @@ export function rollModel(seed: number): WorldModel {
   for (const k of FLOOR_TYPE_IDS) m.floors[k] = Math.max(0, roll(`floor:${k}`) - FLOOR_DIP);
   // At most one flag per world.
   for (const f of rng.shuffle([...FLAG_IDS])) {
-    if (FLAG_ODDS[f] > 0 && rng.chance(FLAG_ODDS[f])) {
+    if (FLAG_ODDS[f] > 0 && rng.chance(FLAG_ODDS[f]) && !locks?.flags.includes(f)) {
       m.flags = [f];
       break;
     }
@@ -190,7 +211,7 @@ export function rollGoal(seed: number): GoalId {
  */
 export function withModelOverrides(m: WorldModel, s: string | null | undefined): WorldModel {
   if (!s) return m;
-  const out: WorldModel = { ...m, descriptors: { ...m.descriptors }, scales: { ...m.scales }, families: { ...m.families }, potions: { ...m.potions }, floors: { ...m.floors }, flags: [...m.flags] };
+  const out: WorldModel = { ...m, descriptors: { ...m.descriptors }, scales: { ...m.scales }, families: { ...m.families }, potions: { ...m.potions }, floors: { ...m.floors }, flags: [...m.flags], ...(m.absent ? { absent: [...m.absent] } : {}) };
   const num = (v: string | undefined) => (v !== undefined && Number.isFinite(Number(v)) ? clamp(Math.round(Number(v)), 0, 100) : null);
   for (const part of s.split(',')) {
     const bits = part.split(':').map((x) => x.trim());
@@ -201,7 +222,10 @@ export function withModelOverrides(m: WorldModel, s: string | null | undefined):
     else if (k === 'layout' && (FLOOR_TYPE_IDS as readonly string[]).includes(a)) for (const t of FLOOR_TYPE_IDS) out.floors[t] = t === a ? 100 : 0;
     else if (k === 'floor' && (FLOOR_TYPE_IDS as readonly string[]).includes(a) && num(b) !== null) out.floors[a as FloorTypeId] = num(b)!;
     else if (k === 'family' && FAMILY_IDS.includes(a as MonsterKind)) {
-      if (bits.length === 2) out.descriptors.family = a as MonsterKind;
+      if (bits.length === 2) {
+        out.descriptors.family = a as MonsterKind;
+        if (out.absent) out.absent = out.absent.filter((k) => k !== a);
+      }
       else if (num(b) !== null) out.families[a as MonsterKind] = num(b)!;
     } else if (k === 'potion' && (POTION_IDS as readonly string[]).includes(a) && num(b) !== null) out.potions[a as PotionId] = num(b)!;
     else if (k === 'goal' && (GOAL_IDS as readonly string[]).includes(a)) out.descriptors.goal = a as GoalId;
@@ -291,6 +315,7 @@ export function magicOdds(m: WorldModel | undefined): { enchant: number; curse: 
 /** The item and foe mix this model makes (rule levels still multiply it, as with any almanac). */
 export function almanacOf(m: WorldModel): Almanac {
   const share = (v: number) => along(v, ...SHARE_EFFECT);
+  const fam = (k: MonsterKind) => (m.absent?.includes(k) ? 0 : share(m.families[k]));
   return {
     ...NEUTRAL,
     weapon: NEUTRAL.weapon * effect(m, 'weapons', 'share'),
@@ -299,10 +324,10 @@ export function almanacOf(m: WorldModel): Almanac {
     food: NEUTRAL.food * effect(m, 'food', 'share'),
     items: effect(m, 'abundance', 'items'),
     density: effect(m, 'density', 'foes'),
-    rat: share(m.families.rat),
-    bat: share(m.families.bat),
-    goblin: share(m.families.goblin),
-    slime: share(m.families.slime),
+    rat: fam('rat'),
+    bat: fam('bat'),
+    goblin: fam('goblin'),
+    slime: fam('slime'),
     start: {},
   };
 }
@@ -351,7 +376,7 @@ export function worldSheet(m: WorldModel): WorldSheet {
   return {
     descriptors: { ...d },
     scales: SCALE_IDS.map((id) => ({ id, value: m.scales[id], centre: centreOf(d, id), outlier: outlier(m.scales[id]) })),
-    families: shares(FAMILY_IDS, m.families, (k) => `family:${k}`),
+    families: shares(FAMILY_IDS.filter((k) => !m.absent?.includes(k)), m.families, (k) => `family:${k}`),
     potions: shares(POTION_IDS, m.potions, (k) => `potion:${k}`),
     floors: shares(FLOOR_TYPE_IDS, m.floors ?? neutralModel().floors, (k) => `floor:${k}`),
     flags: [...m.flags],

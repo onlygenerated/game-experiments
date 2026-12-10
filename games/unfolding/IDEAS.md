@@ -444,6 +444,7 @@ ones."
 - **Status:** promoted to bet [015](bets/015-scrolls.md) (2026-12-09). Identify added as slice 4 (2026-12-10).
 
 ## I-20 Finishing a world unlocks things for later worlds
+*Built as bet [025](bets/025-world-unlocks-and-hero-reuse.md) (2026-12-10): heroes, a monster family, settings and twists; skills and classes wait for I-31 and I-16.*
 *Added 2026-12-09.* Phil: "Completing a world unlocks benefits and challenges for future worlds.
 Additional characters for a bench roster, new skills and skill types, new monster types, new
 classes, etc."

@@ -8,7 +8,7 @@ import type { PremiseId } from '../copy/premise.ts';
 import type { Genome, RuleId, RunState, SpaceId, TimeId, World } from './types.ts';
 import { NEUTRAL, parseAlmanac, rollAlmanac, rollRulebook, withOverrides, type Almanac } from './almanac.ts';
 import { isDialled } from '../rules/dials.ts';
-import { almanacOf, FLOOR_TYPE_IDS, rollModel, withModelOverrides, type FloorTypeId, type GoalId, type WorldModel } from '../rules/world-model.ts';
+import { almanacOf, FLOOR_TYPE_IDS, rollModel, withModelOverrides, type FloorTypeId, type GoalId, type ModelLocks, type WorldModel } from '../rules/world-model.ts';
 
 export const WORLD_VERSION = 4;
 
@@ -118,6 +118,8 @@ export interface WorldOpts {
    * the numbers. The almanac string also takes scale overrides (`light:10`).
    */
   model?: boolean;
+  /** I-20: settings, families and flags a new world of variables may not roll yet. */
+  locks?: ModelLocks;
 }
 
 /**
@@ -171,7 +173,7 @@ export function newWorld(seed: number, look?: Look, opts: WorldOpts = {}): World
   if (time) genome.axioms.time = time;
   else delete genome.axioms.time;
   // A world of variables builds its floors in its Layout's shape.
-  const model = opts.model ? withModelOverrides(rollModel(seed), typeof opts.almanac === 'string' ? opts.almanac : null) : null;
+  const model = opts.model ? withModelOverrides(rollModel(seed, opts.locks), typeof opts.almanac === 'string' ? opts.almanac : null) : null;
   // A world of variables picks each floor's shape from its floor shares (I-07), not from Space.
   if (model) genome.axioms.space = 'rooms';
   const naming = PREMISES[genome.premise].naming;

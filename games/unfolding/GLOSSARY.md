@@ -23,6 +23,7 @@ Rules for every line a player reads (from the copy report, 2026-12-09):
 | character | class, hero (for Fighter, Scholar…) | Phil, 2026-12-09: keep "characters" for now |
 | hero | heir | The one person a world gets. Heirs, graves and Ages are retired |
 | Heroes (roster) | bench, barracks, party | Bet 024: every hero you have, free or in a world. "Your heroes" on the page title |
+| unlock (Unlocks, "Next win opens") | blueprint, reward, achievement | Bet 025: what a world won opens for later worlds. A hero who joins that way is a new hero, not a recruit, on screen |
 | habits | behaviour, orders, play style | The third setup step; "Orders" stays in code |
 | live / Go live / Pause / Resume | Run, Pin, Stop | A world the AI plays on the home screen. "Let the AI choose" answers a decision; "Carry on" dismisses any other call |
 | normal (50) | usual, the usual game | Scales run 0–100, 50 is normal |

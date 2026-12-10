@@ -10,6 +10,8 @@ import { defaultKV, heirName, Store } from '../engine/world.ts';
 import { repealable, RULE_ORDER } from '../rules/rules.ts';
 import { lexiconFor } from '../copy/lexicon.ts';
 import { causeSentence, SCREEN_WORDS, screenLine } from '../copy/screens.ts';
+import { homeLine, openedLine } from '../copy/unlock-text.ts';
+import { CARRY } from '../engine/unlocks.ts';
 import { describeTile } from './describe.ts';
 import { aims, type HarmId } from '../rules/harm.ts';
 import {
@@ -383,6 +385,13 @@ export class App {
     const w = game.world;
     this.teardownPlay();
     const W = SCREEN_WORDS;
+    // I-20: a roster hero heads home; the win opens the next unlock (shown here, and as new on the Heroes page).
+    let home = '';
+    if (p.heroId) {
+      this.dash.many.heroes();
+      const fresh = this.dash.many.roster.unlocks.fresh();
+      home = `<p class="win-home">${esc(homeLine(p.name, p.level, CARRY))}</p>${fresh.map((u) => `<p class="win-unlock">${esc(openedLine(u))}</p>`).join('')}`;
+    }
     this.root.innerHTML = `<div class="screen death-screen victory-screen">
       <span class="eyebrow">${esc(w.name)}</span>
       ${winHeadHTML(game)}
@@ -393,6 +402,7 @@ export class App {
         ${run.player.level > 1 ? `<div><dt>${W.stat.level}</dt><dd>${p.level}</dd></div>` : ''}
       </dl>
       <p class="muted">${esc(screenLine(W.wonEnds, { name: p.name, world: w.name }))}</p>
+      ${home}
       <div class="heir-btns">
         <button class="primary big" data-cmd="title">${W.backHome}</button>
       </div></div>`;
