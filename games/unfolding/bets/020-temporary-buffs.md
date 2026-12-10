@@ -35,8 +35,11 @@ spend it on this crowd?) add timing decisions to fights, and give a hard step (b
   but with 8 potion types instead of 5, each older type is found less often.
 - **AI:** drinks Might, then Stoneskin, when a boss or 3+ foes are within 4 tiles; Regeneration
   when below half HP with no healing potion.
-- Words in `src/copy/buff-text.ts` and `POTION_WORDS`. **UI to do (UI stream):** show running
-  buffs and their turns left on the play screen and in Watch.
+- Words in `src/copy/buff-text.ts` and `POTION_WORDS`. **UI (built, UI stream):** a chip per running buff (its icon and
+  turns left) under the hero's bars in the stats panel and the phone's Stats sheet, and in the
+  top bar (icons only on phones up to 600px wide, so ⚙ stays on screen; tap opens Stats). A chip
+  pulses in its last 5 turns. `buffsHTML` in `src/ui/hud.ts`; the World button shows as a book
+  icon on phones to make room.
 
 ## Fun test
 - Do you hold a Might potion back for a boss or the hard step?
