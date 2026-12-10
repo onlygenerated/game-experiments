@@ -588,10 +588,11 @@ identify world variables immediately or more quickly, or it is earned as an abil
   Bet 008 showed every scale "for this first test. Hiding and discovering them comes later."
 - **What's on the cards today:** About this world and the world page show descriptors, outlier
   scales (including Magic, for enchantments and curses), the quest line and gate lines ("Floors
-  7–9: much harder. A ... weapon helps (not found here)"). Questions to settle: whether the quest
-  and gate lines stay known from the start (a player would want them to choose a hero), and
-  whether Magic is one of the hidden scales. Fit badges need care: today they read scales, so a
-  hidden scale would make a badge leak it, unless the badge uses only what the hero senses.
+  7–9: much harder. A ... weapon helps (not found here)"). 
+- **Phil's answers (2026-12-10):** "Setting, family and goal can stay as known." Fit badges go:
+  "we would remove fit badges, although the starting story may make it obvious that one
+  character type is a better fit than others" (see I-27). Still open: Layout, gate lines and
+  whether Magic is hidden.
 - **Prior art:**
   - Path of Exile — unidentified maps hide their modifiers until identified (or the player runs
     them blind for a bonus) ([wiki](https://www.poewiki.net/wiki/Map)).
@@ -604,6 +605,91 @@ identify world variables immediately or more quickly, or it is earned as an abil
   known values), UI (?, ranges and reveals on cards and pages).
 - **Fits:** extends identification (I-09, built for potions and scrolls) from items to the world.
   Feeds I-25. Interacts with race and class (I-16) and world unlocks (I-20) as sources of "senses".
+
+## I-27 Quest-givers and a roster of heroes
+*Added 2026-12-10.* Phil: "Maybe the setup is that the player is being offered quests by NPCs,
+who share that basic info and maybe some hints about what will be found, through a story. The
+player has a roster of heroes they can choose to play that world. We would remove fit badges,
+although the starting story may make it obvious that one character type is a better fit than
+others."
+- **Idea:** a new world arrives as an offer: someone tells you, in a short story, where it is
+  (Setting), who rules it (Ruling family), what they want (Goal), and a hint or two of what's down
+  there. You pick which hero from your roster to send. The story replaces fit badges: you read the
+  hints and judge the fit yourself.
+- **Prior art:**
+  - Battle Brothers — towns offer contracts; the employer's text gives the job, the pay and hints
+    of what you'll face, and you choose which mercenaries from your company go
+    ([dev blog](https://battlebrothersgame.com/?p=7430)).
+  - Darkest Dungeon — a roster of heroes in town; each expedition shows its region, goal and
+    length, and you pick four heroes to send.
+  - Shattered Pixel Dungeon — quest-givers on the way (already cited in I-10).
+  - Wildermyth — each chapter opens with a written scene that sets up the threat.
+- **Tensions to settle:**
+  - DECISIONS 2026-12-08 "One hero per world; home is your worlds": a world gets one hero, and
+    that stays true, but heroes would no longer be born with a world. A roster means heroes exist
+    before and outside worlds, which the decision doesn't cover. Does a hero who finishes a world
+    return to the roster for the next one (that's close to I-20 unlocks and bets 005/I-24 portals)?
+  - Bets 004 and 006 / DECISIONS "Approve a hero first": today Create builds a new hero for each
+    world (character, then style) and you approve it. A roster turns that into choosing an existing
+    hero, with building a new one as one option.
+  - Fit badges (bet 004) are removed; the story carries the hint instead. Characters' likes and
+    dislikes still work in play.
+  - Words: the offer and its hints are player-facing text, so they sit in the Copy stream
+    (`src/copy/`) unless a Story stream is set up for them.
+- **Streams:** Copy (offers and hints), mechanics (roster, hints drawn from the world's scales),
+  UI (an offer screen in place of the World reveal; a roster picker in place of Hero).
+- **Fits:** goes with I-26 (hidden variables: the story is what you know at the start), the home
+  screen's Create flow (bet 012), and I-10 / bet 014 quests.
+
+## I-28 World difficulty tiers and a steeper XP curve
+*Added 2026-12-10.* Phil: "We could have a variety of world difficulties, so a hero starts on an
+easy world, and looks for a harder world next. Leveling up would require a steeper curve of XP so
+they would need to challenge harder monsters to improve."
+- **Idea:** every world has a difficulty tier (say Easy, Normal, Hard, Brutal). A new hero is sent
+  to an easy world. Levels cost more XP the higher you are, so staying in an easy world stops
+  paying off, and a hero must move to a harder world, where foes give more XP, to keep growing.
+- **What exists today:** the `Toughness` and `Ramp` scales already set how strong foes are and how
+  fast they scale by depth; `Growth` sets how fast XP comes. `xpNeeded(level)` is a power curve
+  (`BALANCE.growth.xpBase × level^xpExp`). A tier would be a label that nudges those scales, not a
+  new system, and a steeper `xpExp` is a number change.
+- **Prior art:**
+  - Diablo II — Normal, Nightmare and Hell replay the same game with stronger monsters and
+    better drops; you move up when the last one gets easy
+    ([difficulty guide](https://classic.battle.net/diablo2exp/basics/difficulty.shtml)).
+  - Hades — the Pact of Punishment: optional "Heat" raises foe strength and rewards, so you ramp
+    difficulty yourself after the first escape
+    ([wiki](https://hades.fandom.com/wiki/Heat)).
+  - Darkest Dungeon — each expedition has a difficulty level, and heroes below a level can't take
+    on the harder dungeons ([wiki](https://darkestdungeon.wiki.gg/wiki/Expedition)).
+  - Slay the Spire — Ascension levels (cited in I-20) stack one extra challenge at a time.
+  - Pokémon Mystery Dungeon — later dungeons are for higher-level teams (already in the library).
+- **Streams:** mechanics (a tier, how it nudges scales and XP, the level curve), UI (tier on the
+  card and the offer), copy (names).
+- **Fits:** gives portals (005) and I-24 a reason: you cross to a harder world to keep levelling.
+  Pairs with I-27 offers ("an easy world needs a hero") and I-20 unlocks (harder tiers unlock as
+  you finish worlds). Open question: is the tier rolled with the world, or chosen by the player?
+  And does XP need to be per-world (a hero's level resets on crossing) or carried? Today a hero
+  carries all gear into the next world (bet 005).
+
+## I-29 Ways to get roster heroes
+*Added 2026-12-10.* Phil: "The player might build some of their roster, or they could find other
+heroes in the dungeon to add, or earn them by finishing quests."
+- **Idea:** the roster (I-27) fills three ways: build a hero yourself (today's Create), rescue one
+  you meet in a dungeon (a prisoner, a lost adventurer who joins), or earn one as a quest reward.
+- **Prior art:**
+  - Darkest Dungeon — new recruits arrive on the stagecoach and you hire them for gold
+    ([wiki](https://darkestdungeon.wiki.gg/wiki/Expedition)).
+  - Pokémon Mystery Dungeon — Pokémon you meet in dungeons can be recruited onto your team
+    (already in the library).
+  - Wildermyth — heroes join the party through story events in a chapter.
+  - Battle Brothers — you hire mercenaries at towns to fill your company (see I-27).
+  - Shattered Pixel Dungeon — quest-givers' rewards (already in I-10 and I-27).
+- **Streams:** mechanics (a hero as a reward or a dungeon encounter, the roster's size limit),
+  UI (a roster page, "a hero joins" moment), copy (rescue text).
+- **Fits:** needs I-27 (the roster). Dungeon heroes link to bet 014's quests (a quest can pay
+  with a hero) and to I-02 parties. A roster also sets where I-20 unlocks (extra characters for
+  the bench) go. Tension, as in I-27: DECISIONS "One hero per world" assumes heroes are born
+  with a world.
 
 ## I-30 Clear hunger status
 *Added 2026-12-10; built (UI) the same day.* Phil: "we need to make hunger status more clear.
