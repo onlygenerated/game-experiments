@@ -744,6 +744,41 @@ export function drawItem(ctx: Ctx, cx: number, cy: number, c: number, it: Item, 
       ctx.restore();
       break;
     }
+    case 'thrown': {
+      // Bet 021: a fire flask is a round bottle with a red glow; darts and javelins are shafts with points.
+      if (it.key === 'thrown:2') {
+        ctx.beginPath();
+        ctx.arc(cx, y + s * 0.06, s * 0.15, 0, TAU);
+        ctx.fillStyle = '#ff7a3a';
+        ctx.fill();
+        ctx.strokeStyle = '#7a3a1a';
+        ctx.lineWidth = Math.max(1, s * 0.025);
+        ctx.stroke();
+        ctx.fillStyle = '#c9b48a';
+        ctx.fillRect(cx - s * 0.04, y - s * 0.2, s * 0.08, s * 0.12);
+        break;
+      }
+      const jav = it.key === 'thrown:1';
+      ctx.save();
+      ctx.translate(cx, y + s * 0.02);
+      ctx.rotate(-Math.PI / 4);
+      const n = jav ? 1 : 3;
+      for (let k = 0; k < n; k++) {
+        const off = (k - (n - 1) / 2) * s * 0.09;
+        const len = s * (jav ? 0.3 : 0.15);
+        ctx.fillStyle = jav ? '#9a7a4a' : color;
+        ctx.fillRect(-len, off - s * 0.015, len * 2, s * 0.03);
+        ctx.beginPath();
+        ctx.moveTo(len + s * 0.08, off);
+        ctx.lineTo(len, off - s * 0.045);
+        ctx.lineTo(len, off + s * 0.045);
+        ctx.closePath();
+        ctx.fillStyle = '#e8ecf2';
+        ctx.fill();
+      }
+      ctx.restore();
+      break;
+    }
     case 'staff': {
       // Bet 018: a wooden staff on the diagonal, its tip a glowing orb in the bolt's colour.
       const orb = it.key === 'staff:0' ? '#ff9a4a' : it.key === 'staff:1' ? '#f4e46a' : '#8fd8ff';

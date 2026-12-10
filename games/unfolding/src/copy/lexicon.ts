@@ -1,4 +1,5 @@
 import { bowName } from './ranged-text.ts';
+import { thrownName } from './throw-text.ts';
 import type { PotionId } from '../rules/world-model.ts';
 import { enchantName } from './enchant-text.ts';
 import { POTION_WORDS, rareName } from './world-text.ts';
@@ -219,6 +220,8 @@ export class Lexicon {
     if (kind === 'gold') return items.currency;
     // Bet 017: bows, slings and crossbows.
     if (kind === 'bow' || kind === 'staff') return bowName(item);
+    // Bet 021: darts, javelins, fire flasks.
+    if (kind === 'thrown') return thrownName(item as Pick<Item, 'key' | 'amount'>);
     const list = kind === 'food' ? items.foods : kind === 'weapon' ? items.weapons : kind === 'armor' ? items.armors : null;
     return list?.[Number(i)] ?? item.name;
   }

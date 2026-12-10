@@ -5,6 +5,7 @@
 import { BOWS, RANGED, STAFFS } from '../engine/ranged.ts';
 import type { Item } from '../engine/types.ts';
 import { fill } from './fill.ts';
+import { throwWord } from './throw-text.ts';
 
 /** Index for index with engine/ranged.ts BOWS. `shot`: what one shot is called. */
 export const BOW_WORDS: { name: string; shot: string }[] = [
@@ -85,6 +86,7 @@ export function rangedMessage(id: keyof typeof RANGED_MESSAGES, vars: { item?: s
 
 /** What one shot from this bow is called. */
 export function shotWord(item: Pick<Item, 'key'>): string {
+  if (item.key?.startsWith('thrown')) return throwWord(item);
   if (isStaff(item)) return (STAFF_WORDS[indexOf(item)] ?? STAFF_WORDS[0]).shot;
   return (BOW_WORDS[indexOf(item)] ?? BOW_WORDS[0]).shot;
 }

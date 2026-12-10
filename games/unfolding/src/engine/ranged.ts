@@ -56,6 +56,12 @@ export interface Shot {
   from: Item;
   /** Bet 018: each use spends one of the item's charges. */
   charged?: boolean;
+  /** Bet 021: thrown from a stack in the pack; each throw takes one from it. */
+  thrown?: boolean;
+  /** Bet 021: the thrown thing lands where it stops, to be picked up again. */
+  lands?: boolean;
+  /** Bet 021: it bursts where it stops, also hitting every foe this many tiles around. */
+  burst?: number;
 }
 
 /** The launcher def for a bow item. */

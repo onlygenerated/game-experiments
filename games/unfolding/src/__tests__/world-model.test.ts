@@ -1,3 +1,4 @@
+import { THROWING } from '../engine/throwing.ts';
 import { MAGIC, RANGED } from '../engine/ranged.ts';
 import { SCROLLS } from '../engine/scrolls.ts';
 import { describe, expect, it } from 'vitest';
@@ -105,6 +106,10 @@ describe('world variables (bet 008)', () => {
     const bowsWere = [RANGED.firstFloor, RANGED.perFloor, MAGIC.secondFloor] as const;
     RANGED.firstFloor = MAGIC.secondFloor = false;
     RANGED.perFloor = 0;
+    // Bet 021's throwing piles too.
+    const thrownWere = [THROWING.firstFloor, THROWING.perFloor] as const;
+    THROWING.firstFloor = false;
+    THROWING.perFloor = 0;
     try {
       for (const seed of [3, 8]) {
         const base = createWorld(seed, { almanac: 'layout:rooms' });
@@ -118,6 +123,7 @@ describe('world variables (bet 008)', () => {
       [special.chance, rare.chance] = was;
       SCROLLS.perFloor = scrollsWere;
       [RANGED.firstFloor, RANGED.perFloor, MAGIC.secondFloor] = bowsWere;
+      [THROWING.firstFloor, THROWING.perFloor] = thrownWere;
     }
   });
 

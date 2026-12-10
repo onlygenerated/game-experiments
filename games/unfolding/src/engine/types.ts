@@ -140,7 +140,7 @@ export interface Merchant {
   stock: Item[];
 }
 
-export type ItemKind = 'potion' | 'gold' | 'weapon' | 'armor' | 'food' | 'ammo' | 'scroll' | 'bow' | 'staff';
+export type ItemKind = 'potion' | 'gold' | 'weapon' | 'armor' | 'food' | 'ammo' | 'scroll' | 'bow' | 'staff' | 'thrown';
 
 /**
  * Items carry every property for every rule, active or not. Weight, element and

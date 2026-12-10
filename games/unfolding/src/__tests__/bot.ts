@@ -2,6 +2,7 @@ import { ENCHANTS } from '../engine/enchantments.ts';
 import { GATES } from '../engine/gates.ts';
 import { hasBuff } from '../engine/buffs.ts';
 import { bowShot } from '../engine/ranged.ts';
+import { throwShot } from '../engine/throwing.ts';
 import { DIRS, distanceMap, idx, passable } from '../engine/dungeon.ts';
 import type { Action, Game } from '../engine/game.ts';
 import type { Rng } from '../engine/rng.ts';
@@ -21,6 +22,9 @@ export function fightAction(g: Game, avoid?: Monster): Action | null {
   const adjacent = DIRS.find((d) => g.monsterAt(p.x + d.x, p.y + d.y));
   const means = g.means;
   if (means.reach === 'adjacent') {
+    // Bet 021: a fire flask for a boss or a bunch; a dart or javelin when it beats the bow.
+    const thrown = throwAction(g, avoid, !!adjacent);
+    if (thrown) return thrown;
     // Bet 017: with a bow, shoot what is coming; up close, swing unless the bow hits harder.
     const shot = g.shot;
     // Bet 018: a staff with no charges left is no help until one comes back.
@@ -43,6 +47,33 @@ export function fightAction(g: Game, avoid?: Monster): Action | null {
 }
 
 const cheb = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+
+/**
+ * Bet 021: when to throw. A fire flask at a boss, or where it would burn two or more foes; a dart
+ * or javelin at a foe still walking up when it hits harder than the bow (or there is no bow), or
+ * up close when it hits harder than the weapon.
+ */
+export function throwAction(g: Game, avoid: Monster | undefined, adjacent: boolean): Action | null {
+  const p = g.run.player;
+  const s = g.stats;
+  const bow = g.shot;
+  const bowDmg = bow && !(bow.charged && (bow.from.charges ?? 0) <= 0) ? bow.dmg / bow.cost : 0;
+  for (const it of p.inventory) {
+    if (it.kind !== 'thrown') continue;
+    const shot = throwShot(p, it);
+    const targets = g.targets(shot).filter((m) => m !== avoid);
+    if (!targets.length) continue;
+    if (shot.burst) {
+      const t = targets.find((m) => m.boss || g.run.monsters.filter((o) => cheb(o, m) <= shot.burst!).length >= 2);
+      if (t) return { type: 'throw', id: it.id, x: t.x, y: t.y };
+      continue;
+    }
+    const t = targets[0];
+    const close = cheb(t, p) <= 1;
+    if (close ? shot.dmg > s.attack / s.attackCost : !adjacent && shot.dmg > bowDmg) return { type: 'throw', id: it.id, x: t.x, y: t.y };
+  }
+  return null;
+}
 
 /** Bet 017: how good a bow is for this hero: shot damage per turn, plus a little for an enchantment. */
 export function bowScore(g: Game, it: Item | null | undefined): number {
@@ -401,6 +432,8 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
   const loot = run.items
     .filter((i) => {
       if (i.item.kind === 'gold' || i.item.kind === 'ammo') return true;
+      // Bet 021: darts and javelins it threw (or a stack it already carries) join the stack.
+      if (i.item.kind === 'thrown' && p.inventory.some((x) => x.kind === 'thrown' && x.key === i.item.key)) return true;
       if (p.inventory.length >= 10) return false;
       // Bet 017: a bow only if it beats the one carried (and the bow slot isn't cursed).
       if (isRanged(i.item)) return g.has('arms') && !p.bow?.curse && bowScore(g, i.item) > bowScore(g, p.bow) + 0.01;

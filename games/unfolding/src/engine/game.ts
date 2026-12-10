@@ -58,6 +58,8 @@ import { curseDoes, curseMessage, ENCHANT_NOTES, enchantMessage } from '../copy/
 import { applyEnchant, ENCHANTS, rollEnchant, stuck, WEAPON_CURSES } from './enchantments.ts';
 import { BOWS, bowShot, MAGIC, nextCharge, RANGED, rechargeStaffs, STAFFS, staffDef, type Shot } from './ranged.ts';
 import { magicMessage, rangedMessage, shotWord } from '../copy/ranged-text.ts';
+import { THROWING, THROWN, throwShot } from './throwing.ts';
+import { throwMessage, thrownName } from '../copy/throw-text.ts';
 import { BOSS_NAMES, bossMessage, questLine, questMessage, questTarget, flagMessage, FLOOR_TYPE_WORDS, potionMessage, RARE_WORDS, SPECIAL_WORDS, worldLines } from '../copy/world-text.ts';
 
 export type Action =
@@ -78,6 +80,8 @@ export type Action =
   | { type: 'levelup'; stat: 'str' | 'agi' | 'vit' }
   /** Aimed harm: at a tile, or (without one) at the nearest foe in reach. */
   | { type: 'fire'; x?: number; y?: number }
+  /** Bet 021: throw one from a stack in the pack, at a tile or (without one) the nearest foe in reach. */
+  | { type: 'throw'; id: number; x?: number; y?: number }
   /** Commerce, while trading with a merchant. */
   | { type: 'buy'; id: number }
   | { type: 'sell'; id: number }
@@ -506,6 +510,7 @@ export class Game implements RuleHost {
       if (depth === portalDepth(this.world)) this.placePortal();
       this.placeScrolls();
       this.placeBows();
+      this.placeThrown();
       if (this.testing) this.arrangeForTesting(true);
     }
     arrive();
@@ -641,6 +646,9 @@ export class Game implements RuleHost {
       case 'fire':
         cost = this.fire(a.x === undefined || a.y === undefined ? undefined : { x: a.x, y: a.y });
         break;
+      case 'throw':
+        cost = this.throwItem(a.id, a.x === undefined || a.y === undefined ? undefined : { x: a.x, y: a.y });
+        break;
       default:
         return false;
     }
@@ -708,7 +716,7 @@ export class Game implements RuleHost {
     }
     const left: string[] = [];
     for (const fi of this.itemsHere()) {
-      const counted = fi.item.kind === 'gold' || fi.item.kind === 'ammo';
+      const counted = fi.item.kind === 'gold' || fi.item.kind === 'ammo' || fi.item.kind === 'thrown';
       const auto = this.autoPickup === 'all' || (this.autoPickup === 'gold' && counted);
       if (auto && this.take(fi, true)) continue;
       const label = itemLabel(fi.item, this.ctx, this.lex);
@@ -805,6 +813,8 @@ export class Game implements RuleHost {
     const p = this.run.player;
     const item = p.inventory.find((i) => i.id === id);
     if (!item) return 0;
+    // Bet 021: using a throwing stack throws one at the nearest foe in reach.
+    if (item.kind === 'thrown') return this.throwItem(id);
     if (item.kind === 'scroll') {
       this.read(item);
     } else if (item.kind === 'potion' && item.potion) {
@@ -1312,6 +1322,31 @@ export class Game implements RuleHost {
     this.countSpawned([item]);
   }
 
+  /**
+   * Bet 021: a pile of darts lies on floor 1 of every world of variables, and a pile of darts,
+   * javelins or fire flasks on many deeper floors, on its own random stream.
+   */
+  private placeThrown() {
+    const run = this.run;
+    const f = run.floor;
+    if (!this.world.model || !this.has('arms') || f.heart) return;
+    const g = this.genCtx('thrown');
+    if (!(run.depth === 1 ? THROWING.firstFloor : g.rng.chance(THROWING.perFloor))) return;
+    const at = randomFloorTile(f, g.rng, (x, y) =>
+      (x === f.start.x && y === f.start.y) ||
+      (x === f.stairs.x && y === f.stairs.y) ||
+      (!!f.portal && x === f.portal.x && y === f.portal.y) ||
+      (!!f.special && inRect(f.special.room, x, y)) ||
+      run.items.some((fi) => fi.x === x && fi.y === y) ||
+      run.monsters.some((m) => m.x === x && m.y === y),
+    );
+    if (!at) return;
+    const item = makeItem('thrown', run.depth, g);
+    if (run.depth === 1) Object.assign(item, { key: 'thrown:0', atk: THROWN[0].dmg, range: THROWN[0].range, amount: THROWN[0].pile[1] });
+    run.items.push({ item, x: at.x, y: at.y });
+    this.countSpawned([item]);
+  }
+
   /** This world's words, with its scroll labels and potion looks for what the hero hasn't learned (I-09). */
   wordsFor(plain: boolean): Lexicon {
     const labels = scrollLabels(this.world.seed, SCROLL_LABELS);
@@ -1528,6 +1563,12 @@ export class Game implements RuleHost {
     } else if (fi.item.kind === 'ammo') {
       p.ammo = (p.ammo ?? 0) + (fi.item.amount ?? 0);
       this.log(this.lex.t('pickup.ammo', { n: fi.item.amount ?? 0 }), 'good');
+    } else if (fi.item.kind === 'thrown' && p.inventory.some((i) => i.kind === 'thrown' && i.key === fi.item.key)) {
+      // Bet 021: darts and javelins join the stack of their kind (no new pack slot).
+      const stack = p.inventory.find((i) => i.kind === 'thrown' && i.key === fi.item.key)!;
+      const n = fi.item.amount ?? 1;
+      stack.amount = (stack.amount ?? 0) + n;
+      this.log(throwMessage('back', { n, item: thrownName(fi.item) }), 'good');
     } else if (p.inventory.length >= INVENTORY_CAP) {
       if (!quietWhenFull) this.log(this.lex.t('pickup.full', { item: itemLabel(fi.item, this.ctx, this.lex) }), 'dim');
       return false;
@@ -1786,6 +1827,7 @@ export class Game implements RuleHost {
       : item.kind === 'ammo' ? C.ammoEach * (item.amount ?? 0)
       : item.kind === 'bow' ? RANGED.price[0] + RANGED.price[1] * (item.atk ?? 0)
       : item.kind === 'staff' ? MAGIC.price[0] + MAGIC.price[1] * (item.atk ?? 0)
+      : item.kind === 'thrown' ? (THROWING.price[0] + THROWING.price[1] * (item.atk ?? 0)) * (item.amount ?? 1)
       : 0;
     return Math.max(1, Math.round(base * (alt(this.ctx, 'commerce') ? C.discount : 1) * dial(this.ctx, 'commerce').prices));
   }
@@ -1985,9 +2027,8 @@ export class Game implements RuleHost {
    * Foes the player could harm right now with an aimed use of their means,
    * nearest first. Strike reaches only the adjacent.
    */
-  targets(): Monster[] {
+  targets(shot: Shot | null = this.shot): Monster[] {
     const { player: p, floor: f, monsters } = this.run;
-    const shot = this.shot;
     const reach = shot ? (shot.pierce ? 'pierce' : 'shot') : this.means.reach;
     const range = shot ? shot.range : this.stats.range;
     let out: Monster[];
@@ -2108,11 +2149,47 @@ export class Game implements RuleHost {
         break;
       }
     }
-    this.count('shots');
+    // Bet 021: a throw takes one from the stack; it stops where it hit, or at the end of its line.
+    const stop = flown[flown.length - 1] ?? { x: p.x, y: p.y };
+    if (shot.thrown) this.spendThrown(shot.from);
+    this.count(shot.thrown ? 'throws' : 'shots');
     this.events.push({ type: 'shot', path: flown });
-    if (!struck.length) this.log(rangedMessage('wide', { shot: word }), 'dim');
+    if (shot.burst) {
+      // A flask bursts where it stops: everything within `burst` tiles of there burns (never the hero).
+      this.log(throwMessage('burst', { shot: word }), 'info');
+      for (const m of this.run.monsters) if (!struck.includes(m) && cheb(m, stop) <= shot.burst) struck.push(m);
+    } else if (!struck.length) this.log(rangedMessage('wide', { shot: word }), 'dim');
     for (const m of struck) if (this.run.monsters.includes(m)) this.harm(m, shot);
+    if (shot.lands) this.landThrown(shot.from, stop);
     return shot.cost;
+  }
+
+  /** Bet 021: throw one from a stack in the pack. Returns turns spent (0 if nothing happened). */
+  private throwItem(id: number, at?: Pos): number {
+    const p = this.run.player;
+    const item = p.inventory.find((i) => i.id === id);
+    if (!item || item.kind !== 'thrown') return 0;
+    const shot = throwShot(p, item);
+    const goal = at ?? this.targets(shot)[0];
+    if (!goal) {
+      this.log(throwMessage('none'), 'dim');
+      return 0;
+    }
+    return this.shoot(shot, goal);
+  }
+
+  /** Bet 021: the throw's stack loses one; an empty stack leaves the pack. */
+  private spendThrown(stack: Item) {
+    const p = this.run.player;
+    stack.amount = (stack.amount ?? 1) - 1;
+    if (stack.amount <= 0) p.inventory = p.inventory.filter((i) => i !== stack);
+  }
+
+  /** Bet 021: a dart or javelin lands on the floor, joining any of its kind already there. */
+  private landThrown(stack: Item, at: Pos) {
+    const pile = this.run.items.find((fi) => fi.x === at.x && fi.y === at.y && fi.item.kind === 'thrown' && fi.item.key === stack.key);
+    if (pile) pile.item.amount = (pile.item.amount ?? 0) + 1;
+    else this.run.items.push({ item: { ...stack, id: this.run.nextId++, amount: 1 }, x: at.x, y: at.y });
   }
 
   private dropAmmo(at: Pos, n: number) {
@@ -2356,6 +2433,8 @@ export class Game implements RuleHost {
       for (let i = 0; i < BOWS.length; i++) items.push({ ...makeItem('bow', run.depth, g), key: `bow:${i}`, atk: BOWS[i].dmg, range: BOWS[i].range });
       // Bet 018: and one of each staff.
       for (let i = 0; i < STAFFS.length; i++) items.push({ ...makeItem('staff', run.depth, g), key: `staff:${i}`, atk: STAFFS[i].dmg, range: STAFFS[i].range, charges: STAFFS[i].charges, maxCharges: STAFFS[i].charges });
+      // Bet 021: and a stack of each throwing weapon.
+      for (let i = 0; i < THROWN.length; i++) items.push({ ...makeItem('thrown', run.depth, g), key: `thrown:${i}`, atk: THROWN[i].dmg, range: THROWN[i].range, amount: THROWN[i].pile[1] });
     }
     for (const item of items) {
       const at = pick(1, T.items);
