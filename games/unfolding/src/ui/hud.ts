@@ -10,6 +10,7 @@ import { READ_LABEL, SCROLL_WORDS, UNKNOWN_SCROLL_DOES } from '../copy/scrolls-t
 import { BUFF_WORDS, buffLeft } from '../copy/buff-text.ts';
 import { BUFF_IDS } from '../engine/buffs.ts';
 import { ICON } from './icons.ts';
+import { hungerChipHTML, hungerLevel } from './hunger.ts';
 import { itemLabel } from '../engine/content.ts';
 import type { TileInfo } from './describe.ts';
 import { aboutWorldHTML } from './world-view.ts';
@@ -153,7 +154,7 @@ export function sidebarHTML(game: Game, fresh: ReadonlySet<string>, note?: PackN
     : `<p class="muted small">${esc(L.t('hud.unhurt'))}</p>`;
   if (s.maxMana > 0) vitals += bar(L.t('hud.mana'), p.mana, s.maxMana, 'mana', undefined, L.roleGloss('mana'));
   if (game.has('hunger'))
-    vitals += bar(L.t('hud.satiety'), p.satiety, MAX_SATIETY, p.satiety < 100 ? 'food low' : 'food', L.t(p.satiety <= 0 ? 'hud.starving' : p.satiety < MAX_SATIETY / 2 ? 'hud.hungry' : 'hud.fed'), L.roleGloss('satiety'));
+    vitals += bar(L.t('hud.satiety'), p.satiety, MAX_SATIETY, `food ${hungerLevel(p.satiety)}`, `${Math.max(0, Math.floor(p.satiety))}/${MAX_SATIETY}`, L.roleGloss('satiety'));
   if (game.has('growth')) vitals += bar(L.t('hud.level', { n: p.level }), p.xp, xpNeeded(p.level, game.ctx), 'xp', L.t('hud.xp', { n: p.xp, max: xpNeeded(p.level, game.ctx) }), L.roleGloss('xp'));
   vitals += buffsHTML(p, 'sb');
   // Means of Harm is an old-style world's choice; a world with scales always strikes.
@@ -322,7 +323,7 @@ export function topbarHTML(game: Game, look: boolean): string {
     <span class="tb-depth">${esc(L.t('hud.depth', { n: run.depth }))}${floorNameHTML(game)}</span>${questChipHTML(game)}${game.testing ? '<span class="tb-testing" title="Testing mode is on (Options)">Testing</span>' : ''}
     ${game.has('peril') ? `<span data-cmd="stats" role="button" tabindex="0" class="tb-hp${run.player.hp <= game.stats.maxHp / 3 ? ' low' : ''}"><span class="tb-heart" aria-hidden="true"></span><span class="tb-hp-text">${esc(L.t('hud.hpOf', { n: Math.max(0, run.player.hp), max: game.stats.maxHp }))}</span><span class="tb-hp-bar" aria-hidden="true"><span style="width:${Math.max(0, Math.min(100, (run.player.hp / game.stats.maxHp) * 100)).toFixed(0)}%"></span></span></span>` : ''}
     ${game.stats.maxMana > 0 ? `<span data-cmd="stats" role="button" tabindex="0" class="tb-mana" title="${esc(L.t('hud.mana'))}" aria-label="${esc(L.t('hud.mana'))}">${esc(L.t('hud.mpOf'))} ${game.run.player.mana}/${game.stats.maxMana}</span>` : ''}
-    ${buffsHTML(run.player, 'tb')}
+    ${hungerChipHTML(game)}${buffsHTML(run.player, 'tb')}
     <span class="spacer"></span>
     <button data-cmd="look" class="ghost tb-look${look ? ' on' : ''}" aria-pressed="${look}">Look <kbd>;</kbd></button>
     ${game.world.model ? `<button data-cmd="codex" class="ghost tb-codex" aria-label="World"><span class="tb-long">World <kbd>C</kbd></span><span class="tb-short" aria-hidden="true">${ICON.world}</span></button>` : game.world.rules.length ? '<button data-cmd="codex" class="ghost tb-codex">Codex <kbd>C</kbd></button>' : ''}

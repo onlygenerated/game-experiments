@@ -205,3 +205,17 @@
 @media (max-width: 860px) {
   .topbar .tb-codex .ico { width: 18px; height: 18px; vertical-align: -4px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 }
+
+/* Hunger chip on narrow phones: icon and fill line only while fed (the number is in Stats,
+   one tap away); once hungry the number shows. The bar tightens a little to make room. */
+@media (max-width: 400px) {
+  .topbar .tb-food.fed .tb-food-n { display: none; }
+  .topbar .tb-food { padding: 1px 3px 3px; }
+  .topbar:has(.tb-food) { gap: 3px; padding-left: 8px; }
+  .topbar:has(.tb-food) button { padding-left: 6px; padding-right: 6px; }
+  /* The pill still says HP; the heart makes room for the bowl. */
+  .topbar:has(.tb-food) .tb-heart { display: none; }
+  .topbar:has(.tb-food) .tb-hp { padding: 2px 7px; }
+  /* Hungry and buffed at once: food wins the top bar; buffs stay in Stats. */
+  .topbar:has(.tb-food:not(.fed)) .tb-buffs { display: none; }
+}
