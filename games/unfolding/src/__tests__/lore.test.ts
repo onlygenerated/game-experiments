@@ -159,3 +159,28 @@ describe('the AI plays on what is known', () => {
     if (k.state === 'range') expect(b.density).toBe(Math.round((k.lo + k.hi) / 2));
   });
 });
+
+describe('the Scholar reads the signs', () => {
+  it('names the least-known scale on arrival, once per world', () => {
+    const g = Game.start(createWorld(31));
+    g.chooseCharacter('scholar');
+    g.refreshVision();
+    expect(Object.keys(g.world.lore ?? {})).toHaveLength(0); // not before the first move
+    g.run.turn = 1;
+    g.refreshVision();
+    const known = SCALE_IDS.filter((s) => isKnown(g.world.lore, s));
+    expect(known).toHaveLength(1);
+    expect(g.run.log.some((l) => /read the signs/.test(l.text))).toBe(true);
+    g.refreshVision();
+    expect(SCALE_IDS.filter((s) => isKnown(g.world.lore, s))).toHaveLength(1);
+    expect(g.run.player.readWorlds).toEqual([g.world.id]);
+  });
+
+  it('other characters read nothing on arrival', () => {
+    const g = Game.start(createWorld(31));
+    g.chooseCharacter('fighter');
+    g.run.turn = 1;
+    g.refreshVision();
+    expect(SCALE_IDS.filter((s) => isKnown(g.world.lore, s))).toHaveLength(0);
+  });
+});

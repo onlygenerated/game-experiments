@@ -48,7 +48,7 @@ export const CHARACTER_WORDS: Record<CharacterId, CharacterWords> = {
   },
   scholar: {
     name: 'Scholar',
-    blurb: `STR 2 · AGI 4 · VIT 4. Book-learned: potions heal ${times(S.potion)}, mana ${times(S.mana)}; frail in a crowd.`,
+    blurb: `STR 2 · AGI 4 · VIT 4. Book-learned: potions heal ${times(S.potion)}, mana ${times(S.mana)}, names ${S.reads} hidden scale of each world on arrival; frail in a crowd.`,
     scales: {
       potions: `potions heal ${times(S.potion)}`,
       toughness: 'STR 2: light blows against tough foes',

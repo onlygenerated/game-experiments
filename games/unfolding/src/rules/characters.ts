@@ -51,8 +51,11 @@ export const TRAIT = {
   lamplighter: { sight: 2, sneak: 0.5 },
   /** Appetite and turns-between-regen multipliers under Hunger; extra max HP lost to Arcana. */
   forager: { appetite: 0.5, regenEvery: 0.5, arcanaHp: 2 },
-  /** Mana multiplier and share of Arcana's max HP cost paid under Arcana; healing from potions, ×. */
-  scholar: { mana: 1.5, arcanaHpCost: 0.5, potion: 1.5 },
+  /**
+   * Mana multiplier and share of Arcana's max HP cost paid under Arcana; healing from potions, ×;
+   * bet 026: how many of a world's least-known scales they name on arriving in it (each world once).
+   */
+  scholar: { mana: 1.5, arcanaHpCost: 0.5, potion: 1.5, reads: 1 },
 };
 
 /**
