@@ -203,6 +203,12 @@ export function onTap(app: App, e: PointerEvent, canvas: HTMLCanvasElement) {
   const t = app.renderer.camera.tileAt(e.clientX - rect.left, e.clientY - rect.top, f.w, f.h);
   if (!t) return;
   if (app.look) {
+    // Aiming a throw: a tap on a foe in reach throws at it; anywhere else moves the cursor.
+    if (app.aimThrow !== null && app.aimTargets().some((m) => m.x === t.x && m.y === t.y)) {
+      app.setLook(t);
+      app.fireAtLook();
+      return;
+    }
     app.setLook(t);
     return;
   }
