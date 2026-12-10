@@ -300,3 +300,18 @@ describe('boss names in ranged and enchant lines', async () => {
     expect(enchantMessage('thorns', { foe: 'the Rat King', n: 2 })).toBe('Thorns: the Rat King takes 2 damage.');
   });
 });
+
+describe('attack notes', () => {
+  // Notes go mid-sentence ("You hit the rat for 6 — sneak attack."), so their own
+  // punctuation would double up with the line's full stop ("sneak attack!.").
+  it('never end in punctuation', () => {
+    const files = ['src/copy', 'src/copy/premises'].flatMap((d) => readdirSync(d).filter((f) => f.endsWith('.ts')).map((f) => `${d}/${f}`));
+    const bad = files.flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/'attack\.note\.\w+': '([^']*[!?.])'/g)].map((m) => `${f}: ${m[1]}`));
+    expect(bad).toEqual([]);
+  });
+  it('read cleanly in a hit line', () => {
+    const L = lexiconOf('old-stone');
+    const notes = L.t('attack.notes', { list: [L.t('attack.note.weak'), L.t('attack.note.sneak')].join(L.t('list.sep')) });
+    expect(L.t('attack.hit', { foe: 'rat', n: 6, notes })).not.toMatch(/[!?.]{2}|!,/);
+  });
+});
