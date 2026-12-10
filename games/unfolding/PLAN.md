@@ -2,7 +2,8 @@
 
 What we are trying now, and what comes next. One screen, kept current. How this works:
 [bets/README.md](bets/README.md). Settled questions and pivots: [DECISIONS.md](DECISIONS.md).
-The game as it plays today: [DESIGN.md](DESIGN.md).
+The game as it plays today: [DESIGN.md](DESIGN.md). Every system and number, as editable
+tables for offline planning: [handbook/INDEX.md](handbook/INDEX.md).
 
 **Mode: exploring.** The game isn't fun yet, so we try small playable bets on the core loop and
 keep what plays well. Big pivots are welcome.
