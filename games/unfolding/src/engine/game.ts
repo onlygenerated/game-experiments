@@ -39,7 +39,7 @@ import { computeVisible, lineOfSight } from './fov.ts';
 import { applyCharacter, type CharacterId, type StyleId } from '../rules/characters.ts';
 import { hashSeed, Rng } from './rng.ts';
 import { T_FLOOR, T_UP, type FloorItem, type MonsterKind, type Rect, type Schism, type SpaceId, type TimeId, type Grave, type Item, type Monster, type Player, type Pos, type RuleId, type RunState, type SpecialKind, type SpecialRoom, type Tone, type World, type FloorNote, type StoredFloor } from './types.ts';
-import { floorTypeAt, floorWeights, POTION_IDS, type FlagId, type GoalId, type PotionId, type ScaleId } from '../rules/world-model.ts';
+import { floorTypeAt, floorWeights, POTION_IDS, type FlagId, type GoalId, type PotionId } from '../rules/world-model.ts';
 import { heirName, openRulebook, rollHeart } from './world.ts';
 import { openToVisitors, portalDepth } from './portal.ts';
 import { giveBuff, tickBuffs } from './buffs.ts';
@@ -53,7 +53,7 @@ import { SPACE, SPACES, TIME, TIMES } from '../rules/axioms.ts';
 import { dial, isDialled, levelOf, rulebookRows, type Level } from '../rules/dials.ts';
 import { dialMessage, gauge } from '../copy/dials-text.ts';
 import { thirdPerson } from '../copy/voice.ts';
-import { learnFloor, learnLevel } from '../rules/lore.ts';
+import { learn, type LoreSignal } from '../rules/lore.ts';
 import { loreLearned } from '../copy/lore-text.ts';
 import { mapFloor, potionLooks, scrollIdOf, scrollLabels, SCROLL_IDS, SCROLLS, type ScrollId } from './scrolls.ts';
 import { SCROLL_LABELS, scrollMessage, unknownScrollName, withHiddenNames } from '../copy/scrolls-text.ts';
@@ -187,6 +187,9 @@ function typedPotionOf(item: { key?: string }): PotionId | null {
   const id = item.key.slice(7);
   return (POTION_IDS as readonly string[]).includes(id) ? (id as PotionId) : null;
 }
+
+/** Bet 026: which lore signal seeing an item of each kind gives, beyond 'item'. */
+const LORE_KIND: Partial<Record<Item['kind'], LoreSignal>> = { weapon: 'weapon', bow: 'weapon', staff: 'weapon', thrown: 'weapon', armor: 'armour', potion: 'potion', food: 'food' };
 
 export class Game implements RuleHost {
   world: World;
@@ -452,6 +455,7 @@ export class Game implements RuleHost {
     // I-25: a shop in sight goes in the floor log.
     const mc = floor.merchant;
     if (mc && !this.note().shop && this.visible.has(idx(floor, mc.pos.x, mc.pos.y))) this.note().shop = true;
+    this.noteSights();
     // Bet 011: a rare item is news the first time it comes into sight.
     for (const fi of this.run.items) {
       if (!fi.item.rare || fi.item.spotted || !this.visible.has(idx(floor, fi.x, fi.y))) continue;
@@ -520,8 +524,8 @@ export class Game implements RuleHost {
       run.items = items;
       this.countSpawned(items.map((fi) => fi.item));
       this.count('floorsEntered');
-      // Bet 026 slice 2: a new floor teaches the world's hidden scales.
-      if (depth >= 2 && this.world.model) this.learned(learnFloor((this.world.lore ??= {}), this.run.player.character));
+      // Bet 026: a new floor shows how steep and how dark this world is.
+      if (depth >= 2) this.teach('floor');
       this.placeSchism();
       if (this.has('commerce')) this.placeMerchant();
       if (this.flag('locked-stairs') && !run.floor.heart) this.placeKey();
@@ -1563,13 +1567,34 @@ export class Game implements RuleHost {
       p.hp += 2;
       run.pendingLevelUps += dial(this.ctx, 'growth').points;
       this.log(this.lex.t('levelup.reached', { n: p.level }), 'rule', true);
-      if (this.world.model) this.learned(learnLevel((this.world.lore ??= {})));
+      this.teach('level');
     }
   }
 
-  /** Bet 026 slice 2: say which hidden scales just became known. */
-  private learned(scales: ScaleId[]) {
-    for (const s of scales) this.log(loreLearned(s, this.world.model!.scales[s]), 'rule');
+  /** Bet 026: the hero ran into something that teaches the world's hidden scales; say which became known. */
+  private teach(signal: LoreSignal, times = 1) {
+    if (!this.world.model) return;
+    for (const s of learn((this.world.lore ??= {}), signal, this.run.player.character, times)) this.log(loreLearned(s, this.world.model.scales[s]), 'rule');
+  }
+
+  /** Bet 026: monsters and items in sight for the first time teach the world's scales. */
+  private noteSights() {
+    if (!this.world.model) return;
+    const { floor } = this.run;
+    for (const m of this.run.monsters) {
+      if (m.noted || !this.visible.has(idx(floor, m.x, m.y))) continue;
+      m.noted = true;
+      this.teach('monster');
+    }
+    for (const fi of this.run.items) {
+      const it = fi.item;
+      if (it.noted || it.kind === 'gold' || !this.visible.has(idx(floor, fi.x, fi.y))) continue;
+      it.noted = true;
+      this.teach('item');
+      const kind = LORE_KIND[it.kind];
+      if (kind) this.teach(kind);
+      if (it.enchant || it.curse) this.teach('enchanted');
+    }
   }
 
   private equip(id: number): number {
@@ -2844,6 +2869,7 @@ export class Game implements RuleHost {
     p.hp -= dmg;
     this.count('damageTaken', dmg);
     this.log(this.lex.t(ranged ? 'foe.shoots' : 'foe.hit', { foe: name, n: dmg }), 'bad');
+    this.teach('hurt');
     if (p.hp <= 0) return this.die(this.lex.t('cause.slain', { a: article(name), foe: name, n: this.run.depth }));
     // Bet 016: armour of Thorns hurts a foe that hits you up close.
     if (!ranged && p.armor?.enchant === 'thorns' && this.run.monsters.includes(m)) {
@@ -2869,6 +2895,7 @@ export class Game implements RuleHost {
     const p = run.player;
     run.monsters = run.monsters.filter((o) => o !== m);
     p.kills += 1;
+    this.teach('kill');
     if (m.hunter) {
       run.hunter = { hp: 0, maxHp: m.maxHp, dead: true };
       run.hunterClock = undefined;
@@ -2966,6 +2993,8 @@ export class Game implements RuleHost {
     const run = this.run;
     const p = run.player;
     run.turn += 1;
+    // Bet 026: hunger shows how fast this world drains you.
+    if (run.turn % B.lore.hungerEvery === 0 && this.has('hunger')) this.teach('hungry');
     if (p.haste && --p.haste === 0) {
       p.hasteSpent = false;
       this.log(potionMessage('speedEnds'), 'dim');

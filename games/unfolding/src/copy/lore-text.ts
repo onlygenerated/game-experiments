@@ -4,6 +4,7 @@
  */
 import { BALANCE } from '../engine/balance.ts';
 import { OUTLIER_HIGH, OUTLIER_LOW, type ScaleId } from '../rules/world-model.ts';
+import { teachersOf, type LoreSignal } from '../rules/lore.ts';
 import { fill } from './fill.ts';
 import { SCALE_WORDS } from './world-text.ts';
 
@@ -17,9 +18,11 @@ export const LORE_WORDS = {
   /** A range: "40–85". */
   range: '{lo}–{hi}',
   /** Under the list. */
-  how: `Each scale narrows as heroes reach new floors (from floor 2), and is known after ${L.need} steps. A character learns the scales they care about ${L.floor + L.own}x as fast. Every level gained counts as a step for every scale.`,
+  how: `Each scale narrows as heroes run into what shows it, and is known once the bar closes. A character learns the scales they care about ${L.own}x as fast. Every level gained teaches every scale.`,
+  /** Before the list of what teaches a scale: "Learned from monsters seen, blows taken". */
+  from: 'Learned from {list}',
   /** Nothing learned yet. */
-  none: 'Nothing yet. Send a hero below floor 1.',
+  none: 'Nothing yet. Send a hero in.',
   /** Log line when a scale becomes known. */
   learned: "This world's {scale} is known now: {value} ({word}).",
   /** The word for a known value between 25 and 75. */
@@ -38,4 +41,25 @@ export function loreRange(lo: number, hi: number): string {
 
 export function loreLearned(scale: ScaleId, value: number): string {
   return fill(LORE_WORDS.learned, { scale: SCALE_WORDS[scale].name, value, word: loreWord(scale, value) });
+}
+
+/** What each thing a hero runs into is called in "Learned from ...". */
+export const LORE_SIGNAL_WORDS: Record<LoreSignal, string> = {
+  floor: 'new floors',
+  monster: 'monsters seen',
+  hurt: 'blows taken',
+  kill: 'kills',
+  item: 'items seen',
+  weapon: 'weapons seen',
+  armour: 'armour seen',
+  potion: 'potions seen',
+  food: 'food seen',
+  enchanted: 'enchanted gear seen',
+  hungry: 'hunger',
+  level: 'levels gained',
+};
+
+/** "Learned from monsters seen, blows taken" for one scale. */
+export function loreFrom(scale: ScaleId): string {
+  return fill(LORE_WORDS.from, { list: teachersOf(scale).map((k) => LORE_SIGNAL_WORDS[k]).join(', ') });
 }
