@@ -60,7 +60,7 @@ The effect itself never doubles.
 - **AI:** drinks Might or Stoneskin for two foes (not three) when it completes a pair; drinks
   Regeneration below 70% HP (not 50%) when it completes one; values a weapon, bow or armour that
   completes a pair with its character or a buff potion it carries at +1 attack or defence.
-- **UI (PR TBD):** a gold "✦ Bloodlust" chip per pair on, under the buff chips in Stats and on
+- **UI (PR 119):** a gold "✦ Bloodlust" chip per pair on, under the buff chips in Stats and on
   Home's live cards (`synergyLine(id)` as hover text). Pack and Equipped rows show "✦ Pairs with
   Might: Bloodlust" for an enchanted item or a known buff potion, lit when the other part is
   active now; pairs that need another character stay hidden. Words in `copy/synergy-text.ts`
