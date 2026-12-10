@@ -5,7 +5,7 @@ import { idx, randomFloorTile } from './dungeon.ts';
 import type { Rng } from './rng.ts';
 import { dial, levelOf, scaleCount } from '../rules/dials.ts';
 import { foeWeight, itemFactor, pickElement } from './almanac.ts';
-import { potionWeights } from '../rules/world-model.ts';
+import { magicOdds, potionWeights } from '../rules/world-model.ts';
 import { SCROLL_IDS, SCROLLS, type ScrollId } from './scrolls.ts';
 import { enchantedName } from '../copy/scrolls-text.ts';
 import { rollEnchant } from './enchantments.ts';
@@ -118,7 +118,7 @@ export function makeItem(kind: ItemKind, depth: number, g: GenCtx): Item {
       const i = pickBow(depth, (w) => rng.weighted(w));
       const def = BOWS[i];
       const item: Item = { ...base, key: `bow:${i}`, name: 'bow', atk: def.dmg, range: def.range };
-      if (g.ctx.model) rollEnchant(item, depth, rng.state, false, g.noSlay);
+      if (g.ctx.model) rollEnchant(item, depth, rng.state, false, g.noSlay, magicOdds(g.ctx.model));
       return item;
     }
     case 'staff': {
@@ -152,7 +152,7 @@ export function makeItem(kind: ItemKind, depth: number, g: GenCtx): Item {
       // Bet 011: in a world of variables, now and then a piece is rare (an extra draw only there, and only while the chance is above 0).
       if (g.ctx.model && B.rare.chance > 0 && rng.chance(B.rare.chance)) makeRare(item, g.noSlay);
       // Bet 016: in a world of variables, some gear carries an enchantment (Masterwork always). Own stream.
-      if (g.ctx.model) rollEnchant(item, depth, rng.state, false, g.noSlay);
+      if (g.ctx.model) rollEnchant(item, depth, rng.state, false, g.noSlay, magicOdds(g.ctx.model));
       return item;
     }
   }

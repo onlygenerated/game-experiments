@@ -81,15 +81,15 @@ export function enchantOf(item: Item | null | undefined): EnchantId | undefined 
  * Maybe give a freshly made weapon or armour an enchantment. Its own stream: seeded from the
  * item id and the generator's state (read, never advanced), so no other roll moves.
  */
-export function rollEnchant(item: Item, depth: number, stream: number, force = false, noSlay?: MonsterKind): Item {
+export function rollEnchant(item: Item, depth: number, stream: number, force = false, noSlay?: MonsterKind, odds = { enchant: 1, curse: 1 }): Item {
   if (item.enchant || item.curse || (item.kind !== 'weapon' && item.kind !== 'armor' && item.kind !== 'bow')) return item;
   const rng = new Rng(hashSeed('enchant', stream, item.id));
   // Bet 017: a bow takes weapon enchantments and curses.
   const weapon = item.kind !== 'armor';
   if (!force && depth < ENCHANTS.fromDepth) return item;
-  if (force || rng.chance(ENCHANTS.chance)) return applyEnchant(item, weapon ? rng.pick(WEAPON_ENCHANTS) : rng.pick(ARMOUR_ENCHANTS), rng, noSlay);
+  if (force || rng.chance(ENCHANTS.chance * odds.enchant)) return applyEnchant(item, weapon ? rng.pick(WEAPON_ENCHANTS) : rng.pick(ARMOUR_ENCHANTS), rng, noSlay);
   // A plain-looking piece may be cursed instead; Masterwork never is.
-  if (!item.rare && rng.chance(ENCHANTS.curseChance)) item.curse = weapon ? rng.pick(WEAPON_CURSES) : rng.pick(ARMOUR_CURSES);
+  if (!item.rare && rng.chance(ENCHANTS.curseChance * odds.curse)) item.curse = weapon ? rng.pick(WEAPON_CURSES) : rng.pick(ARMOUR_CURSES);
   return item;
 }
 

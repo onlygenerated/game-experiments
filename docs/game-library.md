@@ -104,7 +104,7 @@ games differ in what they ask of you.
 **How it works:** Kill monsters across four (later five) acts for randomly rolled gear.
 **Defining:** Item quality tiers (Normal, Superior, Magic, Rare, Unique, Set) shown by the
 name's colour, so a good drop reads at a glance.
-**Cited in:** U bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (rare items); I-18, bet [016](../games/unfolding/bets/016-enchantments.md) (affixes).; bet [020](../games/unfolding/bets/020-temporary-buffs.md) (shrines with timed bonuses)
+**Cited in:** U bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (rare items); I-18, bet [016](../games/unfolding/bets/016-enchantments.md) (affixes).; bet [020](../games/unfolding/bets/020-temporary-buffs.md) (shrines with timed bonuses); bet [016](../games/unfolding/bets/016-enchantments.md) slice 3 (Magic Find: how often items are magic)
 
 ### Dicey Dungeons
 **Genres:** roguelike deckbuilder, dice.
@@ -247,7 +247,7 @@ burns, melts and flows.
 tree and socketed skill gems.
 **Defining:** Maps roll modifiers that each change one thing about the area (burning ground,
 extra monster damage) and add loot in return.
-**Cited in:** U bet [008](../games/unfolding/bets/008-world-variables.md) (map modifiers).
+**Cited in:** U bet [008](../games/unfolding/bets/008-world-variables.md) (map modifiers).; bet [016](../games/unfolding/bets/016-enchantments.md) slice 3 (map modifiers raise item rarity)
 
 ### Persona 3
 **Genres:** JRPG, social sim.
