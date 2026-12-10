@@ -557,7 +557,55 @@ be best suited to make use of their sought-after object or skill."
   decision rather than a chore: soft gates where the right key could open several worlds but
   only reaches a few. Could vary by character (I-16) or be raised by unlocks (I-20).
 
-## I-25 Clear hunger status
+## I-25 Floor log: study what a world has shown
+*Added 2026-12-10.* Phil: "When inspecting worlds in the overview list, provide a way to study all
+the discovered features of that world. For example: 1: cavern. store / 2: cavern. lair, boss /
+3: maze. store, larder, boss / 4: cavern. lair, portal."
+- **Idea:** the world page (and About this world) lists every floor reached so far, one line each:
+  its floor type, then what was found there (shop, special rooms, boss, portal, gate). Floors not
+  yet reached don't appear.
+- **Prior art:**
+  - NetHack — the dungeon overview (Ctrl-O, `#overview`) lists each visited level with what you
+    saw there: shops, altars, fountains, thrones, portals ([wiki](https://nethackwiki.com/wiki/Dungeon_overview)).
+  - Dungeon Crawl Stone Soup — its overview (Ctrl-O) lists branches and levels with shops,
+    altars and portals found on each.
+- **Streams:** UI (world page section), small mechanics (record features per floor as they're
+  seen; `run.visited` already keeps each floor).
+- **Fits:** small, and a natural home for the facts I-26 reveals. Should respect what's been
+  seen, not what exists: a boss you never saw doesn't show.
+
+## I-26 World variables start unknown
+*Added 2026-12-10.* Phil: "Most of the world variables should be unknown but as the user or AI
+explores the dungeon, the variables become closer to known. Maybe certain character types can
+identify world variables immediately or more quickly, or it is earned as an ability."
+- **Idea:** a new world shows its descriptors (Setting, Ruling family, Layout, Goal) but most
+  scales as "?". Play narrows each one (a range that tightens as you see more foes, items, food),
+  some characters read certain scales at once, and an ability or item can name them outright.
+- **Earlier work:** Phil's 2026-12-08 idea of hidden rules learned in play, proposal page
+  "discoverable world rules" (https://claude.ai/artifact/QvXNhLeCJcoNh4jFp9Nddr): states Unknown →
+  Present → Observed range → Identified; each character senses its own likes and dislikes; the AI
+  plays on what the hero knows. Written for the old 13 rules, so it needs redoing for the 13 scales.
+  Bet 008 showed every scale "for this first test. Hiding and discovering them comes later."
+- **What's on the cards today:** About this world and the world page show descriptors, outlier
+  scales (including Magic, for enchantments and curses), the quest line and gate lines ("Floors
+  7–9: much harder. A ... weapon helps (not found here)"). Questions to settle: whether the quest
+  and gate lines stay known from the start (a player would want them to choose a hero), and
+  whether Magic is one of the hidden scales. Fit badges need care: today they read scales, so a
+  hidden scale would make a badge leak it, unless the badge uses only what the hero senses.
+- **Prior art:**
+  - Path of Exile — unidentified maps hide their modifiers until identified (or the player runs
+    them blind for a bonus) ([wiki](https://www.poewiki.net/wiki/Map)).
+  - Spelunky — "level feelings": a line on arrival hints at a hidden feature of the level.
+  - Darkest Dungeon — scouting reveals rooms and corridors ahead; some heroes' camping skills and
+    trinkets raise the chance ([wiki](https://darkestdungeon.wiki.gg/wiki/Camping_skills)).
+  - NetHack — potions and scrolls are learned by use or identify (already behind I-09 and the
+    Scroll of Identify).
+- **Streams:** mechanics (per-world knowledge state, how play narrows it, character senses, AI on
+  known values), UI (?, ranges and reveals on cards and pages).
+- **Fits:** extends identification (I-09, built for potions and scrolls) from items to the world.
+  Feeds I-25. Interacts with race and class (I-16) and world unlocks (I-20) as sources of "senses".
+
+## I-30 Clear hunger status
 *Added 2026-12-10; built (UI) the same day.* Phil: "we need to make hunger status more clear.
 should be some indicator while playing what your satiety is, and need a warning when it gets low
 and then near starving."

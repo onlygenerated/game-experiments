@@ -30,7 +30,7 @@ hit on mobile.
 enchant scrolls and found items.
 **Defining:** Clean, readable design; terrain and gas that interact; floors that mix rooms,
 caves and lakes.
-**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03; I-08, I-09; bet [010](../games/unfolding/bets/010-bosses.md) (horde leaders); bet [014](../games/unfolding/bets/014-world-quests.md) (fetch the Amulet and return); I-18, bet [016](../games/unfolding/bets/016-enchantments.md) (runics, malevolent runics); bet [015](../games/unfolding/bets/015-scrolls.md) (Scroll of Enchanting); I-23, bet [018](../games/unfolding/bets/018-ranged-magic.md) (staffs recharge on their own, wands do not).; bet [021](../games/unfolding/bets/021-throwing.md) (darts and javelins; incineration potions thrown to burst); bet [015](../games/unfolding/bets/015-scrolls.md) slice 4 (scroll of identify); bet [017](../games/unfolding/bets/017-ranged-weapons.md) slice 2 (centaurs shoot and keep their distance); I-25 (hunger status on screen)
+**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03; I-08, I-09; bet [010](../games/unfolding/bets/010-bosses.md) (horde leaders); bet [014](../games/unfolding/bets/014-world-quests.md) (fetch the Amulet and return); I-18, bet [016](../games/unfolding/bets/016-enchantments.md) (runics, malevolent runics); bet [015](../games/unfolding/bets/015-scrolls.md) (Scroll of Enchanting); I-23, bet [018](../games/unfolding/bets/018-ranged-magic.md) (staffs recharge on their own, wands do not).; bet [021](../games/unfolding/bets/021-throwing.md) (darts and javelins; incineration potions thrown to burst); bet [015](../games/unfolding/bets/015-scrolls.md) slice 4 (scroll of identify); bet [017](../games/unfolding/bets/017-ranged-weapons.md) slice 2 (centaurs shoot and keep their distance); I-30 (hunger status on screen)
 
 ### Cataclysm: Dark Days Ahead
 **Genres:** survival roguelike, open world.
@@ -82,7 +82,7 @@ across worlds.
 **How it works:** Keep a roster of heroes, send parties of four on expeditions into regions,
 manage their stress and quirks back in town.
 **Defining:** Stress as a second health bar; quirks tied to regions; heroes as expendable.
-**Cited in:** U bets [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), [005](../games/unfolding/bets/005-two-worlds-and-a-portal.md), [006](../games/unfolding/bets/006-many-worlds-at-once.md) (embark: confirm the party first).; bet [012](../games/unfolding/bets/012-home-screen.md) (roster rows open a full sheet: compact world rows plus a world page); I-20 (bench roster).
+**Cited in:** U bets [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), [005](../games/unfolding/bets/005-two-worlds-and-a-portal.md), [006](../games/unfolding/bets/006-many-worlds-at-once.md) (embark: confirm the party first).; bet [012](../games/unfolding/bets/012-home-screen.md) (roster rows open a full sheet: compact world rows plus a world page); I-20 (bench roster); I-26 (scouting).
 
 ### Dead Cells
 **Genres:** roguelite, action platformer ("roguevania").
@@ -147,7 +147,7 @@ controlling follow their tactics.
 win by bringing back the Orb of Zot. Free and open source; playable in a browser.
 **Defining:** Species/background aptitudes; branches with their own layouts (caves, a maze);
 gods with followers; a WebTiles lobby where anyone can watch live games.
-**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), I-01, I-02, I-03, I-05, I-06 (`explore_stop`); bet [006](../games/unfolding/bets/006-many-worlds-at-once.md), bet [007](../games/unfolding/bets/007-alerts.md) (explore_stop); bet [008](../games/unfolding/bets/008-world-variables.md) (themed branches); I-07 (weighted layout builders); bet [009](../games/unfolding/bets/009-floor-types.md); I-08 (throwing); bet [010](../games/unfolding/bets/010-bosses.md) (uniques).; bet [013](../games/unfolding/bets/013-highlights-speed.md) (auto-explore stops when a monster comes into view); bet [014](../games/unfolding/bets/014-world-quests.md) (runes and the Orb); I-16 (species sets the body, background the skills and gear); I-22, bet [017](../games/unfolding/bets/017-ranged-weapons.md) (launchers and quiver; shared targeting); I-23, bet [018](../games/unfolding/bets/018-ranged-magic.md) (spells share targeting).; bet [020](../games/unfolding/bets/020-temporary-buffs.md) (potions of Might and Haste); bet [021](../games/unfolding/bets/021-throwing.md) (throwing: darts, javelins, boomerangs, one targeting screen); I-25 (hunger status on screen)
+**Cited in:** U bet [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), I-01, I-02, I-03, I-05, I-06 (`explore_stop`); bet [006](../games/unfolding/bets/006-many-worlds-at-once.md), bet [007](../games/unfolding/bets/007-alerts.md) (explore_stop); bet [008](../games/unfolding/bets/008-world-variables.md) (themed branches); I-07 (weighted layout builders); bet [009](../games/unfolding/bets/009-floor-types.md); I-08 (throwing); bet [010](../games/unfolding/bets/010-bosses.md) (uniques).; bet [013](../games/unfolding/bets/013-highlights-speed.md) (auto-explore stops when a monster comes into view); bet [014](../games/unfolding/bets/014-world-quests.md) (runes and the Orb); I-16 (species sets the body, background the skills and gear); I-22, bet [017](../games/unfolding/bets/017-ranged-weapons.md) (launchers and quiver; shared targeting); I-23, bet [018](../games/unfolding/bets/018-ranged-magic.md) (spells share targeting).; bet [020](../games/unfolding/bets/020-temporary-buffs.md) (potions of Might and Haste); bet [021](../games/unfolding/bets/021-throwing.md) (throwing: darts, javelins, boomerangs, one targeting screen); I-25 (dungeon overview).; I-30 (hunger status on screen)
 
 ### Dungeons & Dragons (5th edition, 2024 rules)
 **Genres:** tabletop RPG.
@@ -239,7 +239,7 @@ another monster) makes a hard fight much easier.
 interacts with everything.
 **Defining:** Enormous depth of interactions; the player's knowledge is the progression; its
 deepest region, Gehennom, is mostly mazes.
-**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03; bet [008](../games/unfolding/bets/008-world-variables.md) (potion types); bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (special rooms, treasure zoo); I-09; bet [010](../games/unfolding/bets/010-bosses.md) (Medusa guards the way down); bet [014](../games/unfolding/bets/014-world-quests.md) (the Amulet as the goal); I-19, bet [015](../games/unfolding/bets/015-scrolls.md) (scrolls); I-22, bet [017](../games/unfolding/bets/017-ranged-weapons.md) (launchers, quiver); I-23, bet [018](../games/unfolding/bets/018-ranged-magic.md) (wands); bet [016](../games/unfolding/bets/016-enchantments.md) (cursed gear that won't come off); bet [021](../games/unfolding/bets/021-throwing.md) (throw daggers in a stack; thrown potions shatter); bet [015](../games/unfolding/bets/015-scrolls.md) slice 4 (scroll of identify); bet [017](../games/unfolding/bets/017-ranged-weapons.md) slice 2 (monsters fire arrows when lined up); I-25 (hunger status on screen)
+**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03; bet [008](../games/unfolding/bets/008-world-variables.md) (potion types); bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (special rooms, treasure zoo); I-09; bet [010](../games/unfolding/bets/010-bosses.md) (Medusa guards the way down); bet [014](../games/unfolding/bets/014-world-quests.md) (the Amulet as the goal); I-19, bet [015](../games/unfolding/bets/015-scrolls.md) (scrolls); I-22, bet [017](../games/unfolding/bets/017-ranged-weapons.md) (launchers, quiver); I-23, bet [018](../games/unfolding/bets/018-ranged-magic.md) (wands); bet [016](../games/unfolding/bets/016-enchantments.md) (cursed gear that won't come off); bet [021](../games/unfolding/bets/021-throwing.md) (throw daggers in a stack; thrown potions shatter); bet [015](../games/unfolding/bets/015-scrolls.md) slice 4 (scroll of identify); bet [017](../games/unfolding/bets/017-ranged-weapons.md) slice 2 (monsters fire arrows when lined up); I-25 (dungeon overview).; I-30 (hunger status on screen)
 
 ### Noita
 **Genres:** roguelite, action, falling-sand physics.
@@ -254,7 +254,7 @@ burns, melts and flows.
 tree and socketed skill gems.
 **Defining:** Maps roll modifiers that each change one thing about the area (burning ground,
 extra monster damage) and add loot in return.
-**Cited in:** U bet [008](../games/unfolding/bets/008-world-variables.md) (map modifiers).; bet [016](../games/unfolding/bets/016-enchantments.md) slice 3 (map modifiers raise item rarity)
+**Cited in:** U bet [008](../games/unfolding/bets/008-world-variables.md) (map modifiers).; bet [016](../games/unfolding/bets/016-enchantments.md) slice 3 (map modifiers raise item rarity); I-26 (unidentified maps).
 
 ### Persona 3
 **Genres:** JRPG, social sim.
@@ -295,7 +295,7 @@ genetic traits; gold buys permanent upgrades.
 **Genres:** classic roguelike, mobile.
 **How it works:** A 26-floor dive in five regions, built for phones; free and open source.
 **Defining:** Phone scale and small-screen UI; quick start; tap to move, long-press to inspect.
-**Cited in:** [phil-taste](reference/phil-taste.md), [roguelike-design](reference/roguelike-design.md), U DECISIONS (UI line), I-03; bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (special rooms); I-10 (quest-givers); bet [010](../games/unfolding/bets/010-bosses.md) (boss floors).; bet [012](../games/unfolding/bets/012-home-screen.md) (pick a hero, then one tap in: four-tap Create); I-18, bet [016](../games/unfolding/bets/016-enchantments.md) (enchantments, glyphs, curses); I-19, bet [015](../games/unfolding/bets/015-scrolls.md) (scrolls); I-22, bet [017](../games/unfolding/bets/017-ranged-weapons.md) (Spirit Bow: endless ammo, grows with level); I-23, bet [018](../games/unfolding/bets/018-ranged-magic.md) (wands recharge, Mage's staff).; bet [021](../games/unfolding/bets/021-throwing.md) (thrown weapon sets that land to be picked up; bombs); bet [015](../games/unfolding/bets/015-scrolls.md) slice 4 (scroll of identify); bet [017](../games/unfolding/bets/017-ranged-weapons.md) slice 2 (gnoll tricksters throw darts); I-25 (hunger status on screen)
+**Cited in:** [phil-taste](reference/phil-taste.md), [roguelike-design](reference/roguelike-design.md), U DECISIONS (UI line), I-03; bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (special rooms); I-10 (quest-givers); bet [010](../games/unfolding/bets/010-bosses.md) (boss floors).; bet [012](../games/unfolding/bets/012-home-screen.md) (pick a hero, then one tap in: four-tap Create); I-18, bet [016](../games/unfolding/bets/016-enchantments.md) (enchantments, glyphs, curses); I-19, bet [015](../games/unfolding/bets/015-scrolls.md) (scrolls); I-22, bet [017](../games/unfolding/bets/017-ranged-weapons.md) (Spirit Bow: endless ammo, grows with level); I-23, bet [018](../games/unfolding/bets/018-ranged-magic.md) (wands recharge, Mage's staff).; bet [021](../games/unfolding/bets/021-throwing.md) (thrown weapon sets that land to be picked up; bombs); bet [015](../games/unfolding/bets/015-scrolls.md) slice 4 (scroll of identify); bet [017](../games/unfolding/bets/017-ranged-weapons.md) slice 2 (gnoll tricksters throw darts); I-30 (hunger status on screen)
 
 ### Slay the Spire
 **Genres:** roguelike deckbuilder.
@@ -315,7 +315,7 @@ decide.
 **Genres:** roguelike, platformer.
 **How it works:** Short runs through levels assembled from hand-made room templates.
 **Defining:** Constrained generation; systemic interactions; mastery as progression.
-**Cited in:** [roguelike-design](reference/roguelike-design.md); bet [008](../games/unfolding/bets/008-world-variables.md) (level feelings); I-07; bet [009](../games/unfolding/bets/009-floor-types.md); I-14 (daily challenge).
+**Cited in:** [roguelike-design](reference/roguelike-design.md); bet [008](../games/unfolding/bets/008-world-variables.md) (level feelings); I-07; bet [009](../games/unfolding/bets/009-floor-types.md); I-14 (daily challenge); I-26 (level feelings).
 
 ### Super Metroid
 **Genres:** action-adventure, Metroidvania.
