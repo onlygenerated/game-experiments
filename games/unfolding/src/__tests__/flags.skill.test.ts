@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { Game } from '../engine/game.ts';
 import { makeItem } from '../engine/content.ts';
-import { CHARACTER_FLAG, canUse, FLAGGED, FLAGS_FOR } from '../engine/flags.ts';
+import { CHARACTER_FLAG, canUse, FLAGGED, FLAGS_FOR, WARD, wardOf, wardOn } from '../engine/flags.ts';
+import { gateOf } from '../engine/gates.ts';
+import { gateLine } from '../copy/gate-text.ts';
+import { FLAG_WORDS } from '../copy/flag-text.ts';
 import { createWorld } from '../engine/world.ts';
 import { CHARACTER_IDS } from '../rules/characters.ts';
 import { itemLabel } from '../engine/content.ts';
@@ -57,5 +60,44 @@ describe('skill flags (bet 027 slice 2)', () => {
     expect(itemLabel(staff, g.ctx, g.lex)).toMatch(/\bRune /);
     const sword: Item = { ...makeItem('weapon', 3, g.genCtx('s2')), needs: 'heavy' };
     expect(itemLabel(sword, g.ctx, g.lex)).toMatch(/\bGreat /);
+  });
+});
+
+describe('boss wards (bet 027 slice 3)', () => {
+  it('a world picks its ward from its seed; only the matching flag ignores it', () => {
+    expect(wardOf(5)).toBe(wardOf(5));
+    expect(new Set(Array.from({ length: 40 }, (_, i) => wardOf(i))).size).toBe(4);
+    const boss = { ward: 'heavy' as const };
+    expect(wardOn(boss, { character: 'fighter' })).toEqual({ dmgMult: 1, def: 0, venom: 0, regen: 0 });
+    expect(wardOn(boss, { character: 'scholar' }).dmgMult).toBe(WARD.hideMult);
+    expect(wardOn({ ward: 'locks' }, { character: 'fighter' }).def).toBe(WARD.boundDef);
+    expect(wardOn({ ward: 'wild' }, { character: 'fighter' }).venom).toBe(WARD.venom);
+    expect(wardOn({ ward: 'runes' }, { character: 'fighter' }).regen).toBe(WARD.runeRegen);
+    expect(wardOn({}, { character: 'fighter' }).dmgMult).toBe(1);
+  });
+
+  it('the world card names the ward with the hard step', () => {
+    for (let seed = 1; seed < 60; seed++) {
+      const w = createWorld(seed);
+      const gate = gateOf(w);
+      if (!gate) continue;
+      expect(gate.ward).toBe(wardOf(w.seed));
+      expect(gateLine(gate)).toContain(FLAG_WORDS[gate.ward].name);
+      return;
+    }
+    throw new Error('no world with a hard step');
+  });
+
+  it('a rune ward mends its boss each turn, unless the hero has Runes', () => {
+    for (const [character, mends] of [['fighter', true], ['scholar', false]] as const) {
+      const g = Game.start(createWorld(34), true);
+      g.chooseCharacter(character);
+      const m = g.run.monsters[0];
+      m.ward = 'runes';
+      m.hp = 1;
+      m.x = m.y = -99; // out of the way: no fight, no moving next to the hero
+      g.act({ type: 'wait' });
+      expect(m.hp > 1).toBe(mends);
+    }
   });
 });

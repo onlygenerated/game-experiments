@@ -38,8 +38,8 @@ import type { RuleHost } from '../rules/modules.ts';
 import { computeVisible, lineOfSight } from './fov.ts';
 import { applyCharacter, TRAIT, type CharacterId, type StyleId } from '../rules/characters.ts';
 import type { RaceId } from '../rules/races.ts';
-import { canUse } from './flags.ts';
-import { skillMessage } from '../copy/flag-text.ts';
+import { canUse, flagsOf, wardOf, wardOn } from './flags.ts';
+import { skillMessage, wardMessage } from '../copy/flag-text.ts';
 import { hashSeed, Rng } from './rng.ts';
 import { T_FLOOR, T_UP, type FloorItem, type MonsterKind, type Rect, type Schism, type SpaceId, type TimeId, type Grave, type Item, type Monster, type Player, type Pos, type RuleId, type RunState, type SpecialKind, type SpecialRoom, type Tone, type World, type FloorNote, type StoredFloor } from './types.ts';
 import { floorTypeAt, floorWeights, POTION_IDS, type FlagId, type GoalId, type PotionId } from '../rules/world-model.ts';
@@ -437,6 +437,11 @@ export class Game implements RuleHost {
         const p = this.run.player;
         const have = [p.weapon, p.bow, ...p.inventory].some((i) => this.eases(i));
         this.log(gateMessage(have ? 'bossHave' : 'boss', { boss: name, family: m.kind }), 'rule', true);
+        // Bet 027 slice 3: and what its ward does, or that this hero's skill breaks it.
+        if (m.ward) {
+          this.note().ward = m.ward;
+          this.log(wardMessage(m.ward, flagsOf(p).includes(m.ward), name), 'rule', true);
+        }
       }
     }
     // Bet 014: the relic, the first time it comes into sight.
@@ -1181,6 +1186,8 @@ export class Game implements RuleHost {
     // Bet 019: the hard step's boss is tougher still (a Warden keeps its own numbers).
     const hard = !W && this.gate()?.to === run.depth;
     if (hard) m.gatekeeper = true;
+    // Bet 027 slice 3: and warded; only the matching skill flag ignores it.
+    if (hard) m.ward = wardOf(this.world.seed);
     m.maxHp = m.hp = m.maxHp * (W ? W.hp : hard ? GATES.boss.hp : Bo.hp);
     m.atk += W ? W.atk : hard ? GATES.boss.atk : Bo.atk;
     m.xp *= W ? W.xp : Bo.xp;
@@ -2792,7 +2799,10 @@ export class Game implements RuleHost {
       dmg = Math.ceil(dmg * SYNERGY.shatter);
       notes.push(SYNERGY_NOTES.shatter);
     }
-    dmg = Math.max(1, dmg - m.def);
+    // Bet 027 slice 3: a ward the hero has no flag for: thick hide halves the blow, lock-bound armour adds defense.
+    const ward = wardOn(m, p);
+    if (ward.dmgMult < 1) dmg = Math.ceil(dmg * ward.dmgMult);
+    dmg = Math.max(1, dmg - m.def - ward.def);
     if (!shot && w && this.has('durability') && this.has('arms')) {
       w.dur -= this.wearOf(w);
       if (w.dur <= 0) {
@@ -2888,7 +2898,9 @@ export class Game implements RuleHost {
     const notes: string[] = [];
     // Bet 016: armour of Vulnerability lets every blow in harder.
     const weak = p.armor?.curse === 'vulnerability' ? ENCHANTS.vulnerability : 0;
-    const dmg = this.perilBlow(Math.max(1, atk - s.defense - guard) + weak, p.hp >= s.maxHp, notes);
+    // Bet 027 slice 3: a Venom ward hits harder unless the hero has Wildcraft.
+    const venom = wardOn(m, p).venom;
+    const dmg = this.perilBlow(Math.max(1, atk - s.defense - guard) + weak + venom, p.hp >= s.maxHp, notes);
     if (notes.length && this.isVisible(m.x, m.y)) this.log(dialMessage('heavyBlow', { foe: name }), 'bad');
     const a = p.armor;
     if (a && this.has('durability') && this.has('arms')) {
@@ -3099,6 +3111,11 @@ export class Game implements RuleHost {
         p.manaClock = 0;
         p.mana = Math.min(this.stats.maxMana, p.mana + 1);
       }
+    }
+    // Bet 027 slice 3: a Rune ward mends its boss unless the hero has Runes.
+    for (const m of run.monsters) {
+      const regen = wardOn(m, p).regen;
+      if (regen && m.hp < m.maxHp) m.hp = Math.min(m.maxHp, m.hp + regen);
     }
     // Rule and axiom hooks that run every turn.
     for (const id of RULE_ORDER) if (this.has(id) && !run.over) RULES[id].onTurn?.(this);

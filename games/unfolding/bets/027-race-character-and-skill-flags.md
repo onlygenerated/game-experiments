@@ -21,9 +21,10 @@ without the flag (Pokémon's HMs were felt as a chore), make sending the right h
 1. **Races** (built, below).
 2. **Skill flags on gear** (built, below). Phil approved the design 2026-12-10, with flags
    from the character only and soft gates.
-3. **Boss wards and locked vaults:** each hard-step boss has a ward a flag breaks (soft gate:
-   much harder without, never locked); hinted in the story intro, named in the floor log;
-   Locks also opens locked vaults.
+3. **Boss wards** (built, below).
+4. **Locked vaults** for Locks, and character abilities for the other three (the doc's
+   suggestions: the Rogue spots a ward from further away, the Forager finds food on every
+   floor, the Fighter shrugs off the first hit of each fight).
 4. Later: a hero learns a second flag from a win. Character abilities: the Scholar already
    reads a world's least-known scale on arrival (bet 026, PR 129).
 
@@ -53,6 +54,16 @@ without the flag (Pokémon's HMs were felt as a chore), make sending the right h
   hero page say "Skill: Heavy arms (great weapons and plated armour)".
 - **AI:** never picks up or equips gear it can't use, and drops it first when the pack fills.
 - Words: `src/copy/flag-text.ts`. Tests: `src/__tests__/flags.skill.test.ts`.
+
+- **Slice 3, boss wards (mechanics, `src/engine/flags.ts` WARD):** the hard step's boss
+  (bet 019) has one ward, picked from the world's seed. A hero with the matching flag ignores
+  it; anyone else: Thick hide (Heavy arms) blows do ×0.5, Lock-bound armour (Locks) defense +4,
+  Venom (Wildcraft) its hits +3, Rune ward (Runes) it heals 3 HP a turn. Soft gate: all can
+  still be beaten.
+- **Told plainly:** the world card's hard-step line names the ward and the flag; on sight the
+  log says what it does (or that your skill gets past it); the floor log adds it to the boss
+  floor. The AI weighs the ward when deciding to fight a boss.
+- Tests: `src/__tests__/flags.skill.test.ts` (boss wards).
 
 ## Fun test
 Does picking a race change who you send, or is one race always best? Does a Dwarf Fighter feel

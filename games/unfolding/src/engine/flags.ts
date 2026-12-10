@@ -63,3 +63,34 @@ export function rollFlag(item: Item, depth: number, state: number): Item {
   else item.atk = (item.atk ?? 0) + FLAGGED.bonus;
   return item;
 }
+
+/**
+ * Slice 3: boss wards, a soft gate. The hard step's boss (bet 019) has one ward, picked from
+ * the world's seed; a hero with the matching flag ignores it, anyone else fights it much harder.
+ * Never a lock: every ward can still be beaten.
+ */
+export const WARD = {
+  /** Heavy arms, Thick hide: others deal this share of their damage. */
+  hideMult: 0.5,
+  /** Locks, Lock-bound armour: its defense + for others. */
+  boundDef: 4,
+  /** Wildcraft, Venom: its hits do this much more to others. */
+  venom: 3,
+  /** Runes, Rune ward: it regains this much HP every turn against others. */
+  runeRegen: 3,
+};
+
+/** A world's ward for its hard-step boss, from its seed alone (nothing stored). */
+export function wardOf(seed: number): SkillFlag {
+  return new Rng(hashSeed(seed, 'ward')).pick(SKILL_FLAGS);
+}
+
+/** What a monster's ward does to this hero: all zeros (and ×1) when there is none or they hold the flag. */
+export function wardOn(m: { ward?: SkillFlag }, p: Pick<Player, 'character'>): { dmgMult: number; def: number; venom: number; regen: number } {
+  const none = { dmgMult: 1, def: 0, venom: 0, regen: 0 };
+  if (!m.ward || flagsOf(p).includes(m.ward)) return none;
+  if (m.ward === 'heavy') return { ...none, dmgMult: WARD.hideMult };
+  if (m.ward === 'locks') return { ...none, def: WARD.boundDef };
+  if (m.ward === 'wild') return { ...none, venom: WARD.venom };
+  return { ...none, regen: WARD.runeRegen };
+}

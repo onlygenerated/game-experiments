@@ -8,6 +8,7 @@ import type { Gate } from '../engine/gates.ts';
 import type { MonsterKind } from '../engine/types.ts';
 import { SLAY_FOES } from './enchant-text.ts';
 import { fill } from './fill.ts';
+import { wardLine } from './flag-text.ts';
 
 const slayer = (k: MonsterKind) => `${SLAY_FOES[k].one}-slaying`;
 
@@ -24,7 +25,7 @@ export function gateMessage(id: keyof typeof GATE_MESSAGES, vars: { boss?: strin
 /** The hard step in one line for the world card and page. */
 export function gateLine(gate: Gate): string {
   const floors = gate.from === gate.to ? `Floor ${gate.from}` : `Floors ${gate.from}–${gate.to}`;
-  return `${floors}: much harder. A ${slayer(gate.family)} weapon helps (not found here)`;
+  return `${floors}: much harder. A ${slayer(gate.family)} weapon helps (not found here); ${wardLine(gate.ward)}`;
 }
 
 /** What lies beside this world's portal, for the world card and page. */
