@@ -762,6 +762,8 @@ difficulty world."
   right hero is instant.
 - **Streams:** mechanics (flags on characters, a flag on some items, bosses or gates that want
   one, AI), UI (why an item can't be equipped, what a boss needs), Copy (flag names, hints).
+- **Related:** bet 026 slice 6 gave the Scholar a character-only skill: on arrival it names a
+  hidden scale of each world.
 - **Fits:** gives the character roster (I-27, I-29) and hero reuse (I-20) a reason to raise
   more than one hero, and a new kind of soft gate next to bet 019's slaying weapon. Close to race
   and class stats (I-16), where a flag could come from class. Limited portal uses (I-24) would

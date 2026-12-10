@@ -36,7 +36,7 @@ import { HARMS, MEANS, type HarmId, type MeansModule } from '../rules/harm.ts';
 import { article, lexiconFor, PREMISES, type Lexicon } from '../copy/lexicon.ts';
 import type { RuleHost } from '../rules/modules.ts';
 import { computeVisible, lineOfSight } from './fov.ts';
-import { applyCharacter, type CharacterId, type StyleId } from '../rules/characters.ts';
+import { applyCharacter, TRAIT, type CharacterId, type StyleId } from '../rules/characters.ts';
 import type { RaceId } from '../rules/races.ts';
 import { hashSeed, Rng } from './rng.ts';
 import { T_FLOOR, T_UP, type FloorItem, type MonsterKind, type Rect, type Schism, type SpaceId, type TimeId, type Grave, type Item, type Monster, type Player, type Pos, type RuleId, type RunState, type SpecialKind, type SpecialRoom, type Tone, type World, type FloorNote, type StoredFloor } from './types.ts';
@@ -55,7 +55,7 @@ import { dial, isDialled, levelOf, rulebookRows, type Level } from '../rules/dia
 import { dialMessage, gauge } from '../copy/dials-text.ts';
 import { thirdPerson } from '../copy/voice.ts';
 import { learn, reveal, type LoreSignal } from '../rules/lore.ts';
-import { loreLearned } from '../copy/lore-text.ts';
+import { LORE_WORDS, loreLearned } from '../copy/lore-text.ts';
 import { mapFloor, potionLooks, scrollIdOf, scrollLabels, SCROLL_IDS, SCROLLS, type ScrollId } from './scrolls.ts';
 import { SCROLL_LABELS, scrollMessage, unknownScrollName, withHiddenNames } from '../copy/scrolls-text.ts';
 import { POTION_LOOKS, potionLearned, unknownPotionName } from '../copy/potion-looks.ts';
@@ -1585,10 +1585,25 @@ export class Game implements RuleHost {
     for (const s of learn((this.world.lore ??= {}), signal, this.run.player.character, times)) this.log(loreLearned(s, this.world.model.scales[s]), 'rule');
   }
 
+  /**
+   * Bet 026: a Scholar names the least-known of a world's hidden scales on arriving in it
+   * (TRAIT.scholar.reads of them), once per world, through a portal too.
+   */
+  private readSigns() {
+    const p = this.run.player;
+    if (p.character !== 'scholar' || p.readWorlds?.includes(this.world.id)) return;
+    (p.readWorlds ??= []).push(this.world.id);
+    const named = reveal((this.world.lore ??= {}), TRAIT.scholar.reads, this.world.seed);
+    if (!named.length) return;
+    this.log(LORE_WORDS.scholarReads, 'rule');
+    for (const s of named) this.log(loreLearned(s, this.world.model!.scales[s]), 'rule');
+  }
+
   /** Bet 026: monsters and items in sight for the first time teach the world's scales. */
   private noteSights() {
     // Not before the first move: a world on show (or a hero not yet sent) teaches nothing.
     if (!this.world.model || this.run.turn === 0) return;
+    this.readSigns();
     const { floor } = this.run;
     for (const m of this.run.monsters) {
       if (m.noted || !this.visible.has(idx(floor, m.x, m.y))) continue;

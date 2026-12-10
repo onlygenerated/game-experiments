@@ -243,6 +243,8 @@ export interface Player {
   race?: RaceId;
   /** Bet 024: this hero's roster id (engine/roster.ts). Travels with them through portals. Absent: not on the roster. */
   heroId?: string;
+  /** Bet 026: worlds this Scholar has already read the signs of (TRAIT.scholar.reads, once per world). */
+  readWorlds?: string[];
   x: number;
   y: number;
   hp: number;
