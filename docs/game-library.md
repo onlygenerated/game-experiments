@@ -24,6 +24,14 @@ that change the scoring rules.
 hit on mobile.
 **Cited in:** [phil-taste](reference/phil-taste.md), [roguelike-design](reference/roguelike-design.md), U run batches (killed bet 001); I-17 (chips × mult).; bet [022](../games/unfolding/bets/022-synergies.md) (chips × mult)
 
+### Battle Brothers
+**Genres:** tactics, mercenary-company management, open-world sandbox.
+**How it works:** Lead a company of mercenaries across a procedurally generated world; towns
+offer contracts with written briefings, and you choose which of your men to take into each
+fight. Dead brothers stay dead.
+**Defining:** Contracts as written offers with hints; a roster of fragile, distinct characters.
+**Cited in:** U I-27 (contracts, roster); I-29 (hiring).
+
 ### Brogue
 **Genres:** classic roguelike.
 **How it works:** A 26-floor dungeon dive with no classes or XP levels; you grow through
@@ -82,7 +90,7 @@ across worlds.
 **How it works:** Keep a roster of heroes, send parties of four on expeditions into regions,
 manage their stress and quirks back in town.
 **Defining:** Stress as a second health bar; quirks tied to regions; heroes as expendable.
-**Cited in:** U bets [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), [005](../games/unfolding/bets/005-two-worlds-and-a-portal.md), [006](../games/unfolding/bets/006-many-worlds-at-once.md) (embark: confirm the party first).; bet [012](../games/unfolding/bets/012-home-screen.md) (roster rows open a full sheet: compact world rows plus a world page); I-20 (bench roster); I-26 (scouting); I-28 (expedition difficulty); I-29 (stagecoach recruits).
+**Cited in:** U bets [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), [005](../games/unfolding/bets/005-two-worlds-and-a-portal.md), [006](../games/unfolding/bets/006-many-worlds-at-once.md) (embark: confirm the party first).; bet [012](../games/unfolding/bets/012-home-screen.md) (roster rows open a full sheet: compact world rows plus a world page); I-20 (bench roster); I-26 (scouting); I-27 (roster, expedition briefing); I-28 (expedition difficulty); I-29 (stagecoach recruits).
 
 ### Dead Cells
 **Genres:** roguelite, action platformer ("roguevania").
@@ -295,7 +303,7 @@ genetic traits; gold buys permanent upgrades.
 **Genres:** classic roguelike, mobile.
 **How it works:** A 26-floor dive in five regions, built for phones; free and open source.
 **Defining:** Phone scale and small-screen UI; quick start; tap to move, long-press to inspect.
-**Cited in:** [phil-taste](reference/phil-taste.md), [roguelike-design](reference/roguelike-design.md), U DECISIONS (UI line), I-03; bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (special rooms); I-10 (quest-givers); bet [010](../games/unfolding/bets/010-bosses.md) (boss floors).; bet [012](../games/unfolding/bets/012-home-screen.md) (pick a hero, then one tap in: four-tap Create); I-18, bet [016](../games/unfolding/bets/016-enchantments.md) (enchantments, glyphs, curses); I-19, bet [015](../games/unfolding/bets/015-scrolls.md) (scrolls); I-22, bet [017](../games/unfolding/bets/017-ranged-weapons.md) (Spirit Bow: endless ammo, grows with level); I-23, bet [018](../games/unfolding/bets/018-ranged-magic.md) (wands recharge, Mage's staff).; bet [021](../games/unfolding/bets/021-throwing.md) (thrown weapon sets that land to be picked up; bombs); bet [015](../games/unfolding/bets/015-scrolls.md) slice 4 (scroll of identify); bet [017](../games/unfolding/bets/017-ranged-weapons.md) slice 2 (gnoll tricksters throw darts)
+**Cited in:** [phil-taste](reference/phil-taste.md), [roguelike-design](reference/roguelike-design.md), U DECISIONS (UI line), I-03; bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (special rooms); I-10 (quest-givers); bet [010](../games/unfolding/bets/010-bosses.md) (boss floors).; bet [012](../games/unfolding/bets/012-home-screen.md) (pick a hero, then one tap in: four-tap Create); I-18, bet [016](../games/unfolding/bets/016-enchantments.md) (enchantments, glyphs, curses); I-19, bet [015](../games/unfolding/bets/015-scrolls.md) (scrolls); I-22, bet [017](../games/unfolding/bets/017-ranged-weapons.md) (Spirit Bow: endless ammo, grows with level); I-23, bet [018](../games/unfolding/bets/018-ranged-magic.md) (wands recharge, Mage's staff).; bet [021](../games/unfolding/bets/021-throwing.md) (thrown weapon sets that land to be picked up; bombs); bet [015](../games/unfolding/bets/015-scrolls.md) slice 4 (scroll of identify); bet [017](../games/unfolding/bets/017-ranged-weapons.md) slice 2 (gnoll tricksters throw darts); I-27 (quest-givers).
 
 ### Slay the Spire
 **Genres:** roguelike deckbuilder.
@@ -335,7 +343,7 @@ speed booster) open doors and routes that were visible but closed before.
 **How it works:** A party of heroes ages through campaigns told as comic panels; events change
 heroes' looks and personalities.
 **Defining:** Procedurally written, illustrated stories per hero.
-**Cited in:** U I-13; I-24 (legacy heroes); I-29 (heroes join by events).
+**Cited in:** U I-13; I-24 (legacy heroes); I-27 (chapter-opening scenes); I-29 (heroes join by events).
 
 ### World of Warcraft damage meters (Details!, Recount)
 **Genres:** MMORPG add-ons (UI).
