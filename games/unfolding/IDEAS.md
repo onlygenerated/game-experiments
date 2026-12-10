@@ -588,10 +588,11 @@ identify world variables immediately or more quickly, or it is earned as an abil
   Bet 008 showed every scale "for this first test. Hiding and discovering them comes later."
 - **What's on the cards today:** About this world and the world page show descriptors, outlier
   scales (including Magic, for enchantments and curses), the quest line and gate lines ("Floors
-  7–9: much harder. A ... weapon helps (not found here)"). Questions to settle: whether the quest
-  and gate lines stay known from the start (a player would want them to choose a hero), and
-  whether Magic is one of the hidden scales. Fit badges need care: today they read scales, so a
-  hidden scale would make a badge leak it, unless the badge uses only what the hero senses.
+  7–9: much harder. A ... weapon helps (not found here)"). 
+- **Phil's answers (2026-12-10):** "Setting, family and goal can stay as known." Fit badges go:
+  "we would remove fit badges, although the starting story may make it obvious that one
+  character type is a better fit than others" (see I-27). Still open: Layout, gate lines and
+  whether Magic is hidden.
 - **Prior art:**
   - Path of Exile — unidentified maps hide their modifiers until identified (or the player runs
     them blind for a bonus) ([wiki](https://www.poewiki.net/wiki/Map)).
@@ -604,3 +605,38 @@ identify world variables immediately or more quickly, or it is earned as an abil
   known values), UI (?, ranges and reveals on cards and pages).
 - **Fits:** extends identification (I-09, built for potions and scrolls) from items to the world.
   Feeds I-25. Interacts with race and class (I-16) and world unlocks (I-20) as sources of "senses".
+
+## I-27 Quest-givers and a roster of heroes
+*Added 2026-12-10.* Phil: "Maybe the setup is that the player is being offered quests by NPCs,
+who share that basic info and maybe some hints about what will be found, through a story. The
+player has a roster of heroes they can choose to play that world. We would remove fit badges,
+although the starting story may make it obvious that one character type is a better fit than
+others."
+- **Idea:** a new world arrives as an offer: someone tells you, in a short story, where it is
+  (Setting), who rules it (Ruling family), what they want (Goal), and a hint or two of what's down
+  there. You pick which hero from your roster to send. The story replaces fit badges: you read the
+  hints and judge the fit yourself.
+- **Prior art:**
+  - Battle Brothers — towns offer contracts; the employer's text gives the job, the pay and hints
+    of what you'll face, and you choose which mercenaries from your company go
+    ([dev blog](https://battlebrothersgame.com/?p=7430)).
+  - Darkest Dungeon — a roster of heroes in town; each expedition shows its region, goal and
+    length, and you pick four heroes to send.
+  - Shattered Pixel Dungeon — quest-givers on the way (already cited in I-10).
+  - Wildermyth — each chapter opens with a written scene that sets up the threat.
+- **Tensions to settle:**
+  - DECISIONS 2026-12-08 "One hero per world; home is your worlds": a world gets one hero, and
+    that stays true, but heroes would no longer be born with a world. A roster means heroes exist
+    before and outside worlds, which the decision doesn't cover. Does a hero who finishes a world
+    return to the roster for the next one (that's close to I-20 unlocks and bets 005/I-24 portals)?
+  - Bets 004 and 006 / DECISIONS "Approve a hero first": today Create builds a new hero for each
+    world (character, then style) and you approve it. A roster turns that into choosing an existing
+    hero, with building a new one as one option.
+  - Fit badges (bet 004) are removed; the story carries the hint instead. Characters' likes and
+    dislikes still work in play.
+  - Words: the offer and its hints are player-facing text, so they sit in the Copy stream
+    (`src/copy/`) unless a Story stream is set up for them.
+- **Streams:** Copy (offers and hints), mechanics (roster, hints drawn from the world's scales),
+  UI (an offer screen in place of the World reveal; a roster picker in place of Hero).
+- **Fits:** goes with I-26 (hidden variables: the story is what you know at the start), the home
+  screen's Create flow (bet 012), and I-10 / bet 014 quests.
