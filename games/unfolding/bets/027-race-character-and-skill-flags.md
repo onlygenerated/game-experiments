@@ -22,9 +22,9 @@ without the flag (Pokémon's HMs were felt as a chore), make sending the right h
 2. **Skill flags on gear** (built, below). Phil approved the design 2026-12-10, with flags
    from the character only and soft gates.
 3. **Boss wards** (built, below).
-4. **Locked vaults** for Locks, and character abilities for the other three (the doc's
-   suggestions: the Rogue spots a ward from further away, the Forager finds food on every
-   floor, the Fighter shrugs off the first hit of each fight).
+4. **Character abilities** (built, below), from the doc's suggestions. The Rogue's "spots a
+   ward from further away" became the locked vault, since the world card now names the ward.
+5. Later: a hero learns a second flag from a win.
 4. Later: a hero learns a second flag from a win. Character abilities: the Scholar already
    reads a world's least-known scale on arrival (bet 026, PR 129).
 
@@ -64,6 +64,13 @@ without the flag (Pokémon's HMs were felt as a chore), make sending the right h
   log says what it does (or that your skill gets past it); the floor log adds it to the boss
   floor. The AI weighs the ward when deciding to fight a boss.
 - Tests: `src/__tests__/flags.skill.test.ts` (boss wards).
+
+- **Slice 4, abilities (`ABILITY` in `src/engine/flags.ts`):** Fighter, Steady: each foe's
+  first blow that lands does ×0.5 damage. Forager, Forage: 1 food on arriving at each new floor
+  from floor 2, in worlds with Hunger. Rogue, Locks: every treasury and armoury also keeps one
+  locked Masterwork piece that only Locks can take (own draws, so the room rolls as before).
+  The Scholar keeps reading a hidden scale on arrival. Shown on the Hero step and hero page;
+  the AI leaves locked pieces it can't open.
 
 ## Fun test
 Does picking a race change who you send, or is one race always best? Does a Dwarf Fighter feel

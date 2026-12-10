@@ -1,5 +1,5 @@
 import { ENCHANTS } from '../engine/enchantments.ts';
-import { canUse, wardOn } from '../engine/flags.ts';
+import { canUse, flagsOf, wardOn } from '../engine/flags.ts';
 import { GATES } from '../engine/gates.ts';
 import { BUFF_IDS, hasBuff, type BuffId } from '../engine/buffs.ts';
 import { SYNERGY, SYNERGY_PARTS, SYNERGY_IDS, partOn, synergiesWith } from '../engine/synergies.ts';
@@ -465,6 +465,8 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
   };
   const loot = run.items
     .filter((i) => {
+      // Bet 027 slice 4: a vault's locked piece only for a hero with Locks.
+      if (i.locked && !flagsOf(p).includes('locks')) return false;
       if (i.item.kind === 'gold' || i.item.kind === 'ammo') return true;
       // Bet 021: darts and javelins it threw (or a stack it already carries) join the stack.
       if (i.item.kind === 'thrown' && p.inventory.some((x) => x.kind === 'thrown' && x.key === i.item.key)) return true;
@@ -579,7 +581,7 @@ export function botAction(g: Game, rng: Rng): Action {
   // Head for a target: an unused shrine, the nearest item, otherwise the stairs.
   const targets = [
     ...(f.shrine && !f.shrine.used && rng.chance(0.8) ? [f.shrine.pos] : []),
-    ...run.items.filter((i) => i.item.kind === 'gold' || p.inventory.length < 12).map((i) => ({ x: i.x, y: i.y })),
+    ...run.items.filter((i) => !(i.locked && !flagsOf(p).includes('locks')) && (i.item.kind === 'gold' || p.inventory.length < 12)).map((i) => ({ x: i.x, y: i.y })),
     ...(f.key ? [f.key] : []),
     // Bet 014: a quest world's relic or Warden before its last stairs.
     ...(f.relic ? [f.relic] : []),

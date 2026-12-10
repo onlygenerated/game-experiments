@@ -38,8 +38,8 @@ import type { RuleHost } from '../rules/modules.ts';
 import { computeVisible, lineOfSight } from './fov.ts';
 import { applyCharacter, TRAIT, type CharacterId, type StyleId } from '../rules/characters.ts';
 import type { RaceId } from '../rules/races.ts';
-import { canUse, flagsOf, wardOf, wardOn } from './flags.ts';
-import { skillMessage, wardMessage } from '../copy/flag-text.ts';
+import { ABILITY, canUse, flagsOf, wardOf, wardOn } from './flags.ts';
+import { abilityMessage, skillMessage, wardMessage } from '../copy/flag-text.ts';
 import { hashSeed, Rng } from './rng.ts';
 import { T_FLOOR, T_UP, type FloorItem, type MonsterKind, type Rect, type Schism, type SpaceId, type TimeId, type Grave, type Item, type Monster, type Player, type Pos, type RuleId, type RunState, type SpecialKind, type SpecialRoom, type Tone, type World, type FloorNote, type StoredFloor } from './types.ts';
 import { floorTypeAt, floorWeights, POTION_IDS, type FlagId, type GoalId, type PotionId } from '../rules/world-model.ts';
@@ -574,6 +574,14 @@ export class Game implements RuleHost {
       }
     }
     if (stored) return;
+    // Bet 027 slice 4: a Forager finds food on each new floor where hunger matters.
+    if (run.player.character === 'forager' && depth >= 2 && this.has('hunger') && run.player.inventory.length < INVENTORY_CAP) {
+      for (let i = 0; i < ABILITY.forage; i++) {
+        const food = makeItem('food', depth, this.genCtx('forage'));
+        run.player.inventory.push(food);
+        this.log(abilityMessage('forage', { item: itemLabel(food, this.ctx, this.lex) }), 'good');
+      }
+    }
     const graves = this.floorGraves().filter((g) => !g.looted);
     if (graves.length) this.log(graves.length === 1 ? this.lex.t('graves.one') : this.lex.t('graves.many', { n: graves.length }), 'dim', true);
   }
@@ -1275,6 +1283,14 @@ export class Game implements RuleHost {
       for (let i = 0; i < foes; i++) sleeper(model.descriptors.family);
       for (let i = 0; i < 2; i++) put(makeItem('gold', run.depth, g));
     }
+    // Bet 027 slice 4: a treasury or armoury also keeps a locked Masterwork piece (its own draws, so the rest rolls as before).
+    if (kind === 'treasury' || kind === 'armoury') {
+      const v = this.genCtx('vault');
+      for (let i = 0; i < ABILITY.vault; i++) {
+        const at = free.pop();
+        if (at) run.items.push({ item: makeRare(makeItem(v.rng.chance(0.5) ? 'weapon' : 'armor', run.depth, v), v.noSlay), x: at.x, y: at.y, locked: true });
+      }
+    }
   }
 
   /** Hunted: the hunter comes down the stairs you took, as hurt as you left it. */
@@ -1695,6 +1711,16 @@ export class Game implements RuleHost {
   /** Move one floor item into the pack (gold into the purse). False if the pack is full. */
   private take(fi: FloorItem, quietWhenFull: boolean): boolean {
     const p = this.run.player;
+    // Bet 027 slice 4: a vault's lock opens only to a hero with Locks.
+    if (fi.locked) {
+      if (!flagsOf(p).includes('locks')) {
+        if (!quietWhenFull) this.log(abilityMessage('locked', { item: itemLabel(fi.item, this.ctx, this.lex) }), 'dim');
+        return false;
+      }
+      if (p.inventory.length >= INVENTORY_CAP) return false;
+      delete fi.locked;
+      this.log(abilityMessage('picked', { item: itemLabel(fi.item, this.ctx, this.lex) }), 'good', this.aiPlaying);
+    }
     if (fi.item.kind === 'gold') {
       p.gold += fi.item.amount ?? 0;
       this.log(this.lex.t('pickup.currency', { n: fi.item.amount ?? 0 }), 'good');
@@ -2900,7 +2926,13 @@ export class Game implements RuleHost {
     const weak = p.armor?.curse === 'vulnerability' ? ENCHANTS.vulnerability : 0;
     // Bet 027 slice 3: a Venom ward hits harder unless the hero has Wildcraft.
     const venom = wardOn(m, p).venom;
-    const dmg = this.perilBlow(Math.max(1, atk - s.defense - guard) + weak + venom, p.hp >= s.maxHp, notes);
+    let dmg = this.perilBlow(Math.max(1, atk - s.defense - guard) + weak + venom, p.hp >= s.maxHp, notes);
+    // Bet 027 slice 4: a Fighter takes each foe's first blow steadily.
+    if (p.character === 'fighter' && !m.braced) {
+      m.braced = true;
+      dmg = Math.max(1, Math.ceil(dmg * ABILITY.steady));
+      this.log(abilityMessage('steady', { foe: name }), 'good');
+    }
     if (notes.length && this.isVisible(m.x, m.y)) this.log(dialMessage('heavyBlow', { foe: name }), 'bad');
     const a = p.armor;
     if (a && this.has('durability') && this.has('arms')) {
