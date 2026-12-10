@@ -42,8 +42,8 @@ import { levelLine, levelTag, progressLine, recordLine, ROSTER_WORDS, whereLine 
 import { itemLabel } from '../engine/content.ts';
 import { xpNeeded } from '../engine/game.ts';
 import { CHARACTERS } from '../rules/characters.ts';
-import { nextLine, UNLOCK_WORDS, unlockLine, winsLine } from '../copy/unlock-text.ts';
-import { winsOf } from '../engine/roster.ts';
+import { keepHead, nextLine, UNLOCK_WORDS, unlockLine, winsLine } from '../copy/unlock-text.ts';
+import { haulOf, keepLimit, keptOf, winsOf } from '../engine/roster.ts';
 
 /** Cards redraw at most this often, however fast the worlds play. */
 const PAINT_MS = 150;
@@ -429,17 +429,13 @@ export class Dashboard {
     const found = this.many.heroRun(heroId);
     const bar = (k: string, v: number) => `<span class="hs-stat"><i>${k}</i><span class="hs-bar"><span style="width:${Math.min(100, (v / STAT_TOP) * 100).toFixed(0)}%"></span></span><b>${v}</b></span>`;
     let body: string;
-    if (!found && hero.kit) {
-      // I-20: back from a win whose world is gone: what they carry is all there is.
+    if (hero.kit && (!found || where.state === 'free')) {
+      // I-20: back from a win: their level and stats, and what they bring to their next world.
       const k = hero.kit;
-      const label = (it: Player['weapon'] | undefined) => (it ? esc(it.name) : `<span class="muted">${esc(W.noGear)}</span>`);
       body = `<h2 class="wv-head">${esc(W.stats)}</h2>
-        <p>${esc(levelTag(k.level))} · ${esc(String(k.gold))} gold</p>
+        <p>${esc(levelTag(k.level))}</p>
         <span class="hero-stats">${bar('STR', k.str)}${bar('AGI', k.agi)}${bar('VIT', k.vit)}</span>
-        <h2 class="wv-head">${esc(W.gear)}</h2>
-        <dl class="hero-gear"><dt>${esc(W.weapon)}</dt><dd>${label(k.weapon)}</dd><dt>${esc(W.armour)}</dt><dd>${label(k.armor)}</dd><dt>${esc(W.ranged)}</dt><dd>${label(k.bow)}</dd></dl>
-        <h2 class="wv-head">${esc(W.pack)} <span class="muted small">${k.inventory.length}</span></h2>
-        ${k.inventory.length ? `<ul class="hero-pack">${k.inventory.map((it) => `<li>${esc(it.name)}</li>`).join('')}</ul>` : `<p class="muted small">${esc(W.packEmpty)}</p>`}`;
+        ${this.keepHTML(hero.id, where.state === 'free')}`;
     } else if (!found) {
       const c = CHARACTERS[ch];
       const r = raceShift(hero.race ?? 'human');
@@ -476,6 +472,34 @@ export class Dashboard {
       <p class="muted small">${esc(FLAG_UI.skill(CHARACTER_FLAG[ch]))}</p>
       ${body}
       <div class="wp-acts hero-acts">${acts}</div>
+    </div>`;
+  }
+
+  /**
+   * I-20: what a returning hero brings to their next world: one thing (CARRY) from all they
+   * carried out of the world they won. Tap to change while they are free; the AI's pick until then.
+   */
+  keepHTML(heroId: string, editable = true): string {
+    const hero = this.many.roster.hero(heroId);
+    const k = hero?.kit;
+    if (!hero || !k) return '';
+    const U = UNLOCK_WORDS;
+    const haul = haulOf(k);
+    const kept = keptOf(k);
+    const limit = keepLimit(k);
+    if (!haul.length || !limit) return `<div class="keep-pick" data-hero="${esc(heroId)}"><p class="muted small">${esc(U.keepNone)}</p></div>`;
+    const chips = haul
+      .map((it, i) => {
+        const on = kept.includes(i);
+        return editable
+          ? `<button class="keep-chip${on ? ' on' : ''}" data-cmd="dash-keep-item" data-hero="${esc(heroId)}" data-i="${i}" aria-pressed="${on}">${esc(it.name)}</button>`
+          : on ? `<span class="keep-chip on">${esc(it.name)}</span>` : '';
+      })
+      .join('');
+    return `<div class="keep-pick" data-hero="${esc(heroId)}">
+      <h2 class="wv-head">${esc(editable ? keepHead(limit) : U.brings)}</h2>
+      <div class="keep-chips">${chips}</div>
+      ${editable ? `<p class="muted small">${esc(U.keepNote)}</p>` : ''}
     </div>`;
   }
 
@@ -586,6 +610,13 @@ export class Dashboard {
         return this.app.openOverlay({ kind: 'heroes' });
       case 'dash-hero':
         return this.app.openOverlay({ kind: 'hero', heroId: d.hero ?? '' });
+      case 'dash-keep-item': {
+        // I-20: change what a returning hero brings; redraw the picker where it is (win screen or hero page).
+        this.many.roster.keep(d.hero ?? '', Number(d.i));
+        const box = this.app.root.querySelector<HTMLElement>(`.keep-pick[data-hero="${CSS.escape(d.hero ?? '')}"]`);
+        if (box) box.outerHTML = this.keepHTML(d.hero ?? '');
+        return;
+      }
       case 'dash-hero-delete': {
         if (!this.armed(cmd, ROSTER_WORDS.deleteSure)) return;
         this.many.deleteHero(d.hero ?? '');

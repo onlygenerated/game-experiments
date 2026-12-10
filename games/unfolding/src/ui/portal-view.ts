@@ -7,7 +7,8 @@ import type { Game } from '../engine/game.ts';
 import { portalDepth } from '../engine/portal.ts';
 import type { Store } from '../engine/world.ts';
 import { portalScreen } from '../copy/portal-text.ts';
-import { questLine, questTarget } from '../copy/world-text.ts';
+import { questLine } from '../copy/world-text.ts';
+import { questTarget } from '../story/names.ts';
 import type { ManyWorlds, PortalChoice } from './many-worlds.ts';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);

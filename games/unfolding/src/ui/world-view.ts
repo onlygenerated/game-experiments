@@ -8,12 +8,13 @@
 import { OUTLIER_HIGH, OUTLIER_LOW, type ScaleId, type WorldModel } from '../rules/world-model.ts';
 import { loreView } from '../rules/lore.ts';
 import { LORE_WORDS, loreFrom, loreRange, loreWord } from '../copy/lore-text.ts';
-import { questLine, questTarget, SCALE_WORDS, worldCard, type WorldCard } from '../copy/world-text.ts';
+import { questLine, SCALE_WORDS, worldCard, type WorldCard } from '../copy/world-text.ts';
+import { questTarget } from '../story/names.ts';
 import type { World } from '../engine/types.ts';
 import { gateOf, giftOf } from '../engine/gates.ts';
 import { gateLine, giftLine } from '../copy/gate-text.ts';
 import { FLOOR_LOG_WORDS, floorLogLine } from '../copy/floor-log-text.ts';
-import { STORY_WORDS, storyText } from '../copy/story-text.ts';
+import { STORY_WORDS, storyText } from '../story/intros.ts';
 import { fill } from '../copy/fill.ts';
 
 /**

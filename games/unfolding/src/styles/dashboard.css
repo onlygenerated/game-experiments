@@ -318,3 +318,12 @@
 .hero-pack { margin: 4px 0 8px; padding-left: 18px; columns: 2; column-gap: 16px; }
 .hero-acts { margin-top: 14px; flex-wrap: wrap; }
 .hero-acts p { flex-basis: 100%; margin: 0; }
+
+/* I-20: what a returning hero brings home (one thing, Phil 2026-12-10): win screen and hero page. */
+.keep-pick { margin: 10px 0 0; }
+.keep-pick .wv-head { margin-bottom: 6px; }
+.keep-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: inherit; }
+.keep-chip { padding: 6px 10px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--panel-2); font-size: 14px; }
+.keep-chip.on { border-color: var(--gold, #f2c46d); color: var(--gold, #f2c46d); box-shadow: 0 0 0 1px var(--gold, #f2c46d) inset; }
+.victory-screen .keep-chips { justify-content: center; }
+.hero-locked { margin: 10px 0 4px; }

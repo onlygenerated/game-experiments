@@ -12,11 +12,12 @@ function setup() {
 }
 
 describe('roster of heroes (bet 024)', () => {
-  it('a first visit gets four starters, one of each character, all free', () => {
+  it('a first visit gets four starters, random race and character pairs, all free', () => {
     const { many } = setup();
     many.load();
     const all = many.heroes();
-    expect(all.map((h) => h.hero.character).sort()).toEqual(['fighter', 'forager', 'lamplighter', 'scholar']);
+    expect(all).toHaveLength(4);
+    expect(new Set(all.map((h) => `${h.hero.race}/${h.hero.character}`)).size).toBe(4);
     expect(new Set(all.map((h) => h.hero.name)).size).toBe(4);
     expect(all.every((h) => h.where.state === 'free')).toBe(true);
     // Only once per browser.

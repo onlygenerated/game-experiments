@@ -88,6 +88,13 @@ try {
     const rerolled = await page.evaluate(() => { const a = window.unfolding; return { id: a.game.world.id, n: a.store.worlds().length, reveal: a.dash.revealing === a.game.world.id }; });
     ok(`${vp.name}: Reroll replaces the world (still one world, still on show)`, rerolled.id !== firstId && rerolled.n === 1 && rerolled.reveal);
     await page.click('.modal.opening [data-cmd="dash-keep"]');
+    // Phil 2026-12-10: building your own hero is earned by winning worlds; until then only the roster.
+    ok(`${vp.name}: before any win, the Hero screen can't build a new hero`, (await page.locator('.modal.opening [data-cmd="pick-char"]').count()) === 0 && (await page.isVisible('.modal.opening .hero-locked')));
+    // Two wins open building (unlock track: a new hero, then build). The rest of the smoke builds heroes.
+    await page.evaluate(() => {
+      localStorage.setItem('unfolding.unlocks.v1', JSON.stringify({ won: ['smoke-a', 'smoke-b'], seen: 2 }));
+      window.unfolding.renderOverlay();
+    });
     ok(`${vp.name}: Keep opens the Hero screen with four characters and no fit badges`, (await page.locator('.modal.opening [data-cmd="pick-char"]').count()) === 4 && (await page.locator('.modal.opening .hero-chip .fit').count()) === 0 && (await page.evaluate(() => window.unfolding.dash.revealing === null)));
     ok(`${vp.name}: the Hero screen offers the four starter heroes (bet 024)`, (await page.locator('.modal.opening [data-cmd="pick-hero"]').count()) === 4);
     ok(`${vp.name}: Choose waits until a character is picked`, await page.isDisabled('.modal.opening .opening-go [data-step="style"]'));

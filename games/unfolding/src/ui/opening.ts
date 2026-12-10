@@ -12,7 +12,7 @@ import { DIAL_WORDS } from '../copy/dials-text.ts';
 import { CHARACTER_IDS, STYLE_IDS, type CharacterId, type StyleId } from '../rules/characters.ts';
 import { DEFAULT_ORDERS, STYLE_ORDERS, type Orders } from '../sim/batch.ts';
 import { CHARACTER_WORDS, STYLE_WORDS } from '../copy/characters-text.ts';
-import { leaningLines } from '../copy/story-text.ts';
+import { leaningLines } from '../copy/leaning-text.ts';
 import { esc } from './hud.ts';
 import { alertPresetsHTML, alertsEditorHTML } from './alerts-view.ts';
 import { descriptorsHTML, gateHTML, hiddenScalesHTML, questHTML, storyHTML } from './world-view.ts';
@@ -184,7 +184,7 @@ function worldHTML(game: Game, lines: string[], reveal = false, peek = false): s
  * to weigh against the story.
  * `free` is null outside building a world's hero (no roster to pick from).
  */
-function heroHTML(game: Game, free: RosterHero[] | null): string {
+function heroHTML(game: Game, free: RosterHero[] | null, canBuild = true): string {
   const p = game.run.player;
   const W = ROSTER_WORDS;
   const roster = free
@@ -197,10 +197,12 @@ function heroHTML(game: Game, free: RosterHero[] | null): string {
       <b>${esc(h.name)}</b><span class="who">${esc(raceAndCharacter(h.character, h.race ?? 'human'))}${h.kit && h.kit.level > 1 ? ` · ${esc(levelTag(h.kit.level))}` : ''}</span></button>`;
               })
               .join('')}</div>`
-          : `<p class="muted small">${esc(W.noneFree)}</p>`
+          : `<p class="muted small">${esc(canBuild ? W.noneFree : W.noneFreeLocked)}</p>`
       }
-      <h3 class="hero-sub">${esc(W.newHero)}</h3>`
+      ${canBuild ? `<h3 class="hero-sub">${esc(W.newHero)}</h3>` : `<p class="muted small hero-locked">${esc(W.buildLocked)}</p>`}`
     : '';
+  // Phil, 2026-12-10: building your own hero is earned by winning worlds.
+  const building = !free || canBuild;
   const chips = CHARACTER_IDS.map((id) => {
     const on = !p.heroId && p.character === id;
     return `<button class="hero-chip${on ? ' on' : ''}" data-cmd="pick-char" data-char="${id}" aria-pressed="${on}">
@@ -208,7 +210,7 @@ function heroHTML(game: Game, free: RosterHero[] | null): string {
   }).join('');
   // Bet 027: a new hero picks a race too (a roster hero already has one).
   const race: RaceId = p.race ?? 'human';
-  const races = p.heroId
+  const races = p.heroId || !building
     ? ''
     : `<h3 class="hero-sub">${esc(RACE_UI.pick)}</h3><div class="hero-chips races">${RACE_IDS.map((id) => {
         const on = p.race === id || (!p.race && id === 'human' && !!p.character);
@@ -222,18 +224,18 @@ function heroHTML(game: Game, free: RosterHero[] | null): string {
       <p class="muted small">${esc(FLAG_UI.skill(CHARACTER_FLAG[c]))}</p><ul>${leaningLines(c)
         .map((l, i) => `<li class="${i === 0 ? 'good' : 'bad'}">${esc(l)}</li>`)
         .join('')}</ul></div>`
-    : `<p class="hero-why muted small">${free ? esc(W.pickHint) : esc(W.pickNew)}</p>`;
+    : `<p class="hero-why muted small">${free ? esc(building ? W.pickHint : W.pickHintLocked) : esc(W.pickNew)}</p>`;
   return `<section class="hero-pick" aria-label="Who descends">
       <h2>${free ? esc(W.ask) : 'Who descends?'}</h2>
       ${roster}
-      <div class="hero-chips">${chips}</div>
+      ${building ? `<div class="hero-chips">${chips}</div>` : ''}
       ${races}
       ${why}
-      <label class="hero-name">Name <input type="text" data-input="hero-name" value="${esc(p.name)}" maxlength="24" autocomplete="off" spellcheck="false"></label>
+      ${!c && !building ? '' : `<label class="hero-name">Name <input type="text" data-input="hero-name" value="${esc(p.name)}" maxlength="24" autocomplete="off" spellcheck="false"></label>`}
     </section>
     <div class="opening-go">
       <button class="big" data-cmd="opening-step" data-step="world">Back</button>
-      <button class="primary big" data-cmd="opening-step" data-step="style"${c ? '' : ' disabled'}><kbd>Enter</kbd> Choose</button>
+      <button class="primary big" data-cmd="opening-step" data-step="style"${c && (building || p.heroId) ? '' : ' disabled'}><kbd>Enter</kbd> Choose</button>
     </div>`;
 }
 
@@ -336,7 +338,7 @@ export function openingEnter(app: App) {
 
 export function pickCharacter(app: App, id: CharacterId) {
   const game = app.game;
-  if (!game) return;
+  if (!game || (app.dash.setupMode === 'build' && !app.dash.many.canBuild())) return;
   // Bet 024: from a roster hero back to a new one, who gets a name of their own.
   if (game.run.player.heroId && game.run.turn === 0) {
     unassignHero(game);
@@ -348,7 +350,7 @@ export function pickCharacter(app: App, id: CharacterId) {
 /** Bet 027: a new hero's race (a roster hero keeps theirs). Picks the Fighter if no character yet. */
 export function pickRace(app: App, id: RaceId) {
   const game = app.game;
-  if (!game || game.run.player.heroId) return;
+  if (!game || game.run.player.heroId || (app.dash.setupMode === 'build' && !app.dash.many.canBuild())) return;
   if (game.chooseCharacter(game.run.player.character ?? 'fighter', id)) redrawKeepingScroll(app);
 }
 
@@ -384,13 +386,13 @@ export function descendWatching(app: App) {
   if (!app.watch) app.startWatch();
 }
 
-export function openingHTML(game: Game, alerts: Alerts, lines: string[] = [], step: OpeningStep = 'world', mode: SetupMode = 'play', reveal = false, free: RosterHero[] | null = null, peek = false): string {
+export function openingHTML(game: Game, alerts: Alerts, lines: string[] = [], step: OpeningStep = 'world', mode: SetupMode = 'play', reveal = false, free: RosterHero[] | null = null, peek = false, canBuild = true): string {
   const p = game.run.player;
   const picked = !!p.character;
   if (step === 'alerts') step = 'style';
   if (step === 'style' && !picked) step = 'hero';
   const eyebrow = reveal ? 'A new world' : mode === 'build' ? `Build your hero · ${esc(p.name)}` : mode === 'edit' ? `Edit setup · ${esc(p.name)}` : `A new world · ${esc(p.name)} descends`;
-  const body = step === 'world' ? worldHTML(game, lines, reveal, peek) : step === 'hero' ? heroHTML(game, free) : habitsHTML(game, alerts, mode);
+  const body = step === 'world' ? worldHTML(game, lines, reveal, peek) : step === 'hero' ? heroHTML(game, free, canBuild) : habitsHTML(game, alerts, mode);
   return `<div class="modal opening step-${step}" role="dialog" aria-label="${esc(game.world.name)}: ${STEPS.find((s) => s.id === step)!.name}">
     <header>
       <span class="eyebrow">${eyebrow}</span>
