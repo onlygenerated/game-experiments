@@ -56,6 +56,7 @@ import { dialMessage, gauge } from '../copy/dials-text.ts';
 import { thirdPerson } from '../copy/voice.ts';
 import { learn, reveal, type LoreSignal } from '../rules/lore.ts';
 import { LORE_WORDS, loreLearned } from '../copy/lore-text.ts';
+import { questTarget } from '../story/names.ts';
 import { mapFloor, potionLooks, scrollIdOf, scrollLabels, SCROLL_IDS, SCROLLS, type ScrollId } from './scrolls.ts';
 import { SCROLL_LABELS, scrollMessage, unknownScrollName, withHiddenNames } from '../copy/scrolls-text.ts';
 import { POTION_LOOKS, potionLearned, unknownPotionName } from '../copy/potion-looks.ts';
@@ -67,7 +68,7 @@ import { THROWING, THROWN, throwShot } from './throwing.ts';
 import { ARCHERS } from './archers.ts';
 import { archerName } from '../copy/archer-text.ts';
 import { throwMessage, thrownName } from '../copy/throw-text.ts';
-import { BOSS_NAMES, bossMessage, questLine, questMessage, questTarget, flagMessage, FLOOR_TYPE_WORDS, potionMessage, RARE_WORDS, SPECIAL_WORDS, worldLines } from '../copy/world-text.ts';
+import { BOSS_NAMES, bossMessage, questLine, questMessage, flagMessage, FLOOR_TYPE_WORDS, potionMessage, RARE_WORDS, SPECIAL_WORDS, worldLines } from '../copy/world-text.ts';
 
 export type Action =
   | { type: 'move'; dx: number; dy: number }
