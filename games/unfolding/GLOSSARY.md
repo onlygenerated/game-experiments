@@ -33,6 +33,7 @@ Rules for every line a player reads (from the copy report, 2026-12-09):
 | Potion of Might, Stoneskin, Regeneration | buff, boost | "Buff" stays in code. The pack says what it does and for how many turns |
 | synergy, "Synergy!" (Bloodlust, Shatter, Spiked Shell, Deep Mending, Battle Fury, Cutthroat, Herbalist, Brewer) | combo, set bonus, duo | Bet 022: always names both parts and the number: "Bloodlust (Might + Vampiric): Vampiric heals 3 HP a hit, not 1" |
 | untried potion ("Fizzing amber potion") | unidentified, unknown | Named by its look until the hero drinks one |
+| Floors seen (floor log) | overview, map, history | I-25: one line per floor reached, "3 Maze. shop, larder, boss". Only what a hero saw |
 | hard floors | gate, gated floors, hard step | "Floors 9–12: much harder." Gates and the hard step stay in code. The help is a Slaying weapon, often from another world's portal |
 | Defense | Defence | Matches the stat panel. Armour keeps its British spelling |
 | HP, MP (mana), XP, level | lvl, ✦ on its own | The top bar reads "HP 22/22" and "MP 6/6"; abilities say "2 mana" |

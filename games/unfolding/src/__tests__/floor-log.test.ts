@@ -30,7 +30,6 @@ describe('floor log (I-25)', () => {
     if (!g.isVisible(boss.x, boss.y)) expect(g.world.floorLog![E].boss).toBeUndefined();
     g.run.player.x = boss.x - 1 >= 0 ? boss.x - 1 : boss.x + 1;
     g.run.player.y = boss.y;
-    g.run.player.detect = true;
     g.refreshVision();
     expect(g.world.floorLog![E].boss).toBe('seen');
     kill(g, boss);
