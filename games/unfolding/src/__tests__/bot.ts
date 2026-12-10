@@ -1,4 +1,5 @@
 import { ENCHANTS } from '../engine/enchantments.ts';
+import { canUse } from '../engine/flags.ts';
 import { GATES } from '../engine/gates.ts';
 import { BUFF_IDS, hasBuff, type BuffId } from '../engine/buffs.ts';
 import { SYNERGY, SYNERGY_PARTS, SYNERGY_IDS, partOn, synergiesWith } from '../engine/synergies.ts';
@@ -81,6 +82,8 @@ export function throwAction(g: Game, avoid: Monster | undefined, adjacent: boole
 /** Bet 017: how good a bow is for this hero: shot damage per turn, plus a little for an enchantment. */
 export function bowScore(g: Game, it: Item | null | undefined): number {
   if (!it) return 0;
+  // Bet 027: a bow or staff that needs a skill flag this hero lacks is no use to them.
+  if (!canUse(g.run.player, it)) return -Infinity;
   const shot = bowShot({ ...g.run.player, bow: it });
   if (!shot) return 0;
   // Bet 018: a staff hits harder but only a few times a fight; weigh it down for that.
@@ -261,7 +264,7 @@ export function bossAction(g: Game, rng: Rng): Action | 'avoid' | null {
   const d = Math.max(Math.abs(boss.x - p.x), Math.abs(boss.y - p.y));
   const speed = typed(g, 'speed');
   // Bet 019: carrying a weapon that slays the boss's kind: wield it (unless a curse holds the one you have).
-  const slays = (i: Item | null | undefined) => i?.kind === 'weapon' && i.enchant === 'slaying' && i.slays === boss.kind;
+  const slays = (i: Item | null | undefined) => i?.kind === 'weapon' && i.enchant === 'slaying' && i.slays === boss.kind && canUse(p, i);
   if (!slays(p.weapon) && !p.weapon?.curse) {
     const slayer = p.inventory.find(slays);
     if (slayer) return { type: 'equip', id: slayer.id };
@@ -376,7 +379,7 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
       const now = score(p[kind]);
       return p.inventory.filter((i) => i.kind === kind).find((i) => score(i) > now + 0.01);
     };
-    const w = better('weapon') ?? (!p.weapon ? p.inventory.find((i) => i.kind === 'weapon') : undefined);
+    const w = better('weapon') ?? (!p.weapon ? p.inventory.find((i) => i.kind === 'weapon' && canUse(p, i)) : undefined);
     if (w) return { type: 'equip', id: w.id };
     const a = better('armor');
     if (a) return { type: 'equip', id: a.id };
@@ -420,7 +423,8 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
   why(run.depth >= (opts.diveFrom ?? Infinity) ? 'dive' : 'explore');
   // Like a person, drop spare arms (keeping one spare weapon) rather than walk past food with a full pack.
   const spares = p.inventory.filter((i) => i.kind === 'weapon' || i.kind === 'armor');
-  const junk = p.inventory.find(isRanged) ?? spares.find((i) => i.kind === 'armor') ?? (spares.length > 1 ? spares[0] : undefined);
+  // Bet 027: gear this hero can never use goes first.
+  const junk = p.inventory.find((i) => !canUse(p, i)) ?? p.inventory.find(isRanged) ?? spares.find((i) => i.kind === 'armor') ?? (spares.length > 1 ? spares[0] : undefined);
   if (junk && p.inventory.length >= 10 && !g.itemsHere().length) return { type: 'drop', id: junk.id };
   // Bet 016: gear for a cursed slot is dead weight until the curse lifts; shed it early so food still fits.
   const useless = spares.find((i) => (i.kind === 'armor' ? p.armor : p.weapon)?.curse);
@@ -469,7 +473,7 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
       const kind = i.item.kind;
       // Bet 016: nothing new for a slot held by a curse.
       if (p[kind]?.curse) return false;
-      const spareWeapon = kind === 'weapon' && !p.inventory.some((x) => x.kind === 'weapon');
+      const spareWeapon = kind === 'weapon' && canUse(p, i.item) && !p.inventory.some((x) => x.kind === 'weapon');
       return spareWeapon || gearScore(g, kind, i.item) > gearScore(g, kind, p[kind]) + 0.01;
     })
     .filter(clear)
@@ -521,6 +525,8 @@ function stepToward(g: Game, target: { x: number; y: number }, rng: Rng): Action
 /** How good a weapon (attack per turn, plus stagger) or armour (defense, halved if it slows you) is right now. */
 function gearScore(g: Game, kind: 'weapon' | 'armor', it: Item | null): number {
   const p = g.run.player;
+  // Bet 027: gear that needs a skill flag this hero lacks is no use to them.
+  if (!canUse(p, it)) return -Infinity;
   const d = derive({ ...p, [kind]: it }, g.ctx);
   // Bet 016: an enchantment counts for a little, as a person would weigh it.
   let extra = it?.enchant ? ENCHANTS.worth : 0;
@@ -555,9 +561,9 @@ export function botAction(g: Game, rng: Rng): Action {
     if (food) return { type: 'use', id: food.id };
   }
   if (g.has('arms')) {
-    const w = p.inventory.find((i) => i.kind === 'weapon' && !p.weapon?.curse && (i.atk ?? 0) > (p.weapon?.atk ?? 0));
+    const w = p.inventory.find((i) => i.kind === 'weapon' && canUse(p, i) && !p.weapon?.curse && (i.atk ?? 0) > (p.weapon?.atk ?? 0));
     if (w) return { type: 'equip', id: w.id };
-    const a = p.inventory.find((i) => i.kind === 'armor' && !p.armor?.curse && (i.def ?? 0) > (p.armor?.def ?? 0));
+    const a = p.inventory.find((i) => i.kind === 'armor' && canUse(p, i) && !p.armor?.curse && (i.def ?? 0) > (p.armor?.def ?? 0));
     if (a) return { type: 'equip', id: a.id };
   }
   const fight = fightAction(g);
