@@ -14,6 +14,8 @@ const PORT = Number(process.env.SMOKE_PORT || 4179);
 const ORIGIN = `http://localhost:${PORT}`;
 const OUT = process.env.SMOKE_OUT || null;
 /** BALANCE.world.classic, read from the source so this stays in step with it. */
+/** How many scales a world has (SCALE_IDS in rules/world-model.ts), read from the source so a new scale doesn't break the checks. */
+const SCALES = (readFileSync(new URL('../src/rules/world-model.ts', import.meta.url), 'utf8').match(/SCALE_IDS = \[([^\]]*)\]/)?.[1].match(/'[^']+'/g) ?? []).length;
 const CLASSIC = /world:\s*\{[^}]*?classic:\s*true/.test(readFileSync(new URL('../src/engine/balance.ts', import.meta.url), 'utf8'));
 
 async function serve() {
@@ -80,7 +82,7 @@ try {
       chips: document.querySelectorAll('.modal.opening .wv-chip').length,
       model: !!window.unfolding.game.world.model,
     }));
-    ok(`${vp.name}: the World screen shows 4 descriptors and 12 scales, outliers called out (${card.odd} odd, ${card.chips} chips)`, card.model && card.desc === 4 && card.scales === 12 && card.odd === card.chips);
+    ok(`${vp.name}: the World screen shows 4 descriptors and ${SCALES} scales, outliers called out (${card.odd} odd, ${card.chips} chips)`, card.model && card.desc === 4 && SCALES >= 13 && card.scales === SCALES && card.odd === card.chips);
     await shot(page, `${vp.name}-1b-opening`);
     // Bet 012: a new world is a reveal. Reroll swaps it for another; nothing is kept until Keep.
     ok(`${vp.name}: a new world shows with Reroll and Keep`, (await page.isVisible('.modal.opening [data-cmd="dash-reroll"]')) && (await page.isVisible('.modal.opening [data-cmd="dash-keep"]')));
@@ -132,7 +134,7 @@ try {
     ok(`${vp.name}: the row and the page show the world's quest`, /floor \d+/.test((await page.textContent('.dash-row .dl-quest')) ?? '') && /Goal: /.test((await page.textContent('.world-page .wv-quest')) ?? ''));
     ok(`${vp.name}: the page shows the world's four descriptors and the hero's stats`, (await page.locator('.world-page .wv-desc > div').count()) === 4 && /Rogue/.test((await page.textContent('.world-page .dl-hero')) ?? ''));
     await page.click('.world-page .wv-more summary');
-    ok(`${vp.name}: the arrow opens all twelve scales`, (await page.locator('.world-page .wv-scale').count()) === 12);
+    ok(`${vp.name}: the arrow opens all ${SCALES} scales`, (await page.locator('.world-page .wv-scale').count()) === SCALES);
     await shot(page, `${vp.name}-1e-world-page`);
     const kept = await page.evaluate(() => { const a = window.unfolding; const id = a.store.worlds()[0].id; return a.dash.many.alertsOf(id).on.shop; });
     ok(`${vp.name}: the approved world keeps its alerts`, kept === 'pause');
