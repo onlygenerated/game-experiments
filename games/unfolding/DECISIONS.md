@@ -23,8 +23,8 @@ demand from Home (bet 012), once the pool exists.
 **2026-12-10 — A Story stream.** Story text gets its own stream: the offers and hints a new world
 arrives with, opening stories, NPC lines, quest and hero text. *Why:* Phil asked for it ("create a
 story stream"). It takes the story words out of the Copy stream so Copy keeps the interface
-words (labels, numbers, mechanic log lines). Its files and boundary are for the coordinator to
-set and add to the project's stream list. *Overrides:* the Copy stream owning story text
+words (labels, numbers, mechanic log lines). Its files are `src/story` (set up by the coordinator,
+now in the project's stream list). *Overrides:* the Copy stream owning story text
 (`src/copy/`, the story intros of bet 026).
 
 **2026-12-10 — Bets 016, 019 and 020 kept.** Enchantments and curses, gated floors (soft gates)
