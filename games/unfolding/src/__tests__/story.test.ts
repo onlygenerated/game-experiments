@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { storyOf } from '../rules/story.ts';
 import { rollModel, SCALE_IDS, neutralModel, type WorldModel } from '../rules/world-model.ts';
-import { leaningLines, SCALE_HINTS, storyText } from '../copy/story-text.ts';
+import { leaningLines } from '../copy/leaning-text.ts';
+import { SCALE_HINTS, storyText } from '../story/intros.ts';
 import { CHARACTER_IDS, fitOf } from '../rules/characters.ts';
 
 const withScales = (over: Partial<WorldModel['scales']>, flags: WorldModel['flags'] = []): WorldModel => {

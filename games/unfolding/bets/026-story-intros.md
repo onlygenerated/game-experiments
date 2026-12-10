@@ -40,9 +40,9 @@ instead of reading a badge, and a world feels like a place someone told you abou
   15 further so the story points at who fits. Fewer than 2 strong ones: mild hints from scales past
   40 or 60 fill in ("Some say ..."). Every twist (Hunted, Locked stairs) is told. Nothing stands out:
   a quiet line. Same world, same story; nothing saved, so old worlds get one too.
-- **Words (copy, `src/copy/story-text.ts`):** two tellers per setting (a shepherd and a hermit
+- **Words (now Story stream, `src/story/intros.ts`; was `src/copy/story-text.ts`):** two tellers per setting (a shepherd and a hermit
   for Caves, a gravedigger and a priest for the Crypt, ...), a line per setting, family and goal, a
-  clause per scale end, twist lines, and "Thrives with / Struggles with" phrases per character.
+  clause per scale end, twist lines, and "Thrives with / Struggles with" phrases per character (those stay in Copy, `src/copy/leaning-text.ts`).
 - **UI:** the World step shows Setting, Ruling family, Goal, the quest and gate lines, then "The
   offer": the teller and the story. No scales, outliers or twist stamps. The Hero step has no fit
   badges; the picked character shows its stats and "Thrives with dark floors. Struggles with

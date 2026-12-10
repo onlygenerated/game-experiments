@@ -12,7 +12,7 @@ import { DIAL_WORDS } from '../copy/dials-text.ts';
 import { CHARACTER_IDS, STYLE_IDS, type CharacterId, type StyleId } from '../rules/characters.ts';
 import { DEFAULT_ORDERS, STYLE_ORDERS, type Orders } from '../sim/batch.ts';
 import { CHARACTER_WORDS, STYLE_WORDS } from '../copy/characters-text.ts';
-import { leaningLines } from '../copy/story-text.ts';
+import { leaningLines } from '../copy/leaning-text.ts';
 import { esc } from './hud.ts';
 import { alertPresetsHTML, alertsEditorHTML } from './alerts-view.ts';
 import { descriptorsHTML, gateHTML, hiddenScalesHTML, questHTML, storyHTML } from './world-view.ts';
