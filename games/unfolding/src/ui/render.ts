@@ -3,7 +3,7 @@ import { idx } from '../engine/dungeon.ts';
 import type { Game } from '../engine/game.ts';
 import { T_HEART, T_STAIRS, T_UP, T_WALL, type Floor } from '../engine/types.ts';
 import { alpha, rgb } from './art/color.ts';
-import { drawArcherMark, drawBossMark, drawFoe, drawGrave, drawHeart, drawHunterMark, drawRareSparkle, drawRelic, drawPortal, drawItem, drawKey, drawLock, drawMerchant, drawPlayer, drawSchism, drawShrine, drawStairs, foeGlow, foeRadius, glow, playerGlow, type FoePose, type PlayerLook } from './art/sprites.ts';
+import { drawArcherMark, drawBossMark, drawFallenMark, drawLootMark, drawFoe, drawGrave, drawHeart, drawHunterMark, drawRareSparkle, drawRelic, drawPortal, drawItem, drawKey, drawLock, drawMerchant, drawPlayer, drawSchism, drawShrine, drawStairs, foeGlow, foeRadius, glow, playerGlow, type FoePose, type PlayerLook } from './art/sprites.ts';
 import { drawProp, drawWallProp, strataPalette, stratum, type PropKind } from './art/strata.ts';
 import { drawDecor, drawFloor, drawHazard, drawWall, palette, tileHash } from './art/tiles.ts';
 import { foeTraits, type FoeTraits } from './art/traits.ts';
@@ -38,6 +38,9 @@ export const COLORS = {
   boss: '#ffc83d',
   /** Bet 017: the bow mark on goblin archers. */
   archer: '#d9a45b',
+  /** Bet 030: a fallen hero's things, and a looter carrying some. */
+  fallen: '#c9a0ff',
+  loot: '#b08a5a',
   rare: '#ff8cf2',
   relic: '#ffe08a',
   portal: '#9f7bff',
@@ -544,6 +547,7 @@ export class Renderer {
     for (const fi of run.items) {
       if (!canShow(fi.x, fi.y) || occupied.has(idx(f, fi.x, fi.y))) continue;
       const el = fi.item.element && elements ? game.lex.element(fi.item.element).color : null;
+      if (fi.item.fallen) drawFallenMark(ctx, cx(fi.x), cy(fi.y), c, COLORS.fallen, t, still);
       drawItem(ctx, cx(fi.x), cy(fi.y), c, fi.item, fi.item.rare ? COLORS.rare : COLORS[fi.item.kind], el, t, still);
       if (fi.item.rare) drawRareSparkle(ctx, cx(fi.x), cy(fi.y), c, COLORS.rare, t, still);
     }
@@ -593,6 +597,7 @@ export class Renderer {
           if (m.hunter) drawHunterMark(ctx, X, Y, c, COLORS.hunter, t, still);
           if (m.boss) drawBossMark(ctx, X, Y, c, COLORS.boss, t, still);
           if (m.archer) drawArcherMark(ctx, X, Y, c, COLORS.archer);
+          if (m.loot?.length) drawLootMark(ctx, X, Y, c, m.loot.some((i) => i.fallen) ? COLORS.fallen : COLORS.loot);
         },
         glow: () => foeGlow(ctx, X, Y, c, tr, pose),
         bar: () => {

@@ -25,6 +25,7 @@ import {
 } from '../rules/world-model.ts';
 import { worldCard, worldLines } from '../copy/world-text.ts';
 import { botAction } from './bot.ts';
+import { RESCUE } from '../engine/rescue.ts';
 
 describe('world variables (bet 008)', () => {
   it('new worlds are made of variables: every rule on at level 2, no hidden variants', () => {
@@ -112,6 +113,9 @@ describe('world variables (bet 008)', () => {
     const thrownWere = [THROWING.firstFloor, THROWING.perFloor] as const;
     THROWING.firstFloor = false;
     THROWING.perFloor = 0;
+    // Bet 030's looters too.
+    const looterShare = RESCUE.share;
+    RESCUE.share = 0;
     try {
       for (const seed of [3, 8]) {
         const base = createWorld(seed, { almanac: 'layout:rooms' });
@@ -126,6 +130,7 @@ describe('world variables (bet 008)', () => {
       SCROLLS.perFloor = scrollsWere;
       [RANGED.firstFloor, RANGED.perFloor, MAGIC.secondFloor] = bowsWere;
       [THROWING.firstFloor, THROWING.perFloor] = thrownWere;
+      RESCUE.share = looterShare;
     }
   });
 

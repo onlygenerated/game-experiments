@@ -69,6 +69,8 @@ import { magicMessage, rangedMessage, shotWord } from '../copy/ranged-text.ts';
 import { THROWING, THROWN, throwShot } from './throwing.ts';
 import { deeperFor } from './pool.ts';
 import { ARCHERS } from './archers.ts';
+import { fallenDrop, hasRoom, isFallen, RESCUE } from './rescue.ts';
+import { rescueMessage } from '../copy/rescue-text.ts';
 import { archerName } from '../copy/archer-text.ts';
 import { throwMessage, thrownName } from '../copy/throw-text.ts';
 import { BOSS_NAMES, bossMessage, questLine, questMessage, flagMessage, FLOOR_TYPE_WORDS, potionMessage, RARE_WORDS, SPECIAL_WORDS, worldLines } from '../copy/world-text.ts';
@@ -255,7 +257,22 @@ export class Game implements RuleHost {
   }
 
   /** Start a new character in `world`. The world's rulebook carries over untouched. */
-  static start(world: World, plain = false, testing = false): Game {
+  /**
+   * Bet 030 (I-37): a new hero rejoins a world whose last hero fell. They start on floor 1 like
+   * any hero, but every floor is as the last hero left it, and on the floor where that hero fell
+   * lie the things they carried (unless a looter gets there first). Null if `fallen` isn't a run
+   * whose hero fell. Sync the roster first (so the fallen hero is stamped and the depot settled),
+   * then save the new run.
+   */
+  static rejoin(world: World, fallen: RunState, plain = false, testing = false): Game | null {
+    if (!fallen.over || fallen.won || fallen.left) return null;
+    const last = new Game(world, structuredClone(fallen), plain);
+    if (!last.run.visited?.[last.run.depth]) last.leaveFloor();
+    const recover = { name: fallen.player.name, depth: fallen.depth, heroId: fallen.player.heroId };
+    return Game.start(world, plain, testing, { visited: last.run.visited ?? {}, recover });
+  }
+
+  static start(world: World, plain = false, testing = false, from?: { visited: RunState['visited']; recover: NonNullable<RunState['recover']> }): Game {
     world.generation += 1;
     const gen = world.generation;
     const run: RunState = {
@@ -274,6 +291,7 @@ export class Game implements RuleHost {
       pendingLevelUps: 0,
       over: false,
       cause: null,
+      ...(from ? { visited: from.visited, recover: from.recover } : {}),
     };
     const game = new Game(world, run, plain);
     game.testing = testing;
@@ -297,7 +315,12 @@ export class Game implements RuleHost {
         game.log(more, 'dim');
       }
     }
-    if (world.rulebook && gen === 1) {
+    if (from) {
+      // Bet 030: rejoining a world whose hero fell.
+      const vars = { world: world.name, fallen: from.recover.name, n: from.recover.depth };
+      story.push(rescueMessage('rejoin', vars), rescueMessage('rejoinHint', vars));
+      for (const line of story) game.log(line, 'rule');
+    } else if (world.rulebook && gen === 1) {
       // Bet 003: the world opens with its whole rulebook, read out once.
       story.push(L.premise.pitch, ...game.rulebookLines());
       for (const line of game.rulebookLines()) game.log(line, 'rule');
@@ -559,6 +582,7 @@ export class Game implements RuleHost {
       this.placeBows();
       this.placeThrown();
       this.placeArchers();
+      this.placeLooters();
       if (this.testing) this.arrangeForTesting(true);
     }
     arrive();
@@ -586,6 +610,9 @@ export class Game implements RuleHost {
         this.events.push({ type: 'quest', step: 'near', goal: q.goal, target: q.target, depth });
       }
     }
+    // Bet 030: the floor where the last hero fell.
+    if (run.recover?.depth === depth && run.items.some((fi) => isFallen(fi.item)) || run.recover?.depth === depth && run.monsters.some((m) => m.loot?.some(isFallen)))
+      this.log(rescueMessage('pileFloor', { fallen: run.recover!.name }), 'rule', true);
     if (stored) return;
     // Bet 027 slice 4: a Forager finds food on each new floor where hunger matters.
     if (run.player.character === 'forager' && depth >= 2 && this.has('hunger') && run.player.inventory.length < INVENTORY_CAP) {
@@ -1104,7 +1131,7 @@ export class Game implements RuleHost {
   private static arrive(world: World, run: RunState | null, hero: Player, came: RunState, from: World, plain: boolean): Game {
     const depth = portalDepth(world)!;
     let game: Game;
-    if (!run || !run.over) {
+    if (!run || (!run.over && !run.recover)) {
       // No hero has set off here yet: the world's dungeon starts fresh, with the visitor as its hero.
       game = Game.start(world, plain);
       game.events = [];
@@ -1426,6 +1453,15 @@ export class Game implements RuleHost {
     const g = this.genCtx('archers');
     for (const m of run.monsters) {
       if (MONSTERS[m.kind].skirmish && !m.boss && !m.hunter && g.rng.chance(ARCHERS.share)) m.archer = true;
+    }
+  }
+
+  /** Bet 030 (I-37): some rats and goblins pick up what lies near them, on their own random stream. */
+  private placeLooters() {
+    if (!this.world.model) return;
+    const g = this.genCtx('looters');
+    for (const m of this.run.monsters) {
+      if (RESCUE.kinds.includes(m.kind) && !m.boss && !m.hunter && !m.archer && g.rng.chance(RESCUE.share)) m.looter = true;
     }
   }
 
@@ -1751,7 +1787,10 @@ export class Game implements RuleHost {
       return false;
     } else {
       p.inventory.push(fi.item);
-      this.log(this.lex.t('pickup.item', { item: itemLabel(fi.item, this.ctx, this.lex) }), 'good');
+      // Bet 030: a fallen hero's thing says whose it was (and is this hero's now).
+      if (fi.item.fallen) this.log(rescueMessage('recover', { fallen: fi.item.fallen, item: itemLabel(fi.item, this.ctx, this.lex) }), 'good', true);
+      else this.log(this.lex.t('pickup.item', { item: itemLabel(fi.item, this.ctx, this.lex) }), 'good');
+      delete fi.item.fallen;
     }
     this.run.items = this.run.items.filter((o) => o !== fi);
     return true;
@@ -2976,7 +3015,8 @@ export class Game implements RuleHost {
     if (m.boss) return BOSS_NAMES[m.kind];
     const base = this.lex.foe(m.kind).name;
     const named = m.element && this.has('elements') ? this.lex.t('foe.elemental', { element: this.lex.element(m.element).adj, foe: base }) : base;
-    return m.archer ? archerName(named) : named;
+    const shown = m.archer ? archerName(named) : named;
+    return m.looter ? rescueMessage('looter', { foe: shown }) : shown;
   }
 
   private kill(m: Monster) {
@@ -3031,6 +3071,12 @@ export class Game implements RuleHost {
     if (this.ctx.harm === 'volley' && this.rng.chance(B.harm.ammoDrop)) drops.push(makeItem('ammo', run.depth, g));
     // What it carried drops; under high Hunger the body is a meal.
     if (m.carry) drops.push(m.carry);
+    // Bet 030: a looter spills everything it picked up.
+    if (m.loot?.length) {
+      if (this.isVisible(m.x, m.y)) this.log(rescueMessage('spill', { foe: this.monsterName(m) }), 'good');
+      drops.push(...m.loot);
+      m.loot = [];
+    }
     const corpse = this.has('hunger') ? dial(this.ctx, 'hunger').corpse : 0;
     if (corpse && this.rng.chance(corpse)) drops.push(makeItem('food', run.depth, g));
     for (const item of drops) run.items.push({ item, x: m.x, y: m.y });
@@ -3056,7 +3102,15 @@ export class Game implements RuleHost {
       cause,
       rules: [...this.world.rules],
     });
-    const keep = p.weapon ?? p.armor ?? p.inventory.find((i) => i.kind === 'potion') ?? null;
+    // Bet 030 (I-37): everything the hero carried drops where they fell, for another hero to
+    // recover (or a looter to carry off). The grave keeps only the epitaph.
+    const things = [p.weapon, p.armor, p.bow, ...p.inventory].filter((x): x is Item => !!x);
+    if (p.gold > 0 && this.world.model) things.push({ ...makeItem('gold', run.depth, this.genCtx('fallen-gold')), amount: p.gold });
+    const keep = this.world.model ? null : p.weapon ?? p.armor ?? p.inventory.find((i) => i.kind === 'potion') ?? null;
+    if (this.world.model) {
+      for (const it of things) run.items.push({ item: fallenDrop(structuredClone(it), p.name), x: p.x, y: p.y });
+      if (things.length) this.log(rescueMessage('dropped', { name: p.name }), 'dim');
+    }
     this.world.graves.push({
       gen: run.gen,
       depth: run.depth,
@@ -3215,6 +3269,58 @@ export class Game implements RuleHost {
   }
 
   /** One monster action. Returns true if it attacked (which ends its turn). */
+  /**
+   * Bet 030 (I-37): a looter with room picks up what it stands on, or steps toward the nearest
+   * thing within reach by path (a fallen hero's things from farther off). Returns true if it acted
+   * (picked up or moved); false leaves it to its usual move.
+   */
+  private loot(m: Monster): boolean {
+    const run = this.run;
+    const f = run.floor;
+    const here = run.items.find((fi) => fi.x === m.x && fi.y === m.y && !fi.locked);
+    if (here) {
+      run.items = run.items.filter((fi) => fi !== here);
+      (m.loot ??= []).push(here.item);
+      if (this.isVisible(m.x, m.y)) this.log(rescueMessage('snatch', { foe: this.monsterName(m), item: itemLabel(here.item, this.ctx, this.lex) }), 'bad', isFallen(here.item));
+      return true;
+    }
+    const near = run.items.filter((fi) => !fi.locked && cheb(fi, m) <= (isFallen(fi.item) ? RESCUE.fallenReach : RESCUE.reach));
+    if (!near.length) return false;
+    const from = distanceMap(f, m);
+    let target: FloorItem | null = null;
+    let best = Infinity;
+    for (const fi of near) {
+      const d = from[idx(f, fi.x, fi.y)];
+      if (d < 0) continue;
+      // A fallen hero's things count as nearer, so they go first.
+      const score = isFallen(fi.item) ? d - RESCUE.fallenReach + RESCUE.reach : d;
+      if (d <= (isFallen(fi.item) ? RESCUE.fallenReach : RESCUE.reach) && score < best) {
+        best = score;
+        target = fi;
+      }
+    }
+    if (!target) return false;
+    const to = distanceMap(f, target);
+    const p = run.player;
+    let step: Pos | null = null;
+    let bd = to[idx(f, m.x, m.y)];
+    if (bd < 0) bd = Infinity;
+    for (const d of DIRS) {
+      const nx = m.x + d.x;
+      const ny = m.y + d.y;
+      if (!passable(f, nx, ny) || this.monsterAt(nx, ny) || (nx === p.x && ny === p.y)) continue;
+      const nd = to[idx(f, nx, ny)];
+      if (nd >= 0 && nd < bd) {
+        bd = nd;
+        step = d;
+      }
+    }
+    if (!step) return false;
+    m.x += step.x;
+    m.y += step.y;
+    return true;
+  }
+
   private monsterAct(m: Monster, dist: Int16Array): boolean {
     const run = this.run;
     const p = run.player;
@@ -3272,6 +3378,8 @@ export class Game implements RuleHost {
       this.monsterAttack(m);
       return true;
     }
+    // Bet 030: a looter goes for things lying near it (a fallen hero's first) before the hero.
+    if (hasRoom(m) && this.loot(m)) return true;
     let step: Pos | null = null;
     const free = (x: number, y: number) =>
       passable(f, x, y) && !this.monsterAt(x, y) && !(x === p.x && y === p.y);

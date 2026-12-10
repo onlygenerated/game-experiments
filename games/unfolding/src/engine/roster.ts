@@ -98,6 +98,8 @@ export function whereIs(hero: RosterHero, worlds: World[], runOf: (worldId: stri
   let ended: HeroWhere | null = null;
   for (const w of worlds) {
     const run = runOf(w.id);
+    // Bet 030: another hero has rejoined the world this one fell in.
+    if (run?.recover?.heroId === hero.id) ended = { state: 'fell', world: w.name, depth: run.recover.depth };
     if (!run || run.player.heroId !== hero.id) continue;
     // I-20: a win brings the hero home to the roster.
     if (run.won) continue;
@@ -288,6 +290,8 @@ export class Roster {
    * once, with what they carry home; `won` reports a win newly seen.
    */
   private stamp(h: RosterHero, w: World, run: RunState, won?: (worldId: string) => void): RosterHero {
+    // Bet 030: a hero who fell in a world another hero has since rejoined.
+    if (!h.fell && run.recover?.heroId === h.id) return { ...h, fell: { world: w.name, depth: run.recover.depth } };
     if (run.player.heroId !== h.id || h.fell) return h;
     if (run.won) {
       const wins = winsOf(h);

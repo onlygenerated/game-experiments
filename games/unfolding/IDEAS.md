@@ -912,3 +912,32 @@ added to the pool."
   to come back (new offers) and makes the world list a choice, not a pile. Questions: how many
   offers at once, how often they refresh, and whether an unchosen offer expires; and whether the
   old "make as many worlds as you like" home list stays for the worlds in progress.
+
+## I-37 Recover a fallen hero's things
+*Added 2026-12-10.* **Building in bet [030](bets/030-fallen-hero-recovery.md).** Phil: "if a hero falls, I think we should allow another hero to rejoin the world and collect their items. if there are monsters that pick up items they could pick up the fallen hero's items if they are nearby." And: "by collect I mean they can use their items in the world. they can still only bring back one item."
+- **Idea:** a fallen hero's things stay in the world where they fell. Another hero can go into
+  that world and pick them up to use there; only a winner's one pick ever comes home (bet 025,
+  bet 029). Monsters that pick things up race the rescuer to the pile.
+- **What exists today:** a fallen world already waits for a visitor through a portal (bet 005),
+  but its grave held only one thing (weapon, else armour, else a potion) and the rest was lost.
+  No monster picked things up; a few carried a potion from birth.
+- **Prior art:**
+  - Dark Souls: on death you drop your souls as a bloodstain where you fell; reach it to get
+    them back, die on the way and they are gone for good
+    ([wiki](https://darksouls.fandom.com/wiki/Bloodstain)).
+  - Diablo II: dying leaves your gear on your corpse; you walk back (often in worse gear) to
+    pick it up.
+  - NetHack: bones files: a dead character's level, ghost and (mostly cursed) things can turn
+    up in a later game; many monsters also pick up items from the floor
+    ([wiki](https://nethackwiki.com/wiki/Bones)).
+  - Shiren the Wanderer: rescue: another player goes into the dungeon to the floor where you
+    fell and revives you ([wiki](https://mysterydungeonwiki.com/wiki/Shiren:Rescue_Mechanics)).
+  - Brogue: monkeys steal an item from your pack and run; kill one to get it back.
+  - Shattered Pixel Dungeon: thieves steal an item and flee; it drops when they die.
+  - Darkest Dungeon: when a hero dies in an expedition, their trinkets can turn up in the loot
+    (from memory, not checked).
+- **Streams:** mechanics (the drop, rejoining, looters, AI), UI (send a hero to a fallen world,
+  the pile and looters on the map), copy (log lines).
+- **Fits:** turns a fall from a loss into a reason to send the next hero, and gives fallen
+  worlds a pull beyond their quest. Changes bet 029's "taken things are lost if the hero falls"
+  to "dropped where they fell".

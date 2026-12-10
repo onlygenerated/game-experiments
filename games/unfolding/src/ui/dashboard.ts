@@ -8,6 +8,8 @@
  * worlds keep running while you play another or look in on one. The worlds
  * themselves are src/ui/many-worlds.ts.
  */
+import { rescueScreen } from '../copy/rescue-text.ts';
+import { fallenLeft } from '../engine/rescue.ts';
 import { portalScreen } from '../copy/portal-text.ts';
 import { PIN_WORDS } from '../copy/home-text.ts';
 import { ICON } from './icons.ts';
@@ -418,7 +420,13 @@ export class Dashboard {
     } else {
       // Bet 005: a world without a hero waits for one from another world.
       const waits = state === 'fallen' || state === 'left' ? `<p class="muted">${esc(portalScreen('homeWaits'))}</p>` : '';
-      acts = `${waits}${lane ? b('ghost', 'dash-unpin', 'Remove from live') : ''}${forget}`;
+      // Bet 030: or you send one of your heroes in after what the fallen hero left.
+      let rescue = '';
+      if (state === 'fallen' && run) {
+        const vars = { fallen: run.player.name, n: run.depth };
+        rescue = `${b('primary big', 'dash-rescue', esc(rescueScreen('send')))}<p class="muted small">${esc(rescueScreen(fallenLeft(run) ? 'note' : 'noteEmpty', vars))}</p>`;
+      }
+      acts = `${rescue}${waits}${lane ? b('ghost', 'dash-unpin', 'Remove from live') : ''}${forget}`;
     }
     return `<div class="modal world-page" role="dialog" aria-label="${esc(w.name)}">
       <header><button class="ghost wp-back" data-cmd="dismiss">‹ Home</button><span class="eyebrow">${esc(statusWords(w, state, lane, depth))}</span><h1>${esc(w.name)}</h1></header>
@@ -721,6 +729,11 @@ export class Dashboard {
         return this.approve((d.then as 'home' | 'play' | 'live') ?? 'home');
       case 'dash-build':
         return this.buildHero(id);
+      case 'dash-rescue':
+        // Bet 030: a new hero rejoins a fallen world; pick them on the Hero step as for any world.
+        this.app.overlays = this.app.overlays.filter((o) => o.kind !== 'world');
+        if (this.many.rejoin(id)) return this.buildHero(id);
+        break;
       case 'dash-ai':
         this.many.aiDecides(id);
         break;

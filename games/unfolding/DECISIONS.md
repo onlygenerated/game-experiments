@@ -8,6 +8,15 @@ entry names the principle.
 
 ---
 
+**2026-12-10 — A fallen hero's things stay in their world (bet 030).** When a hero falls,
+everything they carried drops where they fell. Another hero can rejoin that world (from floor 1,
+floors as left) and use those things there; only a winner's one pick ever comes home. Some
+monsters (looters) pick up things near them, a fallen hero's first, and drop them when killed.
+*Why:* Phil, 2026-12-10: "allow another hero to rejoin the world and collect their items", "they
+can still only bring back one item". *Overrides:* a grave keeping one thing and the rest lost
+(bet 005); a depot thing "lost if the hero falls" (bet 029); a fallen world taking a new hero only
+through a portal (bet 005).
+
 **2026-12-10 — Heroes keep their level and bring home one item; the roster starts with four random
 heroes; worlds come from a pool.** (1) A hero keeps their level between worlds, and brings home
 only one item (more as they level, learn skills or gain modifiers later, I-33). (2) The roster

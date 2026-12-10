@@ -8,7 +8,8 @@
  * Taking is a hold, not a move, until the hero sets off. A taken thing is copied onto the
  * hero (tagged with its depot id) and its depot entry is marked held for that world. `settle`
  * (called on every roster sync) reads the saved runs: once the run has started the entry is
- * gone into the world (lost if the hero falls, back home only as a winner's pick); if the
+ * gone into the world (bet 030: dropped where the hero falls, for another hero to use there; back
+ * home only as a winner's pick); if the
  * world was forgotten, or its hero no longer has the thing, the entry is free again. So
  * backing out of the Hero step, switching heroes or forgetting a world never loses anything.
  *
