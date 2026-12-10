@@ -25,6 +25,8 @@ export const LORE_WORDS = {
   none: 'Nothing yet. Send a hero in.',
   /** Log line when a scale becomes known. */
   learned: "This world's {scale} is known now: {value} ({word}).",
+  /** Bet 026: a Scholar arriving in a world. */
+  scholarReads: 'You read the signs of this world.',
   /** The word for a known value between 25 and 75. */
   normal: 'normal',
 } as const;

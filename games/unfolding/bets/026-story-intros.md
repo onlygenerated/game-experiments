@@ -27,6 +27,9 @@ instead of reading a badge, and a world feels like a place someone told you abou
 - **Darkest Dungeon** (slice 2): scouting reveals rooms ahead; some heroes' skills raise the chance.
 - **NetHack** (slice 2): the player's knowledge is the progression; items are learned by use.
 - **Path of Exile** (slice 2): unidentified maps hide their modifiers until identified.
+- **NetHack** (slice 6): some roles start out knowing hidden things. A Priest sees whether every
+  item is blessed or cursed, and Wizards, Archeologists and Samurai know certain items from the
+  start. https://nethackwiki.com/wiki/Priest
 - **NetHack** (slice 4): enlightenment (a wand, potion or prayer) lays out hidden facts about the
   hero at once; scrolls of identify name unknown things. https://nethackwiki.com/wiki/Enlightenment
 
@@ -84,6 +87,14 @@ instead of reading a badge, and a world feels like a place someone told you abou
   hidden value. Its play inside a world already went by what it sees (monsters, items, its own
   pack); nothing there read the scales.
 
+- **Slice 6: the Scholar reads the signs** (Phil 2026-12-10). It goes on the existing Scholar
+  ("book-learned") rather than a new character. On arriving in a world, by the first move or
+  through a portal, a Scholar names that world's least-known hidden scale
+  (`TRAIT.scholar.reads` = 1), once per world (`Player.readWorlds`). The log says "You read the
+  signs of this world." and then the usual "known now" line. The other characters still learn
+  their own scales 2x as fast. This is a per-character skill, close to the skill flags in
+  [I-31](../IDEAS.md#i-31-gear-only-some-heroes-can-use-skill-flags).
+
 ## Fun test (for Phil)
 1. Make a few worlds. From the story alone, can you tell who to send? Does it feel like you
    picked them, not the game?
@@ -94,7 +105,7 @@ instead of reading a badge, and a world feels like a place someone told you abou
    steps too fast or too slow? Should a character know their own scales at once?
 
 ## Open
-- A character ability that names a scale (Insight is an item).
+- Abilities for the other characters, or ones earned by level (I-31 skill flags).
 - Layout and Magic are hidden too (Magic can be hinted); gate lines stay shown.
 
 ## Results
