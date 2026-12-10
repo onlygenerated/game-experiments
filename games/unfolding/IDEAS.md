@@ -654,7 +654,7 @@ others."
   screen's Create flow (bet 012), and I-10 / bet 014 quests.
 
 ## I-28 World difficulty tiers and a steeper XP curve
-*Added 2026-12-10.* Phil: "We could have a variety of world difficulties, so a hero starts on an
+*Added 2026-12-10.* **Building in bet [028](bets/028-world-pool.md)** (difficulty as a number, no tier names). Phil: "We could have a variety of world difficulties, so a hero starts on an
 easy world, and looks for a harder world next. Leveling up would require a steeper curve of XP so
 they would need to challenge harder monsters to improve."
 - **Idea:** every world has a difficulty tier (say Easy, Normal, Hard, Brutal). A new hero is sent
@@ -886,7 +886,7 @@ Players will need to earn the ability to build / draft / hire new heroes by comp
   random heroes and no way to build; the early worlds should be survivable by anyone (I-28).
 
 ## I-36 A pool of offered worlds
-*Added 2026-12-10.* Phil: "The worlds are randomly presented to the user as options to explore
+*Added 2026-12-10.* **Building in bet [028](bets/028-world-pool.md).** Phil: "The worlds are randomly presented to the user as options to explore
 from a pool. They should be a mix of varied difficulties, centered around the average experience
 of the party. Completing worlds and quests unlock opportunities to explore new worlds that get
 added to the pool."

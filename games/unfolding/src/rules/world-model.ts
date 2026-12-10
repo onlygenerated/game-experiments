@@ -74,6 +74,11 @@ export interface WorldModel {
   flags: FlagId[];
   /** I-20: families not unlocked yet when the world was made: none of them on its floors. */
   absent?: MonsterKind[];
+  /**
+   * I-36: the hero level this world suits, from the offer it came from (engine/pool.ts).
+   * Each step above 1 makes its foes a floor deeper. Absent: 1, today's game.
+   */
+  difficulty?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -211,7 +216,7 @@ export function rollGoal(seed: number): GoalId {
  */
 export function withModelOverrides(m: WorldModel, s: string | null | undefined): WorldModel {
   if (!s) return m;
-  const out: WorldModel = { ...m, descriptors: { ...m.descriptors }, scales: { ...m.scales }, families: { ...m.families }, potions: { ...m.potions }, floors: { ...m.floors }, flags: [...m.flags], ...(m.absent ? { absent: [...m.absent] } : {}) };
+  const out: WorldModel = { ...m, descriptors: { ...m.descriptors }, scales: { ...m.scales }, families: { ...m.families }, potions: { ...m.potions }, floors: { ...m.floors }, flags: [...m.flags], ...(m.absent ? { absent: [...m.absent] } : {}), ...(m.difficulty ? { difficulty: m.difficulty } : {}) };
   const num = (v: string | undefined) => (v !== undefined && Number.isFinite(Number(v)) ? clamp(Math.round(Number(v)), 0, 100) : null);
   for (const part of s.split(',')) {
     const bits = part.split(':').map((x) => x.trim());
@@ -230,6 +235,8 @@ export function withModelOverrides(m: WorldModel, s: string | null | undefined):
     } else if (k === 'potion' && (POTION_IDS as readonly string[]).includes(a) && num(b) !== null) out.potions[a as PotionId] = num(b)!;
     else if (k === 'goal' && (GOAL_IDS as readonly string[]).includes(a)) out.descriptors.goal = a as GoalId;
     else if (k === 'flag' && (FLAG_IDS as readonly string[]).includes(a) && !out.flags.includes(a as FlagId)) out.flags.push(a as FlagId);
+    // `difficulty:4`: the hero level the world suits (I-36). Not a 0–100 scale.
+    else if (k === 'difficulty' && Number.isFinite(Number(a)) && Number(a) >= 1) out.difficulty = Math.round(Number(a));
   }
   return out;
 }

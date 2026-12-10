@@ -203,6 +203,7 @@ export function makeMonster(kind: MonsterKind, depth: number, g: GenCtx, x: numb
     atk,
     def: def.def,
     xp: def.xp + depth,
+    lvl: depth,
     aware: false,
     stun: 0,
     element: g.rng.chance(B.monsters.elementalChance) ? pickElement(g.ctx.almanac, g.rng) : null,

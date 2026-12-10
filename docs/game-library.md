@@ -90,7 +90,7 @@ across worlds.
 **How it works:** Keep a roster of heroes, send parties of four on expeditions into regions,
 manage their stress and quirks back in town.
 **Defining:** Stress as a second health bar; quirks tied to regions; heroes as expendable.
-**Cited in:** U bets [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), [005](../games/unfolding/bets/005-two-worlds-and-a-portal.md), [006](../games/unfolding/bets/006-many-worlds-at-once.md) (embark: confirm the party first).; bet [012](../games/unfolding/bets/012-home-screen.md) (roster rows open a full sheet: compact world rows plus a world page); I-20 (bench roster); I-26 (scouting); I-27 (roster, expedition briefing); I-28 (expedition difficulty); I-29 (stagecoach recruits); I-31 (class trinkets); bet [024](../games/unfolding/bets/024-character-roster.md) (roster, pick who goes); bet [025](../games/unfolding/bets/025-world-unlocks-and-hero-reuse.md) (heroes come back with levels and trinkets); bet [026](../games/unfolding/bets/026-story-intros.md) (region and goal read before picking heroes); I-32 (shared trinkets); I-33 (two trinket slots); I-35 (stagecoach upgrades); I-36 (quest board).
+**Cited in:** U bets [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), [005](../games/unfolding/bets/005-two-worlds-and-a-portal.md), [006](../games/unfolding/bets/006-many-worlds-at-once.md) (embark: confirm the party first).; bet [012](../games/unfolding/bets/012-home-screen.md) (roster rows open a full sheet: compact world rows plus a world page); I-20 (bench roster); I-26 (scouting); I-27 (roster, expedition briefing); I-28 (expedition difficulty); I-29 (stagecoach recruits); I-31 (class trinkets); bet [024](../games/unfolding/bets/024-character-roster.md) (roster, pick who goes); bet [025](../games/unfolding/bets/025-world-unlocks-and-hero-reuse.md) (heroes come back with levels and trinkets); bet [026](../games/unfolding/bets/026-story-intros.md) (region and goal read before picking heroes); I-32 (shared trinkets); I-33 (two trinket slots); I-35 (stagecoach upgrades); I-36 (quest board).; bet [028](../games/unfolding/bets/028-world-pool.md) (expedition board at levels).
 
 ### Dead Cells
 **Genres:** roguelite, action platformer ("roguevania").
@@ -112,7 +112,7 @@ games differ in what they ask of you.
 **How it works:** Kill monsters across four (later five) acts for randomly rolled gear.
 **Defining:** Item quality tiers (Normal, Superior, Magic, Rare, Unique, Set) shown by the
 name's colour, so a good drop reads at a glance.
-**Cited in:** U bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (rare items); I-18, bet [016](../games/unfolding/bets/016-enchantments.md) (affixes).; bet [020](../games/unfolding/bets/020-temporary-buffs.md) (shrines with timed bonuses); bet [016](../games/unfolding/bets/016-enchantments.md) slice 3 (Magic Find: how often items are magic); bet [022](../games/unfolding/bets/022-synergies.md) (set items: pieces worn together add bonuses); I-28 (Normal, Nightmare, Hell); I-31 (class-specific items); I-32 (shared stash); I-34 (Horadric Cube).
+**Cited in:** U bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (rare items); I-18, bet [016](../games/unfolding/bets/016-enchantments.md) (affixes).; bet [020](../games/unfolding/bets/020-temporary-buffs.md) (shrines with timed bonuses); bet [016](../games/unfolding/bets/016-enchantments.md) slice 3 (Magic Find: how often items are magic); bet [022](../games/unfolding/bets/022-synergies.md) (set items: pieces worn together add bonuses); I-28 (Normal, Nightmare, Hell); I-31 (class-specific items); I-32 (shared stash); I-34 (Horadric Cube).; bet [028](../games/unfolding/bets/028-world-pool.md) (XP drops off from low-level monsters).
 
 ### Dicey Dungeons
 **Genres:** roguelike deckbuilder, dice.
@@ -246,7 +246,7 @@ closed.
 those parts to take on bigger hunts.
 **Defining:** Each monster has elemental weaknesses, so the right weapon (often made from
 another monster) makes a hard fight much easier.
-**Cited in:** U bet [019](../games/unfolding/bets/019-gated-floors.md) (monster-specific weapons ease a hard step); bet [026](../games/unfolding/bets/026-story-intros.md) slice 2 (a monster's notes fill in as you track and hunt it); I-34 (crafting from parts); I-36 (quest ranks).
+**Cited in:** U bet [019](../games/unfolding/bets/019-gated-floors.md) (monster-specific weapons ease a hard step); bet [026](../games/unfolding/bets/026-story-intros.md) slice 2 (a monster's notes fill in as you track and hunt it); I-34 (crafting from parts); I-36 (quest ranks).; bet [028](../games/unfolding/bets/028-world-pool.md) (quest ranks).
 
 ### NetHack
 **Genres:** classic roguelike.
@@ -277,7 +277,7 @@ burns, melts and flows.
 tree and socketed skill gems.
 **Defining:** Maps roll modifiers that each change one thing about the area (burning ground,
 extra monster damage) and add loot in return.
-**Cited in:** U bet [008](../games/unfolding/bets/008-world-variables.md) (map modifiers).; bet [016](../games/unfolding/bets/016-enchantments.md) slice 3 (map modifiers raise item rarity); I-26 (unidentified maps); bet [026](../games/unfolding/bets/026-story-intros.md) slice 2; I-36 (Atlas of maps).
+**Cited in:** U bet [008](../games/unfolding/bets/008-world-variables.md) (map modifiers).; bet [016](../games/unfolding/bets/016-enchantments.md) slice 3 (map modifiers raise item rarity); I-26 (unidentified maps); bet [026](../games/unfolding/bets/026-story-intros.md) slice 2; I-36 (Atlas of maps).; bet [028](../games/unfolding/bets/028-world-pool.md) (map tiers climb with the character).
 
 ### Persona 3
 **Genres:** JRPG, social sim.

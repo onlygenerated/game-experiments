@@ -213,9 +213,15 @@ export const BALANCE = {
     elementalChance: 0.25,
   },
   growth: {
-    /** XP for level L → L+1 is round(xpBase × L^xpExp). */
+    /**
+     * XP for level L → L+1 is round(xpBase × L^xpExp). I-28 (Phil, 2026-12-10): steeper than
+     * before (1.65), so a hero must move on to harder worlds to keep growing.
+     */
     xpBase: 6,
-    xpExp: 1.65,
+    xpExp: 2.3,
+    /** I-28: a foe below the hero's level gives this much less XP per level between, down to `outlevelledMin` of it. */
+    outlevelledPer: 0.2,
+    outlevelledMin: 0.2,
     /** Quick Study variant of Growth. */
     quickMult: 0.7,
   },

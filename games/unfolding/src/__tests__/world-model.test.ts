@@ -86,9 +86,11 @@ describe('world variables (bet 008)', () => {
       const g = Game.start(w, true);
       const rng = new Rng(9);
       const out: string[] = [];
-      for (let i = 0; i < 1200 && !g.run.over && g.stats.maxHp <= 20; i++) {
+      // Floor 3 holds a boss in a world of variables only (bet 010): compare the floors above it.
+      for (let i = 0; i < 1200 && !g.run.over && g.stats.maxHp <= 20 && g.run.depth < B.bosses.every; i++) {
         g.act(botAction(g, rng));
         const p = g.run.player;
+        if (g.run.depth >= B.bosses.every) break;
         out.push(`${g.run.turn},${g.run.depth},${p.x},${p.y},${p.hp},${g.run.monsters.map((m) => m.hp).join('/')}`);
       }
       return out;
