@@ -56,8 +56,12 @@ export const SCALE_ICON: Record<ScaleId, string> = {
 };
 
 /** Setting, Ruling family, Layout, Goal: what you can tell before the run. */
+/**
+ * Phil 2026-12-10: no Floors box (the kinds of rooms); the Setting says enough, and the box took
+ * up room. Setting, Ruling family and Goal fit one row.
+ */
 export function descriptorsHTML(c: WorldCard, big = false): string {
-  return `<dl class="wv-desc${big ? ' big' : ''}">${c.descriptors.map((d) => `<div><dt>${esc(d.label)}</dt><dd>${esc(d.value)}</dd></div>`).join('')}</dl>`;
+  return `<dl class="wv-desc${big ? ' big' : ''}">${c.descriptors.filter((d) => d.key !== 'layout').map((d) => `<div><dt>${esc(d.label)}</dt><dd>${esc(d.value)}</dd></div>`).join('')}</dl>`;
 }
 
 /** Only the scales far from the usual, as chips: "▲ Density 82 Swarming". */
@@ -148,8 +152,8 @@ export function worldPartHTML(m: WorldModel, quest = '', gate = ''): string {
 export function worldLineHTML(m: WorldModel): string {
   const c = worldCard(m);
   const of = (k: string) => c.descriptors.find((d) => d.key === k)?.value;
-  const top = [...c.floors].sort((a, b) => b.part - a.part)[0]?.name;
-  const words = [of('setting'), of('family'), top].filter(Boolean).join(' · ');
+  // No floor kind here either (Phil 2026-12-10): the Setting says enough.
+  const words = [of('setting'), of('family')].filter(Boolean).join(' · ');
   const odd = c.scales
     .filter((s) => s.outlier)
     .sort((a, b) => Math.abs(b.value - 50) - Math.abs(a.value - 50))

@@ -164,7 +164,7 @@
 .alert-defaults .orders.alerts { padding-left: 0; }
 
 /* Bet 008: a world of variables. Descriptors up front, outliers as chips, every scale behind an arrow. */
-.wv-desc { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px; margin: 2px 0 8px; }
+.wv-desc { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); /* Setting, Ruling family, Goal: one row */ gap: 6px; margin: 2px 0 8px; }
 .wv-desc > div { background: var(--bg-2); border-radius: 8px; padding: 6px 10px; }
 .wv-desc dt { font-size: 0.75rem; color: var(--muted); }
 .wv-desc dd { margin: 0; font-weight: 700; font-size: 1rem; }
