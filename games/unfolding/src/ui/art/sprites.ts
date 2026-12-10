@@ -1158,6 +1158,49 @@ export function drawHunterMark(ctx: Ctx, cx: number, cy: number, c: number, colo
   ctx.fill();
 }
 
+/**
+ * Bet 017 slice 2: a goblin archer carries a small bow at its shoulder (top right), string and
+ * nocked arrow, so it reads as one that shoots before it gets close. Drawn still: no pulse.
+ */
+export function drawArcherMark(ctx: Ctx, cx: number, cy: number, c: number, color: string) {
+  const x = cx + c * 0.34;
+  const y = cy - c * 0.3;
+  const r = c * 0.2;
+  const lw = Math.max(1.2, c * 0.05);
+  ctx.lineCap = 'round';
+  // Dark backing so the bow reads on any floor or foe colour.
+  ctx.strokeStyle = 'rgba(0,0,0,0.55)';
+  ctx.lineWidth = lw + Math.max(1.5, c * 0.04);
+  ctx.beginPath();
+  ctx.arc(x - r * 0.35, y, r, -Math.PI / 2.4, Math.PI / 2.4);
+  ctx.stroke();
+  // The bow's limb, an arc opening to the left.
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lw;
+  ctx.beginPath();
+  ctx.arc(x - r * 0.35, y, r, -Math.PI / 2.4, Math.PI / 2.4);
+  ctx.stroke();
+  // String and arrow.
+  const tipY = r * Math.sin(Math.PI / 2.4);
+  const sx = x - r * 0.35 + r * Math.cos(Math.PI / 2.4);
+  ctx.strokeStyle = alpha('#f4ead2', 0.9);
+  ctx.lineWidth = Math.max(0.8, c * 0.022);
+  ctx.beginPath();
+  ctx.moveTo(sx, y - tipY);
+  ctx.lineTo(sx, y + tipY);
+  ctx.moveTo(sx - r * 0.25, y);
+  ctx.lineTo(x + r * 0.95, y);
+  ctx.stroke();
+  ctx.fillStyle = '#f4ead2';
+  ctx.beginPath();
+  ctx.moveTo(x + r * 1.15, y);
+  ctx.lineTo(x + r * 0.8, y - r * 0.22);
+  ctx.lineTo(x + r * 0.8, y + r * 0.22);
+  ctx.closePath();
+  ctx.fill();
+  ctx.lineCap = 'butt';
+}
+
 /** Bet 010: a boss wears a crown and a gold ring, so it never reads as one of the crowd. */
 export function drawBossMark(ctx: Ctx, cx: number, cy: number, c: number, color: string, t: number, still: boolean) {
   const pulse = still ? 1 : 0.8 + 0.2 * Math.sin(t * 3);

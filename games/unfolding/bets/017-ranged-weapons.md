@@ -57,7 +57,7 @@ it a choice about targets, not bookkeeping.
   way blocks it. Up close it fights like any goblin; it doesn't run. Names read "goblin archer";
   shot lines reuse "hits you from afar". Numbers in `src/engine/archers.ts`, words in
   `src/copy/archer-text.ts`, tests in `src/__tests__/archers.test.ts`, probe `tools/archer-probe.ts`.
-  **UI to do (UI stream):** a bow mark on archer sprites; the shot already draws as a missile.
+  **UI:** archers carry a small bow mark at the shoulder on the map and Home's mini map (`drawArcherMark`, PR TBD); the shot already draws as a missile.
   Probe (24 worlds, 4,000 actions, explorer AI): with archers 3 deaths (none to an archer),
   floor 9.7, about 8 shots at the hero a run; without, 2 deaths, floor 9.9.
   Prior art: Shattered Pixel Dungeon's gnoll tricksters throw darts from range
