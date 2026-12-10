@@ -157,3 +157,7 @@ button.chip:hover {
   font-size: 12px;
   font-family: var(--mono);
 }
+
+/* I-20: the win screen says the hero heads home, and what the win unlocked. */
+.victory-screen .win-home { margin: 6px 0 0; }
+.victory-screen .win-unlock { margin: 4px 0 0; color: var(--gold, #f2c46d); font-weight: 600; }

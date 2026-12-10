@@ -161,7 +161,10 @@ describe('roster of heroes (bet 024)', () => {
     many.quickHero(a.id);
     many.pin(a.id);
     many.create(34);
+    many.roster.unlocks.record(a.id);
+    expect(many.roster.unlocks.wins).toBe(1);
     many.startOver(99);
+    expect(many.roster.unlocks.wins).toBe(0);
     expect(many.store.worlds()).toEqual([]);
     expect(many.lanes).toEqual([]);
     const after = many.heroes();

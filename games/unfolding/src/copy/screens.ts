@@ -21,7 +21,7 @@ export const SCREEN_WORDS = {
   wonBottomTitle: '♛ {name} reached the bottom',
   wonBottomLine: 'Floor {n}, the deepest in {world}. The world is won.',
   wonQuestLine: 'The goal was to {goal}. It is done, and the world is won.',
-  wonEnds: '{name} won {world}. Every world has one hero, so its story ends here.',
+  wonEnds: '{name} won {world}. Its story ends here.',
   /** Stat labels on both screens. */
   stat: { floor: 'Floor', turns: 'Turns', kills: 'Kills', level: 'Level' },
 } as const;

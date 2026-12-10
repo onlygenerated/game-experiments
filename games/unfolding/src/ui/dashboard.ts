@@ -34,10 +34,12 @@ import { floorLogHTML, gateHTML, questOf, worldLineHTML, worldPartHTML } from '.
 import { ALERT_IDS, ALERT_PRESETS, HP_STEPS, type AlertId, type AlertResponse, type Alerts } from './alerts.ts';
 import { openingStep, type SetupMode } from './opening.ts';
 import { unassignHero } from '../engine/roster.ts';
-import { levelLine, progressLine, ROSTER_WORDS, whereLine } from '../copy/roster-text.ts';
+import { levelLine, levelTag, progressLine, recordLine, ROSTER_WORDS, whereLine } from '../copy/roster-text.ts';
 import { itemLabel } from '../engine/content.ts';
 import { xpNeeded } from '../engine/game.ts';
 import { CHARACTERS } from '../rules/characters.ts';
+import { nextLine, UNLOCK_WORDS, unlockLine, winsLine } from '../copy/unlock-text.ts';
+import { winsOf } from '../engine/roster.ts';
 
 /** Cards redraw at most this often, however fast the worlds play. */
 const PAINT_MS = 150;
@@ -106,7 +108,7 @@ export class Dashboard {
       <header class="dash-head">
         <h1 class="logo">Unfolding</h1>
         <button class="primary" data-cmd="dash-new">Create a new world</button>
-        <button class="ghost" data-cmd="dash-heroes">${esc(ROSTER_WORDS.button)}</button>
+        <button class="ghost" data-cmd="dash-heroes">${esc(ROSTER_WORDS.button)}${this.freshUnlocks() ? ` <span class="dash-new-mark">${esc(UNLOCK_WORDS.fresh)}</span>` : ''}</button>
         <button class="ghost" data-cmd="options">Options</button>
       </header>
       ${this.app.store.worlds().length ? '' : `<p class="muted dash-lede">Make a world, build its hero, then play it yourself or let the AI play it.</p>`}
@@ -370,21 +372,42 @@ export class Dashboard {
     </div>`;
   }
 
-  /** Bet 024: the roster page: every hero, their character and where they are now. Tap one for their page. */
+  /** I-20: something a won world opened that the Heroes page hasn't shown yet. */
+  private freshUnlocks(): boolean {
+    this.many.heroes();
+    return this.many.roster.unlocks.fresh().length > 0;
+  }
+
+  /** Bet 024: the roster page: every hero, their character and where they are now. I-20: and what winning has unlocked. Tap a hero for their page. */
   heroesHTML(): string {
     const W = ROSTER_WORDS;
     const rows = this.many
       .heroes()
-      .map(
-        ({ hero, where }) => `<li class="roster-row ${where.state}"><button class="roster-hero" data-cmd="dash-hero" data-hero="${esc(hero.id)}">
+      .map(({ hero, where }) => {
+        const record = recordLine(hero, winsOf(hero).length);
+        return `<li class="roster-row ${where.state}"><button class="roster-hero" data-cmd="dash-hero" data-hero="${esc(hero.id)}">
           <b>${esc(hero.name)}</b><span class="muted">${esc(CHARACTER_WORDS[hero.character].name)}</span>
-          <span class="roster-where">${esc(whereLine(where))}</span></button></li>`,
-      )
+          <span class="roster-where">${esc(whereLine(where))}</span>${record ? `<span class="roster-record">${esc(record)}</span>` : ''}</button></li>`;
+      })
       .join('');
+    const U = UNLOCK_WORDS;
+    const unlocks = this.many.roster.unlocks;
+    const earned = unlocks.earned();
+    const fresh = unlocks.fresh().length;
+    const items = earned
+      .map((u, i) => `<li${i >= earned.length - fresh ? ' class="fresh"' : ''}>${esc(unlockLine(u))}${i >= earned.length - fresh ? ` <span class="dash-new-mark">${esc(U.freshTag)}</span>` : ''}</li>`)
+      .join('');
+    unlocks.markSeen();
     return `<div class="modal world-page roster-page" role="dialog" aria-label="${esc(W.title)}">
       <header><button class="ghost wp-back" data-cmd="dismiss">‹ Home</button><h1>${esc(W.title)}</h1></header>
       <p class="muted small">${esc(W.note)}</p>
       ${rows ? `<ul class="roster-list">${rows}</ul>` : `<p class="muted">${esc(W.empty)}</p>`}
+      <section class="unlocks">
+        <h2>${esc(U.title)} <span class="muted small">${esc(winsLine(unlocks.wins))}</span></h2>
+        <p class="muted small">${esc(U.note)}</p>
+        ${items ? `<ul class="unlock-list">${items}</ul>` : `<p class="muted small">${esc(U.none)}</p>`}
+        <p class="small unlock-next">${esc(nextLine(unlocks.next()))}</p>
+      </section>
       <div class="roster-foot">
         <button class="ghost danger" data-cmd="dash-startover">${esc(W.startOver)}</button>
         <p class="muted small">${esc(W.startOverNote)}</p>
@@ -402,7 +425,18 @@ export class Dashboard {
     const found = this.many.heroRun(heroId);
     const bar = (k: string, v: number) => `<span class="hs-stat"><i>${k}</i><span class="hs-bar"><span style="width:${Math.min(100, (v / STAT_TOP) * 100).toFixed(0)}%"></span></span><b>${v}</b></span>`;
     let body: string;
-    if (!found) {
+    if (!found && hero.kit) {
+      // I-20: back from a win whose world is gone: what they carry is all there is.
+      const k = hero.kit;
+      const label = (it: Player['weapon'] | undefined) => (it ? esc(it.name) : `<span class="muted">${esc(W.noGear)}</span>`);
+      body = `<h2 class="wv-head">${esc(W.stats)}</h2>
+        <p>${esc(levelTag(k.level))} · ${esc(String(k.gold))} gold</p>
+        <span class="hero-stats">${bar('STR', k.str)}${bar('AGI', k.agi)}${bar('VIT', k.vit)}</span>
+        <h2 class="wv-head">${esc(W.gear)}</h2>
+        <dl class="hero-gear"><dt>${esc(W.weapon)}</dt><dd>${label(k.weapon)}</dd><dt>${esc(W.armour)}</dt><dd>${label(k.armor)}</dd><dt>${esc(W.ranged)}</dt><dd>${label(k.bow)}</dd></dl>
+        <h2 class="wv-head">${esc(W.pack)} <span class="muted small">${k.inventory.length}</span></h2>
+        ${k.inventory.length ? `<ul class="hero-pack">${k.inventory.map((it) => `<li>${esc(it.name)}</li>`).join('')}</ul>` : `<p class="muted small">${esc(W.packEmpty)}</p>`}`;
+    } else if (!found) {
       const c = CHARACTERS[ch];
       body = `<h2 class="wv-head">${esc(W.stats)}</h2>
         <span class="hero-stats">${bar('STR', c.str)}${bar('AGI', c.agi)}${bar('VIT', c.vit)}</span>
@@ -631,7 +665,9 @@ export class Dashboard {
         const ff = this.app.options.forceFlags;
         const forced = [ff === 'hunted' || ff === 'both' ? 'flag:hunted' : '', ff === 'locked' || ff === 'both' ? 'flag:locked-stairs' : ''].filter(Boolean);
         const almanac = [url.opts.almanac, ...forced].filter(Boolean).join(',') || undefined;
-        const w = this.many.create(url.seed ?? randomSeed(), { almanac, rulebook: url.opts.rulebook });
+        // I-20: what no world has unlocked yet stays out of the roll.
+        this.many.heroes();
+        const w = this.many.create(url.seed ?? randomSeed(), { almanac, rulebook: url.opts.rulebook, locks: this.many.roster.unlocks.locks() });
         // Straight into setup (Phil, 2026-12-08): see the world in full, then build its hero.
         // Bet 012: it shows as a reveal, with Reroll and Keep (the old bare start has no setup).
         if (w.rulebook) this.revealing = w.id;

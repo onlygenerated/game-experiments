@@ -292,6 +292,15 @@
 .roster-hero .roster-where { grid-column: 1 / -1; font-size: 13px; }
 .roster-row.fell .roster-hero { opacity: 0.55; }
 .roster-row.free .roster-where { color: #7fc46a; }
+.roster-hero .roster-record { grid-column: 1 / -1; font-size: 13px; color: var(--gold, #f2c46d); }
+
+/* I-20: unlocks, under the roster on the Heroes page; "New" on home's Heroes button. */
+.roster-page .unlocks { margin-top: 16px; }
+.roster-page .unlocks h2 { font-size: 16px; margin: 0 0 4px; }
+.unlock-list { margin: 6px 0; padding-left: 18px; display: grid; gap: 4px; }
+.unlock-list li.fresh { color: var(--gold, #f2c46d); }
+.unlock-next { margin: 8px 0 0; }
+.dash-new-mark { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 8px; background: var(--gold, #f2c46d); color: #1a1408; font-size: 11px; font-weight: 700; line-height: 16px; vertical-align: middle; }
 
 /* Heroes page: a hero's own page, and Start over at the foot. */
 .roster-foot { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line-2); display: grid; gap: 4px; justify-items: start; }

@@ -43,6 +43,7 @@ a world, instead of making up a new hero every time. That sets up hero reuse and
 - A hero sent to a world starts it as built: level 1, nothing carried. Level and gear carrying
   over is I-28's question and comes with Next up 3 (world unlocks and hero reuse).
 - A hero who wins a world shows "Won …" and isn't offered again until Next up 3 brings them back.
+  *Done in bet [025](025-world-unlocks-and-hero-reuse.md): winners come back with their level and gear.*
 - A hero whose world you forget before they fall or win is free again, as built.
 - Heroes come from the four starters and from building new ones (no limit). Rescued and earned
   heroes (I-29) come later.
