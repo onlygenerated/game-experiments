@@ -1,6 +1,7 @@
 import { ENCHANTS } from '../engine/enchantments.ts';
 import { GATES } from '../engine/gates.ts';
-import { hasBuff } from '../engine/buffs.ts';
+import { BUFF_IDS, hasBuff, type BuffId } from '../engine/buffs.ts';
+import { SYNERGY, SYNERGY_PARTS, SYNERGY_IDS, partOn, synergiesWith } from '../engine/synergies.ts';
 import { bowShot } from '../engine/ranged.ts';
 import { throwShot } from '../engine/throwing.ts';
 import { DIRS, distanceMap, idx, passable } from '../engine/dungeon.ts';
@@ -82,7 +83,8 @@ export function bowScore(g: Game, it: Item | null | undefined): number {
   if (!shot) return 0;
   // Bet 018: a staff hits harder but only a few times a fight; weigh it down for that.
   if (shot.charged) return (shot.dmg + (shot.pierce ? 1 : 0) + (shot.stun ? 1 : 0)) * STAFF_WEIGHT + shot.range * 0.05;
-  return (shot.dmg + (it.enchant ? ENCHANTS.worth : 0)) / shot.cost + shot.range * 0.05;
+  const syn = synergiesWith(g.run.player, it, carriedBuffs(g)).length ? SYNERGY.worth : 0;
+  return (shot.dmg + (it.enchant ? ENCHANTS.worth : 0) + syn) / shot.cost + shot.range * 0.05;
 }
 
 /** Bet 018: how much a staff's bolt counts next to a bow's endless shots when the AI compares them. */
@@ -116,6 +118,21 @@ export const isHealing = (i: Item) => i.kind === 'potion' && (i.potion ?? 'heali
 /** I-09: a healing potion the hero knows is one (the AI goes by what the hero knows). */
 const healingFor = (g: Game) => (i: Item) => isHealing(i) && g.knows(i);
 const typed = (g: Game, type: NonNullable<Item['potion']>) => g.run.player.inventory.find((i) => i.kind === 'potion' && i.potion === type && g.knows(i));
+
+/** Bet 022: the buff potions the hero carries and knows. */
+const carriedBuffs = (g: Game): BuffId[] => BUFF_IDS.filter((id) => typed(g, id));
+
+/** Bet 022: would drinking this buff now switch on a synergy (its other part is already active)? */
+export function buffCompletes(g: Game, id: BuffId): boolean {
+  const p = g.run.player;
+  if (!SYNERGY.on) return false;
+  return SYNERGY_IDS.some((s) => {
+    const parts = SYNERGY_PARTS[s];
+    const mine = parts.findIndex((part) => 'buff' in part && part.buff === id);
+    // Brewer (any buff) only stretches a buff's length; it doesn't change when to drink.
+    return mine >= 0 && partOn(p, parts[1 - mine]);
+  });
+}
 /** I-09: a potion whose type this world hasn't taught yet. */
 const untried = (g: Game) => g.run.player.inventory.find((i) => i.kind === 'potion' && !g.knows(i));
 /** The floor each game last drank Detection on, so it drinks at most one per floor. */
@@ -136,16 +153,20 @@ export function potionAction(g: Game, phase: 'fight' | 'calm'): Action | null {
     const speed = typed(g, 'speed');
     if (speed && (near.length >= 2 || (adjacent && p.hp < g.stats.maxHp * 0.7))) return { type: 'use', id: speed.id };
     // I-17: Might and Stoneskin for a boss or a crowd, once it's close.
-    const big = near.some((m) => m.boss) || near.length >= 3;
+    // Bet 022: when the potion completes a synergy, two foes are crowd enough.
+    const boss = near.some((m) => m.boss);
+    const worth = (id: BuffId) => boss || near.length >= (buffCompletes(g, id) ? 2 : 3);
     const might = typed(g, 'might');
-    if (big && might && !hasBuff(p, 'might')) return { type: 'use', id: might.id };
+    if (worth('might') && might && !hasBuff(p, 'might')) return { type: 'use', id: might.id };
     const stone = typed(g, 'stoneskin');
-    if (big && stone && !hasBuff(p, 'stoneskin')) return { type: 'use', id: stone.id };
+    if (worth('stoneskin') && stone && !hasBuff(p, 'stoneskin')) return { type: 'use', id: stone.id };
     return null;
   }
   // I-17: Regeneration while badly hurt, with no healing at hand.
   const regen = typed(g, 'regeneration');
-  if (regen && !hasBuff(p, 'regeneration') && p.hp < g.stats.maxHp * 0.5 && !p.inventory.some(healingFor(g))) return { type: 'use', id: regen.id };
+  // Bet 022: with Deep Mending or Herbalist waiting to line up, drink it sooner (below 70%).
+  const regenAt = buffCompletes(g, 'regeneration') ? 0.7 : 0.5;
+  if (regen && !hasBuff(p, 'regeneration') && p.hp < g.stats.maxHp * regenAt && !p.inventory.some(healingFor(g))) return { type: 'use', id: regen.id };
   if (near.length) return null;
   // I-09: try an untried potion in a quiet moment once hurt, so a Healing one isn't wasted at full HP.
   const unknown = untried(g);
@@ -499,6 +520,8 @@ function gearScore(g: Game, kind: 'weapon' | 'armor', it: Item | null): number {
   const d = derive({ ...p, [kind]: it }, g.ctx);
   // Bet 016: an enchantment counts for a little, as a person would weigh it.
   let extra = it?.enchant ? ENCHANTS.worth : 0;
+  // Bet 022: more if it completes a synergy with the character or a buff potion in the pack.
+  if (synergiesWith(p, it, carriedBuffs(g)).length) extra += SYNERGY.worth;
   // Bet 019: in a world with a hard step, a weapon that slays its Ruling family is worth much more.
   if (kind === 'weapon' && g.eases(it)) extra += d.attack * GATES.family;
   return kind === 'weapon' ? ((d.attack + extra) / d.attackCost) * (1 + d.stagger) : (d.defense + extra) / d.moveCost;

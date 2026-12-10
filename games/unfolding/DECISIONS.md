@@ -8,6 +8,13 @@ entry names the principle.
 
 ---
 
+**2026-12-10 — Synergies are named pairs; buffs stack in length (bet 022).** A synergy is two
+parts the hero already has (a running buff, a held or worn enchantment, the character) that,
+when both are active, change one plain number. Drinking a buff you already have adds its turns,
+up to 2x its length. *Why:* Phil put synergies first in Next up (2026-12-10); a fixed list of
+pairs is legible and testable. *Overrides:* bet 020's "drinking again refreshes, never stacks";
+Next up reordered by Phil: synergies, world unlocks, limited portal uses, race and class stats.
+
 **2026-12-09 — Temporary buffs are a feature of their own; the first ones are potions (bet
 020).** Might, Stoneskin and Regeneration potions join every world's potion mix. *Why:* Phil:
 buffs are "its own feature, not just through portal travel"; he picked potions over buff altars

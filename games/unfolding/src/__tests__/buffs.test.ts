@@ -40,7 +40,7 @@ describe('temporary buffs (I-17)', () => {
     expect(g.run.log.some((l) => /drains back/.test(l.text))).toBe(true);
   });
 
-  it('Stoneskin: defence +3 while it lasts; drinking again refreshes it instead of stacking', () => {
+  it('Stoneskin: defence +3 while it lasts; drinking again adds its turns (up to 2x its length), never its effect', () => {
     const { g, potion } = gameWith('stoneskin');
     const before = g.stats.defense;
     g.act({ type: 'use', id: potion.id });
@@ -48,9 +48,14 @@ describe('temporary buffs (I-17)', () => {
     wait(g, 10);
     const again = makeItem('potion', 1, g.genCtx('again'));
     g.run.player.inventory.push(again);
+    const left = g.run.player.buffs!.stoneskin!;
     g.act({ type: 'use', id: again.id });
     expect(g.stats.defense).toBe(before + BUFFS.stoneskin);
-    expect(g.run.player.buffs?.stoneskin).toBe(BUFFS.turns.stoneskin - 1);
+    expect(g.run.player.buffs?.stoneskin).toBe(left + BUFFS.turns.stoneskin - 1);
+    const third = makeItem('potion', 1, g.genCtx('third'));
+    g.run.player.inventory.push(third);
+    g.act({ type: 'use', id: third.id });
+    expect(g.run.player.buffs?.stoneskin).toBe(BUFFS.turns.stoneskin * BUFFS.stackCap - 1);
   });
 
   it('Regeneration: 1 HP every 2 turns, up to max HP', () => {
