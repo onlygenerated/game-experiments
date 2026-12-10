@@ -32,7 +32,7 @@ Rules for every line a player reads (from the copy report, 2026-12-09):
 | enchantment, enchanted | magic, blessed, ego | Weapons wear it in front ("Keen short sword"), armour after ("Leather armour of Thorns"). Slaying names the monster: "Goblin-slaying mace" |
 | curse, cursed | hex, doomed | A cursed piece won't come off until an **Enchant scroll** lifts it. Named like an enchantment once known ("Clumsy short sword") |
 | Potion of Might, Stoneskin, Regeneration | buff, boost | "Buff" stays in code. The pack says what it does and for how many turns |
-| synergy, "Synergy!" (Bloodlust, Shatter, Spiked Shell, Deep Mending, Battle Fury, Cutthroat, Herbalist, Brewer) | combo, set bonus, duo | Bet 022: always names both parts and the number: "Bloodlust (Might + Vampiric): Vampiric heals 3 HP a hit, not 1" |
+| combo (Bloodlust, Shatter, Spiked Shell, Deep Mending, Battle Fury, Cutthroat, Herbalist, Brewer) | synergy, set bonus, duo | Bet 022. Phil, 2026-12-10: never "synergy" on screen (stays in code). Always names both parts and the number: "Bloodlust (Might + Vampiric): Vampiric heals 3 HP a hit, not 1". The log line varies each time (`SYNERGY_START_LINES`) |
 | untried potion ("Fizzing amber potion") | unidentified, unknown | Named by its look until the hero drinks one |
 | Floors seen (floor log) | overview, map, history | I-25: one line per floor reached, "3 Maze. shop, larder, boss". Only what a hero saw |
 | hard floors | gate, gated floors, hard step | "Floors 9–12: much harder." Gates and the hard step stay in code. The help is a Slaying weapon, often from another world's portal |
