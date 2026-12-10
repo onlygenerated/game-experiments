@@ -23,18 +23,18 @@ export const SLAY_FOES: Record<MonsterKind, { one: string; many: string }> = {
 export const ENCHANT_WORDS: Record<EnchantId, { name: string; does: string }> = {
   keen: { name: 'Keen', does: `${pct(E.keenChance)} chance a hit does ${E.keenMult}x damage` },
   vampiric: { name: 'Vampiric', does: `+${E.vampiric} HP back on every hit` },
-  stunning: { name: 'Stunning', does: `${pct(E.stunChance)} chance a hit stuns the foe for 1 turn` },
+  stunning: { name: 'Stunning', does: `${pct(E.stunChance)} chance a hit stuns the monster for 1 turn` },
   slaying: { name: 'Slaying', does: `${E.slayMult}x damage to {foes}` },
-  thorns: { name: 'Thorns', does: `A foe that hits you up close takes ${E.thorns} damage` },
+  thorns: { name: 'Thorns', does: `A monster that hits you up close takes ${E.thorns} damage` },
   vitality: { name: 'Vitality', does: `Max HP +${E.vitality}` },
-  evasion: { name: 'Evasion', does: `Foes' chance to hit you -${pct(1 - E.evasion)}` },
+  evasion: { name: 'Evasion', does: `Monsters' chance to hit you -${pct(1 - E.evasion)}` },
   mending: { name: 'Mending', does: `+1 HP every ${E.mendEvery} turns` },
   seeing: { name: 'Seeing', does: `Sight +${E.seeing} tiles` },
 };
 
 /** Curses: weapons wear the name in front, armour after, like enchantments. */
 export const CURSE_WORDS: Record<CurseId, { name: string; does: string }> = {
-  mercy: { name: 'Merciful', does: `${pct(E.mercyChance)} chance a hit heals the foe ${E.mercyHeal} HP` },
+  mercy: { name: 'Merciful', does: `${pct(E.mercyChance)} chance a hit heals the monster ${E.mercyHeal} HP` },
   clumsy: { name: 'Clumsy', does: `${pct(E.clumsyMiss)} chance a swing misses` },
   thirsting: { name: 'Thirsting', does: `${pct(E.thirstChance)} chance a hit costs you ${E.thirst} HP` },
   frailty: { name: 'Frailty', does: `Max HP -${E.frailty}` },
@@ -85,7 +85,7 @@ export function enchantDoes(item: Pick<Item, 'enchant' | 'slays'> & Partial<Pick
   if (item.curse && item.curseKnown) return `${CURSED_NOTE}. ${curseDoes(item)}`;
   if (!item.enchant) return null;
   const line = ENCHANT_WORDS[item.enchant].does;
-  return line.replace('{foes}', item.slays ? SLAY_FOES[item.slays].many : 'one kind of foe');
+  return line.replace('{foes}', item.slays ? SLAY_FOES[item.slays].many : 'one kind of monster');
 }
 
 /** Notes added to an attack's log line ("You hit the rat for 4 (keen)."). */
