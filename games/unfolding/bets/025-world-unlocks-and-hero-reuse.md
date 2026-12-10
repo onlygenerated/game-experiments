@@ -20,7 +20,7 @@ a real choice (a seasoned hero or a fresh one).
 - **Wildermyth** — heroes carry their growth from one chapter to the next.
 
 ## Built
-- **Slice 1** (this PR).
+- **Slice 1** (PR 122). **Slice 2:** Phil's answers below.
 - **Hero reuse (mechanics, `src/engine/roster.ts`):** a hero who wins a world is free again on the
   roster, with the worlds they won and a kit of what they carry home. Sent to another world, they
   start it with that kit at full health. A hero who falls is still gone for good. Picking a new
@@ -37,12 +37,19 @@ a real choice (a seasoned hero or a fresh one).
 - **Words:** `src/copy/unlock-text.ts`, `src/copy/roster-text.ts`.
 - Tests: `src/__tests__/unlocks.test.ts`.
 
-**Defaults picked (Phil's to change, one line each in `src/engine/unlocks.ts`):**
-- `CARRY.level` on: a winner keeps level, XP and stat points. `CARRY.gear` on: weapon, armour,
-  ranged weapon, pack and gold. Turn either off and they start the next world as built.
-- The track's order and contents (`UNLOCK_TRACK`). Recruits pick the character the roster has
-  fewest of.
-- Four starters stay (bet 024).
+**Phil's answers (2026-12-10), built in slice 2:**
+- A winner keeps their level (XP and stat points) and brings back **one thing** they carried,
+  their pick: chips on the win screen and on their hero page while they are free. Until you
+  pick, the AI's pick stands (the best gear by `keepScore`); AI heroes get it too. Gold stays
+  behind. `CARRY.items(level)` in `src/engine/unlocks.ts` is the hook for bringing back more
+  later (by level, skills or modifiers).
+- A first visit starts with **four random heroes**: random race plus random character, no two
+  the same pair.
+- **Building your own heroes is earned:** the track is now a new hero, then "You can build
+  your own heroes", then Slimes, Crypt, Hunted, a new hero, Fortress, Locked stairs. Until
+  then the Hero step offers only your roster. If every hero has fallen you can always build
+  one, so the game can't lock.
+- Not built (logged as ideas): a shared depot between heroes and crafting there.
 
 ## Fun test (for Phil)
 1. Win a world, then send the same hero to a new one. Does it feel like their story goes on, or

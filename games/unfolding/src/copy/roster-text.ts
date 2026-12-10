@@ -11,6 +11,10 @@ export const ROSTER_WORDS = {
   fromRoster: 'From your heroes',
   newHero: 'Or a new hero',
   noneFree: 'Every hero is busy. Build a new one.',
+  /** Building your own heroes is earned by winning worlds (Phil, 2026-12-10). */
+  noneFreeLocked: 'Every hero is busy. Forget a world to free its hero, or win one to build more.',
+  buildLocked: 'Winning worlds unlocks building your own heroes.',
+  pickHintLocked: 'Pick a hero from your roster. Weigh what each thrives with against the story.',
   pickHint: 'Pick a hero from your roster, or build a new one. Weigh what each thrives with against the story.',
   /** Bet 026: the same hint where there is no roster to pick from. */
   pickNew: 'Pick who descends. Weigh what each thrives with against the story.',

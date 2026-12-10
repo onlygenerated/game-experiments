@@ -11,7 +11,6 @@ import { repealable, RULE_ORDER } from '../rules/rules.ts';
 import { lexiconFor } from '../copy/lexicon.ts';
 import { causeSentence, SCREEN_WORDS, screenLine } from '../copy/screens.ts';
 import { homeLine, openedLine } from '../copy/unlock-text.ts';
-import { CARRY } from '../engine/unlocks.ts';
 import { describeTile } from './describe.ts';
 import { aims, type HarmId } from '../rules/harm.ts';
 import {
@@ -392,7 +391,7 @@ export class App {
     if (p.heroId) {
       this.dash.many.heroes();
       const fresh = this.dash.many.roster.unlocks.fresh();
-      home = `<p class="win-home">${esc(homeLine(p.name, p.level, CARRY))}</p>${fresh.map((u) => `<p class="win-unlock">${esc(openedLine(u))}</p>`).join('')}`;
+      home = `<p class="win-home">${esc(homeLine(p.name, p.level))}</p>${this.dash.keepHTML(p.heroId)}${fresh.map((u) => `<p class="win-unlock">${esc(openedLine(u))}</p>`).join('')}`;
     }
     this.root.innerHTML = `<div class="screen death-screen victory-screen">
       <span class="eyebrow">${esc(w.name)}</span>
@@ -848,7 +847,7 @@ export class App {
     else if (top?.kind === 'banner') html = bannerHTML(top.rule, top.how, game.world, game.lex);
     else if (top?.kind === 'axiom') html = axiomBannerHTML(top.harm, top.how, game.lex);
     else if (top?.kind === 'story') html = storyHTML(top);
-    else if (top?.kind === 'opening') html = openingHTML(game, this.dash.many.alertsOf(game.world.id), top.lines, top.step, this.dash.setupMode, this.dash.revealing === game.world.id, this.dash.setupMode === 'build' ? this.dash.many.freeHeroes(game.world.id) : null, this.options.showScales);
+    else if (top?.kind === 'opening') html = openingHTML(game, this.dash.many.alertsOf(game.world.id), top.lines, top.step, this.dash.setupMode, this.dash.revealing === game.world.id, this.dash.setupMode === 'build' ? this.dash.many.freeHeroes(game.world.id) : null, this.options.showScales, this.dash.many.canBuild());
     else if (top?.kind === 'home') html = this.dash.homeHTML();
     else if (top?.kind === 'codex') html = codexHTML(game.world, game.lex, game.run.depth, this.options.showScales);
     else if (top?.kind === 'history') html = historyHTML(game);

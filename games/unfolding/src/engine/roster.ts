@@ -20,20 +20,28 @@ import { RACE_IDS, type RaceId } from '../rules/races.ts';
 import type { Game } from './game.ts';
 import type { KV, Store } from './world.ts';
 import type { Item, Player, RunState, World } from './types.ts';
-import { CARRY, Unlocks, type Unlock } from './unlocks.ts';
+import { CARRY, keepScore, Unlocks, type Unlock } from './unlocks.ts';
 
-/** I-20: what a hero brings home from a world they won, for their next world. */
+/**
+ * I-20: what a hero brings home from a world they won, for their next world: their level
+ * and stats, everything they carried out (`haul`), and which of it they keep (`keep`, at
+ * most CARRY.items(level) of it).
+ */
 export interface HeroKit {
   level: number;
   xp: number;
   str: number;
   agi: number;
   vit: number;
-  weapon: Item | null;
-  armor: Item | null;
-  bow: Item | null;
-  inventory: Item[];
-  gold: number;
+  haul?: Item[];
+  /** Indexes into the haul. Absent: the AI's pick. */
+  keep?: number[];
+  /** Before the one-item rule (PR 122): what they wore and carried. Read into the haul. */
+  weapon?: Item | null;
+  armor?: Item | null;
+  bow?: Item | null;
+  inventory?: Item[];
+  gold?: number;
 }
 
 export interface RosterHero {
@@ -67,6 +75,8 @@ export type HeroWhere =
 const ROSTER_KEY = 'unfolding.roster.v1';
 /** Set once the four starters have been handed out (they come once per browser). */
 const SEEDED_KEY = 'unfolding.roster.seeded.v1';
+/** How many heroes a first visit starts with. */
+export const STARTERS = 4;
 
 /** A fresh hero id, unique enough for one browser's saves. */
 function newId(rng: Rng): string {
@@ -99,20 +109,33 @@ export function winsOf(h: RosterHero): { id: string; world: string }[] {
   return h.wins ?? (h.won ? [{ id: '', world: h.won.world }] : []);
 }
 
-/** What a winner carries home, by CARRY. */
+/** What a winner carries out of a world: level, stats and everything they had on them. */
 export function kitOf(p: Player): HeroKit {
-  return {
-    level: p.level,
-    xp: p.xp,
-    str: p.str,
-    agi: p.agi,
-    vit: p.vit,
-    weapon: p.weapon ? structuredClone(p.weapon) : null,
-    armor: p.armor ? structuredClone(p.armor) : null,
-    bow: p.bow ? structuredClone(p.bow) : null,
-    inventory: structuredClone(p.inventory),
-    gold: p.gold,
-  };
+  const haul = [p.weapon, p.armor, p.bow, ...p.inventory].filter((x): x is Item => !!x).map((x) => structuredClone(x));
+  return { level: p.level, xp: p.xp, str: p.str, agi: p.agi, vit: p.vit, haul };
+}
+
+/** Everything a winner carried out (older kits: their worn gear and pack). */
+export function haulOf(k: HeroKit): Item[] {
+  return k.haul ?? [k.weapon, k.armor, k.bow, ...(k.inventory ?? [])].filter((x): x is Item => !!x);
+}
+
+/** How many things this kit's hero may bring back. */
+export function keepLimit(k: HeroKit): number {
+  return Math.max(0, CARRY.items(k.level));
+}
+
+/** Which of the haul they bring back: the player's pick, else the AI's (the best by keepScore). */
+export function keptOf(k: HeroKit): number[] {
+  const haul = haulOf(k);
+  const limit = keepLimit(k);
+  const picked = (k.keep ?? []).filter((i) => i >= 0 && i < haul.length).slice(0, limit);
+  if (k.keep) return picked;
+  return haul
+    .map((it, i) => [i, keepScore(it)] as const)
+    .sort((a, b) => b[1] - a[1] || a[0] - b[0])
+    .slice(0, limit)
+    .map(([i]) => i);
 }
 
 export class Roster {
@@ -156,6 +179,23 @@ export class Roster {
     this.write(this.heroes().map((h) => (h.id === id ? { ...h, name: name.slice(0, 24) } : h)));
   }
 
+  /**
+   * Bring item `index` of a returning hero's haul. With a limit of one it replaces the pick;
+   * with more it toggles, up to the limit.
+   */
+  keep(id: string, index: number) {
+    this.write(
+      this.heroes().map((h) => {
+        if (h.id !== id || !h.kit) return h;
+        const limit = keepLimit(h.kit);
+        if (index < 0 || index >= haulOf(h.kit).length || limit < 1) return h;
+        const now = keptOf(h.kit);
+        const keep = limit === 1 ? [index] : now.includes(index) ? now.filter((i) => i !== index) : [...now, index].slice(-limit);
+        return { ...h, kit: { ...h.kit, keep } };
+      }),
+    );
+  }
+
   /** Take a hero off the roster for good. */
   remove(id: string) {
     this.write(this.heroes().filter((h) => h.id !== id));
@@ -169,16 +209,19 @@ export class Roster {
     this.seedStarters(seed);
   }
 
-  /** The four starters, one of each character, once per browser. */
+  /**
+   * The four starters, once per browser: each a random race and a random character (Phil,
+   * 2026-12-10), no two the same pair.
+   */
   seedStarters(seed: number) {
     if (this.kv.getItem(SEEDED_KEY)) return;
     const rng = new Rng(hashSeed(seed, 'starters'));
     const names = [...PREMISES[DEFAULT_PREMISE].naming.heirs];
-    // Bet 027: each starter gets a race at random (its own draw, so the names stay as they were).
-    const races = new Rng(hashSeed(seed, 'starter-races'));
-    for (const character of CHARACTER_IDS) {
+    const pairs = rng.shuffle(RACE_IDS.flatMap((race) => CHARACTER_IDS.map((character) => ({ race, character }))));
+    for (let i = 0; i < STARTERS; i++) {
+      const { race, character } = pairs[i];
       const name = names.splice(rng.int(0, names.length - 1), 1)[0];
-      this.add(name, character, seed + CHARACTER_IDS.indexOf(character), false, races.pick(RACE_IDS));
+      this.add(name, character, seed + i, false, race);
     }
     try {
       this.kv.setItem(SEEDED_KEY, '1');
@@ -282,6 +325,14 @@ export class Roster {
   }
 }
 
+/** Where a kept thing goes on a hero: wielded, worn or slung if that slot is empty, else the pack. */
+function equipKept(p: Player, it: Item) {
+  if (it.kind === 'weapon' && !p.weapon) p.weapon = it;
+  else if (it.kind === 'armor' && !p.armor) p.armor = it;
+  else if ((it.kind === 'bow' || it.kind === 'staff') && !p.bow) p.bow = it;
+  else p.inventory.push(it);
+}
+
 /** A hero as built: level 1, nothing carried (before their character's stats go on). */
 function asBuilt(p: Player) {
   p.level = 1;
@@ -295,8 +346,8 @@ function asBuilt(p: Player) {
 
 /**
  * Send a roster hero into a world whose run hasn't started: the run's hero becomes them
- * (name, character, their id), with what they brought home from their last win (I-20,
- * by CARRY). Returns false once the run has started.
+ * (name, character, their id), with their level and the one thing they brought home from
+ * their last win (I-20, by CARRY). Returns false once the run has started.
  */
 export function assignHero(game: Game, hero: RosterHero): boolean {
   if (game.run.turn !== 0 || game.run.over) return false;
@@ -307,7 +358,10 @@ export function assignHero(game: Game, hero: RosterHero): boolean {
   p.heroId = hero.id;
   const k = hero.kit;
   if (k && CARRY.level) Object.assign(p, { level: k.level, xp: k.xp, str: k.str, agi: k.agi, vit: k.vit });
-  if (k && CARRY.gear) Object.assign(p, structuredClone({ weapon: k.weapon, armor: k.armor, bow: k.bow, inventory: k.inventory, gold: k.gold }));
+  if (k) {
+    const haul = haulOf(k);
+    for (const i of keptOf(k)) equipKept(p, structuredClone(haul[i]));
+  }
   const d = game.stats;
   p.hp = d.maxHp;
   p.mana = d.maxMana;

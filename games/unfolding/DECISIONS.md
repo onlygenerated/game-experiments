@@ -8,6 +8,14 @@ entry names the principle.
 
 ---
 
+**2026-12-10 — Winners keep their level and bring back one thing; building heroes is earned.**
+A hero who wins a world returns to the roster at their level and brings back one item of the
+player's choice (the AI picks for AI heroes); more may come later with level, skills or
+modifiers. A first visit starts with four random heroes (race plus character). Building, drafting
+or hiring new heroes is earned by winning worlds. *Why:* Phil's answers to bet 025's questions.
+*Overrides:* bet 025 slice 1's carry-over of all gear and gold; bet 024's four starters, one of
+each character, and building a new hero at any time.
+
 **2026-12-10 — Bets 016, 019 and 020 kept.** Enchantments and curses, gated floors (soft gates)
 and buff potions stay in the game as built. *Why:* Phil: "keep 16, 19, 20."
 
