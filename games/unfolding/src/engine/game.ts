@@ -59,6 +59,8 @@ import { applyEnchant, ENCHANTS, rollEnchant, stuck, WEAPON_CURSES } from './enc
 import { BOWS, bowShot, MAGIC, nextCharge, RANGED, rechargeStaffs, STAFFS, staffDef, type Shot } from './ranged.ts';
 import { magicMessage, rangedMessage, shotWord } from '../copy/ranged-text.ts';
 import { THROWING, THROWN, throwShot } from './throwing.ts';
+import { ARCHERS } from './archers.ts';
+import { archerName } from '../copy/archer-text.ts';
 import { throwMessage, thrownName } from '../copy/throw-text.ts';
 import { BOSS_NAMES, bossMessage, questLine, questMessage, questTarget, flagMessage, FLOOR_TYPE_WORDS, potionMessage, RARE_WORDS, SPECIAL_WORDS, worldLines } from '../copy/world-text.ts';
 
@@ -511,6 +513,7 @@ export class Game implements RuleHost {
       this.placeScrolls();
       this.placeBows();
       this.placeThrown();
+      this.placeArchers();
       if (this.testing) this.arrangeForTesting(true);
     }
     arrive();
@@ -1345,6 +1348,16 @@ export class Game implements RuleHost {
     if (run.depth === 1) Object.assign(item, { key: 'thrown:0', atk: THROWN[0].dmg, range: THROWN[0].range, amount: THROWN[0].pile[1] });
     run.items.push({ item, x: at.x, y: at.y });
     this.countSpawned([item]);
+  }
+
+  /** Monsters that shoot back: some goblins on floor 2 and down carry a bow, on their own random stream. */
+  private placeArchers() {
+    const run = this.run;
+    if (!this.world.model || run.depth < ARCHERS.fromDepth) return;
+    const g = this.genCtx('archers');
+    for (const m of run.monsters) {
+      if (MONSTERS[m.kind].skirmish && !m.boss && !m.hunter && g.rng.chance(ARCHERS.share)) m.archer = true;
+    }
   }
 
   /** This world's words, with its scroll labels and potion looks for what the hero hasn't learned (I-09). */
@@ -2765,16 +2778,19 @@ export class Game implements RuleHost {
     const s = this.stats;
     const p = this.run.player;
     this.events.push({ type: 'foeAttack', id: m.id, from: { x: m.x, y: m.y }, ranged });
+    if (ranged) this.count('shotsTaken');
     const name = this.monsterName(m);
     if (s.enemyHit < 1 && !this.rng.chance(s.enemyHit)) {
       this.log(this.lex.t(ranged ? 'foe.shoots.miss' : 'foe.miss', { foe: name }), 'dim');
       return;
     }
-    const guard = !ranged && this.ctx.harm === 'strike' ? B.harm.strikeGuard : 0;
+    // An archer's shot is softer than a blow, and Strike's guard still applies to it.
+    const guard = (!ranged || m.archer) && this.ctx.harm === 'strike' ? B.harm.strikeGuard : 0;
+    const atk = ranged && m.archer ? Math.ceil(m.atk * ARCHERS.dmg) : m.atk;
     const notes: string[] = [];
     // Bet 016: armour of Vulnerability lets every blow in harder.
     const weak = p.armor?.curse === 'vulnerability' ? ENCHANTS.vulnerability : 0;
-    const dmg = this.perilBlow(Math.max(1, m.atk - s.defense - guard) + weak, p.hp >= s.maxHp, notes);
+    const dmg = this.perilBlow(Math.max(1, atk - s.defense - guard) + weak, p.hp >= s.maxHp, notes);
     if (notes.length && this.isVisible(m.x, m.y)) this.log(dialMessage('heavyBlow', { foe: name }), 'bad');
     const a = p.armor;
     if (a && this.has('durability') && this.has('arms')) {
@@ -2802,8 +2818,8 @@ export class Game implements RuleHost {
     if (m.warden) return this.quest().target ?? BOSS_NAMES[m.kind];
     if (m.boss) return BOSS_NAMES[m.kind];
     const base = this.lex.foe(m.kind).name;
-    if (m.element && this.has('elements')) return this.lex.t('foe.elemental', { element: this.lex.element(m.element).adj, foe: base });
-    return base;
+    const named = m.element && this.has('elements') ? this.lex.t('foe.elemental', { element: this.lex.element(m.element).adj, foe: base }) : base;
+    return m.archer ? archerName(named) : named;
   }
 
   private kill(m: Monster) {
@@ -3014,6 +3030,15 @@ export class Game implements RuleHost {
     }
   }
 
+  /** An archer's line to the hero: in sight, and no other body in the way. */
+  private clearShot(m: Monster, p: Pos): boolean {
+    const f = this.run.floor;
+    if (!lineOfSight(f, m, p)) return false;
+    const path = ray(f, m, p, ARCHERS.range);
+    const at = path.findIndex((t) => t.x === p.x && t.y === p.y);
+    return at >= 0 && !path.slice(0, at).some((t) => this.monsterAt(t.x, t.y));
+  }
+
   /** One monster action. Returns true if it attacked (which ends its turn). */
   private monsterAct(m: Monster, dist: Int16Array): boolean {
     const run = this.run;
@@ -3056,6 +3081,14 @@ export class Game implements RuleHost {
         }
       }
       if (d > 1 && d <= B.harm.skirmishRange && lineOfSight(f, m, p)) {
+        this.monsterAttack(m, true);
+        return true;
+      }
+    }
+    // An archer shoots from a few tiles off when it sees the hero along a clear line.
+    if (m.aware && m.archer) {
+      const d = cheb(m, p);
+      if (d > 1 && d <= ARCHERS.range && this.clearShot(m, p)) {
         this.monsterAttack(m, true);
         return true;
       }

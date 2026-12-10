@@ -50,6 +50,22 @@ it a choice about targets, not bookkeeping.
 - Bot numbers (24 worlds, up to 4,000 actions, explorer AI): with bows, 2 deaths, floor 10.9 on
   average, about 190 shots a run; without, 6 deaths, floor 9.9.
 
+- **Slice 2: monsters that shoot back** (2026-12-10, small item). In a world of variables, 20% of
+  goblins on floor 2 and down are **goblin archers** (tagged on a random stream of their own, never
+  a boss or the Hunter). An archer that sees the hero along a clear line 2–5 tiles off shoots
+  instead of walking: attack ×0.6, minus your defence and Strike's guard; another body in the
+  way blocks it. Up close it fights like any goblin; it doesn't run. Names read "goblin archer";
+  shot lines reuse "hits you from afar". Numbers in `src/engine/archers.ts`, words in
+  `src/copy/archer-text.ts`, tests in `src/__tests__/archers.test.ts`, probe `tools/archer-probe.ts`.
+  **UI to do (UI stream):** a bow mark on archer sprites; the shot already draws as a missile.
+  Probe (24 worlds, 4,000 actions, explorer AI): with archers 3 deaths (none to an archer),
+  floor 9.7, about 8 shots at the hero a run; without, 2 deaths, floor 9.9.
+  Prior art: Shattered Pixel Dungeon's gnoll tricksters throw darts from range
+  (https://tvtropes.org/pmwiki/pmwiki.php/Characters/ShatteredPixelDungeon); Brogue's centaurs
+  shoot arrows and keep their distance (https://www.roguebasin.com/index.php/Brogue); NetHack's
+  monsters fire arrows and throw daggers when lined up with you
+  (https://nethackwiki.com/wiki/Arrow).
+
 ## Fun test (Phil)
 1. Does picking off a foe as it walks up feel good, or like busywork before the real fight?
 2. Is a bow worth its slot next to a good sword by floor 5, or does it fade out?
@@ -62,6 +78,6 @@ it a choice about targets, not bookkeeping.
 **Keep** (Phil, 2026-12-09). Next slices are candidates under "Not yet".
 
 ## Not yet
-- Foes that shoot back (the parked Volley goblins).
+- Foes that keep their distance (archers that step back, like the parked Volley skirmishers).
 - A bow that pierces, or a ranged-only character.
 - Ranged magic (I-23) and throwing (I-08) on the same `Shot`.
