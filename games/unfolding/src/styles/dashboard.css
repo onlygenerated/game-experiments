@@ -257,3 +257,14 @@
 .dc-buffs { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
 .dc-buffs .buff { padding: 0 5px 0 3px; font-size: 11px; }
 .dc-buffs .buff .ico { width: 13px; height: 13px; }
+
+/* I-25: the floor log on a world's page and in About this world. */
+.floor-log { margin: 12px 0; }
+.fl-title { margin: 0 0 6px; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.fl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.fl-row { display: grid; grid-template-columns: 2.2em 1fr; align-items: baseline; gap: 6px; padding: 3px 6px; border-radius: 6px; font-size: 0.9rem; }
+.fl-row:nth-child(odd) { background: color-mix(in srgb, currentColor 5%, transparent); }
+.fl-n { font: 700 0.85rem var(--mono, monospace); text-align: right; color: var(--muted); }
+.fl-type { font-weight: 600; }
+.fl-row.hot .fl-found { color: var(--gold); }
+.fl-here { font-style: normal; font-size: 0.75rem; color: var(--gold); white-space: nowrap; }
