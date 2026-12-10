@@ -23,6 +23,8 @@ import { assignHero, unassignHero, type RosterHero } from '../engine/roster.ts';
 import { heirName } from '../engine/world.ts';
 import { ROSTER_WORDS, levelTag } from '../copy/roster-text.ts';
 import { RACE_IDS, type RaceId } from '../rules/races.ts';
+import { CHARACTER_FLAG } from '../engine/flags.ts';
+import { FLAG_UI } from '../copy/flag-text.ts';
 import { RACE_UI, RACE_WORDS, characterTrait, heroStats, raceAndCharacter } from '../copy/race-text.ts';
 import '../styles/opening.css';
 
@@ -218,7 +220,8 @@ function heroHTML(game: Game, free: RosterHero[] | null, canBuild = true): strin
   const c = p.character;
   const why = c
     ? `<div class="hero-why"><p class="small"><b>${esc(raceAndCharacter(c, race))}</b> · ${esc(heroStats(race, c))}</p>
-      <p class="muted small">${esc(RACE_WORDS[race].trait)} ${esc(characterTrait(c))}</p><ul>${leaningLines(c)
+      <p class="muted small">${esc(RACE_WORDS[race].trait)} ${esc(characterTrait(c))}</p>
+      <p class="muted small">${esc(FLAG_UI.skill(CHARACTER_FLAG[c]))}</p><ul>${leaningLines(c)
         .map((l, i) => `<li class="${i === 0 ? 'good' : 'bad'}">${esc(l)}</li>`)
         .join('')}</ul></div>`
     : `<p class="hero-why muted small">${free ? esc(building ? W.pickHint : W.pickHintLocked) : esc(W.pickNew)}</p>`;

@@ -19,11 +19,11 @@ without the flag (Pokémon's HMs were felt as a chore), make sending the right h
 
 ## Plan (slices)
 1. **Races** (built, below).
-2. **Skill flags on gear** (waits for Phil's OK on the design): Fighter Heavy arms, Rogue Locks,
-   Forager Wildcraft, Scholar Runes; about 10% of gear needs a flag and is better than plain
-   gear; anyone can carry it, only the flag can use it; the AI sells what it can't use.
-3. **Boss wards** (waits for Phil): each hard-step boss has a ward a flag breaks (soft gate:
-   much harder without, never locked); hinted in the story intro, named in the floor log.
+2. **Skill flags on gear** (built, below). Phil approved the design 2026-12-10, with flags
+   from the character only and soft gates.
+3. **Boss wards and locked vaults:** each hard-step boss has a ward a flag breaks (soft gate:
+   much harder without, never locked); hinted in the story intro, named in the floor log;
+   Locks also opens locked vaults.
 4. Later: a hero learns a second flag from a win. Character abilities: the Scholar already
    reads a world's least-known scale on arrival (bet 026, PR 129).
 
@@ -41,6 +41,18 @@ without the flag (Pokémon's HMs were felt as a chore), make sending the right h
   play screen title say race and character.
 - **Words:** `src/copy/race-text.ts`.
 - Tests: `src/__tests__/races.test.ts`. Not yet probed with the bot for balance.
+
+- **Slice 2, skill flags (mechanics, `src/engine/flags.ts`):** each character has one flag:
+  Fighter Heavy arms, Rogue Locks, Forager Wildcraft, Scholar Runes. In worlds of variables,
+  from floor 2, 10% of weapons, armour, bows and staffs need a flag (never a Masterwork or a
+  portal gift) and get +2 attack or defense. Weapons need Heavy arms ("Great …") or Locks
+  ("Fine …"); armour Heavy arms ("Plated …") or Wildcraft ("Woodland …"); bows Wildcraft
+  ("Hunting …"); staffs Runes ("Rune …"). Anyone can carry one; equipping it without the flag
+  fails with a log line. Its own RNG draw, so worlds roll everything else as before.
+- **UI:** the pack says "Needs Runes" (Equip greyed out) or "Runes (yours)"; the Hero step and
+  hero page say "Skill: Heavy arms (great weapons and plated armour)".
+- **AI:** never picks up or equips gear it can't use, and drops it first when the pack fills.
+- Words: `src/copy/flag-text.ts`. Tests: `src/__tests__/flags.skill.test.ts`.
 
 ## Fun test
 Does picking a race change who you send, or is one race always best? Does a Dwarf Fighter feel

@@ -21,6 +21,8 @@ import { lexiconFor } from '../copy/lexicon.ts';
 import { STYLE_WORDS } from '../copy/characters-text.ts';
 import { RACE_WORDS, characterTrait, raceAndCharacter } from '../copy/race-text.ts';
 import { raceShift } from '../rules/races.ts';
+import { CHARACTER_FLAG } from '../engine/flags.ts';
+import { FLAG_UI } from '../copy/flag-text.ts';
 import type { CharacterId, StyleId } from '../rules/characters.ts';
 import { levelOf } from '../rules/dials.ts';
 import { WATCH_2X, WATCH_LABEL, WATCH_MS } from './autoplay.ts';
@@ -467,6 +469,7 @@ export class Dashboard {
     return `<div class="modal world-page hero-page" role="dialog" aria-label="${esc(hero.name)}">
       <header><button class="ghost wp-back" data-cmd="dismiss">${esc(W.back)}</button><span class="eyebrow">${esc(whereLine(where))}</span><h1>${esc(hero.name)}</h1></header>
       <p><b>${esc(raceAndCharacter(ch, hero.race ?? 'human'))}</b> <span class="muted small">${esc(RACE_WORDS[hero.race ?? 'human'].trait)} ${esc(characterTrait(ch))}</span></p>
+      <p class="muted small">${esc(FLAG_UI.skill(CHARACTER_FLAG[ch]))}</p>
       ${body}
       <div class="wp-acts hero-acts">${acts}</div>
     </div>`;

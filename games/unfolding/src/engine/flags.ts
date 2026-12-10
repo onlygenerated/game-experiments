@@ -1,0 +1,65 @@
+/**
+ * Bet 027 slice 2 (idea I-31): skill flags. Each character carries one flag, and a small share
+ * of gear needs a flag to wield or wear: it is better than plain gear of its floor, but only a
+ * hero with that flag can use it. Anyone can pick it up, carry it and sell it.
+ *
+ * Flags come from the character only (Phil, 2026-12-10). The numbers live here while the bet
+ * is open. Words: copy/flag-text.ts.
+ */
+import { hashSeed, Rng } from './rng.ts';
+import type { Item, Player } from './types.ts';
+import type { CharacterId } from '../rules/characters.ts';
+
+export type SkillFlag = 'heavy' | 'locks' | 'wild' | 'runes';
+export const SKILL_FLAGS: SkillFlag[] = ['heavy', 'locks', 'wild', 'runes'];
+
+/** Each character's flag. */
+export const CHARACTER_FLAG: Record<CharacterId, SkillFlag> = {
+  fighter: 'heavy',
+  lamplighter: 'locks',
+  forager: 'wild',
+  scholar: 'runes',
+};
+
+export const FLAGGED = {
+  /** Share of weapon, armour, bow and staff finds that need a flag (worlds of variables only). */
+  chance: 0.1,
+  /** Not on the first floor. */
+  from: 2,
+  /** Attack (weapons, bows, staffs) or defense (armour) on top of the plain piece. */
+  bonus: 2,
+};
+
+/** Which flags gear of each kind can need: a find picks one of these at random. */
+export const FLAGS_FOR: Partial<Record<Item['kind'], SkillFlag[]>> = {
+  weapon: ['heavy', 'locks'],
+  armor: ['heavy', 'wild'],
+  bow: ['wild'],
+  staff: ['runes'],
+};
+
+/** The flags this hero has (none for the plain hero). */
+export function flagsOf(p: Pick<Player, 'character'>): SkillFlag[] {
+  return p.character ? [CHARACTER_FLAG[p.character]] : [];
+}
+
+/** True when this hero can wield or wear the piece. */
+export function canUse(p: Pick<Player, 'character'>, item: Pick<Item, 'needs'> | null | undefined): boolean {
+  return !item?.needs || flagsOf(p).includes(item.needs);
+}
+
+/**
+ * Now and then make a new piece of gear need a flag, and make it better for it. Draws from its
+ * own RNG seeded from the generator's state (read, not advanced), so worlds roll everything
+ * else exactly as before.
+ */
+export function rollFlag(item: Item, depth: number, state: number): Item {
+  const flags = FLAGS_FOR[item.kind];
+  if (!flags || item.needs || item.gift || depth < FLAGGED.from) return item;
+  const rng = new Rng(hashSeed(state, 'flag', item.id));
+  if (!rng.chance(FLAGGED.chance)) return item;
+  item.needs = rng.pick(flags);
+  if (item.kind === 'armor') item.def = (item.def ?? 0) + FLAGGED.bonus;
+  else item.atk = (item.atk ?? 0) + FLAGGED.bonus;
+  return item;
+}
