@@ -18,7 +18,13 @@ export const UNLOCK_WORDS = {
   /** On the page, beside each unlock not seen before. */
   freshTag: 'new',
   /** The win screen. */
-  home: { full: '{name} returns to your heroes at level {level}, with everything they carry.', level: '{name} returns to your heroes at level {level}.', gear: '{name} returns to your heroes with everything they carry.', bare: '{name} returns to your heroes.' },
+  home: '{name} returns to your heroes at level {level}.',
+  /** What they bring back (the one-item rule, Phil 2026-12-10). */
+  keep: { one: 'Bring one thing home', many: 'Bring {n} things home' },
+  keepNote: 'Everything else stays behind. You can change this on their page until they set off again.',
+  keepNone: 'They come home empty-handed.',
+  /** On a hero's page. */
+  brings: 'Brings to their next world',
   opened: 'Unlocked: {what}',
 } as const;
 
@@ -27,6 +33,8 @@ export function unlockLine(u: Unlock): string {
   switch (u.kind) {
     case 'recruit':
       return 'A new hero joins your roster';
+    case 'build':
+      return 'You can build your own heroes';
     case 'family':
       return fill('Monsters: {name} appear in new worlds', { name: FAMILY_WORDS[u.id] });
     case 'setting':
@@ -46,11 +54,14 @@ export function nextLine(u: Unlock): string {
   return fill(UNLOCK_WORDS.next, { what: unlockLine(u) });
 }
 
-/** The win screen: the hero heads home to the roster, with what CARRY lets them keep. */
-export function homeLine(name: string, level: number, carry: { level: boolean; gear: boolean }): string {
-  const H = UNLOCK_WORDS.home;
-  const t = carry.level && carry.gear ? H.full : carry.level ? H.level : carry.gear ? H.gear : H.bare;
-  return fill(t, { name, level });
+/** The win screen: the hero heads home to the roster at their level. */
+export function homeLine(name: string, level: number): string {
+  return fill(UNLOCK_WORDS.home, { name, level });
+}
+
+/** "Bring one thing home", "Bring 2 things home". */
+export function keepHead(limit: number): string {
+  return limit === 1 ? UNLOCK_WORDS.keep.one : fill(UNLOCK_WORDS.keep.many, { n: limit });
 }
 
 /** The win screen: "Unlocked: Setting: Crypt worlds". */

@@ -819,6 +819,7 @@ for items to reuse later."
   the hero who can use it.
 
 ## I-33 Carry back one item, more as heroes grow
+*Built for winners in bet [025](bets/025-world-unlocks-and-hero-reuse.md) slice 2 (2026-12-10): level kept, one item picked; `CARRY.items(level)` is the hook for more. Coming home by retreat is still open.*
 *Added 2026-12-10.* Phil: "Let them keep their level. Allow them to bring back only one item. As
 they level up or build skills or modifiers, they may be able to bring back more."
 - **Idea:** a hero keeps their level between worlds, but when they come home (win, or retreat)
@@ -861,6 +862,7 @@ main depot to combine elements from worlds to build new, more powerful or strate
   022): crafting is where a player builds toward a pair. Later than the depot itself.
 
 ## I-35 Earning the right to build, draft or hire heroes
+*Built in bet [025](bets/025-world-unlocks-and-hero-reuse.md) slice 2 (2026-12-10): four random starters; the second world won unlocks building, and recruits join on the track. Drafting and hiring as their own ways are still open.*
 *Added 2026-12-10.* Phil: "Yes, let's start with 4 randomly pre-built heroes (race plus class).
 Players will need to earn the ability to build / draft / hire new heroes by completing worlds."
 - **Idea:** the roster starts as four random heroes, each a race plus a class (bet 027). Making a

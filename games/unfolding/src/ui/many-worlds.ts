@@ -249,6 +249,15 @@ export class ManyWorlds {
       .map(({ hero }) => hero);
   }
 
+  /**
+   * Can you build a new hero on the Hero step? Earned by winning worlds (the `build` unlock).
+   * If every hero has fallen you can always build one, so the game never locks.
+   */
+  canBuild(): boolean {
+    if (this.roster.unlocks.has('build')) return true;
+    return !this.heroes().some(({ where }) => where.state !== 'fell');
+  }
+
   /** A hero built on the Hero step (not from the roster) joins the roster as you approve them. */
   enlist(game: Game) {
     const p = game.run.player;

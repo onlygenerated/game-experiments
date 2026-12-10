@@ -8,12 +8,15 @@
  * The track and what a hero carries home are plain lists here, to change in one place.
  * No player-visible words: those live in copy/unlock-text.ts.
  */
-import type { MonsterKind } from './types.ts';
+import type { Item, MonsterKind } from './types.ts';
 import type { KV } from './world.ts';
 import type { FlagId, SettingId } from '../rules/world-model.ts';
 
-/** One step of the track. A recruit is a new hero who joins the roster. */
-export type Unlock = { kind: 'recruit' } | { kind: 'family'; id: MonsterKind } | { kind: 'setting'; id: SettingId } | { kind: 'flag'; id: FlagId };
+/**
+ * One step of the track. A recruit is a new hero who joins the roster; `build` lets you
+ * build your own heroes on the Hero step (Phil, 2026-12-10: earned by winning worlds).
+ */
+export type Unlock = { kind: 'recruit' } | { kind: 'build' } | { kind: 'family'; id: MonsterKind } | { kind: 'setting'; id: SettingId } | { kind: 'flag'; id: FlagId };
 
 /**
  * What each world won opens, in order: the first win opens UNLOCK_TRACK[0], and so on.
@@ -21,6 +24,7 @@ export type Unlock = { kind: 'recruit' } | { kind: 'family'; id: MonsterKind } |
  */
 export const UNLOCK_TRACK: Unlock[] = [
   { kind: 'recruit' },
+  { kind: 'build' },
   { kind: 'family', id: 'slime' },
   { kind: 'setting', id: 'crypt' },
   { kind: 'flag', id: 'hunted' },
@@ -30,12 +34,30 @@ export const UNLOCK_TRACK: Unlock[] = [
 ];
 
 /**
- * What a hero who wins a world brings back to the roster for their next world (defaults
- * picked 2026-12-10, Phil to confirm). `level`: level, XP and the stat points they earned.
- * `gear`: weapon, armour, ranged weapon, pack and gold. Off: they start the next world as built.
- * A hero who falls is gone either way.
+ * What a hero who wins a world brings back to the roster for their next world (Phil,
+ * 2026-12-10): they keep their level (XP and the stat points they earned) and bring back
+ * only `items(level)` things they carried, picked by the player (the AI picks for AI heroes
+ * until then). Gold stays behind. A hero who falls is gone either way.
+ * `items` is the hook for bringing back more later (by level, skills or modifiers).
  */
-export const CARRY = { level: true, gear: true };
+export const CARRY = {
+  level: true,
+  items: (_level: number): number => 1,
+};
+
+/**
+ * The AI's pick of what to bring home: the best gear first (its numbers, +N, an enchantment,
+ * a rare piece), a curse counts against it; potions, scrolls and the rest after.
+ */
+export function keepScore(it: Item): number {
+  const gear = it.kind === 'weapon' || it.kind === 'armor' || it.kind === 'bow' || it.kind === 'staff';
+  let v = gear ? 10 + 6 * ((it.atk ?? 0) + (it.def ?? 0)) : it.kind === 'thrown' ? 6 + (it.amount ?? 1) : it.kind === 'potion' || it.kind === 'scroll' ? 8 : 2;
+  v += 8 * (it.plus ?? 0);
+  if (it.enchant) v += 15;
+  if (it.rare) v += 10;
+  if (it.curse) v -= 30;
+  return v;
+}
 
 /** What new worlds can't roll yet. */
 export interface Locks {
@@ -55,6 +77,7 @@ export function unlockAt(n: number): Unlock {
 export function locksAfter(wins: number): Locks {
   const locks: Locks = { families: [], settings: [], flags: [] };
   for (const u of UNLOCK_TRACK.slice(wins)) {
+    if (u.kind === 'recruit' || u.kind === 'build') continue;
     if (u.kind === 'family') locks.families.push(u.id);
     else if (u.kind === 'setting') locks.settings.push(u.id);
     else if (u.kind === 'flag') locks.flags.push(u.id);
@@ -116,6 +139,11 @@ export class Unlocks {
   markSeen() {
     const s = this.read();
     if (s.seen !== s.won.length) this.write({ ...s, seen: s.won.length });
+  }
+
+  /** Has a win opened this kind of unlock yet? */
+  has(kind: Unlock['kind']): boolean {
+    return this.earned().some((u) => u.kind === kind);
   }
 
   /** The next thing a win opens. */
