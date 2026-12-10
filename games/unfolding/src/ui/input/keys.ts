@@ -4,6 +4,7 @@
  */
 import type { App } from '../app.ts';
 import { openingEnter } from '../opening.ts';
+import { stepWatchSpeed, toggleHighlights } from './clicks.ts';
 
 const KEY_DIRS: Record<string, [number, number]> = {
   ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
@@ -109,6 +110,24 @@ export function onKey(app: App, e: KeyboardEvent) {
     return;
   }
   if (game.run.over) return;
+
+  // Watch: w starts or stops it; [ and ] change its speed, Shift+H its Highlights (desktop has no pad).
+  if (k === 'w') {
+    handled();
+    if (app.watch) app.stopWatch(null);
+    else app.startWatch();
+    return;
+  }
+  if (app.watch && (k === '[' || k === ']')) {
+    handled();
+    stepWatchSpeed(app, k === ']' ? 1 : -1);
+    return;
+  }
+  if (app.watch && k === 'H') {
+    handled();
+    toggleHighlights(app);
+    return;
+  }
 
   // Look mode: movement keys steer the cursor instead of the player.
   if (app.look) {
