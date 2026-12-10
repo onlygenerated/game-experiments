@@ -1,6 +1,8 @@
 import { portalChoices, portalHTML } from './portal-view.ts';
 import { Game, type Action, type GameEvent } from '../engine/game.ts';
 import { T_UP, type Item, type LogLine, type Pos } from '../engine/types.ts';
+import { throwShot } from '../engine/throwing.ts';
+import { THROW_AIM, thrownName } from '../copy/throw-text.ts';
 import { itemLabel } from '../engine/content.ts';
 import { usedTitle } from '../copy/pack-text.ts';
 import type { RuleId, World } from '../engine/types.ts';
@@ -120,6 +122,8 @@ export class App {
   dash!: Dashboard;
   /** Look mode: the tile under the inspection cursor. */
   look: Pos | null = null;
+  /** Aiming a throw (bet 021): the thrown stack's id while Look mode picks its target. */
+  aimThrow: number | null = null;
   /** What the last item used from the pack did, shown at the top of the Pack until the next action. */
   packNote: PackNote | null = null;
   /** Mouse hover inspection (when Look mode is off). */
@@ -446,6 +450,7 @@ export class App {
 
   setLook(pos: Pos | null) {
     this.look = pos;
+    if (!pos) this.aimThrow = null;
     if (pos) {
       this.hover = null;
       this.stopTravel(null);
@@ -476,7 +481,9 @@ export class App {
     if (!slot || !game) return;
     const at = this.look ?? this.hover;
     const p = game.run.player;
-    const aim = this.look && this.canAim() && !(at!.x === p.x && at!.y === p.y) ? game.lex.t('hud.fire') : null;
+    const thrown = this.aimedThrow();
+    const away = !!at && !(at.x === p.x && at.y === p.y);
+    const aim = this.look && away ? (thrown ? THROW_AIM.button(thrownName({ key: thrown.key, amount: 1 })) : this.canAim() ? game.lex.t('hud.fire') : null) : null;
     const html = at ? lookCardHTML(describeTile(game, at.x, at.y), this.look ? 'look' : 'hover', aim) : '';
     if (slot.dataset.html !== html) {
       slot.innerHTML = html;
@@ -493,6 +500,55 @@ export class App {
     const g = this.game;
     // Bet 017: a bow lets any hero aim, whatever the world's means.
     return !!g && g.has('peril') && g.harmSettled && (aims(g.ctx.harm) || !!g.shot);
+  }
+
+  /** The thrown stack being aimed, if it is still in the pack. */
+  aimedThrow(): Item | null {
+    const id = this.aimThrow;
+    return id === null ? null : (this.game?.run.player.inventory.find((i) => i.id === id && i.kind === 'thrown') ?? null);
+  }
+
+  /** Foes the current aim can reach, nearest first: the throw being aimed, else the bow or means. */
+  aimTargets(): Pos[] {
+    const g = this.game;
+    if (!g) return [];
+    const t = this.aimedThrow();
+    if (t) return g.targets(throwShot(g.run.player, t));
+    return this.canAim() ? g.targets() : [];
+  }
+
+  /**
+   * Bet 021: aim a throw. Look mode opens on the nearest foe in reach (Tab steps to the next);
+   * its button, Enter or f throws there. Phones: the Pack sheet closes so the map shows.
+   */
+  startThrowAim(id: number) {
+    const g = this.game;
+    if (!g || g.run.over) return;
+    if (this.root.querySelector('.sheet-open')) this.toggleSheet(false);
+    this.aimThrow = id;
+    const p = g.run.player;
+    const first = this.aimTargets()[0];
+    this.setLook(first ? { x: first.x, y: first.y } : { x: p.x, y: p.y });
+  }
+
+  /** Tab in Look mode: the cursor jumps to the next foe in reach. */
+  nextAimTarget() {
+    const ts = this.aimTargets();
+    if (!ts.length) return;
+    const at = this.look;
+    const i = at ? ts.findIndex((t) => t.x === at.x && t.y === at.y) : -1;
+    const t = ts[(i + 1) % ts.length];
+    this.setLook({ x: t.x, y: t.y });
+  }
+
+  /** Look mode's Aim button / Enter / f: throw the aimed stack there, or fire. */
+  fireAtLook() {
+    const t = this.look;
+    const item = this.aimedThrow();
+    this.setLook(null);
+    if (!t) return;
+    if (item) this.act({ type: 'throw', id: item.id, x: t.x, y: t.y });
+    else this.fire(t);
   }
 
   /** Aimed harm: at a tile, or at the nearest foe in reach. */

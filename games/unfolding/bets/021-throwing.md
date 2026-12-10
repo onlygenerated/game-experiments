@@ -56,7 +56,7 @@ back up after a fight is a small, readable cost, unlike the bow's endless arrows
 3. Is walking over your darts after a fight fine, or a chore?
 
 ## Next
-- Aim a throw at a chosen monster (today: the nearest in reach; the AI already aims).
+- ~~Aim a throw at a chosen monster~~ Built (UI): Throw in the Pack, or t, opens Look on the nearest monster in reach; Tab steps to the next, tap a monster or press its Throw button (Enter/f) to throw there.
 - Harmful potions thrown to burst (I-08's Sleeping, poison), and other flasks (frost, smoke).
 - Piles add up (18 carried at the end of a probe run): fewer piles deeper, or a stack cap.
 

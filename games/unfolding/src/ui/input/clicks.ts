@@ -94,12 +94,12 @@ export function onClick(app: App, e: MouseEvent) {
     case 'fire':
       app.fire();
       break;
-    case 'look-fire': {
-      const t = app.look;
-      app.setLook(null);
-      if (t) app.fire(t);
+    case 'look-fire':
+      app.fireAtLook();
       break;
-    }
+    case 'throw-aim':
+      app.startThrowAim(Number(d.id));
+      break;
     case 'schism':
       app.act({ type: 'schism', harm: (d.harm || null) as HarmId | null });
       break;

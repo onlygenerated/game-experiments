@@ -1,7 +1,7 @@
 import { bowFacts, NO_BOW, staffFacts } from '../copy/ranged-text.ts';
 import { shotDamage } from '../engine/ranged.ts';
 import { throwShot } from '../engine/throwing.ts';
-import { THROW_LABEL, thrownFacts } from '../copy/throw-text.ts';
+import { THROW_AIM, THROW_LABEL, thrownFacts } from '../copy/throw-text.ts';
 import { POTION_WORDS } from '../copy/world-text.ts';
 import { UNKNOWN_POTION_DOES } from '../copy/potion-looks.ts';
 import { enchantDoes } from '../copy/enchant-text.ts';
@@ -118,7 +118,7 @@ function itemRow(item: Item, game: Game, slot?: 'weapon' | 'armor' | 'bow'): str
     if (item.kind === 'potion') buttons.push(`<button data-cmd="use" data-id="${item.id}">Drink</button>`);
     if (item.kind === 'scroll') buttons.push(`<button data-cmd="use" data-id="${item.id}">${READ_LABEL}</button>`);
     if (item.kind === 'food') buttons.push(`<button data-cmd="use" data-id="${item.id}">Eat</button>`);
-    if (item.kind === 'thrown') buttons.push(`<button data-cmd="use" data-id="${item.id}">${THROW_LABEL}</button>`);
+    if (item.kind === 'thrown') buttons.push(`<button data-cmd="throw-aim" data-id="${item.id}">${THROW_LABEL}</button>`);
     if ((item.kind === 'weapon' || item.kind === 'armor' || item.kind === 'bow' || item.kind === 'staff') && game.has('arms'))
       buttons.push(`<button data-cmd="equip" data-id="${item.id}">Equip</button>`);
     buttons.push(`<button data-cmd="drop" data-id="${item.id}" class="ghost" title="Drop">Drop</button>`);
@@ -491,6 +491,7 @@ export function helpHTML(L: Lexicon = lexiconOf(DEFAULT_PREMISE)): string {
       <div><dt>m · mouse wheel</dt><dd>Map: switch between the whole floor and a close-up · zoom</dd></div>
       <div><dt>c</dt><dd>About this world</dd></div>
       <div><dt>o</dt><dd>Options</dd></div>
+      <div><dt>${esc(THROW_AIM.keyHelp.keys)}</dt><dd>${esc(THROW_AIM.keyHelp.does)}</dd></div>
       ${WATCH_KEYS_HELP.map((r) => `<div><dt>${esc(r.keys)}</dt><dd>${esc(r.does)}</dd></div>`).join('')}
     </dl>
     <footer><button data-cmd="dismiss" class="primary"><kbd>Esc</kbd> Close</button></footer>
