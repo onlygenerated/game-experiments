@@ -8,6 +8,25 @@ entry names the principle.
 
 ---
 
+**2026-12-10 — Heroes keep their level and bring home one item; the roster starts with four random
+heroes; worlds come from a pool.** (1) A hero keeps their level between worlds, and brings home
+only one item (more as they level, learn skills or gain modifiers later, I-33). (2) The roster
+starts with 4 random pre-built heroes, each a race plus a class. Building, drafting or hiring
+more is earned by completing worlds (I-35). (3) Worlds are offered from a pool, randomly, at mixed
+difficulties centred on the party's average experience; finishing worlds and quests adds new
+worlds to the pool (I-36). The world's tier is not chosen by the player (I-28). A shared depot
+for items and light crafting (I-32, I-34) are ideas, not yet decisions. *Why:* Phil, 2026-12-10.
+*Overrides:* a returning hero keeping all their gear as a kit (bet 025); the roster starting with
+one hero of each character, and free hero building (bet 024); making any number of worlds on
+demand from Home (bet 012), once the pool exists.
+
+**2026-12-10 — A Story stream.** Story text gets its own stream: the offers and hints a new world
+arrives with, opening stories, NPC lines, quest and hero text. *Why:* Phil asked for it ("create a
+story stream"). It takes the story words out of the Copy stream so Copy keeps the interface
+words (labels, numbers, mechanic log lines). Its files and boundary are for the coordinator to
+set and add to the project's stream list. *Overrides:* the Copy stream owning story text
+(`src/copy/`, the story intros of bet 026).
+
 **2026-12-10 — Bets 016, 019 and 020 kept.** Enchantments and curses, gated floors (soft gates)
 and buff potions stay in the game as built. *Why:* Phil: "keep 16, 19, 20."
 
