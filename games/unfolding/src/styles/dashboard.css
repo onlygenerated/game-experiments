@@ -213,9 +213,12 @@
 .dl-pill.new { border-style: dashed; }
 .dl-pill.fallen { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 50%, transparent); }
 .dl-pill.won { color: var(--good); border-color: color-mix(in srgb, var(--good) 50%, transparent); }
-.dl-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 0.85rem; min-width: 0; }
-.wl-words { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.wl-chips { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; flex-wrap: wrap; }
+/* One line, always (B-11): chips that don't fit beside the words drop out whole (they wrap
+   into the chip list's hidden second row) instead of growing the row. 13 scales since Magic. */
+.dl-line { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; font-size: 0.85rem; min-width: 0; height: 1.25rem; overflow: hidden; }
+.wl-words { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; flex: 0 1 auto; }
+.wl-chips { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px 4px; flex-wrap: wrap; flex: 1 1 0; min-width: 0; align-self: flex-start; height: 1.25rem; overflow: hidden; }
+.wl-chips .wv-chip { white-space: nowrap; }
 .wl-chips .wv-chip { padding: 0 7px; font-size: 0.75rem; border-width: 1px; }
 .wl-chips .wv-chip.flag { border-color: var(--gold); color: var(--gold); }
 .dl-heroline { font-size: 0.8rem; }
