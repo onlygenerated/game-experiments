@@ -82,7 +82,7 @@ try {
       chips: document.querySelectorAll('.modal.opening .wv-chip').length,
       model: !!window.unfolding.game.world.model,
     }));
-    ok(`${vp.name}: the World screen shows 4 descriptors and ${SCALES} scales, outliers called out (${card.odd} odd, ${card.chips} chips)`, card.model && card.desc === 4 && SCALES >= 13 && card.scales === SCALES && card.odd === card.chips);
+    ok(`${vp.name}: the World screen shows 3 descriptors (no Floors) and ${SCALES} scales, outliers called out (${card.odd} odd, ${card.chips} chips)`, card.model && card.desc === 3 && SCALES >= 13 && card.scales === SCALES && card.odd === card.chips);
     await shot(page, `${vp.name}-1b-opening`);
     // Bet 012: a new world is a reveal. Reroll swaps it for another; nothing is kept until Keep.
     ok(`${vp.name}: a new world shows with Reroll and Keep`, (await page.isVisible('.modal.opening [data-cmd="dash-reroll"]')) && (await page.isVisible('.modal.opening [data-cmd="dash-keep"]')));
@@ -132,7 +132,7 @@ try {
     await page.click('.dash-row[data-state="ready"]');
     ok(`${vp.name}: tapping the row opens its page, ready to play or go live`, (await page.isVisible('.world-page [data-cmd="dash-play"]')) && (await page.isVisible('.world-page [data-cmd="dash-golive"]')));
     ok(`${vp.name}: the row and the page show the world's quest`, /floor \d+/.test((await page.textContent('.dash-row .dl-quest')) ?? '') && /Goal: /.test((await page.textContent('.world-page .wv-quest')) ?? ''));
-    ok(`${vp.name}: the page shows the world's four descriptors and the hero's stats`, (await page.locator('.world-page .wv-desc > div').count()) === 4 && /Rogue/.test((await page.textContent('.world-page .dl-hero')) ?? ''));
+    ok(`${vp.name}: the page shows the world's three descriptors and the hero's stats`, (await page.locator('.world-page .wv-desc > div').count()) === 3 && /Rogue/.test((await page.textContent('.world-page .dl-hero')) ?? ''));
     await page.click('.world-page .wv-more summary');
     ok(`${vp.name}: the arrow opens all ${SCALES} scales`, (await page.locator('.world-page .wv-scale').count()) === SCALES);
     await shot(page, `${vp.name}-1e-world-page`);
