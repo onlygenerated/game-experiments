@@ -156,7 +156,7 @@ export class Depot {
         next.push(rest);
         changed = true;
       } else if (!run) next.push(e); // the Hero step, not saved yet
-      else if (run.turn > 0 || run.over) changed = true; // set off with it: it is in that world now
+      else if ((run.turn > 0 || run.over) && takenOn(run.player).includes(e.id)) changed = true; // set off with it: it is in that world now
       else if (!takenOn(run.player).includes(e.id)) {
         const { held: _h, ...rest } = e;
         next.push(rest);

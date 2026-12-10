@@ -73,7 +73,9 @@ export type Overlay =
   /** Bet 024: the roster of heroes, opened from home. */
   | { kind: 'heroes' }
   /** One roster hero's page (stats, gear, pack, progress), over the Heroes page. */
-  | { kind: 'hero'; heroId: string };
+  | { kind: 'hero'; heroId: string }
+  /** Bet 029: the shared depot, opened from home. */
+  | { kind: 'depot' };
 
 export class App {
   root: HTMLElement;
@@ -843,11 +845,12 @@ export class App {
     else if (top?.kind === 'world') html = this.dash.pageHTML(top.worldId);
     else if (top?.kind === 'heroes') html = this.dash.heroesHTML();
     else if (top?.kind === 'hero') html = this.dash.heroHTML(top.heroId);
+    else if (top?.kind === 'depot') html = this.dash.depotHTML();
     else if (!game) html = '';
     else if (top?.kind === 'banner') html = bannerHTML(top.rule, top.how, game.world, game.lex);
     else if (top?.kind === 'axiom') html = axiomBannerHTML(top.harm, top.how, game.lex);
     else if (top?.kind === 'story') html = storyHTML(top);
-    else if (top?.kind === 'opening') html = openingHTML(game, this.dash.many.alertsOf(game.world.id), top.lines, top.step, this.dash.setupMode, this.dash.revealing === game.world.id ? (this.dash.offer ? 'offer' : true) : false, this.dash.setupMode === 'build' ? this.dash.many.freeHeroes(game.world.id) : null, this.options.showScales, this.dash.many.canBuild());
+    else if (top?.kind === 'opening') html = openingHTML(game, this.dash.many.alertsOf(game.world.id), top.lines, top.step, this.dash.setupMode, this.dash.revealing === game.world.id ? (this.dash.offer ? 'offer' : true) : false, this.dash.setupMode === 'build' ? this.dash.many.freeHeroes(game.world.id) : null, this.options.showScales, this.dash.many.canBuild(), this.dash.setupMode === 'build' ? this.dash.many.roster.depot : null);
     else if (top?.kind === 'home') html = this.dash.homeHTML();
     else if (top?.kind === 'codex') html = codexHTML(game.world, game.lex, game.run.depth, this.options.showScales);
     else if (top?.kind === 'history') html = historyHTML(game);

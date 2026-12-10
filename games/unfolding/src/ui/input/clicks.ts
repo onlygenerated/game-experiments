@@ -11,7 +11,7 @@ import { WATCH_MS, type AskKind } from '../autoplay.ts';
 import { saveStatsBig } from '../watch-stats.ts';
 import { saveWatchHighlights } from '../highlights.ts';
 import type { RaceId } from '../../rules/races.ts';
-import { descendWatching, openingStep, pickCharacter, pickHero, pickRace, pickStyle, setOrder, type OpeningStep } from '../opening.ts';
+import { descendWatching, openingStep, pickCharacter, pickHero, pickRace, pickStyle, setOrder, toggleDepot, type OpeningStep } from '../opening.ts';
 import type { CharacterId, StyleId } from '../../rules/characters.ts';
 
 export function onClick(app: App, e: MouseEvent) {
@@ -167,6 +167,9 @@ export function onClick(app: App, e: MouseEvent) {
       break;
     case 'pick-hero':
       pickHero(app, d.hero ?? '');
+      break;
+    case 'take-depot':
+      toggleDepot(app, d.entry ?? '');
       break;
     case 'pick-style':
       pickStyle(app, d.style as StyleId);

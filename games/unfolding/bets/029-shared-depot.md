@@ -39,7 +39,16 @@ harder.
 - Start over empties the depot.
 - Tests: `src/__tests__/depot.test.ts`.
 
-**Slice 2 (UI, copy):** a Depot page on home, and "Take from the depot" on the Hero step.
+**Slice 2 (UI, copy):**
+- Home has a **Depot** button beside Heroes. The page lists everything in the depot, newest
+  first, with who brought it home and the world they won; a thing a hero has picked but not
+  set off with says so.
+- The Hero step has **Take from the depot** under the hero's details: tap a thing to take it,
+  tap again to put it back; once the hero carries their limit the rest grey out. A returning
+  hero starts with their own thing picked.
+- The win screen and hero page's "Bring one thing home" now say it goes into the depot, and
+  lock once a hero has taken it.
+- Words: `src/copy/depot-text.ts`; GLOSSARY.md has "depot".
 
 ## Fun test (for Phil)
 1. Do you start sending heroes to worlds to fetch something for another hero?
