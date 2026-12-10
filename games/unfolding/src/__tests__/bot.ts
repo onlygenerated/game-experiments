@@ -180,6 +180,8 @@ export function scrollAction(g: Game): Action | null {
     (p.armor && of('enchantArmour')) ||
     (explored < 0.25 && of('mapping')) ||
     (!p.light && explored < 0.6 && of('light')) ||
+    // Identify, once known: when two or more things in the pack are still unknown.
+    (p.inventory.filter((i) => !g.knows(i) || (i.curse && !i.curseKnown)).length >= 2 && of('identify')) ||
     unread ||
     null;
   return pick ? { type: 'use', id: pick.id } : null;
