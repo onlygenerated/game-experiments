@@ -8,6 +8,7 @@
  * Every decision is a node in a tree of snapshots, so any earlier moment can
  * be reopened and a different choice made from it.
  */
+import { canUse } from '../engine/flags.ts';
 import { Game, type GameEvent } from '../engine/game.ts';
 import { distanceMap, DIRS, idx, inBounds } from '../engine/dungeon.ts';
 import { MONSTERS } from '../engine/content.ts';
@@ -348,7 +349,8 @@ function bestGear(g: Game): Item[] {
   const out: Item[] = [];
   for (const kind of ['weapon', 'armor'] as const) {
     const now = gearScore(g, kind, p[kind]);
-    const best = p.inventory.filter((i) => i.kind === kind).sort((a, b) => gearScore(g, kind, b) - gearScore(g, kind, a))[0];
+    // Bet 027: only gear this hero's skill flag allows.
+    const best = p.inventory.filter((i) => i.kind === kind && canUse(p, i)).sort((a, b) => gearScore(g, kind, b) - gearScore(g, kind, a))[0];
     if (best && gearScore(g, kind, best) > now + 0.01) out.push(best);
   }
   return out;

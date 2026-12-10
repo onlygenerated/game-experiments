@@ -8,6 +8,7 @@ import type { ScrollId } from './scrolls.ts';
 import type { CurseId, EnchantId } from './enchantments.ts';
 import type { CharacterId, StyleId } from '../rules/characters.ts';
 import type { RaceId } from '../rules/races.ts';
+import type { SkillFlag } from './flags.ts';
 import type { Orders } from '../sim/batch.ts';
 
 export type RuleId =
@@ -173,6 +174,8 @@ export interface Item {
   scroll?: ScrollId;
   /** Bet 015: how many times Enchant Weapon or Enchant Armour raised this piece (shown as +N). */
   plus?: number;
+  /** Bet 027: the skill flag a hero needs to wield or wear this (engine/flags.ts). */
+  needs?: SkillFlag;
   /** Bet 016: the enchantment this weapon or armour carries (engine/enchantments.ts). */
   enchant?: EnchantId;
   /** Bet 016: the kind of foe a Slaying weapon is made for. */

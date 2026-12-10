@@ -38,6 +38,8 @@ import type { RuleHost } from '../rules/modules.ts';
 import { computeVisible, lineOfSight } from './fov.ts';
 import { applyCharacter, TRAIT, type CharacterId, type StyleId } from '../rules/characters.ts';
 import type { RaceId } from '../rules/races.ts';
+import { canUse } from './flags.ts';
+import { skillMessage } from '../copy/flag-text.ts';
 import { hashSeed, Rng } from './rng.ts';
 import { T_FLOOR, T_UP, type FloorItem, type MonsterKind, type Rect, type Schism, type SpaceId, type TimeId, type Grave, type Item, type Monster, type Player, type Pos, type RuleId, type RunState, type SpecialKind, type SpecialRoom, type Tone, type World, type FloorNote, type StoredFloor } from './types.ts';
 import { floorTypeAt, floorWeights, POTION_IDS, type FlagId, type GoalId, type PotionId } from '../rules/world-model.ts';
@@ -1626,6 +1628,11 @@ export class Game implements RuleHost {
     const p = this.run.player;
     const item = p.inventory.find((i) => i.id === id);
     if (!item || (item.kind !== 'weapon' && item.kind !== 'armor' && item.kind !== 'bow' && item.kind !== 'staff') || !this.has('arms')) return 0;
+    // Bet 027: gear that needs a skill flag this hero lacks stays in the pack.
+    if (!canUse(p, item)) {
+      this.log(skillMessage('cannot', { item: itemLabel(item, this.ctx, this.lex), flag: item.needs! }), 'bad');
+      return 0;
+    }
     // Bet 018: a staff goes in the ranged slot, like a bow.
     const slot = item.kind === 'staff' ? 'bow' : item.kind;
     const old = p[slot] ?? null;
