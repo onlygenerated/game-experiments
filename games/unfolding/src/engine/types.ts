@@ -234,6 +234,8 @@ export interface Monster {
   warden?: boolean;
   /** Gated floors (bet 019): the hard step's boss, tougher than the others. */
   gatekeeper?: boolean;
+  /** Bet 027 slice 3: the hard-step boss's ward, which only the matching skill flag ignores (engine/flags.ts). */
+  ward?: SkillFlag;
   /** Shoots the hero from a few tiles off (engine/archers.ts). */
   archer?: boolean;
 }
@@ -426,6 +428,8 @@ export interface FloorNote {
   room?: SpecialKind;
   /** The floor's boss: sighted, then slain. */
   boss?: 'seen' | 'slain';
+  /** Bet 027 slice 3: the boss's ward, once sighted. */
+  ward?: SkillFlag;
   /** The portal was in sight (bet 005). */
   portal?: true;
   /** The relic was in sight (bet 014). */

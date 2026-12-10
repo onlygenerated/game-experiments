@@ -17,6 +17,7 @@
 import { BALANCE as B } from './balance.ts';
 import { SLAYABLE } from './enchantments.ts';
 import { hashSeed, Rng } from './rng.ts';
+import { wardOf, type SkillFlag } from './flags.ts';
 import type { Item, MonsterKind, Player, World } from './types.ts';
 
 export const GATES = {
@@ -36,6 +37,8 @@ export interface Gate {
   to: number;
   /** The Ruling family: a weapon that slays it is the help from another world. */
   family: MonsterKind;
+  /** Bet 027 slice 3: the ward on the hard step's boss, and the skill flag that breaks it. */
+  ward: SkillFlag;
 }
 
 /** This world's hard step, or null (an older kind of world, or one that ends before it). */
@@ -44,7 +47,7 @@ export function gateOf(world: World): Gate | null {
   const to = B.bosses.every * GATES.at;
   const from = to - B.bosses.every + 1;
   if (!world.heart || world.heart < from) return null;
-  return { from, to: Math.min(to, world.heart), family: world.model.descriptors.family };
+  return { from, to: Math.min(to, world.heart), family: world.model.descriptors.family, ward: wardOf(world.seed) };
 }
 
 /** Is this floor on the world's hard step? */

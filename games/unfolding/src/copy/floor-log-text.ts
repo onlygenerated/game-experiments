@@ -5,6 +5,7 @@
  */
 import type { FloorNote } from '../engine/types.ts';
 import { FLOOR_TYPE_WORDS, SPECIAL_WORDS } from './world-text.ts';
+import { wardLogWord } from './flag-text.ts';
 
 export const FLOOR_LOG_WORDS = {
   title: 'Floors seen',
@@ -31,6 +32,7 @@ export function floorLogLine(depth: number, n: FloorNote): { floor: string; type
     n.shop && W.shop,
     n.room && SPECIAL_WORDS[n.room].name.toLowerCase(),
     n.boss && (n.boss === 'slain' ? W.bossSlain : W.boss),
+    n.ward && wardLogWord(n.ward),
     n.portal && W.portal,
     n.relic && W.relic,
   ].filter((s): s is string => !!s);

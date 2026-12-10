@@ -1,5 +1,5 @@
 import { ENCHANTS } from '../engine/enchantments.ts';
-import { canUse } from '../engine/flags.ts';
+import { canUse, wardOn } from '../engine/flags.ts';
 import { GATES } from '../engine/gates.ts';
 import { BUFF_IDS, hasBuff, type BuffId } from '../engine/buffs.ts';
 import { SYNERGY, SYNERGY_PARTS, SYNERGY_IDS, partOn, synergiesWith } from '../engine/synergies.ts';
@@ -238,7 +238,10 @@ export function canBeatBoss(g: Game, boss: Monster): boolean {
   let heroDmg = Math.max(1, Math.ceil(s.attack * BALANCE.harm.power[g.ctx.harm]) - boss.def);
   // Bet 019: a weapon that slays the boss's kind (the help from another world on the hard step).
   if (p.weapon?.enchant === 'slaying' && p.weapon.slays === boss.kind) heroDmg = Math.ceil(heroDmg * ENCHANTS.slayMult);
-  const bossDmg = Math.max(1, boss.atk - s.defense);
+  // Bet 027 slice 3: a ward this hero has no skill for makes the fight harder.
+  const ward = wardOn(boss, p);
+  heroDmg = Math.max(1, Math.ceil(heroDmg * ward.dmgMult) - ward.def - ward.regen);
+  const bossDmg = Math.max(1, boss.atk - s.defense) + ward.venom;
   const heals = p.inventory.filter(healingFor(g)).length;
   const hp = p.hp + heals * Math.max(BALANCE.potion.heal, Math.round(s.maxHp * BALANCE.potions.healing));
   const fast = p.haste || typed(g, 'speed') ? 2 : 1;

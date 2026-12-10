@@ -3,7 +3,8 @@
  * lives in engine/flags.ts. Log lines are second person ("you"); the log retells them about
  * the character when the AI plays (copy/voice.ts).
  */
-import type { SkillFlag } from '../engine/flags.ts';
+import { WARD, type SkillFlag } from '../engine/flags.ts';
+import { plus, times } from './numbers.ts';
 import type { Item } from '../engine/types.ts';
 import { fill } from './fill.ts';
 
@@ -43,4 +44,31 @@ export const FLAG_MESSAGES = {
 
 export function skillMessage(id: keyof typeof FLAG_MESSAGES, vars: { item: string; flag: SkillFlag }): string {
   return fill(FLAG_MESSAGES[id], { item: vars.item, flag: FLAG_WORDS[vars.flag].name });
+}
+
+/** Slice 3: each ward's name and what it does to a hero without the flag, in plain numbers. */
+export const WARD_WORDS: Record<SkillFlag, { name: string; does: string }> = {
+  heavy: { name: 'thick hide', does: `blows do ${times(WARD.hideMult)} damage` },
+  locks: { name: 'lock-bound armour', does: `defense ${plus(WARD.boundDef)}` },
+  wild: { name: 'venom', does: `its hits do ${plus(WARD.venom)} damage` },
+  runes: { name: 'a rune ward', does: `it heals ${WARD.runeRegen} HP a turn` },
+};
+
+/** The boss in sight: "The Rat King has thick hide: without Heavy arms, blows do ×0.5 damage." */
+export function wardMessage(ward: SkillFlag, mine: boolean, boss: string): string {
+  const W = WARD_WORDS[ward];
+  const who = boss.charAt(0).toUpperCase() + boss.slice(1);
+  return mine
+    ? `${who} has ${W.name}, but your ${FLAG_WORDS[ward].name} gets past it.`
+    : `${who} has ${W.name}: without ${FLAG_WORDS[ward].name}, ${W.does}.`;
+}
+
+/** For the world card's hard-step line: "its boss has thick hide (Heavy arms gets past it)". */
+export function wardLine(ward: SkillFlag): string {
+  return `its boss has ${WARD_WORDS[ward].name} (${FLAG_WORDS[ward].name} gets past it)`;
+}
+
+/** The floor log: "thick hide (Heavy arms)". */
+export function wardLogWord(ward: SkillFlag): string {
+  return `${WARD_WORDS[ward].name} (${FLAG_WORDS[ward].name})`;
 }
