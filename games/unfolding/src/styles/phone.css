@@ -191,3 +191,17 @@
     display: none;
   }
 }
+
+/* Bet 020: on phones the top bar's buff chips shrink to icons (turns left live in the Stats
+   sheet, one tap away) and the bar tightens, so the ⚙ stays on screen. */
+@media (max-width: 600px) {
+  .topbar .tb-buffs { gap: 1px; flex-shrink: 0; }
+  .topbar .tb-buffs .buff { padding: 0; border: 0; background: none; }
+  .topbar .tb-buffs .buff-n { display: none; }
+  .topbar:has(.tb-buffs) { gap: 4px; }
+  .topbar:has(.tb-buffs) button { padding-left: 7px; padding-right: 7px; }
+  .topbar:has(.tb-buffs) .tb-hp-bar { display: none; }
+}
+@media (max-width: 860px) {
+  .topbar .tb-codex .ico { width: 18px; height: 18px; vertical-align: -4px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+}

@@ -5,7 +5,7 @@
  * Every world has its own alerts, copied from the New world defaults when the
  * hero is built. No DOM here, so it can be tested.
  */
-import { PORTAL_ALERT } from '../copy/portal-text.ts';
+import { ALERT_PRESET_TEXT, ALERT_TEXT } from '../copy/alerts-text.ts';
 import type { Game } from '../engine/game.ts';
 import { SPECIAL_WORDS } from '../copy/world-text.ts';
 import type { KV } from '../engine/world.ts';
@@ -25,17 +25,7 @@ export const ALERT_IDS: AlertId[] = ['lowhp', 'levelup', 'shrine', 'shop', 'boss
 /** Triggers the engine can't report yet. Bosses (bet 010), special rooms and rare items (bet 011) are in now. */
 export const ALERT_SOON = new Set<AlertId>([]);
 
-export const ALERT_WORDS: Record<AlertId, { name: string; line: string; card: string }> = {
-  lowhp: { name: 'Low health', line: 'The hero drops below the health you set.', card: 'low health' },
-  levelup: { name: 'Level-up', line: 'The hero can raise a stat.', card: 'a level-up' },
-  shrine: { name: 'Shrine', line: 'A shrine makes an offer (old-style test worlds only).', card: 'a shrine' },
-  shop: { name: 'Shop', line: 'A merchant comes into sight.', card: 'a shop' },
-  boss: { name: 'Boss in sight', line: 'A boss comes into sight.', card: 'a boss' },
-  quest: { name: 'Quest', line: "The hero reaches the quest's floor, or the relic comes into sight.", card: 'the quest' },
-  room: { name: 'Special room', line: 'The hero finds a special room.', card: 'a special room' },
-  rare: { name: 'Rare item', line: 'A rare item comes into sight.', card: 'a rare item' },
-  portal: PORTAL_ALERT,
-};
+export const ALERT_WORDS: Record<AlertId, { name: string; line: string; card: string }> = ALERT_TEXT;
 
 export const HP_STEPS = [0.15, 0.25, 0.35, 0.5, 0.65];
 
@@ -52,20 +42,17 @@ export type AlertPresetId = 'handson' | 'balanced' | 'handsoff';
 export const ALERT_PRESETS: { id: AlertPresetId; name: string; line: string; alerts: Alerts }[] = [
   {
     id: 'handson',
-    name: 'Hands-on',
-    line: 'Pauses for every call: low health below 35%, level-ups, shops, bosses, the quest and portals. Flags rooms and rare finds.',
+    ...ALERT_PRESET_TEXT.handson,
     alerts: { on: { lowhp: 'pause', levelup: 'pause', shrine: 'pause', shop: 'pause', boss: 'pause', quest: 'pause', room: 'flag', rare: 'flag', portal: 'pause' }, hpPct: 0.35 },
   },
   {
     id: 'balanced',
-    name: 'Balanced',
-    line: 'Pauses for low health below 25%, level-ups, bosses and the quest. Flags shops, portals, rooms and rare finds.',
+    ...ALERT_PRESET_TEXT.balanced,
     alerts: DEFAULT_ALERTS,
   },
   {
     id: 'handsoff',
-    name: 'Hands-off',
-    line: 'Keeps running: pauses only below 15% health, flags bosses, the quest, portals, rooms and rare finds, and lets the AI take level-ups and shops.',
+    ...ALERT_PRESET_TEXT.handsoff,
     alerts: { on: { lowhp: 'pause', levelup: 'off', shrine: 'off', shop: 'off', boss: 'flag', quest: 'flag', room: 'flag', rare: 'flag', portal: 'flag' }, hpPct: 0.15 },
   },
 ];

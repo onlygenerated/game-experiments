@@ -128,7 +128,7 @@ part in one small PR and the UI part in another.
 
 | Path | What |
 |---|---|
-| `src/copy/` | Player-facing text: the lexicon and premises (`lexicon.ts`, `base.ts`, *The Old Stone*, *The Plain*), world card and log lines (`world-text.ts`), characters (`characters-text.ts`), dials (`dials-text.ts`), number formats (`numbers.ts`), Options screen (`options-text.ts`) |
+| `src/copy/` | Player-facing text: the lexicon and premises (`lexicon.ts`, `base.ts`, *The Old Stone*, *The Plain*), world card and log lines (`world-text.ts`), characters (`characters-text.ts`), dials (`dials-text.ts`), number formats (`numbers.ts`), Options screen (`options-text.ts`), Alerts (`alerts-text.ts`) |
 | `GLOSSARY.md` | One word per thing: the terms the game uses, and the ones it doesn't |
 
 `src/copy/` may import numbers and types from the engine and rules (so text can quote

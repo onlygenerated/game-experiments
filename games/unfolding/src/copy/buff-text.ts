@@ -11,3 +11,8 @@ export const BUFF_WORDS: Record<BuffId, { name: string; does: string; ends: stri
 export function buffEnds(id: BuffId): string {
   return BUFF_WORDS[id].ends;
 }
+
+/** The play screen's buff chip: "Might · 24 turns left" (hover / screen reader text). */
+export function buffLeft(id: BuffId, turns: number): string {
+  return `${BUFF_WORDS[id].name} · ${turns} ${turns === 1 ? 'turn' : 'turns'} left`;
+}
