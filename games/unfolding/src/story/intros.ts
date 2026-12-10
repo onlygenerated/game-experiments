@@ -1,17 +1,16 @@
 /**
  * Story intros (bet 026): who offers a world, what they say about it, and the hints they drop.
- * All story words live here, in one file, so they can move to a Story stream later.
+ * Story stream (src/story): narrative prose. Voice and tellers are in games/unfolding/STORY.md.
  * Which hints a world gets is picked in rules/story.ts from its real values.
  *
  * A story: the teller, the place, who rules it, the goal, then each hint, then a closing ask.
  * Setting, Ruling family and Goal are told plainly; the scales only as hints, never numbers.
  */
 import type { MonsterKind } from '../engine/types.ts';
-import { CHARACTERS, type CharacterId } from '../rules/characters.ts';
 import { storyOf, type Hint } from '../rules/story.ts';
 import type { GoalId, ScaleId, SettingId, WorldModel } from '../rules/world-model.ts';
-import { fill } from './fill.ts';
-import { FAMILY_WORDS } from './world-text.ts';
+import { fill } from '../copy/fill.ts';
+import { FAMILY_WORDS } from '../copy/world-text.ts';
 
 /** Who can offer a world in each setting: two each, picked by the world's seed. */
 export const STORY_TELLERS: Record<SettingId, { name: string; role: string }[]> = {
@@ -93,37 +92,6 @@ export const FLAG_HINTS = {
   hunted: 'And something down there hunts. It will follow you, floor after floor.',
   'locked-stairs': 'Mind the stairs: they are locked, and the key lies somewhere on each floor.',
 } as const;
-
-/**
- * What each end of a scale means to a hero, in a few words, for the Hero step's "Thrives with" and
- * "Struggles with" (in place of fit badges): you match these against the story.
- */
-export const SCALE_END_SHORT: Record<ScaleId, { high: string; low: string }> = {
-  density: { high: 'crowds of monsters', low: 'empty halls' },
-  toughness: { high: 'tough monsters', low: 'weak monsters' },
-  ramp: { high: 'steep deep floors', low: 'gentle deep floors' },
-  aggression: { high: 'monsters that hunt hard', low: 'monsters that keep away' },
-  abundance: { high: 'plenty of loot', low: 'little loot' },
-  weapons: { high: 'many weapons', low: 'few weapons' },
-  armour: { high: 'much armour', low: 'little armour' },
-  potions: { high: 'many potions', low: 'few potions' },
-  food: { high: 'lots of food', low: 'little food' },
-  appetite: { high: 'fast hunger', low: 'slow hunger' },
-  light: { high: 'bright floors', low: 'dark floors' },
-  growth: { high: 'fast learning', low: 'slow learning' },
-  magic: { high: 'enchanted gear', low: 'plain gear' },
-};
-
-export const LEANING_WORDS = { thrives: 'Thrives with {list}.', struggles: 'Struggles with {list}.' } as const;
-
-/** "Thrives with many weapons, much armour." and "Struggles with dark floors, fast hunger." */
-export function leaningLines(id: CharacterId): string[] {
-  const c = CHARACTERS[id];
-  const list = (ps: typeof c.likes) => ps.map((p) => SCALE_END_SHORT[p.scale][p.end]).join(', ');
-  return [c.likes.length && fill(LEANING_WORDS.thrives, { list: list(c.likes) }), c.dislikes.length && fill(LEANING_WORDS.struggles, { list: list(c.dislikes) })].filter(
-    (l): l is string => !!l,
-  );
-}
 
 const capFirst = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 

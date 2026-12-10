@@ -4,7 +4,7 @@ import { Game, type GameEvent } from '../engine/game.ts';
 import { Rng } from '../engine/rng.ts';
 import { createWorld } from '../engine/world.ts';
 import { GOAL_IDS, rollGoal, rollModel } from '../rules/world-model.ts';
-import { questTarget } from '../copy/world-text.ts';
+import { questTarget } from '../story/names.ts';
 import { explorerAction } from './bot.ts';
 
 /** Jump straight to a floor (tests only). */

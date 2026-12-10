@@ -136,6 +136,18 @@ part in one small PR and the UI part in another.
 the new words for it here; the Copy stream rewords existing text and keeps the glossary.
 Some UI text is still written inline in `src/ui/`; it moves here one screen at a time.
 
+**Story** (narrative prose; owned by the Story stream):
+
+| Path | What |
+|---|---|
+| `src/story/` | Who offers each world and what they say (`intros.ts`), the Warden and relic names a quest picks (`names.ts`) |
+| `STORY.md` | Story bible: voice, tellers per setting, naming and tone rules |
+
+Copy owns interface wording (labels, buttons, log lines, screen text); Story owns what
+characters in the world say and the world's lore. `src/story/` may use Copy helpers
+(`fill()`, `world-text.ts` names) and engine/rules types, never `src/ui/`; `src/copy/` never
+imports `src/story/`. Engine and UI import story text from `src/story/`.
+
 **UI** (what the game looks like and how you control it):
 
 | Path | What |
