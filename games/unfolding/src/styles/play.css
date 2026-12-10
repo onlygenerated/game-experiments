@@ -575,3 +575,15 @@ p.gloss {
 .topbar .tb-food.near { animation: food-near 1.2s ease-in-out infinite alternate; }
 @keyframes food-near { to { background: #5c1d1a; } }
 @media (prefers-reduced-motion: reduce) { .topbar .tb-food.near { animation: none; } }
+
+/* Bet 022: synergies on now (stats panel, phone sheet) and the pack's "Pairs with" hints. */
+.syns { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 2px; }
+.syn {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 1px 8px; border-radius: 999px; font-size: 12px; line-height: 1.4; white-space: nowrap;
+  color: #ffd27a; border: 1px solid currentColor;
+  background: linear-gradient(90deg, color-mix(in srgb, #ffd27a 22%, transparent), color-mix(in srgb, #c9a2ff 18%, transparent));
+}
+.pair-hints { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.pair-hint { font-size: 11px; line-height: 1.4; padding: 0 6px; border-radius: 999px; border: 1px dashed var(--line-2); color: var(--muted); }
+.pair-hint.ready { border-style: solid; border-color: #ffd27a; color: #ffd27a; }

@@ -19,6 +19,7 @@ import { styleOrders, toExplorer, type Orders } from '../sim/batch.ts';
 import { CHARACTER_IDS, fitOf, type CharacterId } from '../rules/characters.ts';
 import { HIGHLIGHTS, highlightOf, lingers, movesThisTick, newPace, type PaceMemo } from './highlights.ts';
 import { WatchStats } from './watch-stats.ts';
+import { shopStep, type ShopMemo } from './shop-summary.ts';
 import type { AskKind } from './autoplay.ts';
 import { AlertBook, checkAlerts, newMemo, type AlertHit, type AlertMemo, type Alerts } from './alerts.ts';
 
@@ -45,7 +46,7 @@ export interface PortalChoice {
  */
 export const CROSS_MARGIN = 2;
 
-export interface Lane {
+export interface Lane extends ShopMemo {
   worldId: string;
   game: Game;
   rng: Rng;
@@ -349,7 +350,8 @@ export class ManyWorlds {
     const before = { hp: p.hp, depth: game.run.depth };
     const foesBefore = new Map(game.run.monsters.map((m) => [m.id, { hp: m.hp }]));
     game.aiPlaying = true;
-    game.act(explorerAction(game, lane.rng, toExplorer(laneOrders(game))));
+    const a = explorerAction(game, lane.rng, toExplorer(laneOrders(game)));
+    shopStep(game, a, lane, () => game.act(a));
     lane.stats.record(game, before, foesBefore);
     for (const e of game.events.splice(0)) {
       if (e.type === 'say' && e.tone !== 'dim') lane.last = e.text;

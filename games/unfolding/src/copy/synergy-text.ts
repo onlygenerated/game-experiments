@@ -79,3 +79,13 @@ export function synergyEnds(id: SynergyId): string {
 
 /** Notes added to a hit line ("you hit the goblin for 6 (shatter)"). */
 export const SYNERGY_NOTES = { shatter: 'shatter' } as const;
+
+/** Words for the synergy chips (stats panel, Home cards) and the pack's pair hints. */
+export const SYNERGY_UI = {
+  /** A pack item's hint: "Pairs with Might: Bloodlust". */
+  pairsWith: (other: string, name: string) => `Pairs with ${other}: ${name}`,
+  /** Added to a hint's tooltip when the other part is active now. */
+  ready: 'The other part is active now.',
+  /** Screen-reader label on the chip row. */
+  chips: 'Synergies on',
+};

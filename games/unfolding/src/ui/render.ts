@@ -3,7 +3,7 @@ import { idx } from '../engine/dungeon.ts';
 import type { Game } from '../engine/game.ts';
 import { T_HEART, T_STAIRS, T_UP, T_WALL, type Floor } from '../engine/types.ts';
 import { alpha, rgb } from './art/color.ts';
-import { drawBossMark, drawFoe, drawGrave, drawHeart, drawHunterMark, drawRareSparkle, drawRelic, drawPortal, drawItem, drawKey, drawLock, drawMerchant, drawPlayer, drawSchism, drawShrine, drawStairs, foeGlow, foeRadius, glow, playerGlow, type FoePose, type PlayerLook } from './art/sprites.ts';
+import { drawArcherMark, drawBossMark, drawFoe, drawGrave, drawHeart, drawHunterMark, drawRareSparkle, drawRelic, drawPortal, drawItem, drawKey, drawLock, drawMerchant, drawPlayer, drawSchism, drawShrine, drawStairs, foeGlow, foeRadius, glow, playerGlow, type FoePose, type PlayerLook } from './art/sprites.ts';
 import { drawProp, drawWallProp, strataPalette, stratum, type PropKind } from './art/strata.ts';
 import { drawDecor, drawFloor, drawHazard, drawWall, palette, tileHash } from './art/tiles.ts';
 import { foeTraits, type FoeTraits } from './art/traits.ts';
@@ -36,6 +36,8 @@ export const COLORS = {
   key: '#ffd76a',
   hunter: '#ff4d4d',
   boss: '#ffc83d',
+  /** Bet 017: the bow mark on goblin archers. */
+  archer: '#d9a45b',
   rare: '#ff8cf2',
   relic: '#ffe08a',
   portal: '#9f7bff',
@@ -590,6 +592,7 @@ export class Renderer {
           else drawFoe(ctx, X, Y, c, tr, color, pose);
           if (m.hunter) drawHunterMark(ctx, X, Y, c, COLORS.hunter, t, still);
           if (m.boss) drawBossMark(ctx, X, Y, c, COLORS.boss, t, still);
+          if (m.archer) drawArcherMark(ctx, X, Y, c, COLORS.archer);
         },
         glow: () => foeGlow(ctx, X, Y, c, tr, pose),
         bar: () => {

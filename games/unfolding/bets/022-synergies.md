@@ -60,9 +60,11 @@ The effect itself never doubles.
 - **AI:** drinks Might or Stoneskin for two foes (not three) when it completes a pair; drinks
   Regeneration below 70% HP (not 50%) when it completes one; values a weapon, bow or armour that
   completes a pair with its character or a buff potion it carries at +1 attack or defence.
-- **UI hooks needed (UI stream):** a chip per `activeSynergies(p)` beside the buff chips
-  (`synergyLine(id)` as its hover text); the "Synergy!" line is logged with `show` so it can
-  flash; the pack could mark gear with `synergiesWith(p, item, carried)` ("pairs with Might").
+- **UI (PR 119):** a gold "✦ Bloodlust" chip per pair on, under the buff chips in Stats and on
+  Home's live cards (`synergyLine(id)` as hover text). Pack and Equipped rows show "✦ Pairs with
+  Might: Bloodlust" for an enchanted item or a known buff potion, lit when the other part is
+  active now; pairs that need another character stay hidden. Words in `copy/synergy-text.ts`
+  (`SYNERGY_UI`), code `pairHintsHTML` / `synergiesHTML` in `src/ui/hud.ts`.
 
 ## Probe (explorer AI, 40 worlds, 4000 actions, characters in turn; `tools/synergy-probe.ts`)
 - Off: 4/40 deaths, floor 10.3. On: 4/40 deaths, floor 10.3. Synergies don't swing survival
@@ -77,7 +79,6 @@ The effect itself never doubles.
 - Are the pairs too rare to plan around? (Probe: under one a run for most.)
 
 ## Next
-- UI chips and pack hints (UI stream).
 - More pairs with bows, staffs, throwing and scrolls (Fire flask + Firebolt staff, Light +
   Seeing); pairs from portal gifts only found in other worlds.
 
