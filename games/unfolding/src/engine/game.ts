@@ -2967,7 +2967,7 @@ export class Game implements RuleHost {
     // Bet 022: say when a pair lines up or falls apart, and count the turns each is on.
     const syn = updateSynergies(p);
     for (const id of syn.started) {
-      this.log(synergyStarts(id), 'good', true);
+      this.log(synergyStarts(id, run.turn), 'good', true);
       this.count(`synergy:${id}`);
     }
     for (const id of syn.ended) this.log(synergyEnds(id), 'dim');

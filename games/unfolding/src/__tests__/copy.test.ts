@@ -315,3 +315,19 @@ describe('attack notes', () => {
     expect(L.t('attack.hit', { foe: 'rat', n: 6, notes })).not.toMatch(/[!?.]{2}|!,/);
   });
 });
+
+describe('combo log lines (bet 022)', async () => {
+  const { synergyStarts, SYNERGY_START_LINES } = await import('../copy/synergy-text.ts');
+  const { SYNERGY_IDS } = await import('../engine/synergies.ts');
+  it('vary with the turn, never say "synergy", and fill every slot', () => {
+    const seen = new Set(SYNERGY_START_LINES.map((_, t) => synergyStarts('bloodlust', t)));
+    expect(seen.size).toBe(SYNERGY_START_LINES.length);
+    for (const id of SYNERGY_IDS) {
+      for (let t = 0; t < SYNERGY_START_LINES.length; t++) {
+        const line = synergyStarts(id, t);
+        expect(line).not.toMatch(/synerg|\{|\}|\.\./i);
+      }
+    }
+    expect(synergyStarts('bloodlust', 0)).toMatch(/^Might and Vampiric click into place\. Bloodlust: Vampiric heals/);
+  });
+});
