@@ -20,7 +20,7 @@ import { ALERT_IDS, ALERT_WORDS, type AlertId, type AlertResponse, type Alerts }
 import type { App } from './app.ts';
 import { assignHero, unassignHero, type RosterHero } from '../engine/roster.ts';
 import { heirName } from '../engine/world.ts';
-import { ROSTER_WORDS } from '../copy/roster-text.ts';
+import { ROSTER_WORDS, levelTag } from '../copy/roster-text.ts';
 import '../styles/opening.css';
 
 /** A notched slider, 0 (absent) to 4, the knob on this world's level and a tick at the usual one. */
@@ -197,7 +197,7 @@ function heroHTML(game: Game, free: RosterHero[] | null): string {
                 const on = p.heroId === h.id;
                 const b = badge(h.character);
                 return `<button class="hero-chip ${b.cls}${on ? ' on' : ''}" data-cmd="pick-hero" data-hero="${esc(h.id)}" aria-pressed="${on}">
-      <b>${esc(h.name)}</b><span class="who">${esc(CHARACTER_WORDS[h.character].name)}</span><span class="fit">${esc(b.text)}</span></button>`;
+      <b>${esc(h.name)}</b><span class="who">${esc(CHARACTER_WORDS[h.character].name)}${h.kit && h.kit.level > 1 ? ` · ${esc(levelTag(h.kit.level))}` : ''}</span><span class="fit">${esc(b.text)}</span></button>`;
               })
               .join('')}</div>`
           : `<p class="muted small">${esc(W.noneFree)}</p>`

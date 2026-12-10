@@ -90,14 +90,14 @@ across worlds.
 **How it works:** Keep a roster of heroes, send parties of four on expeditions into regions,
 manage their stress and quirks back in town.
 **Defining:** Stress as a second health bar; quirks tied to regions; heroes as expendable.
-**Cited in:** U bets [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), [005](../games/unfolding/bets/005-two-worlds-and-a-portal.md), [006](../games/unfolding/bets/006-many-worlds-at-once.md) (embark: confirm the party first).; bet [012](../games/unfolding/bets/012-home-screen.md) (roster rows open a full sheet: compact world rows plus a world page); I-20 (bench roster); I-26 (scouting); I-27 (roster, expedition briefing); I-28 (expedition difficulty); I-29 (stagecoach recruits); I-31 (class trinkets); bet [024](../games/unfolding/bets/024-character-roster.md) (roster, pick who goes).
+**Cited in:** U bets [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), [005](../games/unfolding/bets/005-two-worlds-and-a-portal.md), [006](../games/unfolding/bets/006-many-worlds-at-once.md) (embark: confirm the party first).; bet [012](../games/unfolding/bets/012-home-screen.md) (roster rows open a full sheet: compact world rows plus a world page); I-20 (bench roster); I-26 (scouting); I-27 (roster, expedition briefing); I-28 (expedition difficulty); I-29 (stagecoach recruits); I-31 (class trinkets); bet [024](../games/unfolding/bets/024-character-roster.md) (roster, pick who goes); bet [025](../games/unfolding/bets/025-world-unlocks-and-hero-reuse.md) (heroes come back with levels and trinkets).
 
 ### Dead Cells
 **Genres:** roguelite, action platformer ("roguevania").
 **How it works:** Real-time runs through linked biomes; cells earned on a run unlock new items
 for future runs.
 **Defining:** Tight combat; unlocks widen the item pool rather than raise raw power.
-**Cited in:** [roguelike-design](reference/roguelike-design.md); I-20 (blueprints, Boss Cells); I-21 and bet [019](../games/unfolding/bets/019-gated-floors.md) (runes open paths).
+**Cited in:** [roguelike-design](reference/roguelike-design.md); I-20 (blueprints, Boss Cells); I-21 and bet [019](../games/unfolding/bets/019-gated-floors.md) (runes open paths); bet [025](../games/unfolding/bets/025-world-unlocks-and-hero-reuse.md) (blueprints add to later runs).
 
 ### Diablo
 **Genres:** action RPG, dungeon crawler.
@@ -324,7 +324,7 @@ genetic traits; gold buys permanent upgrades.
 **How it works:** Climb a branching map, fight with a deck you build one card pick at a time.
 **Defining:** Pick one of three; enemy intent shown in advance; Ascension ladder; Custom and
 Daily modifiers.
-**Cited in:** U bet [003](../games/unfolding/bets/003-full-rulebook-from-the-start.md); [roguelike-design](reference/roguelike-design.md); I-14 (Daily Climb); I-17 (Strength, Vulnerable); I-20 (unlocks, Ascension).; bet [020](../games/unfolding/bets/020-temporary-buffs.md) (temporary Strength); bet [022](../games/unfolding/bets/022-synergies.md) (Strength × multi-hit, Vulnerable); I-28 (Ascension).
+**Cited in:** U bet [003](../games/unfolding/bets/003-full-rulebook-from-the-start.md); [roguelike-design](reference/roguelike-design.md); I-14 (Daily Climb); I-17 (Strength, Vulnerable); I-20 (unlocks, Ascension).; bet [020](../games/unfolding/bets/020-temporary-buffs.md) (temporary Strength); bet [022](../games/unfolding/bets/022-synergies.md) (Strength × multi-hit, Vulnerable); I-28 (Ascension); bet [025](../games/unfolding/bets/025-world-unlocks-and-hero-reuse.md) (unlocks in a fixed order).
 
 ### Slice & Dice
 **Genres:** roguelike, dice, party.
