@@ -1247,6 +1247,44 @@ export function drawRareSparkle(ctx: Ctx, cx: number, cy: number, c: number, col
   ctx.fill();
 }
 
+/**
+ * Bet 030: a fallen hero's things: a soft ring on the floor under the pile, so it reads as theirs
+ * from across the room.
+ */
+export function drawFallenMark(ctx: Ctx, cx: number, cy: number, c: number, color: string, t: number, still: boolean) {
+  const k = still ? 1 : 0.7 + 0.3 * Math.sin(t * 2);
+  ctx.strokeStyle = alpha(color, 0.75 * k);
+  ctx.lineWidth = Math.max(1.2, c * 0.06);
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + c * 0.22, c * 0.4, c * 0.16, 0, 0, TAU);
+  ctx.stroke();
+}
+
+/**
+ * Bet 030: a looter carrying something: a small sack at its shoulder (top left), tied at the neck,
+ * in `color` (the fallen colour when some of it was a fallen hero's).
+ */
+export function drawLootMark(ctx: Ctx, cx: number, cy: number, c: number, color: string) {
+  const x = cx - c * 0.32;
+  const y = cy - c * 0.26;
+  const r = c * 0.13;
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.beginPath();
+  ctx.arc(x, y + r * 0.3, r + Math.max(1, c * 0.03), 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y + r * 0.3, r, 0, TAU);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x - r * 0.5, y - r * 0.9);
+  ctx.lineTo(x + r * 0.5, y - r * 0.9);
+  ctx.lineTo(x + r * 0.25, y - r * 0.4);
+  ctx.lineTo(x - r * 0.25, y - r * 0.4);
+  ctx.closePath();
+  ctx.fill();
+}
+
 /** Bet 014: the quest relic, a gold chalice in a soft halo. */
 export function drawRelic(ctx: Ctx, cx: number, cy: number, c: number, color: string, t: number, still: boolean) {
   const pulse = still ? 1 : 0.75 + 0.25 * Math.sin(t * 2.5);

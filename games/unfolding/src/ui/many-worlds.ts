@@ -302,6 +302,27 @@ export class ManyWorlds {
     this.pool.clear();
   }
 
+  /**
+   * Bet 030 (I-37): another hero rejoins a world whose hero fell, to use what they left. The
+   * world gets a fresh run from floor 1 (floors as left) and waits, unapproved, for its Hero
+   * step. The roster is synced first, so the fallen hero is stamped and the depot settled.
+   */
+  rejoin(worldId: string): boolean {
+    const world = this.store.world(worldId);
+    const run = this.store.run(worldId);
+    if (!world || !run || worldState(world, this.store) !== 'fallen') return false;
+    this.heroes();
+    const game = Game.rejoin(world, run, this.plain);
+    if (!game) return false;
+    this.lanes = this.lanes.filter((l) => l.worldId !== worldId);
+    this.remember();
+    this.store.saveWorld(game.world);
+    this.store.saveRun(game.run);
+    const set = approvedSet(this.kv);
+    if (set.delete(worldId)) saveApproved(this.kv, set);
+    return true;
+  }
+
   /** You approved this world's hero: it can now be played or pinned. */
   approve(worldId: string) {
     if (!this.book.has(worldId)) this.book.copyDefaults(worldId);

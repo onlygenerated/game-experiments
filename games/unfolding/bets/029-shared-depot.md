@@ -34,7 +34,7 @@ harder.
 - Before a hero sets off, they can take up to `DEPOT.take(level)` things (1 for now) from the
   depot. A returning hero takes back their own thing by default, if it is still there.
 - Taking is a hold until the hero sets off: switching heroes, backing out or forgetting the world
-  puts it back. Once they set off it is theirs: lost if they fall, and only a winner's pick comes
+  puts it back. Once they set off it is theirs: lost if they fall (since bet [030](030-fallen-hero-recovery.md): dropped where they fell, for another hero to use in that world), and only a winner's pick comes
   home again. Winners from before the depot bank their pick on the next load.
 - Start over empties the depot.
 - Tests: `src/__tests__/depot.test.ts`.

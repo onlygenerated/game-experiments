@@ -15,6 +15,7 @@ import { isKnown } from '../rules/lore.ts';
 import { SCALE_IDS } from '../rules/world-model.ts';
 import { T_UP, type Item, type Monster } from '../engine/types.ts';
 import { derive } from '../rules/rules.ts';
+import { fallenItems, lootersWithFallen } from '../engine/rescue.ts';
 
 /**
  * How to fight, whatever the world's Means of Harm: aim at whatever is in
@@ -423,6 +424,12 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
       return stepToward(g, f.portal, rng);
     }
   }
+  // Bet 030: rejoining a fallen hero's world: their things first, and the looter carrying them.
+  const rescue = rescueAction(g, rng);
+  if (rescue) {
+    why('rescue');
+    return rescue;
+  }
   why(run.depth >= (opts.diveFrom ?? Infinity) ? 'dive' : 'explore');
   // Like a person, drop spare arms (keeping one spare weapon) rather than walk past food with a full pack.
   const spares = p.inventory.filter((i) => i.kind === 'weapon' || i.kind === 'armor');
@@ -504,6 +511,24 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
     return stepToward(g, f.stairs, rng);
   }
   return stepToward(g, target, rng);
+}
+
+/**
+ * Bet 030: on the floor where the last hero fell, go for their things (what fits in the pack),
+ * or after a looter seen carrying some. Moving into the looter attacks it. Null: nothing to fetch.
+ */
+function rescueAction(g: Game, rng: Rng): Action | null {
+  const run = g.run;
+  const p = run.player;
+  if (!run.recover) return null;
+  const pile = fallenItems(run).filter((fi) => !fi.locked && (fi.item.kind === 'gold' || p.inventory.length < 11));
+  if (pile.some((fi) => fi.x === p.x && fi.y === p.y)) return { type: 'pickup' };
+  const thieves = lootersWithFallen(run).filter((m) => g.isVisible(m.x, m.y));
+  const spots = [...pile.map((fi) => ({ x: fi.x, y: fi.y })), ...thieves.map((m) => ({ x: m.x, y: m.y }))];
+  if (!spots.length) return null;
+  const dist = distanceMap(run.floor, p);
+  const reach = spots.filter((s) => dist[idx(run.floor, s.x, s.y)] > 0).sort((a, b) => dist[idx(run.floor, a.x, a.y)] - dist[idx(run.floor, b.x, b.y)]);
+  return reach.length ? stepToward(g, reach[0], rng) : null;
 }
 
 function stepToward(g: Game, target: { x: number; y: number }, rng: Rng): Action {

@@ -26,6 +26,8 @@ Rules for every line a player reads (from the copy report, 2026-12-09):
 | Heroes (roster) | bench, barracks, party | Bet 024: every hero you have, free or in a world. "Your heroes" on the page title |
 | unlock (Unlocks, "Next win opens") | blueprint, reward, achievement | Bet 025: what a world won opens for later worlds. A hero who joins that way is a new hero, not a recruit, on screen |
 | depot ("The depot", "Take from the depot") | stash, storage, vault, bank | Bet 029: the one store all heroes share between worlds. "Vault" is taken by a world name style; "bank" is fine in code |
+| looter ("looting rat") | thief, scavenger | Bet 030: a rat or goblin that picks up things lying near it and drops them when killed |
+| Send a hero (a fallen world) | rescue, revive | Bet 030: a new hero rejoins a world whose hero fell, to use what they left. Nobody is revived |
 | offer (The offer), teller | quest-giver, NPC, briefing, contract | Bet 026: a new world's story. The teller is named with their role ("Maud, the gravedigger"). Hints never show numbers |
 | habits | behaviour, orders, play style | The third setup step; "Orders" stays in code |
 | live / Go live / Pause / Resume | Run, Pin, Stop | A world the AI plays on the home screen. "Let the AI choose" answers a decision; "Carry on" dismisses any other call |

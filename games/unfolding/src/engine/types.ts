@@ -192,6 +192,8 @@ export interface Item {
   nourish?: number;
   /** Bet 029: taken from the shared depot; the entry it came from (engine/depot.ts). */
   depot?: string;
+  /** Bet 030 (I-37): dropped where this hero fell; another hero can pick it up (engine/rescue.ts). */
+  fallen?: string;
   weight: number;
   element: Element | null;
   dur: number;
@@ -246,6 +248,10 @@ export interface Monster {
   archer?: boolean;
   /** Bet 027 slice 4: a Fighter already took this foe's first blow (Steady). */
   braced?: boolean;
+  /** Bet 030 (I-37): picks up things lying near it (engine/rescue.ts). Drops them when it dies. */
+  looter?: boolean;
+  /** Bet 030: what a looter has picked up, oldest first. */
+  loot?: Item[];
 }
 
 export interface Player {
@@ -506,4 +512,9 @@ export interface RunState {
   left?: { to: string; toName: string; name: string };
   /** Portals (bet 005): this run's hero came from another world, `from`, through its portal. */
   visitor?: { from: string; fromName: string };
+  /**
+   * Bet 030 (I-37): this run's hero rejoined a world whose last hero fell. `name` fell on floor
+   * `depth`, and what they carried lies there (items tagged `fallen`) unless a looter got to it.
+   */
+  recover?: { name: string; depth: number; heroId?: string };
 }
