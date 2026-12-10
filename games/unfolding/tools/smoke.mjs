@@ -37,9 +37,11 @@ const ok = (label, v) => {
 };
 const shot = async (page, name) => OUT && page.screenshot({ path: `${OUT}/${name}.png` });
 
-/** Home's way to start a world: Create goes straight into its setup screens (bet 008). */
+/** Home's way to start a world (I-36): hear the first offer on the board, which opens its setup screens. */
 async function newWorld(page) {
-  await page.click('[data-cmd="dash-new"]');
+  // Testing URLs (?rulebook=0, ?seed=) keep the old Create button.
+  if (await page.isVisible('.dash-head [data-cmd="dash-new"]')) await page.click('.dash-head [data-cmd="dash-new"]');
+  else await page.click('.dash-offer-list [data-cmd="dash-offer"]');
 }
 
 /** Approve the hero built on the opening screens, then play them from home. */
@@ -66,7 +68,9 @@ try {
     await page.goto(ORIGIN);
     await page.waitForTimeout(300);
     await shot(page, `${vp.name}-1-title`);
-    ok(`${vp.name}: a first visit lands on home with no worlds and Create first`, (await page.isVisible('.dash-screen [data-cmd="dash-new"]')) && (await page.locator('.dash-row').count()) === 0);
+    // I-36: no Create button; three worlds on offer, each with a difficulty number.
+    const board = await page.evaluate(() => [...document.querySelectorAll('.dash-offer .offer-diff b')].map((b) => Number(b.textContent)));
+    ok(`${vp.name}: a first visit lands on home with no worlds and 3 offers (difficulty ${board.join(', ')})`, board.length === 3 && board.every((n) => n >= 1) && !(await page.isVisible('.dash-screen [data-cmd="dash-new"]')) && (await page.locator('.dash-row').count()) === 0);
     ok(`${vp.name}: no expedition card on the title`, !(await page.isVisible('.start-expedition')));
 
     await newWorld(page);
@@ -81,13 +85,14 @@ try {
     }));
     ok(`${vp.name}: the World screen shows 3 descriptors (no Floors) and a story (${card.story} lines), no scales`, card.model && card.desc === 3 && card.story >= 5 && card.scales === 0);
     await shot(page, `${vp.name}-1b-opening`);
-    // Bet 012: a new world is a reveal. Reroll swaps it for another; nothing is kept until Keep.
-    ok(`${vp.name}: a new world shows with Reroll and Keep`, (await page.isVisible('.modal.opening [data-cmd="dash-reroll"]')) && (await page.isVisible('.modal.opening [data-cmd="dash-keep"]')));
-    const firstId = await page.evaluate(() => window.unfolding.game.world.id);
-    await page.click('.modal.opening [data-cmd="dash-reroll"]');
-    const rerolled = await page.evaluate(() => { const a = window.unfolding; return { id: a.game.world.id, n: a.store.worlds().length, reveal: a.dash.revealing === a.game.world.id }; });
-    ok(`${vp.name}: Reroll replaces the world (still one world, still on show)`, rerolled.id !== firstId && rerolled.n === 1 && rerolled.reveal);
+    // I-36: an offer on show has Back and Take, and its difficulty; nothing is kept until Take.
+    ok(`${vp.name}: an offered world shows its difficulty, with Back and Take`, (await page.isVisible('.modal.opening [data-cmd="dash-offer-back"]')) && (await page.isVisible('.modal.opening [data-cmd="dash-keep"]')) && (await page.isVisible('.modal.opening .wv-difficulty')));
+    await page.click('.modal.opening [data-cmd="dash-offer-back"]');
+    const back = await page.evaluate(() => ({ n: window.unfolding.store.worlds().length, offers: document.querySelectorAll('.dash-offer').length }));
+    ok(`${vp.name}: Back returns home with no world made and the offer still there`, back.n === 0 && back.offers === 3);
+    await newWorld(page);
     await page.click('.modal.opening [data-cmd="dash-keep"]');
+    ok(`${vp.name}: Take keeps the world and takes it off the board`, await page.evaluate(() => window.unfolding.store.worlds().length === 1 && window.unfolding.dash.many.pool.offers().length === 2));
     // Phil 2026-12-10: building your own hero is earned by winning worlds; until then only the roster.
     ok(`${vp.name}: before any win, the Hero screen can't build a new hero`, (await page.locator('.modal.opening [data-cmd="pick-char"]').count()) === 0 && (await page.isVisible('.modal.opening .hero-locked')));
     // Two wins open building (unlock track: a new hero, then build). The rest of the smoke builds heroes.

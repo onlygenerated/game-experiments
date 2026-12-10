@@ -327,3 +327,16 @@
 .keep-chip.on { border-color: var(--gold, #f2c46d); color: var(--gold, #f2c46d); box-shadow: 0 0 0 1px var(--gold, #f2c46d) inset; }
 .victory-screen .keep-chips { justify-content: center; }
 .hero-locked { margin: 10px 0 4px; }
+
+/* I-36 / bet 028: the board of offered worlds on home, and the difficulty number. */
+.dash-offers { margin-top: 14px; }
+.dash-offer-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+.dash-offer button { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; padding: 10px 12px; border-radius: 10px; background: var(--bg-2); border: 1px solid transparent; color: var(--text); cursor: pointer; font: inherit; }
+.dash-offer button:hover, .dash-offer button:focus-visible { border-color: var(--accent, currentColor); }
+.offer-diff { flex: none; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: 52px; padding: 4px 6px; border-radius: 8px; border: 1.5px solid var(--muted); }
+.offer-diff b { font-size: 1.5rem; line-height: 1; }
+.offer-diff small { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.offer-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.offer-line { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.dash-offer-foot { margin: 6px 0 0; }
+.wv-difficulty { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; }

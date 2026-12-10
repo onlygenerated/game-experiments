@@ -4,6 +4,7 @@
  * a notched slider for its level, coloured where it is weaker, stronger or absent
  * compared with the usual game. One glance, one tap to descend.
  */
+import { POOL_WORDS } from '../copy/pool-text.ts';
 import type { Game } from '../engine/game.ts';
 import type { RuleId } from '../engine/types.ts';
 import { isDialled, rulebookRows } from '../rules/dials.ts';
@@ -144,18 +145,31 @@ function stepsHTML(step: OpeningStep, picked: boolean): string {
   }).join('')}</nav>`;
 }
 
-function worldHTML(game: Game, lines: string[], reveal = false, peek = false): string {
+/** I-36: a world's difficulty, the hero level it suits (1: a new hero). */
+function difficultyHTML(n: number | undefined): string {
+  const d = n ?? 1;
+  return `<p class="wv-difficulty"><span class="offer-diff"><b>${d}</b><small>${esc(POOL_WORDS.difficulty)}</small></span><span>${esc(d > 1 ? POOL_WORDS.difficultyLine(d) : POOL_WORDS.easiest)}</span></p>`;
+}
+
+/** `reveal`: a world on show (bet 012), with Reroll and Keep; 'offer': one from the board (I-36), with Back and Take. */
+function worldHTML(game: Game, lines: string[], reveal: boolean | 'offer' = false, peek = false): string {
   const m = game.world.model;
   if (m) {
     // Bet 026: Setting, Ruling family and Goal are known; the rest comes as the teller's story.
     const c = worldCard(m);
     return `${descriptorsHTML(c, true)}
+    ${difficultyHTML(m.difficulty)}
     ${questHTML(game.quest().line)}
     ${gateHTML(game.world)}
     ${storyHTML(game.world)}
     ${peek ? hiddenScalesHTML(m) : ''}
     ${
-      reveal
+      reveal === 'offer'
+        ? `<div class="opening-go">
+      <button class="big" data-cmd="dash-offer-back">${esc(POOL_WORDS.back)}</button>
+      <button class="primary big" data-cmd="dash-keep"><kbd>Enter</kbd> ${esc(POOL_WORDS.take)}</button>
+    </div>`
+        : reveal
         ? `<div class="opening-go">
       <button class="big" data-cmd="dash-reroll">↻ Reroll</button>
       <button class="primary big" data-cmd="dash-keep"><kbd>Enter</kbd> Keep this world</button>
@@ -318,7 +332,7 @@ export function openingStep(app: App, step: OpeningStep) {
   if (step === 'alerts') step = 'style';
   if (step === 'style' && !app.game.run.player.character) step = 'hero';
   // Moving on from a world on show keeps it (bet 012).
-  if (step !== 'world' && app.dash.revealing === app.game.world.id) app.dash.revealing = null;
+  if (step !== 'world' && app.dash.revealing === app.game.world.id) app.dash.kept();
   top.step = step;
   app.renderOverlay();
 }
@@ -386,7 +400,7 @@ export function descendWatching(app: App) {
   if (!app.watch) app.startWatch();
 }
 
-export function openingHTML(game: Game, alerts: Alerts, lines: string[] = [], step: OpeningStep = 'world', mode: SetupMode = 'play', reveal = false, free: RosterHero[] | null = null, peek = false, canBuild = true): string {
+export function openingHTML(game: Game, alerts: Alerts, lines: string[] = [], step: OpeningStep = 'world', mode: SetupMode = 'play', reveal: boolean | 'offer' = false, free: RosterHero[] | null = null, peek = false, canBuild = true): string {
   const p = game.run.player;
   const picked = !!p.character;
   if (step === 'alerts') step = 'style';

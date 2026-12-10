@@ -9,6 +9,7 @@ import { Game } from '../engine/game.ts';
 import { Rng } from '../engine/rng.ts';
 import { createWorld, randomSeed, type KV, type Store, type WorldOpts } from '../engine/world.ts';
 import { Roster, type HeroWhere, type RosterHero } from '../engine/roster.ts';
+import { partyLevel, Pool, type Offer } from '../engine/pool.ts';
 import { holdsHelp, needsHelp } from '../engine/gates.ts';
 import { openToVisitors } from '../engine/portal.ts';
 import { travelStep } from '../engine/travel.ts';
@@ -144,6 +145,8 @@ export class ManyWorlds {
   book: AlertBook;
   /** Bet 024: the heroes you have, assigned to worlds one at a time. */
   roster: Roster;
+  /** I-36: the board of offered worlds. */
+  pool: Pool;
   private loaded = false;
   private clock: () => number;
 
@@ -156,6 +159,7 @@ export class ManyWorlds {
     this.clock = clock ?? (() => Date.now());
     this.book = new AlertBook(kv);
     this.roster = new Roster(kv);
+    this.pool = new Pool(kv);
     this.alerting = this.kv.getItem(ALERTING_KEY) !== '0';
   }
 
@@ -295,6 +299,7 @@ export class ManyWorlds {
     this.lanes = [];
     this.remember();
     this.roster.reset(seed);
+    this.pool.clear();
   }
 
   /** You approved this world's hero: it can now be played or pinned. */
@@ -303,6 +308,39 @@ export class ManyWorlds {
     const set = approvedSet(this.kv);
     set.add(worldId);
     saveApproved(this.kv, set);
+  }
+
+  /** I-36: the party's level: the average level of every living hero (in a world: their level there). */
+  partyLevel(): number {
+    const levels = this.heroes()
+      .filter(({ where }) => where.state !== 'fell')
+      .map(({ hero, where }) => (where.state === 'out' ? where.level : hero.kit?.level ?? 1));
+    return partyLevel(levels);
+  }
+
+  /**
+   * I-36: the offers on the board, after counting every world from the board that has ended
+   * (a win adds two offers, another ending one). A hero who left through a portal hasn't ended
+   * the world: it waits for a visitor.
+   */
+  offers(): Offer[] {
+    const level = this.partyLevel();
+    for (const w of this.store.worlds()) {
+      if (!this.pool.follows(w.id)) continue;
+      const run = this.lane(w.id)?.game.run ?? this.store.run(w.id);
+      if (run?.over && !run.left) this.pool.ended(w.id, !!run.won, level);
+    }
+    return this.pool.offers(level, randomSeed());
+  }
+
+  /** I-36: a new world from an offer (not taken yet: it stays on the board until kept). */
+  createFromOffer(offer: Offer, opts: WorldOpts = {}): World {
+    return this.create(offer.seed, { ...opts, difficulty: offer.difficulty });
+  }
+
+  /** I-36: the world made from this offer was kept: the offer leaves the board. */
+  takeOffer(offerId: string, worldId: string) {
+    this.pool.take(offerId, worldId, this.partyLevel());
   }
 
   /** A brand-new world, listed but not live. */
