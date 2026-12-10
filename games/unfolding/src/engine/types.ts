@@ -393,6 +393,31 @@ export interface World {
   model?: WorldModel;
   /** The depth each rule last changed level on (one move per floor). */
   tunedAt?: Partial<Record<RuleId, number>>;
+  /**
+   * I-25 floor log: what any hero has seen on each floor of this world, by depth. A floor is
+   * here once reached; a feature only once it has been in sight (or stepped into, for rooms).
+   */
+  floorLog?: Record<number, FloorNote>;
+}
+
+/** I-25: what has been seen on one floor. Only what a hero saw: a boss never sighted isn't here. */
+export interface FloorNote {
+  /** The floor's type (I-07), known on arrival. */
+  type?: FloorTypeId;
+  /** A shop was in sight. */
+  shop?: true;
+  /** The special room, once stepped into (bet 011). */
+  room?: SpecialKind;
+  /** The floor's boss: sighted, then slain. */
+  boss?: 'seen' | 'slain';
+  /** The portal was in sight (bet 005). */
+  portal?: true;
+  /** The relic was in sight (bet 014). */
+  relic?: true;
+  /** One of the hard floors (bet 019). */
+  hard?: true;
+  /** The world's last floor. */
+  bottom?: true;
 }
 
 export type Tone = 'info' | 'good' | 'bad' | 'rule' | 'dim';

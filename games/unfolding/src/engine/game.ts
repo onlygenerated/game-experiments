@@ -38,7 +38,7 @@ import type { RuleHost } from '../rules/modules.ts';
 import { computeVisible, lineOfSight } from './fov.ts';
 import { applyCharacter, type CharacterId, type StyleId } from '../rules/characters.ts';
 import { hashSeed, Rng } from './rng.ts';
-import { T_FLOOR, T_UP, type FloorItem, type MonsterKind, type Rect, type Schism, type SpaceId, type TimeId, type Grave, type Item, type Monster, type Player, type Pos, type RuleId, type RunState, type SpecialKind, type SpecialRoom, type Tone, type World } from './types.ts';
+import { T_FLOOR, T_UP, type FloorItem, type MonsterKind, type Rect, type Schism, type SpaceId, type TimeId, type Grave, type Item, type Monster, type Player, type Pos, type RuleId, type RunState, type SpecialKind, type SpecialRoom, type Tone, type World, type FloorNote, type StoredFloor } from './types.ts';
 import { floorTypeAt, floorWeights, POTION_IDS, type FlagId, type GoalId, type PotionId } from '../rules/world-model.ts';
 import { heirName, openRulebook, rollHeart } from './world.ts';
 import { openToVisitors, portalDepth } from './portal.ts';
@@ -230,6 +230,7 @@ export class Game implements RuleHost {
     this.run = run;
     this.lex = this.wordsFor(plain);
     this.rng = new Rng(run.rng);
+    if (!world.floorLog && run.turn > 0) world.floorLog = floorLogFrom(run);
     this.refreshVision();
   }
 
@@ -418,6 +419,7 @@ export class Game implements RuleHost {
     for (const m of this.run.monsters) {
       if (!m.boss || m.spotted || !this.visible.has(idx(floor, m.x, m.y))) continue;
       m.spotted = true;
+      if (!this.note().boss) this.note().boss = 'seen';
       const name = this.monsterName(m);
       this.log(bossMessage('seen', name), 'bad', true);
       this.events.push({ type: 'boss', id: m.id, name, depth: this.run.depth });
@@ -432,6 +434,7 @@ export class Game implements RuleHost {
     const relic = floor.relic;
     if (relic && !floor.relicSeen && this.visible.has(idx(floor, relic.x, relic.y))) {
       floor.relicSeen = true;
+      this.note().relic = true;
       const q = this.quest();
       this.log(questMessage('relicSeen', q.target ?? ''), 'good', true);
       this.events.push({ type: 'quest', step: 'seen', goal: q.goal, target: q.target, depth: this.run.depth });
@@ -440,9 +443,13 @@ export class Game implements RuleHost {
     const portal = floor.portal;
     if (portal && !floor.portalSeen && this.visible.has(idx(floor, portal.x, portal.y))) {
       floor.portalSeen = true;
+      this.note().portal = true;
       this.log(portalMessage('seen'), 'rule', true);
       this.events.push({ type: 'portal', step: 'seen', depth: this.run.depth });
     }
+    // I-25: a shop in sight goes in the floor log.
+    const mc = floor.merchant;
+    if (mc && !this.note().shop && this.visible.has(idx(floor, mc.pos.x, mc.pos.y))) this.note().shop = true;
     // Bet 011: a rare item is news the first time it comes into sight.
     for (const fi of this.run.items) {
       if (!fi.item.rare || fi.item.spotted || !this.visible.has(idx(floor, fi.x, fi.y))) continue;
@@ -451,6 +458,12 @@ export class Game implements RuleHost {
       this.log(RARE_WORDS.seen.replace('{item}', name), 'good', true);
       this.events.push({ type: 'rare', id: fi.item.id, name, depth: this.run.depth });
     }
+  }
+
+  /** I-25: this floor's line in the world's floor log, made on first use. */
+  private note(depth = this.run.depth): FloorNote {
+    const log = (this.world.floorLog ??= {});
+    return (log[depth] ??= {});
   }
 
   /** Bet 011: the special room the hero is standing in, if any. */
@@ -529,6 +542,11 @@ export class Game implements RuleHost {
     if (!stored && via === 'down' && this.gate()?.from === depth) this.log(gateMessage('enter', { family: this.gate()!.family }), 'rule', true);
     this.clearArrival();
     this.world.deepest = Math.max(this.world.deepest, depth);
+    // I-25: the floor log knows a floor once a hero reaches it.
+    const note = this.note(depth);
+    if (run.floor.type) note.type = run.floor.type;
+    if (onHardStep(this.world, depth) && this.has('peril')) note.hard = true;
+    if (run.floor.heart) note.bottom = true;
     this.refreshVision();
     if (run.floor.heart && !stored) {
       const q = this.quest();
@@ -715,6 +733,7 @@ export class Game implements RuleHost {
     const sp = floor.special;
     if (sp && !sp.found && inRect(sp.room, p.x, p.y)) {
       sp.found = true;
+      this.note().room = sp.kind;
       this.count('specialRooms');
       this.log(SPECIAL_WORDS[sp.kind].found, 'rule', true);
       this.events.push({ type: 'room', kind: sp.kind, depth: this.run.depth });
@@ -2849,6 +2868,7 @@ export class Game implements RuleHost {
     }
     if (m.boss) {
       this.count('bossesKilled');
+      this.note().boss = 'slain';
       // Its prize: one piece of arms from deeper down.
       const prize = makeItem(this.rng.chance(0.6) ? 'weapon' : 'armor', run.depth + B.bosses.dropDepth, this.genCtx(`boss-drop-${m.id}`));
       run.items.push({ item: prize, x: m.x, y: m.y });
@@ -3173,4 +3193,26 @@ const SETTING_FAVOURS: Record<string, SpecialKind> = { caves: 'den', crypt: 'tre
 
 function inRect(r: Rect, x: number, y: number): boolean {
   return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+}
+
+/**
+ * I-25: a floor log rebuilt from a run saved before the log existed: the floors it kept and the
+ * one it is on. Bosses slain then aren't known (they're gone), so only ones still standing show.
+ */
+export function floorLogFrom(run: RunState): Record<number, FloorNote> {
+  const log: Record<number, FloorNote> = {};
+  const floors: StoredFloor[] = [...Object.values(run.visited ?? {}), { floor: run.floor, monsters: run.monsters, items: run.items, rules: [] }];
+  for (const { floor: f, monsters } of floors) {
+    const n: FloorNote = {};
+    if (f.type) n.type = f.type;
+    const mc = f.merchant;
+    if (mc && f.explored[mc.pos.y * f.w + mc.pos.x]) n.shop = true;
+    if (f.special?.found) n.room = f.special.kind;
+    if (monsters.some((m) => m.boss && m.spotted)) n.boss = 'seen';
+    if (f.portalSeen) n.portal = true;
+    if (f.relicSeen) n.relic = true;
+    if (f.heart) n.bottom = true;
+    log[f.depth] = n;
+  }
+  return log;
 }

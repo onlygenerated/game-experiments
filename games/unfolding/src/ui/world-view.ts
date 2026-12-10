@@ -10,6 +10,7 @@ import { questLine, questTarget, worldCard, type WorldCard } from '../copy/world
 import type { World } from '../engine/types.ts';
 import { gateOf, giftOf } from '../engine/gates.ts';
 import { gateLine, giftLine } from '../copy/gate-text.ts';
+import { FLOOR_LOG_WORDS, floorLogLine } from '../copy/floor-log-text.ts';
 
 /** Bet 014: a world's quest in words, from the world alone (no game needed). Empty for an old-style world. */
 export function questOf(w: World, short = false): string {
@@ -28,6 +29,27 @@ export function gateHTML(w: World): string {
   const gate = gateOf(w);
   const lines = [gate ? `<li><span aria-hidden="true">⛨</span> ${esc(gateLine(gate))}</li>` : '', `<li><span aria-hidden="true">✦</span> ${esc(giftLine(giftOf(w)))}</li>`];
   return `<ul class="wv-gate">${lines.join('')}</ul>`;
+}
+
+/**
+ * I-25 floor log: one line per floor any hero reached, with what was seen there, deepest last.
+ * `here`: the floor the hero stands on now, marked.
+ */
+export function floorLogHTML(w: World, here?: number): string {
+  const W = FLOOR_LOG_WORDS;
+  const rows = Object.entries(w.floorLog ?? {})
+    .map(([d, n]) => [Number(d), n] as const)
+    .sort((a, b) => a[0] - b[0])
+    .map(([d, n]) => {
+      const l = floorLogLine(d, n);
+      const mark = d === here ? ` <i class="fl-here">● ${esc(W.here)}</i>` : '';
+      const hot = n.boss || n.portal || n.relic || n.bottom ? ' hot' : '';
+      return `<li class="fl-row${hot}"><b class="fl-n">${esc(l.floor)}</b><span class="fl-what">${l.type ? `<span class="fl-type">${esc(l.type)}.</span> ` : ''}<span class="fl-found${l.found === W.nothing ? ' muted' : ''}">${esc(l.found)}</span>${mark}</span></li>`;
+    });
+  return `<section class="floor-log" aria-label="${esc(W.title)}">
+    <h2 class="fl-title">${esc(W.title)}</h2>
+    ${rows.length ? `<ol class="fl-list">${rows.join('')}</ol>` : `<p class="muted small">${esc(W.empty)}</p>`}
+  </section>`;
 }
 
 /** The quest as a banner line on the world card. */
@@ -169,7 +191,7 @@ export function worldLineHTML(m: WorldModel): string {
  * The in-game World sheet (copy report 2026-12-09): for a world with scales, what
  * used to be the Codex of rules. Goal, descriptors, twists, what's unusual, every scale.
  */
-export function aboutWorldHTML(w: World): string {
+export function aboutWorldHTML(w: World, here?: number): string {
   const m = w.model!;
   const c = worldCard(m);
   return `<div class="modal codex about-world" role="dialog" aria-label="About this world">
@@ -179,6 +201,7 @@ export function aboutWorldHTML(w: World): string {
     ${descriptorsHTML(c, true)}
     ${flagsHTML(c)}
     ${outliersHTML(c)}
+    ${floorLogHTML(w, here)}
     ${allScalesHTML(c)}
     <footer><button data-cmd="dismiss" class="primary"><kbd>Esc</kbd> Close</button></footer>
   </div>`;

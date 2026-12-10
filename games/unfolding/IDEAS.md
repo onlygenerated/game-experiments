@@ -558,7 +558,7 @@ be best suited to make use of their sought-after object or skill."
   only reaches a few. Could vary by character (I-16) or be raised by unlocks (I-20).
 
 ## I-25 Floor log: study what a world has shown
-*Added 2026-12-10.* Phil: "When inspecting worlds in the overview list, provide a way to study all
+*Added 2026-12-10; built as bet [023](bets/023-floor-log.md) the same day.* Phil: "When inspecting worlds in the overview list, provide a way to study all
 the discovered features of that world. For example: 1: cavern. store / 2: cavern. lair, boss /
 3: maze. store, larder, boss / 4: cavern. lair, portal."
 - **Idea:** the world page (and About this world) lists every floor reached so far, one line each:
