@@ -253,7 +253,7 @@ export class ManyWorlds {
   enlist(game: Game) {
     const p = game.run.player;
     if (!p.character || p.heroId) return;
-    p.heroId = this.roster.add(p.name, p.character, game.world.seed).id;
+    p.heroId = this.roster.add(p.name, p.character, game.world.seed, false, p.race ?? 'human').id;
   }
 
   /**

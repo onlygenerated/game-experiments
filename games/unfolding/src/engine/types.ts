@@ -7,6 +7,7 @@ import type { SynergyId } from './synergies.ts';
 import type { ScrollId } from './scrolls.ts';
 import type { CurseId, EnchantId } from './enchantments.ts';
 import type { CharacterId, StyleId } from '../rules/characters.ts';
+import type { RaceId } from '../rules/races.ts';
 import type { Orders } from '../sim/batch.ts';
 
 export type RuleId =
@@ -238,6 +239,8 @@ export interface Player {
   name: string;
   /** Bet 004: who this hero is (rules/characters.ts). Absent: the plain hero, all stats 3. */
   character?: CharacterId;
+  /** Bet 027: the hero's race (rules/races.ts): the body under the character. Absent: none (today's numbers, no body trait). */
+  race?: RaceId;
   /** Bet 024: this hero's roster id (engine/roster.ts). Travels with them through portals. Absent: not on the roster. */
   heroId?: string;
   x: number;

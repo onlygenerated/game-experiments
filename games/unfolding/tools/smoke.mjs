@@ -125,7 +125,7 @@ try {
     ok(`${vp.name}: building a hero ends in Play, Go live or Later, not Descend`, (await page.isVisible('.modal.opening [data-cmd="dash-approve"][data-then="play"]')) && (await page.isVisible('.modal.opening [data-cmd="dash-approve"][data-then="live"]')) && !(await page.isVisible('.modal.opening [data-cmd="descend-watch"]')));
     await page.click('.modal.opening [data-cmd="dash-approve"][data-then="home"]');
     const rowH = (await page.locator('.dash-row[data-state="ready"]').boundingBox())?.height ?? 999;
-    ok(`${vp.name}: Later goes home to a compact row (${Math.round(rowH)} px) with the world in a line and the hero`, rowH < 110 && /Smoke Test · Rogue/.test((await page.textContent('.dash-row .dl-heroline')) ?? '') && /·/.test((await page.textContent('.dash-row .wl-words')) ?? ''));
+    ok(`${vp.name}: Later goes home to a compact row (${Math.round(rowH)} px) with the world in a line and the hero`, rowH < 110 && /Smoke Test · (Human )?Rogue/.test((await page.textContent('.dash-row .dl-heroline')) ?? '') && /·/.test((await page.textContent('.dash-row .wl-words')) ?? ''));
     await shot(page, `${vp.name}-1e1-home-row`);
     await page.click('.dash-row[data-state="ready"]');
     ok(`${vp.name}: tapping the row opens its page, ready to play or go live`, (await page.isVisible('.world-page [data-cmd="dash-play"]')) && (await page.isVisible('.world-page [data-cmd="dash-golive"]')));

@@ -37,6 +37,7 @@ import { article, lexiconFor, PREMISES, type Lexicon } from '../copy/lexicon.ts'
 import type { RuleHost } from '../rules/modules.ts';
 import { computeVisible, lineOfSight } from './fov.ts';
 import { applyCharacter, type CharacterId, type StyleId } from '../rules/characters.ts';
+import type { RaceId } from '../rules/races.ts';
 import { hashSeed, Rng } from './rng.ts';
 import { T_FLOOR, T_UP, type FloorItem, type MonsterKind, type Rect, type Schism, type SpaceId, type TimeId, type Grave, type Item, type Monster, type Player, type Pos, type RuleId, type RunState, type SpecialKind, type SpecialRoom, type Tone, type World, type FloorNote, type StoredFloor } from './types.ts';
 import { floorTypeAt, floorWeights, POTION_IDS, type FlagId, type GoalId, type PotionId } from '../rules/world-model.ts';
@@ -326,10 +327,10 @@ export class Game implements RuleHost {
   }
 
   /** Bet 004: who this hero is. Only before the first turn; resets HP and mana to the new character's. */
-  chooseCharacter(id: CharacterId): boolean {
+  chooseCharacter(id: CharacterId, race?: RaceId): boolean {
     if (this.run.turn !== 0 || this.run.over) return false;
     const p = this.run.player;
-    applyCharacter(p, id);
+    applyCharacter(p, id, race ?? p.race);
     const d = this.stats;
     p.hp = d.maxHp;
     p.mana = d.maxMana;

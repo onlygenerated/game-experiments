@@ -29,14 +29,14 @@ and [phil-taste](../../docs/reference/phil-taste.md). Mobile first. Last scored 
 | 024 | [Character roster](bets/024-character-roster.md) | Mechanics, UI, copy | Playable: heroes live in a roster (four starters, one of each character, plus every hero you build); a new world's Hero step offers your free heroes first, or a new one; a Heroes page on home shows where each hero is. A hero sent to a world starts at level 1 for now. Awaiting Phil's play notes |
 | 025 | [World unlocks and hero reuse](bets/025-world-unlocks-and-hero-reuse.md) | Mechanics, UI, copy | Playable: a hero who wins comes home to the roster keeping level and gear (defaults, Phil to confirm); each world won opens the next unlock for new worlds (a new hero, Slimes, Crypt, Hunted, a new hero, Fortress, Locked stairs); the Heroes page lists unlocks and the next one. Awaiting Phil's play notes |
 | 026 | [Story intros](bets/026-story-intros.md) | Mechanics, UI, copy | Playable: a new world arrives as an offer from someone who knows it (two tellers per setting); Setting, Ruling family and Goal are told plainly, the scales and twists only as hints drawn from the real values; no fit badges; the Hero step says what each character thrives and struggles with; home and the world page hide the scales. Slices 2–3: scales become known in play, each a range that narrows as heroes run into what shows it (monsters seen and fought, items seen, hunger, new floors; 2x for the character's own scales) and with each level gained; a Scroll of Insight names 2 of the least-known outright; the AI picks heroes and portals by what is known, never the hidden values. Awaiting Phil's play notes |
+| 027 | [Race, character and skill flags](bets/027-race-character-and-skill-flags.md) | Mechanics, UI, copy | Slice 1 playable: a hero is a race (Human, Dwarf, Elf, Halfling: 7 points and a body trait) plus a character (3 points and its trait); the Hero step picks both for a new hero; starters and recruits get a random race; Human gives today's numbers. Skill flags on gear and boss wards (I-31) wait for Phil's OK on the design |
 | 022 | [Synergies](bets/022-synergies.md) | Mechanics, with UI hooks | Playable: eight named pairs (a buff, an enchantment or the character) that each change one number when both are active, e.g. Bloodlust (Might + Vampiric): Vampiric heals 3 HP a hit, not 1; buffs now stack in length up to 2x; the AI drinks and picks gear to line pairs up; gold chips show pairs on, and the pack says "Pairs with Might: Bloodlust". Awaiting Phil's play notes |
 
 ## Next up (ranked; Phil reorders)
 
 Unranked candidates live in [IDEAS.md](IDEAS.md); bugs and minor fixes in [BACKLOG.md](BACKLOG.md).
 
-1. Later: limited portal uses ([I-24](IDEAS.md)); race and class stats ([I-16](IDEAS.md));
-   skill flags that let only some heroes use some items ([I-31](IDEAS.md)); parties across
+1. Later: limited portal uses ([I-24](IDEAS.md)); parties across
    worlds ([I-02](IDEAS.md)); run stories; goals that need portals.
 
 ## Parked

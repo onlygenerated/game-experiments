@@ -18,7 +18,9 @@ import { buffsHTML, esc, synergiesHTML } from './hud.ts';
 import { shopNoteNow } from './shop-summary.ts';
 import { RULE_ORDER } from '../rules/rules.ts';
 import { lexiconFor } from '../copy/lexicon.ts';
-import { CHARACTER_WORDS, STYLE_WORDS } from '../copy/characters-text.ts';
+import { STYLE_WORDS } from '../copy/characters-text.ts';
+import { RACE_WORDS, characterTrait, raceAndCharacter } from '../copy/race-text.ts';
+import { raceShift } from '../rules/races.ts';
 import type { CharacterId, StyleId } from '../rules/characters.ts';
 import { levelOf } from '../rules/dials.ts';
 import { WATCH_2X, WATCH_LABEL, WATCH_MS } from './autoplay.ts';
@@ -386,7 +388,7 @@ export class Dashboard {
       .map(({ hero, where }) => {
         const record = recordLine(hero, winsOf(hero).length);
         return `<li class="roster-row ${where.state}"><button class="roster-hero" data-cmd="dash-hero" data-hero="${esc(hero.id)}">
-          <b>${esc(hero.name)}</b><span class="muted">${esc(CHARACTER_WORDS[hero.character].name)}</span>
+          <b>${esc(hero.name)}</b><span class="muted">${esc(raceAndCharacter(hero.character, hero.race ?? 'human'))}</span>
           <span class="roster-where">${esc(whereLine(where))}</span>${record ? `<span class="roster-record">${esc(record)}</span>` : ''}</button></li>`;
       })
       .join('');
@@ -438,8 +440,9 @@ export class Dashboard {
         ${k.inventory.length ? `<ul class="hero-pack">${k.inventory.map((it) => `<li>${esc(it.name)}</li>`).join('')}</ul>` : `<p class="muted small">${esc(W.packEmpty)}</p>`}`;
     } else if (!found) {
       const c = CHARACTERS[ch];
+      const r = raceShift(hero.race ?? 'human');
       body = `<h2 class="wv-head">${esc(W.stats)}</h2>
-        <span class="hero-stats">${bar('STR', c.str)}${bar('AGI', c.agi)}${bar('VIT', c.vit)}</span>
+        <span class="hero-stats">${bar('STR', c.str + r.str)}${bar('AGI', c.agi + r.agi)}${bar('VIT', c.vit + r.vit)}</span>
         <p class="muted small">${esc(W.neverSent)}</p>`;
     } else {
       const { world, run } = found;
@@ -467,7 +470,7 @@ export class Dashboard {
       : `<button class="ghost danger" data-cmd="dash-hero-delete" data-hero="${esc(hero.id)}">${esc(W.delete)}</button>`;
     return `<div class="modal world-page hero-page" role="dialog" aria-label="${esc(hero.name)}">
       <header><button class="ghost wp-back" data-cmd="dismiss">${esc(W.back)}</button><span class="eyebrow">${esc(whereLine(where))}</span><h1>${esc(hero.name)}</h1></header>
-      <p><b>${esc(CHARACTER_WORDS[ch].name)}</b> <span class="muted small">${esc(CHARACTER_WORDS[ch].blurb)}</span></p>
+      <p><b>${esc(raceAndCharacter(ch, hero.race ?? 'human'))}</b> <span class="muted small">${esc(RACE_WORDS[hero.race ?? 'human'].trait)} ${esc(characterTrait(ch))}</span></p>
       ${body}
       <div class="wp-acts hero-acts">${acts}</div>
     </div>`;
@@ -929,7 +932,7 @@ function heroPartHTML(p: Player | null, style: StyleId | undefined): string {
   const bar = (k: string, v: number) => `<span class="hs-stat"><i>${k}</i><span class="hs-bar"><span style="width:${Math.min(100, (v / STAT_TOP) * 100).toFixed(0)}%"></span></span><b>${v}</b></span>`;
   return `<div class="dl-hero">
       <span class="dl-label">Hero</span>
-      <span class="dl-who"><b>${esc(p.name)}</b> · ${esc(CHARACTER_WORDS[ch].name)} · ${esc(STYLE_WORDS[style ?? 'balanced'].name)} · level ${p.level}</span>
+      <span class="dl-who"><b>${esc(p.name)}</b> · ${esc(raceAndCharacter(ch, p.race))} · ${esc(STYLE_WORDS[style ?? 'balanced'].name)} · level ${p.level}</span>
       <span class="hero-stats">${bar('STR', p.str)}${bar('AGI', p.agi)}${bar('VIT', p.vit)}</span>
     </div>`;
 }
@@ -1000,7 +1003,7 @@ function statusWords(w: World, state: WorldState, lane: Lane | undefined, depth:
 /** The hero in a few words: "Yara · Rogue · Level 3". */
 function heroLine(p: Player | null): string {
   if (!p?.character) return 'No hero yet';
-  return `${esc(p.name)} · ${esc(CHARACTER_WORDS[p.character as CharacterId].name)} · Level ${p.level}`;
+  return `${esc(p.name)} · ${esc(raceAndCharacter(p.character as CharacterId, p.race))} · Level ${p.level}`;
 }
 
 /** The pin in a card's corner: pins a world live at the top (paused), or unpins it. */

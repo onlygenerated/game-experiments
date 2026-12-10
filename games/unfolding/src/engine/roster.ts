@@ -16,6 +16,7 @@
 import { hashSeed, Rng } from './rng.ts';
 import { DEFAULT_PREMISE, PREMISES } from '../copy/lexicon.ts';
 import { CHARACTER_IDS, type CharacterId } from '../rules/characters.ts';
+import { RACE_IDS, type RaceId } from '../rules/races.ts';
 import type { Game } from './game.ts';
 import type { KV, Store } from './world.ts';
 import type { Item, Player, RunState, World } from './types.ts';
@@ -39,6 +40,8 @@ export interface RosterHero {
   id: string;
   name: string;
   character: CharacterId;
+  /** Bet 027: the hero's race. Absent (heroes from before races): Human. */
+  race?: RaceId;
   created: number;
   /** Stamped once seen: the hero fell in this world (gone for good). */
   fell?: { world: string; depth: number };
@@ -142,8 +145,8 @@ export class Roster {
   }
 
   /** Add a hero (newest last, the order they joined). */
-  add(name: string, character: CharacterId, seed = Date.now(), recruit = false): RosterHero {
-    const hero: RosterHero = { id: newId(new Rng(hashSeed(seed, 'hero', this.heroes().length))), name: name.slice(0, 24), character, created: Date.now(), ...(recruit ? { recruit: true } : {}) };
+  add(name: string, character: CharacterId, seed = Date.now(), recruit = false, race: RaceId = 'human'): RosterHero {
+    const hero: RosterHero = { id: newId(new Rng(hashSeed(seed, 'hero', this.heroes().length))), name: name.slice(0, 24), character, race, created: Date.now(), ...(recruit ? { recruit: true } : {}) };
     this.write([...this.heroes(), hero]);
     return hero;
   }
@@ -171,9 +174,11 @@ export class Roster {
     if (this.kv.getItem(SEEDED_KEY)) return;
     const rng = new Rng(hashSeed(seed, 'starters'));
     const names = [...PREMISES[DEFAULT_PREMISE].naming.heirs];
+    // Bet 027: each starter gets a race at random (its own draw, so the names stay as they were).
+    const races = new Rng(hashSeed(seed, 'starter-races'));
     for (const character of CHARACTER_IDS) {
       const name = names.splice(rng.int(0, names.length - 1), 1)[0];
-      this.add(name, character, seed + CHARACTER_IDS.indexOf(character));
+      this.add(name, character, seed + CHARACTER_IDS.indexOf(character), false, races.pick(RACE_IDS));
     }
     try {
       this.kv.setItem(SEEDED_KEY, '1');
@@ -192,7 +197,7 @@ export class Roster {
       const run = store.run(w.id);
       const p = run?.player;
       if (!run || !p?.character || p.heroId) continue;
-      const hero = this.add(p.name, p.character, w.seed);
+      const hero = this.add(p.name, p.character, w.seed, false, p.race ?? 'human');
       p.heroId = hero.id;
       const fresh = this.heroes().map((h) => (h.id === hero.id ? this.stamp(h, w, run) : h));
       this.write(fresh);
@@ -266,7 +271,7 @@ export class Roster {
     const taken = new Set(all.map((h) => h.name));
     const names = PREMISES[DEFAULT_PREMISE].naming.heirs.filter((n) => !taken.has(n));
     const name = names.length ? rng.pick(names) : `${rng.pick([...PREMISES[DEFAULT_PREMISE].naming.heirs])} ${all.length + 1}`;
-    return this.add(name, character, seed, true);
+    return this.add(name, character, seed, true, rng.pick(RACE_IDS));
   }
 
   /** Each hero with where they are now, in the order they joined. */
@@ -297,7 +302,7 @@ export function assignHero(game: Game, hero: RosterHero): boolean {
   if (game.run.turn !== 0 || game.run.over) return false;
   const p = game.run.player;
   asBuilt(p);
-  if (!game.chooseCharacter(hero.character)) return false;
+  if (!game.chooseCharacter(hero.character, hero.race ?? 'human')) return false;
   p.name = hero.name;
   p.heroId = hero.id;
   const k = hero.kit;

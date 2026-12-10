@@ -387,6 +387,8 @@ future: separate out race-oriented stats and class-oriented stats."
   class and the lamp a class skill.
 - **Open question:** does race shape stats only (DCSS-style aptitudes), or also give a trait?
 
+*Building as bet [027](bets/027-race-character-and-skill-flags.md) (2026-12-10): slice 1 races, each with stats and a body trait.*
+
 ## I-17 Synergies: multipliers and temporary buffs
 *Added 2026-12-09.* Phil: "Create opportunities for synergistic multipliers on damage, temporary
 stat buffs, etc."
@@ -775,3 +777,5 @@ difficulty world."
     by being sent to that world after the first returns to the roster?
   - How many flags and how many flagged items, so a find for the wrong hero isn't a common let-down.
   - The AI: carry flagged items for another hero, or leave them?
+
+*Designed in bet [027](bets/027-race-character-and-skill-flags.md) (2026-12-10): one flag per character, about 10% of gear flagged, hard-step boss wards as soft gates. Waits for Phil's OK.*
