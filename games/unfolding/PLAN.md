@@ -63,7 +63,7 @@ Unranked candidates live in [IDEAS.md](IDEAS.md); bugs and minor fixes in [BACKL
 | 012 | [Home screen: what needs me right now?](bets/012-home-screen.md) | Keep: Needs you at the top, compact rows and a world page, Create as a reveal (Reroll, Keep), Hero with a name, Habits |
 | 014 | [World quests](bets/014-world-quests.md) | Keep: each world's Goal is Reach the bottom, Slay the Warden or Recover the relic; UI built (quest on the card, rows and top bar, relic drawn, win screen, Quest alert) |
 | 015 | [Scrolls, five to start](bets/015-scrolls.md) | Keep: Enchant Weapon, Enchant Armour, Teleportation, Magic Mapping and Light on floors 2+; the AI reads them. Slice 2: unread scrolls go by a label shuffled per world until read; slice 3: untried potions go by their look until drunk (I-09) |
-| 017 | [Ranged weapons](bets/017-ranged-weapons.md) | Keep: slings, bows and crossbows in a ranged slot; Fire in a line; ammo never runs out; enchantments ride along |
+| 017 | [Ranged weapons](bets/017-ranged-weapons.md) | Keep: slings, bows and crossbows in a ranged slot; Fire in a line; ammo never runs out; enchantments ride along; slice 2: goblin archers (20% of goblins, floor 2+) shoot back |
 | 018 | [Ranged magic](bets/018-ranged-magic.md) | Keep: Firebolt, Lightning and Frost staffs fire like bows; 3 charges that refill, never mana |
 
 Before bets: Phases 0–3 of the [old roadmap](archive/ROADMAP-2026-12.md), the branch
