@@ -63,5 +63,5 @@ export const SYNERGY_UI = {
   /** Added to a hint's tooltip when the other part is active now. */
   ready: 'The other part is active now.',
   /** Screen-reader label on the chip row. */
-  chips: 'Synergies on',
+  chips: 'Combos on',
 };
