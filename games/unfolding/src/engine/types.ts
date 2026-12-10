@@ -225,6 +225,8 @@ export interface Monster {
   warden?: boolean;
   /** Gated floors (bet 019): the hard step's boss, tougher than the others. */
   gatekeeper?: boolean;
+  /** Shoots the hero from a few tiles off (engine/archers.ts). */
+  archer?: boolean;
 }
 
 export interface Player {

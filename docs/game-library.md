@@ -30,7 +30,7 @@ hit on mobile.
 enchant scrolls and found items.
 **Defining:** Clean, readable design; terrain and gas that interact; floors that mix rooms,
 caves and lakes.
-**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03; I-08, I-09; bet [010](../games/unfolding/bets/010-bosses.md) (horde leaders); bet [014](../games/unfolding/bets/014-world-quests.md) (fetch the Amulet and return); I-18, bet [016](../games/unfolding/bets/016-enchantments.md) (runics, malevolent runics); bet [015](../games/unfolding/bets/015-scrolls.md) (Scroll of Enchanting); I-23, bet [018](../games/unfolding/bets/018-ranged-magic.md) (staffs recharge on their own, wands do not).; bet [021](../games/unfolding/bets/021-throwing.md) (darts and javelins; incineration potions thrown to burst)
+**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03; I-08, I-09; bet [010](../games/unfolding/bets/010-bosses.md) (horde leaders); bet [014](../games/unfolding/bets/014-world-quests.md) (fetch the Amulet and return); I-18, bet [016](../games/unfolding/bets/016-enchantments.md) (runics, malevolent runics); bet [015](../games/unfolding/bets/015-scrolls.md) (Scroll of Enchanting); I-23, bet [018](../games/unfolding/bets/018-ranged-magic.md) (staffs recharge on their own, wands do not).; bet [021](../games/unfolding/bets/021-throwing.md) (darts and javelins; incineration potions thrown to burst); bet [015](../games/unfolding/bets/015-scrolls.md) slice 4 (scroll of identify); bet [017](../games/unfolding/bets/017-ranged-weapons.md) slice 2 (centaurs shoot and keep their distance)
 
 ### Cataclysm: Dark Days Ahead
 **Genres:** survival roguelike, open world.
@@ -104,7 +104,7 @@ games differ in what they ask of you.
 **How it works:** Kill monsters across four (later five) acts for randomly rolled gear.
 **Defining:** Item quality tiers (Normal, Superior, Magic, Rare, Unique, Set) shown by the
 name's colour, so a good drop reads at a glance.
-**Cited in:** U bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (rare items); I-18, bet [016](../games/unfolding/bets/016-enchantments.md) (affixes).; bet [020](../games/unfolding/bets/020-temporary-buffs.md) (shrines with timed bonuses)
+**Cited in:** U bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (rare items); I-18, bet [016](../games/unfolding/bets/016-enchantments.md) (affixes).; bet [020](../games/unfolding/bets/020-temporary-buffs.md) (shrines with timed bonuses); bet [016](../games/unfolding/bets/016-enchantments.md) slice 3 (Magic Find: how often items are magic)
 
 ### Dicey Dungeons
 **Genres:** roguelike deckbuilder, dice.
@@ -232,7 +232,7 @@ another monster) makes a hard fight much easier.
 interacts with everything.
 **Defining:** Enormous depth of interactions; the player's knowledge is the progression; its
 deepest region, Gehennom, is mostly mazes.
-**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03; bet [008](../games/unfolding/bets/008-world-variables.md) (potion types); bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (special rooms, treasure zoo); I-09; bet [010](../games/unfolding/bets/010-bosses.md) (Medusa guards the way down); bet [014](../games/unfolding/bets/014-world-quests.md) (the Amulet as the goal); I-19, bet [015](../games/unfolding/bets/015-scrolls.md) (scrolls); I-22, bet [017](../games/unfolding/bets/017-ranged-weapons.md) (launchers, quiver); I-23, bet [018](../games/unfolding/bets/018-ranged-magic.md) (wands); bet [016](../games/unfolding/bets/016-enchantments.md) (cursed gear that won't come off); bet [021](../games/unfolding/bets/021-throwing.md) (throw daggers in a stack; thrown potions shatter)
+**Cited in:** [roguelike-design](reference/roguelike-design.md), U I-03; bet [008](../games/unfolding/bets/008-world-variables.md) (potion types); bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (special rooms, treasure zoo); I-09; bet [010](../games/unfolding/bets/010-bosses.md) (Medusa guards the way down); bet [014](../games/unfolding/bets/014-world-quests.md) (the Amulet as the goal); I-19, bet [015](../games/unfolding/bets/015-scrolls.md) (scrolls); I-22, bet [017](../games/unfolding/bets/017-ranged-weapons.md) (launchers, quiver); I-23, bet [018](../games/unfolding/bets/018-ranged-magic.md) (wands); bet [016](../games/unfolding/bets/016-enchantments.md) (cursed gear that won't come off); bet [021](../games/unfolding/bets/021-throwing.md) (throw daggers in a stack; thrown potions shatter); bet [015](../games/unfolding/bets/015-scrolls.md) slice 4 (scroll of identify); bet [017](../games/unfolding/bets/017-ranged-weapons.md) slice 2 (monsters fire arrows when lined up)
 
 ### Noita
 **Genres:** roguelite, action, falling-sand physics.
@@ -247,7 +247,7 @@ burns, melts and flows.
 tree and socketed skill gems.
 **Defining:** Maps roll modifiers that each change one thing about the area (burning ground,
 extra monster damage) and add loot in return.
-**Cited in:** U bet [008](../games/unfolding/bets/008-world-variables.md) (map modifiers).
+**Cited in:** U bet [008](../games/unfolding/bets/008-world-variables.md) (map modifiers).; bet [016](../games/unfolding/bets/016-enchantments.md) slice 3 (map modifiers raise item rarity)
 
 ### Persona 3
 **Genres:** JRPG, social sim.
@@ -288,7 +288,7 @@ genetic traits; gold buys permanent upgrades.
 **Genres:** classic roguelike, mobile.
 **How it works:** A 26-floor dive in five regions, built for phones; free and open source.
 **Defining:** Phone scale and small-screen UI; quick start; tap to move, long-press to inspect.
-**Cited in:** [phil-taste](reference/phil-taste.md), [roguelike-design](reference/roguelike-design.md), U DECISIONS (UI line), I-03; bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (special rooms); I-10 (quest-givers); bet [010](../games/unfolding/bets/010-bosses.md) (boss floors).; bet [012](../games/unfolding/bets/012-home-screen.md) (pick a hero, then one tap in: four-tap Create); I-18, bet [016](../games/unfolding/bets/016-enchantments.md) (enchantments, glyphs, curses); I-19, bet [015](../games/unfolding/bets/015-scrolls.md) (scrolls); I-22, bet [017](../games/unfolding/bets/017-ranged-weapons.md) (Spirit Bow: endless ammo, grows with level); I-23, bet [018](../games/unfolding/bets/018-ranged-magic.md) (wands recharge, Mage's staff).; bet [021](../games/unfolding/bets/021-throwing.md) (thrown weapon sets that land to be picked up; bombs)
+**Cited in:** [phil-taste](reference/phil-taste.md), [roguelike-design](reference/roguelike-design.md), U DECISIONS (UI line), I-03; bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (special rooms); I-10 (quest-givers); bet [010](../games/unfolding/bets/010-bosses.md) (boss floors).; bet [012](../games/unfolding/bets/012-home-screen.md) (pick a hero, then one tap in: four-tap Create); I-18, bet [016](../games/unfolding/bets/016-enchantments.md) (enchantments, glyphs, curses); I-19, bet [015](../games/unfolding/bets/015-scrolls.md) (scrolls); I-22, bet [017](../games/unfolding/bets/017-ranged-weapons.md) (Spirit Bow: endless ammo, grows with level); I-23, bet [018](../games/unfolding/bets/018-ranged-magic.md) (wands recharge, Mage's staff).; bet [021](../games/unfolding/bets/021-throwing.md) (thrown weapon sets that land to be picked up; bombs); bet [015](../games/unfolding/bets/015-scrolls.md) slice 4 (scroll of identify); bet [017](../games/unfolding/bets/017-ranged-weapons.md) slice 2 (gnoll tricksters throw darts)
 
 ### Slay the Spire
 **Genres:** roguelike deckbuilder.

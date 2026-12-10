@@ -52,6 +52,7 @@ export const SCALE_ICON: Record<ScaleId, string> = {
   appetite: svg('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2"/><path d="M9 3h6"/>'),
   light: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M5 5l1.8 1.8M17.2 17.2 19 19M5 19l1.8-1.8M17.2 6.8 19 5"/>'),
   growth: svg('<path d="M12 20V5M6 11l6-6 6 6"/><path d="M5 20h14"/>'),
+  magic: svg('<path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M18 16l1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/>'),
 };
 
 /** Setting, Ruling family, Layout, Goal: what you can tell before the run. */

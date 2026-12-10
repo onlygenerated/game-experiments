@@ -67,6 +67,18 @@ AI's pick tells a small story about the character.
     it; armour of Burden, Vulnerability, Immolation), Shiren the Wanderer (cursed equipment
     can't be removed, https://mysterydungeonwiki.com/wiki/Shiren:Curse).
 
+- **Slice 3: the Magic scale** (2026-12-10, small item). A thirteenth world scale, 0–100 like
+  the rest, sets how common enchantments and curses are in that world: at 0 nothing is enchanted
+  or cursed (×0), at 50 today's odds (15% enchanted, 12% of the rest cursed), at 100 enchanted
+  ×2.5 and cursed ×2. Rolled on a stream of its own, so every world keeps its other rolls; a
+  world saved before it existed reads 50. It shows on the world card like every scale ("Magic",
+  Plain · Enchanted, with its icon); the UI rows come from `worldCard()`, so no layout change.
+  Masterwork gear and the gift beside a portal stay enchanted whatever the scale.
+  Prior art: Diablo II's Magic Find raises the chance that dropped items are magic, rare or
+  unique (https://classic.battle.net/diablo2exp/items/magic.shtml); Path of Exile's map
+  modifiers raise item rarity and quantity for one area
+  (https://www.poewiki.net/wiki/Item_rarity).
+
 ## Fun test (Phil)
 1. When you find an enchanted piece, do you stop and weigh it against what you have?
 2. Do any of the nine change how you play (Thorns: let them come; Seeing: scout; Slaying: pick
@@ -78,7 +90,6 @@ AI's pick tells a small story about the character.
 ## Results
 
 ## Next (if Keep)
-- A world scale for enchantments (Few … Many), and some that appear only in certain worlds
-  (I-21).
+- Some enchantments that appear only in certain worlds (I-21). (The world scale is built: slice 3.)
 - Rings or amulets as a third slot, for ability enchantments (I-17 synergies).
 - A sparkle or colour on the map for enchanted gear (UI).

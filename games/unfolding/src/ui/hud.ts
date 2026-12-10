@@ -1,7 +1,7 @@
 import { bowFacts, NO_BOW, staffFacts } from '../copy/ranged-text.ts';
 import { shotDamage } from '../engine/ranged.ts';
 import { throwShot } from '../engine/throwing.ts';
-import { THROW_LABEL, thrownFacts } from '../copy/throw-text.ts';
+import { THROW_AIM, THROW_LABEL, thrownFacts } from '../copy/throw-text.ts';
 import { POTION_WORDS } from '../copy/world-text.ts';
 import { UNKNOWN_POTION_DOES } from '../copy/potion-looks.ts';
 import { enchantDoes } from '../copy/enchant-text.ts';
@@ -118,7 +118,7 @@ function itemRow(item: Item, game: Game, slot?: 'weapon' | 'armor' | 'bow'): str
     if (item.kind === 'potion') buttons.push(`<button data-cmd="use" data-id="${item.id}">Drink</button>`);
     if (item.kind === 'scroll') buttons.push(`<button data-cmd="use" data-id="${item.id}">${READ_LABEL}</button>`);
     if (item.kind === 'food') buttons.push(`<button data-cmd="use" data-id="${item.id}">Eat</button>`);
-    if (item.kind === 'thrown') buttons.push(`<button data-cmd="use" data-id="${item.id}">${THROW_LABEL}</button>`);
+    if (item.kind === 'thrown') buttons.push(`<button data-cmd="throw-aim" data-id="${item.id}">${THROW_LABEL}</button>`);
     if ((item.kind === 'weapon' || item.kind === 'armor' || item.kind === 'bow' || item.kind === 'staff') && game.has('arms'))
       buttons.push(`<button data-cmd="equip" data-id="${item.id}">Equip</button>`);
     buttons.push(`<button data-cmd="drop" data-id="${item.id}" class="ghost" title="Drop">Drop</button>`);
@@ -289,9 +289,10 @@ export function spellsHTML(game: Game, isNew: boolean, keys: boolean): string {
 /** Bet 014: the world's quest as a chip in the top bar ("⚑ Slay Gnawbone, the Rat King · floor 12"), lit on its floor. */
 /**
  * Bet 020: one chip per running buff, its icon and turns left. `where`: 'sb' (stats panel and
- * phone stats sheet, with the name) or 'tb' (top bar, icon and number only).
+ * phone stats sheet, with the name), 'tb' (top bar, icon and number; a tap opens Stats) or 'card'
+ * (Home's live world cards, icon and number).
  */
-export function buffsHTML(p: Player, where: 'sb' | 'tb'): string {
+export function buffsHTML(p: Player, where: 'sb' | 'tb' | 'card'): string {
   const chips = BUFF_IDS.filter((id) => (p.buffs?.[id] ?? 0) > 0).map((id) => {
     const n = p.buffs![id]!;
     const label = buffLeft(id, n);
@@ -300,7 +301,9 @@ export function buffsHTML(p: Player, where: 'sb' | 'tb'): string {
     return `<span class="buff buff-${id}${low}" title="${esc(`${label}. ${BUFF_WORDS[id].does}`)}" aria-label="${esc(label)}">${ICON[id]}${name}<span class="buff-n">${n}</span></span>`;
   });
   if (!chips.length) return '';
-  return where === 'sb' ? `<div class="buffs">${chips.join('')}</div>` : `<span class="tb-buffs" data-cmd="stats" role="button" tabindex="0">${chips.join('')}</span>`;
+  if (where === 'sb') return `<div class="buffs">${chips.join('')}</div>`;
+  if (where === 'card') return `<div class="dc-buffs">${chips.join('')}</div>`;
+  return `<span class="tb-buffs" data-cmd="stats" role="button" tabindex="0">${chips.join('')}</span>`;
 }
 
 function questChipHTML(game: Game): string {
@@ -488,6 +491,7 @@ export function helpHTML(L: Lexicon = lexiconOf(DEFAULT_PREMISE)): string {
       <div><dt>m · mouse wheel</dt><dd>Map: switch between the whole floor and a close-up · zoom</dd></div>
       <div><dt>c</dt><dd>About this world</dd></div>
       <div><dt>o</dt><dd>Options</dd></div>
+      <div><dt>${esc(THROW_AIM.keyHelp.keys)}</dt><dd>${esc(THROW_AIM.keyHelp.does)}</dd></div>
       ${WATCH_KEYS_HELP.map((r) => `<div><dt>${esc(r.keys)}</dt><dd>${esc(r.does)}</dd></div>`).join('')}
     </dl>
     <footer><button data-cmd="dismiss" class="primary"><kbd>Esc</kbd> Close</button></footer>

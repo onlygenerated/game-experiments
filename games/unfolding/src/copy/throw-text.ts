@@ -51,3 +51,9 @@ export const THROW_MESSAGES = {
 export function throwMessage(id: keyof typeof THROW_MESSAGES, vars: { shot?: string; n?: number; item?: string } = {}): string {
   return fill(THROW_MESSAGES[id], { shot: vars.shot ?? '', n: String(vars.n ?? ''), item: (vars.item ?? '').toLowerCase() });
 }
+
+/** Aiming a throw (UI): the Look card's button, and the Controls line for the key. */
+export const THROW_AIM = {
+  button: (name: string) => `Throw ${name.toLowerCase()} here`,
+  keyHelp: { keys: 't · Tab', does: 'Throw: pick a target (Tab jumps to the next monster in reach, Enter or f throws)' },
+};

@@ -142,6 +142,17 @@ export function onKey(app: App, e: KeyboardEvent) {
       app.setLook(null);
       return;
     }
+    if (k === 'Tab') {
+      handled();
+      app.nextAimTarget();
+      return;
+    }
+    // Aiming a throw: Enter or f throws; otherwise Enter walks there and f fires.
+    if (app.aimThrow !== null && (k === 'Enter' || k === 'f' || k === 't')) {
+      handled();
+      app.fireAtLook();
+      return;
+    }
     if (k === 'Enter') {
       handled();
       const t = app.look;
@@ -151,9 +162,7 @@ export function onKey(app: App, e: KeyboardEvent) {
     }
     if (k === 'f' && app.canAim()) {
       handled();
-      const t = app.look;
-      app.setLook(null);
-      app.fire(t);
+      app.fireAtLook();
       return;
     }
     app.setLook(null);
@@ -220,6 +229,23 @@ export function onKey(app: App, e: KeyboardEvent) {
     case 'f':
       handled();
       app.fire();
+      break;
+    case 't': {
+      // Bet 021: aim the first throwing stack in the pack.
+      const stack = p.inventory.find((i) => i.kind === 'thrown');
+      if (stack) {
+        handled();
+        app.startThrowAim(stack.id);
+      }
+      break;
+    }
+    case 'Tab':
+      // Tab with a bow or a reaching means: Look opens on the nearest foe in reach.
+      if (app.canAim() && app.aimTargets().length) {
+        handled();
+        const first = app.aimTargets()[0];
+        app.setLook({ x: first.x, y: first.y });
+      }
       break;
     case 'm':
       handled();
