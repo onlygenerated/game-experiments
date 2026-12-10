@@ -51,6 +51,8 @@ describe('highlights speed (bet 013)', () => {
     const many = setup();
     const a = live(many, 21);
     a.running = true;
+    // Quiet: nothing to fight (which hero the AI picks for this world can change with what it knows).
+    a.game.run.monsters = [];
     for (let i = 0; i < 40; i++) many.stepHighlights(4, 4);
     expect(a.game.run.turn).toBeGreaterThan(40);
   });

@@ -1586,7 +1586,8 @@ export class Game implements RuleHost {
 
   /** Bet 026: monsters and items in sight for the first time teach the world's scales. */
   private noteSights() {
-    if (!this.world.model) return;
+    // Not before the first move: a world on show (or a hero not yet sent) teaches nothing.
+    if (!this.world.model || this.run.turn === 0) return;
     const { floor } = this.run;
     for (const m of this.run.monsters) {
       if (m.noted || !this.visible.has(idx(floor, m.x, m.y))) continue;

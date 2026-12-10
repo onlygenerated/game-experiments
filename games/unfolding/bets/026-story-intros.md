@@ -77,6 +77,13 @@ instead of reading a badge, and a world feels like a place someone told you abou
   Once every scale is known it crumbles. Like every scroll it goes by a shuffled label until read.
   The AI reads a known one in a quiet moment while any scale is still hidden.
 
+- **Slice 5: the AI plays on what is known** (Phil 2026-12-10). The AI's choice of character
+  for a hero nobody picked, and whether to cross a portal, now use `believedFit` (`src/rules/lore.ts`):
+  each scale counts as its value once known, the middle of its range while learning, and before
+  that what the story hinted (a strong hint 50 ± 35, a mild one 50 ± 15), else 50. It never reads a
+  hidden value. Its play inside a world already went by what it sees (monsters, items, its own
+  pack); nothing there read the scales.
+
 ## Fun test (for Phil)
 1. Make a few worlds. From the story alone, can you tell who to send? Does it feel like you
    picked them, not the game?
@@ -87,7 +94,7 @@ instead of reading a badge, and a world feels like a place someone told you abou
    steps too fast or too slow? Should a character know their own scales at once?
 
 ## Open
-- The AI playing on what is known; a character ability that names a scale (Insight is an item).
+- A character ability that names a scale (Insight is an item).
 - Layout and Magic are hidden too (Magic can be hinted); gate lines stay shown.
 
 ## Results
