@@ -131,7 +131,9 @@ try {
     ok(`${vp.name}: tapping the row opens its page, ready to play or go live`, (await page.isVisible('.world-page [data-cmd="dash-play"]')) && (await page.isVisible('.world-page [data-cmd="dash-golive"]')));
     ok(`${vp.name}: the row and the page show the world's quest`, /floor \d+/.test((await page.textContent('.dash-row .dl-quest')) ?? '') && /Goal: /.test((await page.textContent('.world-page .wv-quest')) ?? ''));
     ok(`${vp.name}: the page shows the world's three descriptors and the hero's stats`, (await page.locator('.world-page .wv-desc > div').count()) === 3 && /Rogue/.test((await page.textContent('.world-page .dl-hero')) ?? ''));
-    ok(`${vp.name}: the page recalls what the teller said, and hides the scales`, (await page.isVisible('.world-page .wv-story.recap')) && (await page.locator('.world-page .wv-scale').count()) === 0);
+    ok(`${vp.name}: the page recalls what the teller said, and hides the scales`, (await page.isVisible('.world-page .wv-story.recap')) && (await page.locator('.world-page .wv-scale:not(.lore)').count()) === 0);
+    // Bet 026 slice 2: what heroes have learned, every scale unknown before anyone goes below floor 1.
+    ok(`${vp.name}: the page lists what heroes have learned, all unknown so far`, (await page.locator('.world-page .wv-lore .wv-scale.lore.unknown').count()) >= 13);
     await shot(page, `${vp.name}-1e-world-page`);
     const kept = await page.evaluate(() => { const a = window.unfolding; const id = a.store.worlds()[0].id; return a.dash.many.alertsOf(id).on.shop; });
     ok(`${vp.name}: the approved world keeps its alerts`, kept === 'pause');

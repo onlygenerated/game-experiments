@@ -576,8 +576,8 @@ the discovered features of that world. For example: 1: cavern. store / 2: cavern
   seen, not what exists: a boss you never saw doesn't show.
 
 ## I-26 World variables start unknown
-*Story intro half built as bet [026](bets/026-story-intros.md) (2026-12-10): scales hidden, hinted
-in the story. Learning them in play is still open.*
+*Built as bet [026](bets/026-story-intros.md) (2026-12-10): scales hidden, hinted in the story
+(slice 1), and learned in play as ranges that narrow (slice 2).*
 *Added 2026-12-10.* Phil: "Most of the world variables should be unknown but as the user or AI
 explores the dungeon, the variables become closer to known. Maybe certain character types can
 identify world variables immediately or more quickly, or it is earned as an ability."

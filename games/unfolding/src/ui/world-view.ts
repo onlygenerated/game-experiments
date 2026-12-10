@@ -5,8 +5,10 @@
  * Used by the home screen's rows and cards and by the World setup screen.
  * Numbers and words come from copy/world-text.ts (worldCard).
  */
-import type { ScaleId, WorldModel } from '../rules/world-model.ts';
-import { questLine, questTarget, worldCard, type WorldCard } from '../copy/world-text.ts';
+import { OUTLIER_HIGH, OUTLIER_LOW, type ScaleId, type WorldModel } from '../rules/world-model.ts';
+import { loreView } from '../rules/lore.ts';
+import { LORE_WORDS, loreRange, loreWord } from '../copy/lore-text.ts';
+import { questLine, questTarget, SCALE_WORDS, worldCard, type WorldCard } from '../copy/world-text.ts';
 import type { World } from '../engine/types.ts';
 import { gateOf, giftOf } from '../engine/gates.ts';
 import { gateLine, giftLine } from '../copy/gate-text.ts';
@@ -31,6 +33,34 @@ export function storyHTML(w: World, recap = false): string {
     <h2 class="wv-head">${esc(STORY_WORDS.title)}</h2>
     <p class="wv-teller">${esc(t.teller)}</p>
     <blockquote>${t.lines.map((l) => `<p>${esc(l)}</p>`).join('')}</blockquote>
+  </section>`;
+}
+
+/**
+ * Bet 026 slice 2: every scale as heroes know it so far: "?" , a range that narrows, or the
+ * number once known. Known outliers (below 25, above 75) are marked as on the old card.
+ */
+export function knownScalesHTML(w: World): string {
+  const m = w.model;
+  if (!m) return '';
+  const view = loreView(m, w.lore, w.seed);
+  const any = view.some((k) => k.state !== 'unknown');
+  const rows = view
+    .map((k) => {
+      const n = SCALE_WORDS[k.scale];
+      if (k.state === 'unknown')
+        return `<li class="wv-scale lore unknown">${SCALE_ICON[k.scale]}<b class="wv-name">${esc(n.name)}</b><span class="wv-bar" role="img" aria-label="unknown"></span><b class="wv-val">${esc(LORE_WORDS.unknown)}</b></li>`;
+      if (k.state === 'range')
+        return `<li class="wv-scale lore range">${SCALE_ICON[k.scale]}<b class="wv-name">${esc(n.name)}</b><span class="wv-bar" role="img" aria-label="${k.lo} to ${k.hi} of 100"><i style="left:${k.lo}%;width:${Math.max(2, k.hi - k.lo)}%"></i></span><b class="wv-val">${esc(loreRange(k.lo, k.hi))}</b></li>`;
+      const odd = k.value < OUTLIER_LOW ? 'low' : k.value > OUTLIER_HIGH ? 'high' : '';
+      return `<li class="wv-scale lore known${odd ? ` odd ${odd}` : ''}">${SCALE_ICON[k.scale]}<b class="wv-name">${esc(n.name)}</b><span class="wv-bar" role="img" aria-label="${k.value} of 100"><i style="width:${k.value}%"></i></span><b class="wv-val">${k.value}</b><span class="wv-ends muted">${esc(loreWord(k.scale, k.value))}</span></li>`;
+    })
+    .join('');
+  return `<section class="wv-lore" aria-label="${esc(LORE_WORDS.title)}">
+    <h2 class="wv-head">${esc(LORE_WORDS.title)}</h2>
+    ${any ? '' : `<p class="muted small">${esc(LORE_WORDS.none)}</p>`}
+    <ol class="wv-scales">${rows}</ol>
+    <p class="muted small">${esc(LORE_WORDS.how)}</p>
   </section>`;
 }
 
@@ -194,6 +224,7 @@ export function worldPartHTML(w: World, peek = false): string {
       ${questHTML(questOf(w))}
       ${gateHTML(w)}
       ${storyHTML(w, true)}
+      <details class="wv-more"><summary>${esc(LORE_WORDS.title)}</summary>${knownScalesHTML(w)}</details>
       ${peek ? hiddenScalesHTML(m) : ''}
     </div>`;
 }
@@ -223,6 +254,7 @@ export function aboutWorldHTML(w: World, here?: number, peek = false): string {
     ${gateHTML(w)}
     ${descriptorsHTML(c, true)}
     ${storyHTML(w, true)}
+    ${knownScalesHTML(w)}
     ${floorLogHTML(w, here)}
     ${peek ? hiddenScalesHTML(m) : ''}
     <footer><button data-cmd="dismiss" class="primary"><kbd>Esc</kbd> Close</button></footer>

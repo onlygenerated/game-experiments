@@ -21,6 +21,12 @@ instead of reading a badge, and a world feels like a place someone told you abou
 - **Spelunky**: "level feelings", a line on arrival that hints at a hidden feature of the level
   ("I hear prayers", "The walls are shifting"). https://spelunky.fandom.com/wiki/Level_Feeling/HD
 - **Wildermyth**: each chapter opens with a written scene that sets up the threat.
+- **Monster Hunter: World** (slice 2): a monster's weaknesses start blank in the Hunter's Notes
+  and fill in as you track, fight and capture it.
+  https://primagames.com/tips/monster-hunter-world-how-find-monster-weaknesses
+- **Darkest Dungeon** (slice 2): scouting reveals rooms ahead; some heroes' skills raise the chance.
+- **NetHack** (slice 2): the player's knowledge is the progression; items are learned by use.
+- **Path of Exile** (slice 2): unidentified maps hide their modifiers until identified.
 
 ## Built
 - **Slice 1** (this PR).
@@ -42,16 +48,29 @@ instead of reading a badge, and a world feels like a place someone told you abou
 - The AI still knows the real values (it picks a hero for "Let the AI choose" and crosses portals
   by fit). Tests: `src/__tests__/story.test.ts`.
 
+- **Slice 2: scales learned in play** (I-26's other half, Phil said yes 2026-12-10).
+  - **Mechanics (`src/rules/lore.ts`, `BALANCE.lore`):** each world keeps credits per scale
+    (`World.lore`), shared by every hero sent there. Each new floor a hero reaches from floor 2
+    down gives 1 credit to every scale, and 1 more to the scales the hero's character likes or
+    dislikes; every level gained gives 1 to every scale. 5 credits and the scale is known.
+    The log says so: "This world's Light is known now: 12 (Dark)."
+  - **What you see:** "What heroes have learned" in About this world and on the world page (under
+    an arrow): each scale is "?", then a range that narrows with each credit ("30–70"), then its
+    number. The real value sits at a fixed, random place inside the range, not always the middle.
+  - Words: `src/copy/lore-text.ts`. Tests: `src/__tests__/lore.test.ts`.
+
 ## Fun test (for Phil)
 1. Make a few worlds. From the story alone, can you tell who to send? Does it feel like you
    picked them, not the game?
 2. Are the hints too plain, too vague, or about right? (Each says it outright for a scale past
    25 or 75, "Some say" for one past 40 or 60.)
 3. Do you miss seeing the numbers? If so, which ones?
+4. (Slice 2) Does watching ranges narrow as heroes go deeper make the world feel learned? Is 5
+   steps too fast or too slow? Should a character know their own scales at once?
 
 ## Open
-- I-26's other half: scales that become known as you play (ranges that narrow, characters who
-  read some at once). Not in this slice.
+- Learning by what you see (monsters fought for Toughness, food found for Food) instead of floors
+  reached; an item or ability that names a scale outright; the AI playing on what is known.
 - Layout and Magic are hidden too (Magic can be hinted); gate lines stay shown.
 
 ## Results
