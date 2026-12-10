@@ -289,9 +289,10 @@ export function spellsHTML(game: Game, isNew: boolean, keys: boolean): string {
 /** Bet 014: the world's quest as a chip in the top bar ("⚑ Slay Gnawbone, the Rat King · floor 12"), lit on its floor. */
 /**
  * Bet 020: one chip per running buff, its icon and turns left. `where`: 'sb' (stats panel and
- * phone stats sheet, with the name) or 'tb' (top bar, icon and number only).
+ * phone stats sheet, with the name), 'tb' (top bar, icon and number; a tap opens Stats) or 'card'
+ * (Home's live world cards, icon and number).
  */
-export function buffsHTML(p: Player, where: 'sb' | 'tb'): string {
+export function buffsHTML(p: Player, where: 'sb' | 'tb' | 'card'): string {
   const chips = BUFF_IDS.filter((id) => (p.buffs?.[id] ?? 0) > 0).map((id) => {
     const n = p.buffs![id]!;
     const label = buffLeft(id, n);
@@ -300,7 +301,9 @@ export function buffsHTML(p: Player, where: 'sb' | 'tb'): string {
     return `<span class="buff buff-${id}${low}" title="${esc(`${label}. ${BUFF_WORDS[id].does}`)}" aria-label="${esc(label)}">${ICON[id]}${name}<span class="buff-n">${n}</span></span>`;
   });
   if (!chips.length) return '';
-  return where === 'sb' ? `<div class="buffs">${chips.join('')}</div>` : `<span class="tb-buffs" data-cmd="stats" role="button" tabindex="0">${chips.join('')}</span>`;
+  if (where === 'sb') return `<div class="buffs">${chips.join('')}</div>`;
+  if (where === 'card') return `<div class="dc-buffs">${chips.join('')}</div>`;
+  return `<span class="tb-buffs" data-cmd="stats" role="button" tabindex="0">${chips.join('')}</span>`;
 }
 
 function questChipHTML(game: Game): string {

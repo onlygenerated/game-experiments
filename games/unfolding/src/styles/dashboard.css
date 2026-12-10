@@ -249,3 +249,8 @@
 .wv-gate li { margin: 2px 0; }
 .wv-quest { margin: 6px 0 2px; padding: 6px 10px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent); color: var(--gold); font-weight: 600; }
 .dl-quest { color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Bet 020: a live world's running buffs, under its health bar (chips styled in play.css). */
+.dc-buffs { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
+.dc-buffs .buff { padding: 0 5px 0 3px; font-size: 11px; }
+.dc-buffs .buff .ico { width: 13px; height: 13px; }

@@ -39,7 +39,7 @@ spend it on this crowd?) add timing decisions to fights, and give a hard step (b
   turns left) under the hero's bars in the stats panel and the phone's Stats sheet, and in the
   top bar (icons only on phones up to 600px wide, so ⚙ stays on screen; tap opens Stats). A chip
   pulses in its last 5 turns. `buffsHTML` in `src/ui/hud.ts`; the World button shows as a book
-  icon on phones to make room.
+  icon on phones to make room. Home's live world cards show the same chips under the health bar.
 
 ## Fun test
 - Do you hold a Might potion back for a boss or the hard step?
