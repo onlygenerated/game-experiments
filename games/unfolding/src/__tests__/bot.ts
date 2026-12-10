@@ -10,6 +10,8 @@ import type { Rng } from '../engine/rng.ts';
 import { MONSTERS } from '../engine/content.ts';
 import { BALANCE } from '../engine/balance.ts';
 import { exploredShare } from '../engine/scrolls.ts';
+import { isKnown } from '../rules/lore.ts';
+import { SCALE_IDS } from '../rules/world-model.ts';
 import { T_UP, type Item, type Monster } from '../engine/types.ts';
 import { derive } from '../rules/rules.ts';
 
@@ -203,6 +205,8 @@ export function scrollAction(g: Game): Action | null {
     (!p.light && explored < 0.6 && of('light')) ||
     // Identify, once known: when two or more things in the pack are still unknown.
     (p.inventory.filter((i) => !g.knows(i) || (i.curse && !i.curseKnown)).length >= 2 && of('identify')) ||
+    // Bet 026: Insight, once known, while the world still hides a scale.
+    (!!g.world.model && SCALE_IDS.some((s) => !isKnown(g.world.lore, s)) && of('insight')) ||
     unread ||
     null;
   return pick ? { type: 'use', id: pick.id } : null;

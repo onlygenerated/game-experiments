@@ -55,6 +55,18 @@ export function learn(lore: Lore, signal: LoreSignal, character?: CharacterId, t
   return now;
 }
 
+/**
+ * Bet 026: a Scroll of Insight. The `n` least-known scales (fewest credits; ties in a fixed
+ * order per world) become known at once. Returns them, least known first.
+ */
+export function reveal(lore: Lore, n: number, seed: number): ScaleId[] {
+  const tie = (s: ScaleId) => new Rng(hashSeed(seed, 'insight', s)).next();
+  const open = SCALE_IDS.filter((s) => (lore[s] ?? 0) < L.need).sort((a, b) => (lore[a] ?? 0) - (lore[b] ?? 0) || tie(a) - tie(b));
+  const picked = open.slice(0, n);
+  for (const s of picked) lore[s] = L.need;
+  return picked;
+}
+
 /** What is known of one scale: nothing yet, a range, or its value. */
 export type ScaleKnowledge =
   | { scale: ScaleId; state: 'unknown' }

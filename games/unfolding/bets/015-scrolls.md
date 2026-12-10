@@ -78,6 +78,8 @@ adds small stories to a run.
   (names one item fully, including curses); Brogue's scroll of identify (names one item).
 - Bot numbers (6 worlds, 2,500 actions each, about 9 floors): 4 to 9 scrolls found per run,
   3 to 4 read.
+- **Scroll of Insight** (bet [026](026-story-intros.md) slice 4, 2026-12-10): a seventh scroll that
+  names 2 of the world's least-known scales outright.
 
 ## Fun test (Phil)
 1. When you find a scroll, do you know what to do with it, and is there ever a choice about

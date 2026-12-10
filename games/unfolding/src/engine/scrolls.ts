@@ -1,7 +1,8 @@
 /**
  * Bet 015: scrolls, read once (NetHack-style). Five to start: Enchant Weapon, Enchant Armour,
  * Teleportation, Magic Mapping, Light; then Identify (names every unknown potion and scroll in the
- * pack, and shows curses on carried gear). Worlds of variables only; they lie about on their own
+ * pack, and shows curses on carried gear); then Insight (bet 026: names two of the world's hidden
+ * scales). Worlds of variables only; they lie about on their own
  * random stream, so every floor's other contents stay as they were.
  *
  * The numbers live here, not in BALANCE, while the bet is open (a Kill deletes this file).
@@ -10,14 +11,16 @@
 import { T_WALL, type Floor } from './types.ts';
 import { hashSeed, Rng } from './rng.ts';
 
-export const SCROLL_IDS = ['enchantWeapon', 'enchantArmour', 'teleport', 'mapping', 'light', 'identify'] as const;
+export const SCROLL_IDS = ['enchantWeapon', 'enchantArmour', 'teleport', 'mapping', 'light', 'identify', 'insight'] as const;
 export type ScrollId = (typeof SCROLL_IDS)[number];
 
 export const SCROLLS = {
   /** Chance a floor (2 and down) has one scroll lying on it, and the chance of a second. */
   perFloor: [0.6, 0.25] as [number, number],
   /** Relative odds of each kind, like NetHack's: enchants and teleport commonest. */
-  weights: { enchantWeapon: 3, enchantArmour: 3, teleport: 2, mapping: 2, light: 2, identify: 2 } as Record<ScrollId, number>,
+  weights: { enchantWeapon: 3, enchantArmour: 3, teleport: 2, mapping: 2, light: 2, identify: 2, insight: 2 } as Record<ScrollId, number>,
+  /** Bet 026: Insight names this many of the world's least-known scales outright. */
+  insight: 2,
   /** Enchant Weapon / Armour: attack or defence +this on what you wield or wear. */
   enchant: 1,
   /** Light: sight +this many tiles, for this many turns. */

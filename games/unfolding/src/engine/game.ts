@@ -53,7 +53,7 @@ import { SPACE, SPACES, TIME, TIMES } from '../rules/axioms.ts';
 import { dial, isDialled, levelOf, rulebookRows, type Level } from '../rules/dials.ts';
 import { dialMessage, gauge } from '../copy/dials-text.ts';
 import { thirdPerson } from '../copy/voice.ts';
-import { learn, type LoreSignal } from '../rules/lore.ts';
+import { learn, reveal, type LoreSignal } from '../rules/lore.ts';
 import { loreLearned } from '../copy/lore-text.ts';
 import { mapFloor, potionLooks, scrollIdOf, scrollLabels, SCROLL_IDS, SCROLLS, type ScrollId } from './scrolls.ts';
 import { SCROLL_LABELS, scrollMessage, unknownScrollName, withHiddenNames } from '../copy/scrolls-text.ts';
@@ -1479,6 +1479,13 @@ export class Game implements RuleHost {
       case 'identify':
         this.identifyPack();
         break;
+      case 'insight': {
+        // Bet 026: the world's least-known scales, named outright.
+        const named = this.world.model ? reveal((this.world.lore ??= {}), SCROLLS.insight, this.world.seed) : [];
+        this.log(scrollMessage(named.length ? 'insight' : 'insightNone'), named.length ? 'good' : 'dim');
+        for (const s of named) this.log(loreLearned(s, this.world.model!.scales[s]), 'rule');
+        break;
+      }
     }
     this.refreshVision();
   }
