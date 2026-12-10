@@ -11,7 +11,9 @@ export const ROSTER_WORDS = {
   fromRoster: 'From your heroes',
   newHero: 'Or a new hero',
   noneFree: 'Every hero is busy. Build a new one.',
-  pickHint: 'Pick a hero from your roster, or build a new one. The badge is how their strengths meet this world.',
+  pickHint: 'Pick a hero from your roster, or build a new one. Weigh what each thrives with against the story.',
+  /** Bet 026: the same hint where there is no roster to pick from. */
+  pickNew: 'Pick who descends. Weigh what each thrives with against the story.',
   /** Home: the button and the page. */
   button: 'Heroes',
   title: 'Your heroes',

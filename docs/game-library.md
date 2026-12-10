@@ -30,7 +30,7 @@ hit on mobile.
 offer contracts with written briefings, and you choose which of your men to take into each
 fight. Dead brothers stay dead.
 **Defining:** Contracts as written offers with hints; a roster of fragile, distinct characters.
-**Cited in:** U I-27 (contracts, roster); I-29 (hiring); bet [024](../games/unfolding/bets/024-character-roster.md) (company roster).
+**Cited in:** U I-27 (contracts, roster); I-29 (hiring); bet [024](../games/unfolding/bets/024-character-roster.md) (company roster); bet [026](../games/unfolding/bets/026-story-intros.md) (contract briefings with hints).
 
 ### Brogue
 **Genres:** classic roguelike.
@@ -90,7 +90,7 @@ across worlds.
 **How it works:** Keep a roster of heroes, send parties of four on expeditions into regions,
 manage their stress and quirks back in town.
 **Defining:** Stress as a second health bar; quirks tied to regions; heroes as expendable.
-**Cited in:** U bets [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), [005](../games/unfolding/bets/005-two-worlds-and-a-portal.md), [006](../games/unfolding/bets/006-many-worlds-at-once.md) (embark: confirm the party first).; bet [012](../games/unfolding/bets/012-home-screen.md) (roster rows open a full sheet: compact world rows plus a world page); I-20 (bench roster); I-26 (scouting); I-27 (roster, expedition briefing); I-28 (expedition difficulty); I-29 (stagecoach recruits); I-31 (class trinkets); bet [024](../games/unfolding/bets/024-character-roster.md) (roster, pick who goes); bet [025](../games/unfolding/bets/025-world-unlocks-and-hero-reuse.md) (heroes come back with levels and trinkets).
+**Cited in:** U bets [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), [005](../games/unfolding/bets/005-two-worlds-and-a-portal.md), [006](../games/unfolding/bets/006-many-worlds-at-once.md) (embark: confirm the party first).; bet [012](../games/unfolding/bets/012-home-screen.md) (roster rows open a full sheet: compact world rows plus a world page); I-20 (bench roster); I-26 (scouting); I-27 (roster, expedition briefing); I-28 (expedition difficulty); I-29 (stagecoach recruits); I-31 (class trinkets); bet [024](../games/unfolding/bets/024-character-roster.md) (roster, pick who goes); bet [025](../games/unfolding/bets/025-world-unlocks-and-hero-reuse.md) (heroes come back with levels and trinkets); bet [026](../games/unfolding/bets/026-story-intros.md) (region and goal read before picking heroes).
 
 ### Dead Cells
 **Genres:** roguelite, action platformer ("roguevania").
@@ -337,7 +337,7 @@ decide.
 **Genres:** roguelike, platformer.
 **How it works:** Short runs through levels assembled from hand-made room templates.
 **Defining:** Constrained generation; systemic interactions; mastery as progression.
-**Cited in:** [roguelike-design](reference/roguelike-design.md); bet [008](../games/unfolding/bets/008-world-variables.md) (level feelings); I-07; bet [009](../games/unfolding/bets/009-floor-types.md); I-14 (daily challenge); I-26 (level feelings).
+**Cited in:** [roguelike-design](reference/roguelike-design.md); bet [008](../games/unfolding/bets/008-world-variables.md) (level feelings); I-07; bet [009](../games/unfolding/bets/009-floor-types.md); I-14 (daily challenge); I-26 (level feelings); bet [026](../games/unfolding/bets/026-story-intros.md) (level feelings as hints).
 
 ### Super Metroid
 **Genres:** action-adventure, Metroidvania.
@@ -357,7 +357,7 @@ speed booster) open doors and routes that were visible but closed before.
 **How it works:** A party of heroes ages through campaigns told as comic panels; events change
 heroes' looks and personalities.
 **Defining:** Procedurally written, illustrated stories per hero.
-**Cited in:** U I-13; I-24 (legacy heroes); I-27 (chapter-opening scenes); I-29 (heroes join by events).
+**Cited in:** U I-13; I-24 (legacy heroes); I-27 (chapter-opening scenes); I-29 (heroes join by events); bet [026](../games/unfolding/bets/026-story-intros.md) (written scene before a chapter).
 
 ### Wizardry
 **Genres:** first-person dungeon-crawling party RPG.

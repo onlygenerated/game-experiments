@@ -18,8 +18,8 @@ import { buffsHTML, esc, synergiesHTML } from './hud.ts';
 import { shopNoteNow } from './shop-summary.ts';
 import { RULE_ORDER } from '../rules/rules.ts';
 import { lexiconFor } from '../copy/lexicon.ts';
-import { CHARACTER_WORDS, FIT_WORDS, STYLE_WORDS } from '../copy/characters-text.ts';
-import { fitOf, type CharacterId, type StyleId } from '../rules/characters.ts';
+import { CHARACTER_WORDS, STYLE_WORDS } from '../copy/characters-text.ts';
+import type { CharacterId, StyleId } from '../rules/characters.ts';
 import { levelOf } from '../rules/dials.ts';
 import { WATCH_2X, WATCH_LABEL, WATCH_MS } from './autoplay.ts';
 import { HIGHLIGHTS, saveWatchHighlights } from './highlights.ts';
@@ -30,7 +30,7 @@ import { endLine, ManyWorlds, MAX_LANES, worldState, type Lane, type WorldState 
 import { WatchStats } from './watch-stats.ts';
 import { drawMini, MINI_H, MINI_W } from './mini-view.ts';
 import type { App } from './app.ts';
-import { floorLogHTML, gateHTML, questOf, worldLineHTML, worldPartHTML } from './world-view.ts';
+import { floorLogHTML, questOf, worldLineHTML, worldPartHTML } from './world-view.ts';
 import { ALERT_IDS, ALERT_PRESETS, HP_STEPS, type AlertId, type AlertResponse, type Alerts } from './alerts.ts';
 import { openingStep, type SetupMode } from './opening.ts';
 import { unassignHero } from '../engine/roster.ts';
@@ -367,7 +367,7 @@ export class Dashboard {
     return `<div class="modal world-page" role="dialog" aria-label="${esc(w.name)}">
       <header><button class="ghost wp-back" data-cmd="dismiss">‹ Home</button><span class="eyebrow">${esc(statusWords(w, state, lane, depth))}</span><h1>${esc(w.name)}</h1></header>
       <div class="wp-acts">${acts}</div>
-      ${twoPartsHTML(w, p, run?.style, this.app.options.plainLabels)}
+      ${twoPartsHTML(w, p, run?.style, this.app.options.plainLabels, this.app.options.showScales)}
       ${floorLogHTML(lane ? lane.game.world : w, run && !run.over ? depth : undefined)}
     </div>`;
   }
@@ -922,24 +922,23 @@ function ruleStripHTML(w: World, plain: boolean): string {
   return `<ol class="rule-strip" aria-label="Rule levels, 0 to 4">${cells}</ol>`;
 }
 
-/** The hero part: character, fit, style, and STR/AGI/VIT as bars. */
-function heroPartHTML(w: World, p: Player | null, style: StyleId | undefined): string {
+/** The hero part: character, style, level, and STR/AGI/VIT as bars. No fit badge (bet 026: the story hints at fit instead). */
+function heroPartHTML(p: Player | null, style: StyleId | undefined): string {
   if (!p?.character) return `<div class="dl-hero none"><span class="dl-label">Hero</span><span class="muted">No hero yet</span></div>`;
   const ch = p.character as CharacterId;
-  const fit = fitOf(ch, { rules: new Set(w.rules), levels: w.levels, model: w.model });
   const bar = (k: string, v: number) => `<span class="hs-stat"><i>${k}</i><span class="hs-bar"><span style="width:${Math.min(100, (v / STAT_TOP) * 100).toFixed(0)}%"></span></span><b>${v}</b></span>`;
   return `<div class="dl-hero">
       <span class="dl-label">Hero</span>
-      <span class="dl-who"><b>${esc(p.name)}</b> · ${esc(CHARACTER_WORDS[ch].name)} <span class="fit ${fit.verdict}">${esc(FIT_WORDS[fit.verdict])}</span> · ${esc(STYLE_WORDS[style ?? 'balanced'].name)} · level ${p.level}</span>
+      <span class="dl-who"><b>${esc(p.name)}</b> · ${esc(CHARACTER_WORDS[ch].name)} · ${esc(STYLE_WORDS[style ?? 'balanced'].name)} · level ${p.level}</span>
       <span class="hero-stats">${bar('STR', p.str)}${bar('AGI', p.agi)}${bar('VIT', p.vit)}</span>
     </div>`;
 }
 
 /** World details and hero details, side by side (stacked on a phone). */
-function twoPartsHTML(w: World, p: Player | null, style: StyleId | undefined, plain: boolean): string {
+function twoPartsHTML(w: World, p: Player | null, style: StyleId | undefined, plain: boolean, peek = false): string {
   return `<div class="dl-parts">
-      ${w.model ? worldPartHTML(w.model, questOf(w), gateHTML(w)) : `<div class="dl-world"><span class="dl-label">World</span>${ruleStripHTML(w, plain)}</div>`}
-      ${heroPartHTML(w, p, style)}
+      ${w.model ? worldPartHTML(w, peek) : `<div class="dl-world"><span class="dl-label">World</span>${ruleStripHTML(w, plain)}</div>`}
+      ${heroPartHTML(p, style)}
     </div>`;
 }
 

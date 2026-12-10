@@ -479,8 +479,8 @@ export function bannerHTML(id: RuleId, how: 'shrine' | 'mastery' | 'milestone', 
   </div>`;
 }
 
-export function codexHTML(world: World, L: Lexicon, here?: number): string {
-  if (world.model) return aboutWorldHTML(world, here);
+export function codexHTML(world: World, L: Lexicon, here?: number, peek = false): string {
+  if (world.model) return aboutWorldHTML(world, here, peek);
   const active = RULE_ORDER.filter((r) => world.rules.includes(r));
   // Only name rules that have already shown themselves somewhere this world has reached.
   const front = frontier(new Set(world.rules), { depth: Math.max(1, world.deepest), emergence: world.emergence ?? {}, pool: world.genome?.pool });

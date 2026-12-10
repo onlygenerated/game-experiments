@@ -24,6 +24,7 @@ Rules for every line a player reads (from the copy report, 2026-12-09):
 | hero | heir | The one person a world gets. Heirs, graves and Ages are retired |
 | Heroes (roster) | bench, barracks, party | Bet 024: every hero you have, free or in a world. "Your heroes" on the page title |
 | unlock (Unlocks, "Next win opens") | blueprint, reward, achievement | Bet 025: what a world won opens for later worlds. A hero who joins that way is a new hero, not a recruit, on screen |
+| offer (The offer), teller | quest-giver, NPC, briefing, contract | Bet 026: a new world's story. The teller is named with their role ("Maud, the gravedigger"). Hints never show numbers |
 | habits | behaviour, orders, play style | The third setup step; "Orders" stays in code |
 | live / Go live / Pause / Resume | Run, Pin, Stop | A world the AI plays on the home screen. "Let the AI choose" answers a decision; "Carry on" dismisses any other call |
 | normal (50) | usual, the usual game | Scales run 0–100, 50 is normal |

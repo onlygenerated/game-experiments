@@ -11,6 +11,34 @@ import type { World } from '../engine/types.ts';
 import { gateOf, giftOf } from '../engine/gates.ts';
 import { gateLine, giftLine } from '../copy/gate-text.ts';
 import { FLOOR_LOG_WORDS, floorLogLine } from '../copy/floor-log-text.ts';
+import { STORY_WORDS, storyText } from '../copy/story-text.ts';
+import { fill } from '../copy/fill.ts';
+
+/**
+ * Bet 026: the world's story, as its teller tells it: the offer on the World screen, a recap
+ * (`recap`: only the hints, under "What Maud told you") on the world page. Empty for an old-style world.
+ */
+export function storyHTML(w: World, recap = false): string {
+  const m = w.model;
+  if (!m) return '';
+  const t = storyText(m, w.seed, questTarget(w.seed, m.descriptors.goal, m.descriptors.family), w.heart ?? 0);
+  if (recap)
+    return `<section class="wv-story recap" aria-label="${esc(STORY_WORDS.title)}">
+      <p class="wv-teller">${esc(fill(STORY_WORDS.recall, { name: t.name }))}</p>
+      ${t.hints.length ? `<ul>${t.hints.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : `<p>${esc(STORY_WORDS.quiet)}</p>`}
+    </section>`;
+  return `<section class="wv-story" aria-label="${esc(STORY_WORDS.title)}">
+    <h2 class="wv-head">${esc(STORY_WORDS.title)}</h2>
+    <p class="wv-teller">${esc(t.teller)}</p>
+    <blockquote>${t.lines.map((l) => `<p>${esc(l)}</p>`).join('')}</blockquote>
+  </section>`;
+}
+
+/** For testing (Options › Show hidden scales): the real twists, outliers and every scale, closed by default. */
+export function hiddenScalesHTML(m: WorldModel): string {
+  const c = worldCard(m);
+  return `<details class="wv-more wv-peek"><summary>Hidden scales (testing)</summary>${flagsHTML(c)}${outliersHTML(c)}${allScalesHTML(c)}</details>`;
+}
 
 /** Bet 014: a world's quest in words, from the world alone (no game needed). Empty for an old-style world. */
 export function questOf(w: World, short = false): string {
@@ -153,45 +181,40 @@ export function floorMixHTML(c: WorldCard): string {
   return c.floors.length ? mixHTML('Floor mix', 'floors', c.floors) : '';
 }
 
-/** The world part of a row or card: descriptors, outliers, and an arrow to open every scale. */
-export function worldPartHTML(m: WorldModel, quest = '', gate = ''): string {
+/**
+ * The world part of the world page: descriptors, quest, gate, and what the teller said (bet 026:
+ * the scales stay hidden; `peek` shows them for testing).
+ */
+export function worldPartHTML(w: World, peek = false): string {
+  const m = w.model!;
   const c = worldCard(m);
   return `<div class="dl-world wv">
       <span class="dl-label">World</span>
       ${descriptorsHTML(c)}
-      ${questHTML(quest)}
-      ${gate}
-      ${flagsHTML(c)}
-      ${outliersHTML(c)}
-      <details class="wv-more"><summary>All scales</summary>${allScalesHTML(c)}</details>
+      ${questHTML(questOf(w))}
+      ${gateHTML(w)}
+      ${storyHTML(w, true)}
+      ${peek ? hiddenScalesHTML(m) : ''}
     </div>`;
 }
 
 /**
- * Bet 012: a world in one line for the compact home rows: Setting · Ruling family ·
- * its commonest floor type, any flags, and at most the two scales furthest from the usual.
+ * Bet 012: a world in one line for the compact home rows: Setting · Ruling family.
+ * Bet 026: no scale or twist chips; those stay hidden behind the story.
  */
 export function worldLineHTML(m: WorldModel): string {
   const c = worldCard(m);
   const of = (k: string) => c.descriptors.find((d) => d.key === k)?.value;
   // No floor kind here either (Phil 2026-12-10): the Setting says enough.
   const words = [of('setting'), of('family')].filter(Boolean).join(' · ');
-  const odd = c.scales
-    .filter((s) => s.outlier)
-    .sort((a, b) => Math.abs(b.value - 50) - Math.abs(a.value - 50))
-    .slice(0, 2);
-  const chips = [
-    ...c.flags.map((f) => `<li class="wv-chip flag" title="${esc(f.does)}">⚑ ${esc(f.name)}</li>`),
-    ...odd.map((s) => `<li class="wv-chip ${s.outlier}" title="${esc(s.name)} ${s.value} of 100">${s.outlier === 'high' ? '▲' : '▼'} ${esc(s.name)} <b>${s.value}</b></li>`),
-  ].join('');
-  return `<span class="wl-words">${esc(words)}</span>${chips ? `<ul class="wl-chips">${chips}</ul>` : ''}`;
+  return `<span class="wl-words">${esc(words)}</span>`;
 }
 
 /**
  * The in-game World sheet (copy report 2026-12-09): for a world with scales, what
  * used to be the Codex of rules. Goal, descriptors, twists, what's unusual, every scale.
  */
-export function aboutWorldHTML(w: World, here?: number): string {
+export function aboutWorldHTML(w: World, here?: number, peek = false): string {
   const m = w.model!;
   const c = worldCard(m);
   return `<div class="modal codex about-world" role="dialog" aria-label="About this world">
@@ -199,10 +222,9 @@ export function aboutWorldHTML(w: World, here?: number): string {
     ${questHTML(questOf(w))}
     ${gateHTML(w)}
     ${descriptorsHTML(c, true)}
-    ${flagsHTML(c)}
-    ${outliersHTML(c)}
+    ${storyHTML(w, true)}
     ${floorLogHTML(w, here)}
-    ${allScalesHTML(c)}
+    ${peek ? hiddenScalesHTML(m) : ''}
     <footer><button data-cmd="dismiss" class="primary"><kbd>Esc</kbd> Close</button></footer>
   </div>`;
 }

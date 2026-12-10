@@ -28,16 +28,14 @@ and [phil-taste](../../docs/reference/phil-taste.md). Mobile first. Last scored 
 | 023 | [Floor log](bets/023-floor-log.md) | Mechanics, UI, copy | Playable: "Floors seen" on the world page and in About this world, one line per floor reached: its type, then what a hero saw there (shop, special room, boss or boss slain, portal, the relic, hard floor, the bottom). Awaiting Phil's play notes |
 | 024 | [Character roster](bets/024-character-roster.md) | Mechanics, UI, copy | Playable: heroes live in a roster (four starters, one of each character, plus every hero you build); a new world's Hero step offers your free heroes first, or a new one; a Heroes page on home shows where each hero is. A hero sent to a world starts at level 1 for now. Awaiting Phil's play notes |
 | 025 | [World unlocks and hero reuse](bets/025-world-unlocks-and-hero-reuse.md) | Mechanics, UI, copy | Playable: a hero who wins comes home to the roster keeping level and gear (defaults, Phil to confirm); each world won opens the next unlock for new worlds (a new hero, Slimes, Crypt, Hunted, a new hero, Fortress, Locked stairs); the Heroes page lists unlocks and the next one. Awaiting Phil's play notes |
+| 026 | [Story intros](bets/026-story-intros.md) | Mechanics, UI, copy | Playable: a new world arrives as an offer from someone who knows it (two tellers per setting); Setting, Ruling family and Goal are told plainly, the scales and twists only as hints drawn from the real values; no fit badges; the Hero step says what each character thrives and struggles with; home and the world page hide the scales. Awaiting Phil's play notes |
 | 022 | [Synergies](bets/022-synergies.md) | Mechanics, with UI hooks | Playable: eight named pairs (a buff, an enchantment or the character) that each change one number when both are active, e.g. Bloodlust (Might + Vampiric): Vampiric heals 3 HP a hit, not 1; buffs now stack in length up to 2x; the AI drinks and picks gear to line pairs up; gold chips show pairs on, and the pack says "Pairs with Might: Bloodlust". Awaiting Phil's play notes |
 
 ## Next up (ranked; Phil reorders)
 
 Unranked candidates live in [IDEAS.md](IDEAS.md); bugs and minor fixes in [BACKLOG.md](BACKLOG.md).
 
-1. A story intro instead of shown world variables ([I-26, I-27](IDEAS.md)): most scales start
-   unknown; an NPC's story offers the world and drops hints. Setting, Ruling family and Goal stay
-   known; fit badges go.
-2. Later: limited portal uses ([I-24](IDEAS.md)); race and class stats ([I-16](IDEAS.md));
+1. Later: scales that become known as you play ([I-26](IDEAS.md), the half bet 026 left out); limited portal uses ([I-24](IDEAS.md)); race and class stats ([I-16](IDEAS.md));
    skill flags that let only some heroes use some items ([I-31](IDEAS.md)); parties across
    worlds ([I-02](IDEAS.md)); run stories; goals that need portals.
 

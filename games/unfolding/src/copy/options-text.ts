@@ -80,4 +80,9 @@ export const OPTION_TEXT = {
     help: 'Give every world you create from now on these twists, to try them out. Hunted: from floor 2, a hunter (red ring) comes down the stairs after you. Locked stairs: each floor has a key (gold) to find before the stairs (padlocked) open.',
     choices: { none: 'As rolled', hunted: 'Hunted', locked: 'Locked stairs', both: 'Both' },
   },
+  showScales: {
+    label: 'Show hidden scales',
+    help: "A world's scales and twists are hidden; its story only hints at them. This shows the real numbers under the story, to check the hints.",
+    choices: onOff,
+  },
 } as const satisfies Record<string, { label: string; help: string; choices: Record<string, string> }>;
