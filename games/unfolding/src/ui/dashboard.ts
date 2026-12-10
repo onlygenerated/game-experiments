@@ -14,7 +14,8 @@ import { ICON } from './icons.ts';
 import { Game } from '../engine/game.ts';
 import type { Player, RuleId, World } from '../engine/types.ts';
 import { randomSeed, worldOptsFromUrl } from '../engine/world.ts';
-import { buffsHTML, esc } from './hud.ts';
+import { buffsHTML, esc, synergiesHTML } from './hud.ts';
+import { shopNoteNow } from './shop-summary.ts';
 import { RULE_ORDER } from '../rules/rules.ts';
 import { lexiconFor } from '../copy/lexicon.ts';
 import { CHARACTER_WORDS, FIT_WORDS, STYLE_WORDS } from '../copy/characters-text.ts';
@@ -800,7 +801,7 @@ function liveHTML(lane: Lane, highlights = false): string {
   const tone = share >= 0.6 ? 'good' : share >= 0.3 ? 'warn' : 'bad';
   const best = g.world.deepest;
   return `<div class="dc-depth"><b>${g.run.depth}</b><span>depth${best > g.run.depth ? ` · best ${best}` : ''}</span></div>
-    <div class="dc-hp ${tone}" title="Health ${p.hp}/${max}"><i style="width:${(share * 100).toFixed(0)}%"></i><span>♥ ${p.hp}/${max}</span></div>${buffsHTML(p, 'card')}
+    <div class="dc-hp ${tone}" title="Health ${p.hp}/${max}"><i style="width:${(share * 100).toFixed(0)}%"></i><span>♥ ${p.hp}/${max}</span></div>${buffsHTML(p, 'card')}${synergiesHTML(p, 'card')}
     <div class="dc-nums muted small">${p.kills} kills · turn ${g.run.turn}</div>${
       highlights && lane.running && !lane.waiting && !g.run.over
         ? lane.pace.why || lane.pace.hold
@@ -810,8 +811,14 @@ function liveHTML(lane: Lane, highlights = false): string {
     }`;
 }
 
+/** B-12 follow-on: what the AI just did at a shop, until it leaves that floor. */
+function shopLine(lane: Lane): string {
+  const text = shopNoteNow(lane.game, lane);
+  return text ? `<div class="dc-shop small" title="${esc(text)}">${esc(text)}</div>` : '';
+}
+
 function moreHTML(lane: Lane): string {
-  return `<p class="dc-last small">${esc(lane.last)}</p>`;
+  return `${shopLine(lane)}<p class="dc-last small">${esc(lane.last)}</p>`;
 }
 
 function buttonsHTML(lane: Lane, state: string): string {
