@@ -68,6 +68,14 @@ adds small stories to a run.
   bosses and fleeing), tries an untried one in a quiet moment once hurt, and gambles on one
   when low with no known healing. Bot cost: 20 worlds, 3,000 actions each, average depth 9.5
   with every type known against 9.3 unknown, deaths 0 against 1.
+- **Slice 4, Scroll of Identify** (2026-12-10, small item): a sixth scroll, as common as
+  Teleportation (weight 2 of 14). Reading it names every potion and scroll kind in the pack that
+  the world hasn't taught yet (for the whole world, like drinking or reading one) and shows any
+  hidden curse on carried gear. With nothing unknown it crumbles. It is itself unknown until
+  read. The AI reads a known one once two things in its pack are unknown.
+  Prior art: NetHack's scroll of identify (the commonest scroll, names one item or several,
+  https://nethackwiki.com/wiki/Scroll_of_identify); Shattered Pixel Dungeon's Scroll of Identify
+  (names one item fully, including curses); Brogue's scroll of identify (names one item).
 - Bot numbers (6 worlds, 2,500 actions each, about 9 floors): 4 to 9 scrolls found per run,
   3 to 4 read.
 

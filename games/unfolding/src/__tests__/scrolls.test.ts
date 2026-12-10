@@ -131,6 +131,46 @@ describe('scrolls (bet 015)', () => {
     expect(g.run.player.light ?? 0).toBe(0);
   });
 
+  it('Identify: names every unknown potion and scroll in the pack, and shows hidden curses', () => {
+    const g = game();
+    const p = g.run.player;
+    const potion = makeItem('potion', 2, g.genCtx('id-potion'));
+    Object.assign(potion, { key: 'potion:might', potion: 'might' });
+    const sword = makeItem('weapon', 2, g.genCtx('id-sword'));
+    sword.curse = 'clumsy';
+    delete sword.curseKnown;
+    p.inventory.push(potion, sword);
+    const light = scroll(g, 'light');
+    const id = scroll(g, 'identify');
+    expect(g.knows(potion) || g.knows(light)).toBe(false);
+    g.act({ type: 'use', id: id.id });
+    expect(g.knows(potion)).toBe(true);
+    expect(g.knows(light)).toBe(true);
+    expect(g.scrollKnown('identify')).toBe(true);
+    expect(sword.curseKnown).toBe(true);
+    expect(p.inventory.includes(id)).toBe(false);
+    expect(g.run.log.some((l) => l.text.startsWith('You read the Scroll of Identify. It names'))).toBe(true);
+  });
+
+  it('Identify with nothing unknown is wasted', () => {
+    const g = game();
+    g.run.player.inventory = [];
+    const id = scroll(g, 'identify');
+    g.act({ type: 'use', id: id.id });
+    expect(g.run.log.some((l) => l.text === SCROLL_MESSAGES.identifyNone)).toBe(true);
+  });
+
+  it('the AI reads a known Identify once two things in its pack are unknown', () => {
+    const g = game();
+    g.run.player.inventory = [];
+    g.world.scrollsKnown = ['identify'];
+    const id = scroll(g, 'identify');
+    expect(scrollAction(g)).toBeNull();
+    scroll(g, 'light');
+    scroll(g, 'mapping');
+    expect(scrollAction(g)).toEqual({ type: 'use', id: id.id });
+  });
+
   it('every log line retells cleanly about the character when the AI plays', () => {
     for (const line of Object.values(SCROLL_MESSAGES)) {
       const out = thirdPerson(line.replace('{item}', 'dagger'), 'Sable');
