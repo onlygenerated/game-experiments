@@ -28,17 +28,16 @@ and [phil-taste](../../docs/reference/phil-taste.md). Mobile first. Last scored 
 | 019 | [Gated floors (soft gates)](bets/019-gated-floors.md) | Mechanics, with UI hooks | Playable: bosses every 3rd floor; floors 7–9 are the Ruling family's stronghold (mostly that family, foes 6 floors deeper, a boss with HP ×8); a weapon slaying that family helps and is only found in other worlds (one lies beside every portal). Slice 2: live worlds' AI crosses to a world whose portal gift slays its family, picks it up and comes home. Awaiting Phil's play notes |
 | 020 | [Temporary buffs](bets/020-temporary-buffs.md) | Mechanics, UI | Playable: Might (attack 1.5x), Stoneskin (defence +3) and Regeneration (+1 HP every 2 turns) potions, 30 turns each, in every world's potion mix; the AI drinks them for bosses, crowds and bad wounds; running buffs show as chips with turns left (stats panel, top bar). Awaiting Phil's play notes |
 | 021 | [Throwing](bets/021-throwing.md) | Mechanics, with UI hooks | Playable: darts (2, land to pick up), javelins (5, floor 3+) and fire flasks (4 to every monster around where it bursts, used up, floor 2+) in stacks in the pack; Throw from the pack (or t) at a monster you pick, the nearest in reach first; darts on floor 1 of every world; the AI throws flasks at bosses and bunches. Awaiting Phil's play notes |
+| 022 | [Synergies](bets/022-synergies.md) | Mechanics, with UI hooks | Playable: eight named pairs (a buff, an enchantment or the character) that each change one number when both are active, e.g. Bloodlust (Might + Vampiric): Vampiric heals 3 HP a hit, not 1; buffs now stack in length up to 2x; the AI drinks and picks gear to line pairs up. Awaiting Phil's play notes |
 
 ## Next up (ranked; Phil reorders)
 
 Unranked candidates live in [IDEAS.md](IDEAS.md); bugs and minor fixes in [BACKLOG.md](BACKLOG.md).
 
-1. Gated floor follow-ups ([019](bets/019-gated-floors.md)): the AI fetching a slaying weapon is built (slice 2); next, balance from play notes.
-2. World unlocks ([I-20](IDEAS.md)): decide first where unlocks show, since totals across worlds were dropped.
-3. Limited portal uses ([I-24](IDEAS.md)): each hero crosses only a few times, so they choose where their key item or skill goes.
-4. Synergies ([I-17](IDEAS.md)): multipliers and short buffs.
-5. Race and class stats ([I-16](IDEAS.md)).
-6. Later: parties across worlds ([I-02](IDEAS.md)); run stories; goals that need portals.
+1. World unlocks ([I-20](IDEAS.md)): decide first where unlocks show, since totals across worlds were dropped.
+2. Limited portal uses ([I-24](IDEAS.md)): each hero crosses only a few times, so they choose where their key item or skill goes.
+3. Race and class stats ([I-16](IDEAS.md)).
+4. Later: parties across worlds ([I-02](IDEAS.md)); run stories; goals that need portals.
 
 ## Parked
 

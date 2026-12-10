@@ -406,7 +406,7 @@ stat buffs, etc."
   with I-18 and I-19, which would be the sources of most buffs.
 - **Phil (2026-12-09):** temporary buffs are their own feature, found in any world, not only
   through portals. **Status:** buffs promoted to bet [020](bets/020-temporary-buffs.md); synergies
-  stay here.
+  promoted to bet [022](bets/022-synergies.md) (2026-12-10).
 
 ## I-18 More enchantment types
 *Added 2026-12-09.* Phil: "Create a wider variety of enchantment types. Items that can enhance

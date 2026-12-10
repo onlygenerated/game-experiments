@@ -43,6 +43,8 @@ import { floorTypeAt, floorWeights, POTION_IDS, type FlagId, type GoalId, type P
 import { heirName, openRulebook, rollHeart } from './world.ts';
 import { openToVisitors, portalDepth } from './portal.ts';
 import { giveBuff, tickBuffs } from './buffs.ts';
+import { SYNERGY, synergyOn, updateSynergies } from './synergies.ts';
+import { SYNERGY_NOTES, synergyEnds, synergyStarts } from '../copy/synergy-text.ts';
 import { buffEnds } from '../copy/buff-text.ts';
 import { carriesSlayer, GATES, gateOf, giftOf, holdsHelp, needsHelp, onHardStep, type Gate } from './gates.ts';
 import { gateMessage } from '../copy/gate-text.ts';
@@ -2696,6 +2698,11 @@ export class Game implements RuleHost {
       dmg = Math.ceil(dmg * ENCHANTS.slayMult);
       notes.push(ENCHANT_NOTES.slaying);
     }
+    // Bet 022: Shatter, a stunned foe takes more under Might with a Stunning weapon.
+    if (m.stun > 0 && synergyOn(p, 'shatter')) {
+      dmg = Math.ceil(dmg * SYNERGY.shatter);
+      notes.push(SYNERGY_NOTES.shatter);
+    }
     dmg = Math.max(1, dmg - m.def);
     if (!shot && w && this.has('durability') && this.has('arms')) {
       w.dur -= this.wearOf(w);
@@ -2707,7 +2714,8 @@ export class Game implements RuleHost {
     }
     dmg = this.perilBlow(dmg, m.hp === m.maxHp, notes);
     // Bet 016: a Keen weapon now and then lands a critical.
-    if (w?.enchant === 'keen' && this.rng.chance(ENCHANTS.keenChance)) {
+    // Bet 022: Cutthroat, a Rogue's Keen weapon lands them more often.
+    if (w?.enchant === 'keen' && this.rng.chance(ENCHANTS.keenChance * (synergyOn(p, 'cutthroat') ? SYNERGY.cutthroat : 1))) {
       dmg = Math.ceil(dmg * ENCHANTS.keenMult);
       notes.push(ENCHANT_NOTES.keen);
     }
@@ -2718,7 +2726,8 @@ export class Game implements RuleHost {
     this.log(shot ? rangedMessage('hit', { shot: word, foe: name, n: dmg, notes: noteText }) : this.lex.t('attack.hit', { foe: name, n: dmg, notes: noteText }), 'info');
     // Bet 016: a Vampiric weapon gives back HP on every hit.
     if (w?.enchant === 'vampiric' && p.hp < s.maxHp) {
-      const back = Math.min(ENCHANTS.vampiric, s.maxHp - p.hp);
+      // Bet 022: Bloodlust, Might makes a Vampiric weapon drink deeper.
+      const back = Math.min(synergyOn(p, 'bloodlust') ? SYNERGY.bloodlust : ENCHANTS.vampiric, s.maxHp - p.hp);
       p.hp += back;
       this.log(enchantMessage('vampiric', { n: back }), 'good');
     }
@@ -2806,7 +2815,8 @@ export class Game implements RuleHost {
     if (p.hp <= 0) return this.die(this.lex.t('cause.slain', { a: article(name), foe: name, n: this.run.depth }));
     // Bet 016: armour of Thorns hurts a foe that hits you up close.
     if (!ranged && p.armor?.enchant === 'thorns' && this.run.monsters.includes(m)) {
-      const back = Math.min(ENCHANTS.thorns, m.hp);
+      // Bet 022: Spiked Shell, Stoneskin sharpens the Thorns.
+      const back = Math.min(ENCHANTS.thorns * (synergyOn(p, 'spikedShell') ? SYNERGY.spikedShell : 1), m.hp);
       m.hp -= back;
       this.log(enchantMessage('thorns', { foe: name, n: back }), 'good');
       if (m.hp <= 0) this.kill(m);
@@ -2931,6 +2941,14 @@ export class Game implements RuleHost {
     if (p.light && --p.light === 0) this.log(scrollMessage('lightEnds'), 'dim');
     // I-17: buffs count down (Regeneration heals as it goes).
     for (const id of tickBuffs(p, run.turn, this.stats.maxHp)) this.log(buffEnds(id), 'dim');
+    // Bet 022: say when a pair lines up or falls apart, and count the turns each is on.
+    const syn = updateSynergies(p);
+    for (const id of syn.started) {
+      this.log(synergyStarts(id), 'good', true);
+      this.count(`synergy:${id}`);
+    }
+    for (const id of syn.ended) this.log(synergyEnds(id), 'dim');
+    for (const id of p.synergies ?? []) this.count(`synergyTurns:${id}`);
     // Bet 016: armour of Mending knits you back together.
     rechargeStaffs(p, run.turn);
     if (p.armor?.enchant === 'mending' && run.turn % ENCHANTS.mendEvery === 0 && p.hp > 0 && p.hp < this.stats.maxHp) p.hp += 1;

@@ -22,7 +22,7 @@ on level 100, after Sauron on level 99.
 that change the scoring rules.
 **Defining:** Game-breaking synergies from a small rule set; antes as rising quotas; a premium
 hit on mobile.
-**Cited in:** [phil-taste](reference/phil-taste.md), [roguelike-design](reference/roguelike-design.md), U run batches (killed bet 001); I-17 (chips × mult).
+**Cited in:** [phil-taste](reference/phil-taste.md), [roguelike-design](reference/roguelike-design.md), U run batches (killed bet 001); I-17 (chips × mult).; bet [022](../games/unfolding/bets/022-synergies.md) (chips × mult)
 
 ### Brogue
 **Genres:** classic roguelike.
@@ -104,7 +104,7 @@ games differ in what they ask of you.
 **How it works:** Kill monsters across four (later five) acts for randomly rolled gear.
 **Defining:** Item quality tiers (Normal, Superior, Magic, Rare, Unique, Set) shown by the
 name's colour, so a good drop reads at a glance.
-**Cited in:** U bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (rare items); I-18, bet [016](../games/unfolding/bets/016-enchantments.md) (affixes).; bet [020](../games/unfolding/bets/020-temporary-buffs.md) (shrines with timed bonuses); bet [016](../games/unfolding/bets/016-enchantments.md) slice 3 (Magic Find: how often items are magic)
+**Cited in:** U bet [011](../games/unfolding/bets/011-special-rooms-and-rare-items.md) (rare items); I-18, bet [016](../games/unfolding/bets/016-enchantments.md) (affixes).; bet [020](../games/unfolding/bets/020-temporary-buffs.md) (shrines with timed bonuses); bet [016](../games/unfolding/bets/016-enchantments.md) slice 3 (Magic Find: how often items are magic); bet [022](../games/unfolding/bets/022-synergies.md) (set items: pieces worn together add bonuses)
 
 ### Dicey Dungeons
 **Genres:** roguelike deckbuilder, dice.
@@ -112,6 +112,13 @@ name's colour, so a good drop reads at a glance.
 episode bends the dice rules differently.
 **Defining:** Characters as rule changes; episodes that alter rules from the first fight.
 **Cited in:** U bets [003](../games/unfolding/bets/003-full-rulebook-from-the-start.md), [004](../games/unfolding/bets/004-characters-that-fit-worlds.md); [roguelike-design](reference/roguelike-design.md) (mobile).
+
+### Divinity: Original Sin 2
+**Genres:** party RPG, turn-based tactics.
+**How it works:** Turn-based fights where surfaces and statuses combine: water makes a target
+Wet, cold on Wet freezes it, lightning on Wet stuns more easily.
+**Defining:** Elemental surfaces and status combos as the core of tactics; a free-form class system.
+**Cited in:** U bet [022](../games/unfolding/bets/022-synergies.md) (status combinations; Shatter).
 
 ### DoomRL (DRL)
 **Genres:** classic roguelike, shooter.
@@ -196,7 +203,7 @@ follow "gambits".
 **How it works:** Fight out of the underworld in real-time runs; return home between runs where
 the story moves on.
 **Defining:** Story as meta-progression; Heat, a chosen difficulty ladder after the first win.
-**Cited in:** [roguelike-design](reference/roguelike-design.md); I-17 (Duo boons); I-20 (Pact of Punishment).
+**Cited in:** [roguelike-design](reference/roguelike-design.md); I-17 (Duo boons); I-20 (Pact of Punishment).; bet [022](../games/unfolding/bets/022-synergies.md) (Duo Boons: two gods' boons combine)
 
 ### Into the Breach
 **Genres:** turn-based tactics, roguelite.
@@ -295,7 +302,7 @@ genetic traits; gold buys permanent upgrades.
 **How it works:** Climb a branching map, fight with a deck you build one card pick at a time.
 **Defining:** Pick one of three; enemy intent shown in advance; Ascension ladder; Custom and
 Daily modifiers.
-**Cited in:** U bet [003](../games/unfolding/bets/003-full-rulebook-from-the-start.md); [roguelike-design](reference/roguelike-design.md); I-14 (Daily Climb); I-17 (Strength, Vulnerable); I-20 (unlocks, Ascension).; bet [020](../games/unfolding/bets/020-temporary-buffs.md) (temporary Strength)
+**Cited in:** U bet [003](../games/unfolding/bets/003-full-rulebook-from-the-start.md); [roguelike-design](reference/roguelike-design.md); I-14 (Daily Climb); I-17 (Strength, Vulnerable); I-20 (unlocks, Ascension).; bet [020](../games/unfolding/bets/020-temporary-buffs.md) (temporary Strength); bet [022](../games/unfolding/bets/022-synergies.md) (Strength × multi-hit, Vulnerable)
 
 ### Slice & Dice
 **Genres:** roguelike, dice, party.

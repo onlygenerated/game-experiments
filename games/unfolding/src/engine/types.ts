@@ -3,6 +3,7 @@ import type { PremiseId } from '../copy/premise.ts';
 import type { Almanac } from './almanac.ts';
 import type { FloorTypeId, PotionId, WorldModel } from '../rules/world-model.ts';
 import type { BuffId } from './buffs.ts';
+import type { SynergyId } from './synergies.ts';
 import type { ScrollId } from './scrolls.ts';
 import type { CurseId, EnchantId } from './enchantments.ts';
 import type { CharacterId, StyleId } from '../rules/characters.ts';
@@ -254,6 +255,8 @@ export interface Player {
   errand?: { home: string; family: MonsterKind };
   /** Temporary buffs (I-17): turns left on each running buff (engine/buffs.ts). */
   buffs?: Partial<Record<BuffId, number>>;
+  /** Bet 022: the synergies on last turn (engine/synergies.ts), so each is announced once. */
+  synergies?: SynergyId[];
   /** Bet 019 slice 2: worlds this hero has already been to for help (not tried again). */
   helpTried?: string[];
   gold: number;
