@@ -24,7 +24,7 @@ import type { MonsterKind } from '../engine/types.ts';
 // The variables
 // ---------------------------------------------------------------------------
 
-export const SCALE_IDS = ['density', 'toughness', 'ramp', 'aggression', 'abundance', 'weapons', 'armour', 'potions', 'food', 'appetite', 'light', 'growth'] as const;
+export const SCALE_IDS = ['density', 'toughness', 'ramp', 'aggression', 'abundance', 'weapons', 'armour', 'potions', 'food', 'appetite', 'light', 'growth', 'magic'] as const;
 export type ScaleId = (typeof SCALE_IDS)[number];
 
 /** The four monster families the game has; the Ruling family is one of them. */
@@ -157,7 +157,9 @@ export function rollModel(seed: number): WorldModel {
     return Math.round(clamp(centre + dice * SPREAD, 0, 100));
   };
   const m = neutralModel(descriptors);
-  for (const k of SCALE_IDS) m.scales[k] = roll(k);
+  for (const k of SCALE_IDS) if (k !== 'magic') m.scales[k] = roll(k);
+  // Magic (how common enchantments and curses are) came later: its own stream, so older worlds keep every other roll.
+  m.scales.magic = roll('magic', new Rng(hashSeed(seed, 'magic-scale')));
   for (const k of FAMILY_IDS) m.families[k] = roll(`family:${k}`);
   for (const k of POTION_IDS) if (!BUFF_POTIONS.includes(k)) m.potions[k] = roll(`potion:${k}`);
   const buffs = new Rng(hashSeed(seed, 'buff-potions'));
@@ -247,6 +249,8 @@ export const SCALE_EFFECT = {
   light: { sight: [2, 5, 9] },
   /** XP you earn, ×. */
   growth: { xp: [0.6, 1, 1.6] },
+  /** How often found gear is enchanted, and how often plain-looking gear is cursed, × (bet 016). */
+  magic: { enchant: [0, 1, 2.5], curse: [0, 1, 2] },
 } as const satisfies Record<ScaleId, Record<string, readonly [number, number, number]>>;
 
 /** A family's or potion's share: weight × its usual weight (0 is nearly none). */
@@ -276,6 +280,12 @@ export function potionWeights(m: WorldModel): [PotionId, number][] {
 export function effect<S extends ScaleId>(m: WorldModel, s: S, key: keyof (typeof SCALE_EFFECT)[S]): number {
   const [a, b, c] = SCALE_EFFECT[s][key] as readonly [number, number, number];
   return along(m.scales[s], a, b, c);
+}
+
+/** Bet 016: × on the enchant and curse odds in this world (a world rolled before Magic existed reads 50: ×1). */
+export function magicOdds(m: WorldModel | undefined): { enchant: number; curse: number } {
+  const v = m?.scales.magic ?? 50;
+  return { enchant: along(v, ...SCALE_EFFECT.magic.enchant), curse: along(v, ...SCALE_EFFECT.magic.curse) };
 }
 
 /** The item and foe mix this model makes (rule levels still multiply it, as with any almanac). */

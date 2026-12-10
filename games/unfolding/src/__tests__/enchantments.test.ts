@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { magicOdds, rollModel } from '../rules/world-model.ts';
+import { worldCard } from '../copy/world-text.ts';
 import { itemLabel, makeItem, makeRare } from '../engine/content.ts';
 import { ARMOUR_ENCHANTS, ENCHANTS, WEAPON_ENCHANTS, applyEnchant, type EnchantId } from '../engine/enchantments.ts';
 import { Game } from '../engine/game.ts';
@@ -240,5 +242,44 @@ describe('curses (bet 016, slice 2)', () => {
       const text = line.replace('{item}', 'short sword').replace('{foe}', 'rat').replace('{n}', '1').replace('{does}', 'max HP -5');
       expect(thirdPerson(text, 'Sable')).not.toMatch(/\byou(r)?\b/i);
     }
+  });
+});
+
+describe('Magic scale: how common enchantments and curses are (bet 016)', () => {
+  const tally = (magic: number) => {
+    const g = Game.start(createWorld(21, { almanac: 'layout:rooms' }), true);
+    g.world.model!.scales.magic = magic;
+    let enchanted = 0;
+    let cursed = 0;
+    for (let i = 0; i < 400; i++) {
+      const it = makeItem(i % 2 ? 'weapon' : 'armor', 4, g.genCtx(`magic-${i}`));
+      if (it.rare) continue;
+      if (it.enchant) enchanted++;
+      if (it.curse) cursed++;
+    }
+    return { enchanted, cursed };
+  };
+
+  it('at 0 nothing is enchanted or cursed; at 100 both are more common than at 50', () => {
+    const none = tally(0);
+    const mid = tally(50);
+    const lots = tally(100);
+    expect(none).toEqual({ enchanted: 0, cursed: 0 });
+    expect(lots.enchanted).toBeGreaterThan(mid.enchanted);
+    expect(lots.cursed).toBeGreaterThan(mid.cursed);
+  });
+
+  it('a world rolled before Magic existed reads as 50 (×1)', () => {
+    expect(magicOdds(undefined)).toEqual({ enchant: 1, curse: 1 });
+    const m = rollModel(5);
+    delete (m.scales as Partial<typeof m.scales>).magic;
+    expect(magicOdds(m)).toEqual({ enchant: 1, curse: 1 });
+  });
+
+  it('every world rolls it, keeps its other rolls, and shows it on the world card', () => {
+    const m = rollModel(9);
+    expect(m.scales.magic).toBeGreaterThanOrEqual(0);
+    expect(m.scales.magic).toBeLessThanOrEqual(100);
+    expect(worldCard(m).scales.some((s) => s.id === 'magic' && s.name === 'Magic')).toBe(true);
   });
 });

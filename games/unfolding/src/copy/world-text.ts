@@ -84,6 +84,7 @@ export const SCALE_WORDS: Record<ScaleId, ScaleWords> = {
   appetite: { name: 'Appetite', low: 'Slow', high: 'Fast', does: `Hunger ${ends('appetite', 'drain', times)}` },
   light: { name: 'Light', low: 'Dark', high: 'Bright', does: `Sight ${ends('light', 'sight', tiles)} tiles` },
   growth: { name: 'Growth', low: 'Slow', high: 'Fast', does: `XP ${ends('growth', 'xp', times)}` },
+  magic: { name: 'Magic', low: 'Plain', high: 'Enchanted', does: `Enchanted gear ${ends('magic', 'enchant', times)}, cursed gear ${ends('magic', 'curse', times)}` },
 };
 
 const P = BALANCE.potions;
