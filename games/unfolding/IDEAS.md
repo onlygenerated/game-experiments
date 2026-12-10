@@ -690,3 +690,31 @@ heroes in the dungeon to add, or earn them by finishing quests."
   with a hero) and to I-02 parties. A roster also sets where I-20 unlocks (extra characters for
   the bench) go. Tension, as in I-27: DECISIONS "One hero per world" assumes heroes are born
   with a world.
+
+## I-30 Clear hunger status
+*Added 2026-12-10; built (UI) the same day.* Phil: "we need to make hunger status more clear.
+should be some indicator while playing what your satiety is, and need a warning when it gets low
+and then near starving."
+- **Idea:** satiety always on screen as a number, plus a warning when it drops low and again
+  near starving.
+- **Built:** a bowl chip in the top bar with the satiety number and a fill line (phones under
+  400px wide: icon and line while fed, number once hungry). Below 250 (healing stops) the chip
+  turns amber and the log and a toast warn once; below 100 it turns red and pulses, with a
+  stronger warning. The Stats bar shows the number instead of words. `src/ui/hunger.ts`, words
+  in `src/copy/hunger-text.ts`.
+- **Prior art:**
+  - NetHack — the status line shows a word only once you are hungry: Hungry (nutrition below
+    150), Weak (below 50), Fainting (below 0); the number itself is never shown
+    ([wiki](https://nethack.fandom.com/wiki/Nutrition)).
+  - Shattered Pixel Dungeon — a Hungry status icon appears as a warning with no effect, then
+    Starving, which stops regeneration and costs HP over time
+    ([wiki](https://pixeldungeon.fandom.com/wiki/Status_effects)).
+  - Brogue — a nutrition bar in the sidebar, labelled Hungry, then Weak, then Faint as it empties,
+    with a message at each step (from memory, not re-checked).
+  - Dungeon Crawl Stone Soup — removed food and hunger in 0.26 and replaced them with a Zot clock
+    that pushes you on if you linger ([release notes](https://crawl.develz.org/wordpress/0-26-roll-around-the-clock)).
+  - RuggRogue (a tutorial roguelike) — a sidebar label with six hunger states, coloured by
+    urgency, rather than the raw number
+    ([guide](https://tung.github.io/ruggrogue/source-code-guide/hunger-and-regeneration.html)).
+- **Streams:** UI (chip, warnings), Copy (wording). The lines come from the engine: 250 is
+  `BALANCE.hunger.regenAbove`; 100 is a UI line (a fifth of max).

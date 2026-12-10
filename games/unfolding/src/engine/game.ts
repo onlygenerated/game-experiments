@@ -1559,9 +1559,11 @@ export class Game implements RuleHost {
     p.inventory = p.inventory.filter((i) => i !== item);
     if (old) p.inventory.push(old);
     const label = itemLabel(item, this.ctx, this.lex);
-    if (item.kind === 'staff') this.log(magicMessage('equip', { item: label, n: item.maxCharges ?? staffDef(item).charges, turns: staffDef(item).recharge }), 'good');
-    else if (slot === 'bow') this.log(rangedMessage('equip', { item: label }), 'good');
-    else this.log(this.lex.t(slot === 'weapon' ? 'equip.weapon' : 'equip.armor', { item: label }), 'good');
+    // B-13: when the AI does it, flash the line over the map too, so it isn't missed at speed.
+    const show = this.aiPlaying;
+    if (item.kind === 'staff') this.log(magicMessage('equip', { item: label, n: item.maxCharges ?? staffDef(item).charges, turns: staffDef(item).recharge }), 'good', show);
+    else if (slot === 'bow') this.log(rangedMessage('equip', { item: label }), 'good', show);
+    else this.log(this.lex.t(slot === 'weapon' ? 'equip.weapon' : 'equip.armor', { item: label }), 'good', show);
     if (slot !== 'bow' && this.has('weight') && weightOf(item, this.ctx) > p.str) {
       this.log(this.lex.t(slot === 'weapon' ? 'heavy.weapon' : 'heavy.armor', { item: label }), 'bad');
     }
@@ -1933,7 +1935,8 @@ export class Game implements RuleHost {
     p.gold -= price;
     mc.stock = mc.stock.filter((i) => i !== item);
     this.count('goldSpent', price);
-    this.log(this.lex.t('shop.buy', { item: itemLabel(item, this.ctx, this.lex), n: price }), 'good');
+    // B-12: the AI's trades flash over the map (you see the shop when you trade yourself).
+    this.log(this.lex.t('shop.buy', { item: itemLabel(item, this.ctx, this.lex), n: price }), 'good', this.aiPlaying);
     return true;
   }
 
@@ -1946,7 +1949,7 @@ export class Game implements RuleHost {
     p.inventory = p.inventory.filter((i) => i !== item);
     p.gold += price;
     mc.stock.push(item);
-    this.log(this.lex.t('shop.sell', { item: itemLabel(item, this.ctx, this.lex), n: price }), 'info');
+    this.log(this.lex.t('shop.sell', { item: itemLabel(item, this.ctx, this.lex), n: price }), 'info', this.aiPlaying);
     return true;
   }
 

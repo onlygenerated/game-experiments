@@ -10,7 +10,7 @@ import { explorerAction } from '../__tests__/bot.ts';
 import { Rng } from '../engine/rng.ts';
 import { styleOrders, toExplorer, type Orders } from '../sim/batch.ts';
 import type { App } from './app.ts';
-import { newPace, watchSlowFor } from './highlights.ts';
+import { HIGHLIGHTS, lingers, newPace, watchSlowFor } from './highlights.ts';
 
 /** Watch mode: how long between the hero's moves at each speed. */
 /** Phil (2026-12-09): 2×, 4×, 8×, 16×, each twice the last (1× would be 450 ms). */
@@ -35,7 +35,7 @@ export function startWatch(app: App) {
   if (!game || game.run.over) return;
   stopTravel(app, null);
   app.look = null;
-  app.watch = { timer: 0, rng: new Rng((Date.now() ^ game.run.turn) >>> 0), waiting: false, pace: newPace(game), slow: null };
+  app.watch = { timer: 0, rng: new Rng((Date.now() ^ game.run.turn) >>> 0), waiting: false, pace: newPace(game), slow: null, linger: false };
   app.toast('The hero plays on under your Orders.', 'info');
   app.refresh();
   watchTick(app);
@@ -89,11 +89,15 @@ export function watchTick(app: App) {
   }
   w.waiting = false;
   app.act(explorerAction(game, w.rng, toExplorer(orders(app))), 'watch');
-  // Bet 013: Highlights at 4× and faster drops to 2× for the moments worth watching.
+  // Bet 013: Highlights at 4× and faster drops to 2× for the moments worth watching;
+  // B-12, B-13: at any speed, a trade or new gear lingers so you can see it.
   const was = w.slow;
-  w.slow = app.watchHighlights && app.watchSpeed > WATCH_2X ? watchSlowFor(game, w.pace) : null;
+  const why = app.watchHighlights ? watchSlowFor(game, w.pace) : null;
+  const linger = !!why && lingers(w.pace);
+  w.slow = why && (linger || app.watchSpeed > WATCH_2X) ? why : null;
+  w.linger = linger;
   if (w.slow !== was) app.refresh();
-  later(w.slow ? WATCH_MS[WATCH_2X] : WATCH_MS[app.watchSpeed]);
+  later(linger ? HIGHLIGHTS.lingerMs : w.slow ? WATCH_MS[WATCH_2X] : WATCH_MS[app.watchSpeed]);
 }
 
 /**
