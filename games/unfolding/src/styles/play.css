@@ -265,6 +265,15 @@ p.gloss {
 .bar.food.low .bar-label {
   color: var(--warn);
 }
+.bar.food.near .bar-label,
+.bar.food.starving .bar-label {
+  color: var(--bad);
+  font-weight: 700;
+}
+.bar.food.near .bar-fill,
+.bar.food.starving .bar-fill {
+  background: var(--bad);
+}
 .bar.xp .bar-fill {
   background: var(--xp);
 }
@@ -548,3 +557,21 @@ p.gloss {
 @media (prefers-reduced-motion: reduce) { .buff.low { animation: none; opacity: 0.7; } }
 .topbar .tb-buffs { display: inline-flex; gap: 4px; cursor: pointer; }
 .topbar .tb-buffs .buff { padding: 1px 6px 1px 4px; font-size: 12px; }
+
+/* Hunger (Phil 2026-12-10): the top bar's satiety chip. Colour says how close to starving;
+   a thin line under it is how full you are. Tap opens Stats on phones. */
+.topbar .tb-food {
+  position: relative; display: inline-flex; align-items: center; gap: 3px;
+  padding: 1px 6px 3px 4px; border-radius: 6px; cursor: pointer;
+  font-family: var(--mono); font-size: 13px; color: var(--food, #d9b77a);
+}
+.topbar .tb-food .ico { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.topbar .tb-food::after {
+  content: ''; position: absolute; left: 4px; right: 4px; bottom: 0; height: 2px; border-radius: 1px;
+  background: linear-gradient(to right, currentColor var(--fill), color-mix(in srgb, currentColor 20%, transparent) var(--fill));
+}
+.topbar .tb-food.low { color: var(--warn); }
+.topbar .tb-food.near, .topbar .tb-food.starving { color: #fff; background: #8a2a26; }
+.topbar .tb-food.near { animation: food-near 1.2s ease-in-out infinite alternate; }
+@keyframes food-near { to { background: #5c1d1a; } }
+@media (prefers-reduced-motion: reduce) { .topbar .tb-food.near { animation: none; } }

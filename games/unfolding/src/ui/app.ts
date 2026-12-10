@@ -38,6 +38,7 @@ import {
 import { loadOptions, PHONE_BOARD_PX, PHONE_TILES_ACROSS, parseOption, saveOptions, TILE_PX, type Options } from './options.ts';
 import { COLORS, Renderer } from './render.ts';
 import { Fx, type MissileKind } from './fx.ts';
+import { warnHunger } from './hunger.ts';
 import { ICON } from './icons.ts';
 import { Rng } from '../engine/rng.ts';
 import { Expedition } from './expedition.ts';
@@ -894,6 +895,7 @@ export class App {
     const gearBefore = [p.weapon, p.armor, p.bow];
     const goldBefore = p.gold;
     const shopping = game.run.pending?.kind === 'shop';
+    const satietyBefore = p.satiety;
     const foesBefore = new Map(game.run.monsters.map((m) => [m.id, { hp: m.hp, x: m.x, y: m.y }]));
     const target = a.type === 'move' ? game.monsterAt(p.x + a.dx, p.y + a.dy) : undefined;
     // Acting snaps the camera back to the player after a look around, and ends Look mode.
@@ -908,6 +910,7 @@ export class App {
     const lastLine = game.run.log[game.run.log.length - 1];
     const used = a.type === 'use' && !fromTravel ? p.inventory.find((i) => i.id === a.id) : undefined;
     game.act(a);
+    warnHunger(game, satietyBefore);
     this.packNote = used && !p.inventory.includes(used) ? this.noteFor(game, used, lastLine) : null;
     if (target && this.renderer) {
       this.renderer.flash(target.x, target.y, COLORS.player);
