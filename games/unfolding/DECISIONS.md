@@ -8,6 +8,23 @@ entry names the principle.
 
 ---
 
+**2026-12-10 — Bets 016, 019 and 020 kept.** Enchantments and curses, gated floors (soft gates)
+and buff potions stay in the game as built. *Why:* Phil: "keep 16, 19, 20."
+
+**2026-12-10 — Next up reordered: floor log, character roster, story intro, world unlocks.**
+(1) Floor log (I-25). (2) A roster of characters: you assign a character to a world instead of
+building one with the world (I-27, I-29). (3) Most world variables start unknown; an NPC's story
+intro offers the world and gives hints. Setting, Ruling family and Goal stay known; fit badges
+go (I-26, I-27). (4) World unlocks and hero reuse (I-20). Limited portal uses (I-24) and race and
+class stats (I-16) move to Later. *Why:* Phil's order. *Overrides:* the 2026-12-10 order (world
+unlocks, limited portal uses, race and class stats); showing every scale on a new world's card;
+fit badges (bet 004).
+
+**2026-12-10 — Heroes return to the roster.** A hero who finishes a world goes back to the
+roster and can be sent to a later world. Still one hero per world at a time. *Why:* Phil:
+"world unlocks and hero reuse (return to roster)"; it lets one hero grow across worlds.
+*Overrides:* a hero born with, and belonging to, one world (bet 006's Create flow).
+
 **2026-12-10 — Synergies are named pairs; buffs stack in length (bet 022).** A synergy is two
 parts the hero already has (a running buff, a held or worn enchantment, the character) that,
 when both are active, change one plain number. Drinking a buff you already have adds its turns,

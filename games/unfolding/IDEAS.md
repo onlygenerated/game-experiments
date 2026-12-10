@@ -575,6 +575,8 @@ the discovered features of that world. For example: 1: cavern. store / 2: cavern
   seen, not what exists: a boss you never saw doesn't show.
 
 ## I-26 World variables start unknown
+*Next up 3 (2026-12-10): unknown world variables, with an NPC story intro that gives hints in
+place of the shown scales (see I-27).*
 *Added 2026-12-10.* Phil: "Most of the world variables should be unknown but as the user or AI
 explores the dungeon, the variables become closer to known. Maybe certain character types can
 identify world variables immediately or more quickly, or it is earned as an ability."
@@ -588,10 +590,11 @@ identify world variables immediately or more quickly, or it is earned as an abil
   Bet 008 showed every scale "for this first test. Hiding and discovering them comes later."
 - **What's on the cards today:** About this world and the world page show descriptors, outlier
   scales (including Magic, for enchantments and curses), the quest line and gate lines ("Floors
-  7–9: much harder. A ... weapon helps (not found here)"). Questions to settle: whether the quest
-  and gate lines stay known from the start (a player would want them to choose a hero), and
-  whether Magic is one of the hidden scales. Fit badges need care: today they read scales, so a
-  hidden scale would make a badge leak it, unless the badge uses only what the hero senses.
+  7–9: much harder. A ... weapon helps (not found here)"). 
+- **Phil's answers (2026-12-10):** "Setting, family and goal can stay as known." Fit badges go:
+  "we would remove fit badges, although the starting story may make it obvious that one
+  character type is a better fit than others" (see I-27). Still open: Layout, gate lines and
+  whether Magic is hidden.
 - **Prior art:**
   - Path of Exile — unidentified maps hide their modifiers until identified (or the player runs
     them blind for a bonus) ([wiki](https://www.poewiki.net/wiki/Map)).
@@ -604,6 +607,91 @@ identify world variables immediately or more quickly, or it is earned as an abil
   known values), UI (?, ranges and reveals on cards and pages).
 - **Fits:** extends identification (I-09, built for potions and scrolls) from items to the world.
   Feeds I-25. Interacts with race and class (I-16) and world unlocks (I-20) as sources of "senses".
+
+## I-27 Quest-givers and a roster of heroes
+*Added 2026-12-10.* Phil: "Maybe the setup is that the player is being offered quests by NPCs,
+who share that basic info and maybe some hints about what will be found, through a story. The
+player has a roster of heroes they can choose to play that world. We would remove fit badges,
+although the starting story may make it obvious that one character type is a better fit than
+others."
+- **Idea:** a new world arrives as an offer: someone tells you, in a short story, where it is
+  (Setting), who rules it (Ruling family), what they want (Goal), and a hint or two of what's down
+  there. You pick which hero from your roster to send. The story replaces fit badges: you read the
+  hints and judge the fit yourself.
+- **Prior art:**
+  - Battle Brothers — towns offer contracts; the employer's text gives the job, the pay and hints
+    of what you'll face, and you choose which mercenaries from your company go
+    ([dev blog](https://battlebrothersgame.com/?p=7430)).
+  - Darkest Dungeon — a roster of heroes in town; each expedition shows its region, goal and
+    length, and you pick four heroes to send.
+  - Shattered Pixel Dungeon — quest-givers on the way (already cited in I-10).
+  - Wildermyth — each chapter opens with a written scene that sets up the threat.
+- **Tensions to settle:**
+  - DECISIONS 2026-12-08 "One hero per world; home is your worlds": a world gets one hero, and
+    that stays true, but heroes would no longer be born with a world. A roster means heroes exist
+    before and outside worlds, which the decision doesn't cover. Does a hero who finishes a world
+    return to the roster for the next one (that's close to I-20 unlocks and bets 005/I-24 portals)?
+  - Bets 004 and 006 / DECISIONS "Approve a hero first": today Create builds a new hero for each
+    world (character, then style) and you approve it. A roster turns that into choosing an existing
+    hero, with building a new one as one option.
+  - Fit badges (bet 004) are removed; the story carries the hint instead. Characters' likes and
+    dislikes still work in play.
+  - Words: the offer and its hints are player-facing text, so they sit in the Copy stream
+    (`src/copy/`) unless a Story stream is set up for them.
+- **Streams:** Copy (offers and hints), mechanics (roster, hints drawn from the world's scales),
+  UI (an offer screen in place of the World reveal; a roster picker in place of Hero).
+- **Fits:** goes with I-26 (hidden variables: the story is what you know at the start), the home
+  screen's Create flow (bet 012), and I-10 / bet 014 quests.
+
+## I-28 World difficulty tiers and a steeper XP curve
+*Added 2026-12-10.* Phil: "We could have a variety of world difficulties, so a hero starts on an
+easy world, and looks for a harder world next. Leveling up would require a steeper curve of XP so
+they would need to challenge harder monsters to improve."
+- **Idea:** every world has a difficulty tier (say Easy, Normal, Hard, Brutal). A new hero is sent
+  to an easy world. Levels cost more XP the higher you are, so staying in an easy world stops
+  paying off, and a hero must move to a harder world, where foes give more XP, to keep growing.
+- **What exists today:** the `Toughness` and `Ramp` scales already set how strong foes are and how
+  fast they scale by depth; `Growth` sets how fast XP comes. `xpNeeded(level)` is a power curve
+  (`BALANCE.growth.xpBase × level^xpExp`). A tier would be a label that nudges those scales, not a
+  new system, and a steeper `xpExp` is a number change.
+- **Prior art:**
+  - Diablo II — Normal, Nightmare and Hell replay the same game with stronger monsters and
+    better drops; you move up when the last one gets easy
+    ([difficulty guide](https://classic.battle.net/diablo2exp/basics/difficulty.shtml)).
+  - Hades — the Pact of Punishment: optional "Heat" raises foe strength and rewards, so you ramp
+    difficulty yourself after the first escape
+    ([wiki](https://hades.fandom.com/wiki/Heat)).
+  - Darkest Dungeon — each expedition has a difficulty level, and heroes below a level can't take
+    on the harder dungeons ([wiki](https://darkestdungeon.wiki.gg/wiki/Expedition)).
+  - Slay the Spire — Ascension levels (cited in I-20) stack one extra challenge at a time.
+  - Pokémon Mystery Dungeon — later dungeons are for higher-level teams (already in the library).
+- **Streams:** mechanics (a tier, how it nudges scales and XP, the level curve), UI (tier on the
+  card and the offer), copy (names).
+- **Fits:** gives portals (005) and I-24 a reason: you cross to a harder world to keep levelling.
+  Pairs with I-27 offers ("an easy world needs a hero") and I-20 unlocks (harder tiers unlock as
+  you finish worlds). Open question: is the tier rolled with the world, or chosen by the player?
+  And does XP need to be per-world (a hero's level resets on crossing) or carried? Today a hero
+  carries all gear into the next world (bet 005).
+
+## I-29 Ways to get roster heroes
+*Added 2026-12-10.* Phil: "The player might build some of their roster, or they could find other
+heroes in the dungeon to add, or earn them by finishing quests."
+- **Idea:** the roster (I-27) fills three ways: build a hero yourself (today's Create), rescue one
+  you meet in a dungeon (a prisoner, a lost adventurer who joins), or earn one as a quest reward.
+- **Prior art:**
+  - Darkest Dungeon — new recruits arrive on the stagecoach and you hire them for gold
+    ([wiki](https://darkestdungeon.wiki.gg/wiki/Expedition)).
+  - Pokémon Mystery Dungeon — Pokémon you meet in dungeons can be recruited onto your team
+    (already in the library).
+  - Wildermyth — heroes join the party through story events in a chapter.
+  - Battle Brothers — you hire mercenaries at towns to fill your company (see I-27).
+  - Shattered Pixel Dungeon — quest-givers' rewards (already in I-10 and I-27).
+- **Streams:** mechanics (a hero as a reward or a dungeon encounter, the roster's size limit),
+  UI (a roster page, "a hero joins" moment), copy (rescue text).
+- **Fits:** needs I-27 (the roster). Dungeon heroes link to bet 014's quests (a quest can pay
+  with a hero) and to I-02 parties. A roster also sets where I-20 unlocks (extra characters for
+  the bench) go. Tension, as in I-27: DECISIONS "One hero per world" assumes heroes are born
+  with a world.
 
 ## I-30 Clear hunger status
 *Added 2026-12-10; built (UI) the same day.* Phil: "we need to make hunger status more clear.
@@ -632,3 +720,53 @@ and then near starving."
     ([guide](https://tung.github.io/ruggrogue/source-code-guide/hunger-and-regeneration.html)).
 - **Streams:** UI (chip, warnings), Copy (wording). The lines come from the engine: 250 is
   `BALANCE.hunger.regenAbove`; 100 is a UI line (a fifth of max).
+
+## I-31 Gear only some heroes can use (skill flags)
+*Added 2026-12-10.* Phil: "some items can only be used by certain character types. or maybe each
+character has one or more special skill flags that allow them to equip certain items. the idea
+being you can develop one very powerful character but to get past a particular boss you might need
+that special skill from another hero, who then needs to be leveled up to help on the higher
+difficulty world."
+- **Idea:** some items need a skill flag to equip or use (say a holy blade, a lockpick set, a
+  rune staff). Each character type, or each hero, has one or more flags. One strong hero can't
+  carry everything: a particular boss may need a flag only another hero has, and that hero must
+  first be levelled up enough to survive the harder world.
+- **Prior art:**
+  - Darkest Dungeon — some trinkets are class trinkets that only one hero class can equip, next
+    to many any class can wear; you pick the party with the region's threats in mind
+    ([wiki](https://darkestdungeon.wiki.gg/wiki/Trinkets_(Darkest_Dungeon))).
+  - Diablo II — class-specific items (Amazon spears and bows, Sorceress orbs, Paladin shields,
+    and so on) only that class can use; other gear is open to all.
+  - Wizardry — each class can equip only some weapons and armour; the elite classes (Samurai,
+    Lord, Ninja) open up special gear such as the Muramasa blade
+    ([wiki](https://wizardry.wiki.gg/wiki/Class)).
+  - Pokémon (main series) — HM field moves (Cut, Surf, Strength) clear obstacles on the map, and
+    only some species can learn each one, so the team must include one that can; later games
+    dropped this because it tied up team slots ([Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/HM)).
+  - The Lost Vikings — three heroes, each with one ability (run and jump, sword and arrows,
+    shield); every level needs all three to get through ([Wikipedia](https://en.wikipedia.org/wiki/The_Lost_Vikings)).
+  - Dungeon Crawl Stone Soup — some species can't wear some gear (no body armour for some, no
+    helmets or boots for others), so a find may be useless to this hero (from memory, not
+    re-checked).
+- **How they handle the trouble spots:** Diablo II and Darkest Dungeon keep most gear open to
+  all and restrict only a small share, so a drop is rarely wasted. Pokémon's HM gate was widely
+  felt as a chore (a slot spent on a "HM slave") and was replaced by ride Pokémon that don't take
+  a team slot. The Lost Vikings works because you control all three at once, so swapping in the
+  right hero is instant.
+- **Streams:** mechanics (flags on characters, a flag on some items, bosses or gates that want
+  one, AI), UI (why an item can't be equipped, what a boss needs), Copy (flag names, hints).
+- **Fits:** gives the character roster (I-27, I-29) and hero reuse (I-20) a reason to raise
+  more than one hero, and a new kind of soft gate next to bet 019's slaying weapon. Close to race
+  and class stats (I-16), where a flag could come from class. Limited portal uses (I-24) would
+  make sending the flagged hero a choice.
+- **Open questions:**
+  - Hard lock or soft gate? Bet 019 chose soft gates (harder, never locked); a boss that can't be
+    beaten without a flag would break that.
+  - Where flags come from: fixed by character type, or earned and levelled per hero (an ability
+    unlocked by finishing a world)?
+  - How the player learns a boss needs a flag before sending a hero: the story intro's hints
+    (I-27), the floor log (I-25), or meeting the boss once.
+  - One hero per world (DECISIONS 2026-12-08): the second hero gets there through a portal, or
+    by being sent to that world after the first returns to the roster?
+  - How many flags and how many flagged items, so a find for the wrong hero isn't a common let-down.
+  - The AI: carry flagged items for another hero, or leave them?

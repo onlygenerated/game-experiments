@@ -1,5 +1,5 @@
 # 016 Enchantments on weapons and armour
-Status: Open · Stream: mechanics (one UI line in the pack) · Opened 2026-12-09
+Status: Keep · Stream: mechanics (one UI line in the pack) · Opened 2026-12-09
 Draws on: roguelike-design, "Items that change how you play, not just bigger numbers".
 Grows from [I-18](../IDEAS.md#i-18-more-enchantment-types); sits on top of Masterwork gear
 (bet [011](011-special-rooms-and-rare-items.md)) and next to the Enchant scrolls (bet
@@ -88,6 +88,10 @@ AI's pick tells a small story about the character.
    lifting one with an Enchant scroll feel like a rescue rather than a chore?
 
 ## Results
+**Phil, 2026-12-10:** "keep 16, 19, 20."
+
+## Verdict
+**Keep** (Phil, 2026-12-10).
 
 ## Next (if Keep)
 - Some enchantments that appear only in certain worlds (I-21). (The world scale is built: slice 3.)
