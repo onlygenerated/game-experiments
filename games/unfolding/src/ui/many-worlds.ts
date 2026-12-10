@@ -8,6 +8,7 @@
 import { Game } from '../engine/game.ts';
 import { Rng } from '../engine/rng.ts';
 import { createWorld, randomSeed, type KV, type Store, type WorldOpts } from '../engine/world.ts';
+import { Roster, type HeroWhere, type RosterHero } from '../engine/roster.ts';
 import { holdsHelp, needsHelp } from '../engine/gates.ts';
 import { openToVisitors } from '../engine/portal.ts';
 import { travelStep } from '../engine/travel.ts';
@@ -140,6 +141,8 @@ export class ManyWorlds {
   /** The master switch for alerts ("Wait for my calls"); each world's own alerts say what calls you. */
   alerting = true;
   book: AlertBook;
+  /** Bet 024: the heroes you have, assigned to worlds one at a time. */
+  roster: Roster;
   private loaded = false;
   private clock: () => number;
 
@@ -151,6 +154,7 @@ export class ManyWorlds {
   ) {
     this.clock = clock ?? (() => Date.now());
     this.book = new AlertBook(kv);
+    this.roster = new Roster(kv);
     this.alerting = this.kv.getItem(ALERTING_KEY) !== '0';
   }
 
@@ -202,6 +206,7 @@ export class ManyWorlds {
   load() {
     if (this.loaded) return;
     this.loaded = true;
+    this.loadRoster();
     this.lanes = [];
     let ids: string[] = [];
     try {
@@ -219,6 +224,35 @@ export class ManyWorlds {
 
   get full(): boolean {
     return this.lanes.length >= MAX_LANES;
+  }
+
+  /** Bet 024: heroes built before the roster join it; a first visit gets the four starters. */
+  loadRoster() {
+    const approved = approvedSet(this.kv);
+    this.roster.adopt(this.store, (id) => approved.has(id));
+    this.roster.seedStarters(randomSeed());
+    this.roster.sync(this.store);
+  }
+
+  /** Every roster hero and where they are (a world holds a hero only once approved). */
+  heroes(): { hero: RosterHero; where: HeroWhere }[] {
+    this.roster.sync(this.store);
+    const approved = approvedSet(this.kv);
+    return this.roster.list(this.store, (id) => approved.has(id));
+  }
+
+  /** Heroes free to send to `worldId` (and the one already picked there). */
+  freeHeroes(worldId: string): RosterHero[] {
+    return this.heroes()
+      .filter(({ where }) => where.state === 'free' || (where.state === 'waiting' && where.worldId === worldId))
+      .map(({ hero }) => hero);
+  }
+
+  /** A hero built on the Hero step (not from the roster) joins the roster as you approve them. */
+  enlist(game: Game) {
+    const p = game.run.player;
+    if (!p.character || p.heroId) return;
+    p.heroId = this.roster.add(p.name, p.character, game.world.seed).id;
   }
 
   /** You approved this world's hero: it can now be played or pinned. */
@@ -536,6 +570,7 @@ export class ManyWorlds {
     game.chooseCharacter(bestFit(game));
     game.chooseStyle('balanced');
     game.run.orders = { ...styleOrders('balanced') };
+    this.enlist(game);
     this.store.saveWorld(world);
     this.store.saveRun(game.snapshot());
     this.approve(worldId);

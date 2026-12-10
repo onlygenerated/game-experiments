@@ -13,7 +13,7 @@ import { PIN_WORDS } from '../copy/home-text.ts';
 import { ICON } from './icons.ts';
 import { Game } from '../engine/game.ts';
 import type { Player, RuleId, World } from '../engine/types.ts';
-import { randomSeed, worldOptsFromUrl } from '../engine/world.ts';
+import { heirName, randomSeed, worldOptsFromUrl } from '../engine/world.ts';
 import { buffsHTML, esc } from './hud.ts';
 import { RULE_ORDER } from '../rules/rules.ts';
 import { lexiconFor } from '../copy/lexicon.ts';
@@ -32,6 +32,8 @@ import type { App } from './app.ts';
 import { floorLogHTML, gateHTML, questOf, worldLineHTML, worldPartHTML } from './world-view.ts';
 import { ALERT_IDS, ALERT_PRESETS, HP_STEPS, type AlertId, type AlertResponse, type Alerts } from './alerts.ts';
 import { openingStep, type SetupMode } from './opening.ts';
+import { unassignHero } from '../engine/roster.ts';
+import { ROSTER_WORDS, whereLine } from '../copy/roster-text.ts';
 
 /** Cards redraw at most this often, however fast the worlds play. */
 const PAINT_MS = 150;
@@ -100,6 +102,7 @@ export class Dashboard {
       <header class="dash-head">
         <h1 class="logo">Unfolding</h1>
         <button class="primary" data-cmd="dash-new">Create a new world</button>
+        <button class="ghost" data-cmd="dash-heroes">${esc(ROSTER_WORDS.button)}</button>
         <button class="ghost" data-cmd="options">Options</button>
       </header>
       ${this.app.store.worlds().length ? '' : `<p class="muted dash-lede">Make a world, build its hero, then play it yourself or let the AI play it.</p>`}
@@ -143,6 +146,12 @@ export class Dashboard {
     const run = this.app.store.run(worldId);
     // A hero left half-built keeps their name and picks; otherwise the world's one hero is born now.
     const game = run && !run.over && run.turn === 0 ? new Game(world, run, this.app.options.plainLabels) : Game.start(world, this.app.options.plainLabels, this.app.options.testing);
+    // Bet 024: a roster hero picked here earlier who has since gone to another world isn't this world's.
+    const held = game.run.player.heroId;
+    if (held && !this.many.freeHeroes(worldId).some((h) => h.id === held)) {
+      unassignHero(game);
+      game.run.player.name = heirName(world, game.run.gen);
+    }
     if (!world.rulebook) {
       // The old bare start (?rulebook=0, a test and tuning tool) has no hero screens: straight in.
       this.many.approve(worldId);
@@ -243,6 +252,7 @@ export class Dashboard {
     if (!id || !game || !game.run.player.character) return;
     game.run.style ??= 'balanced';
     this.revealing = null;
+    this.many.enlist(game);
     this.many.approve(id);
     this.app.save();
     this.show();
@@ -356,6 +366,26 @@ export class Dashboard {
     </div>`;
   }
 
+  /** Bet 024: the roster page: every hero, their character and where they are now. */
+  heroesHTML(): string {
+    const W = ROSTER_WORDS;
+    const rows = this.many
+      .heroes()
+      .map(({ hero, where }) => {
+        const link = where.state === 'waiting' || where.state === 'out' ? ` data-cmd="dash-world" data-world="${where.worldId}"` : '';
+        const tag = link ? 'button' : 'div';
+        return `<li class="roster-row ${where.state}"><${tag} class="roster-hero"${link}>
+          <b>${esc(hero.name)}</b><span class="muted">${esc(CHARACTER_WORDS[hero.character].name)}</span>
+          <span class="roster-where">${esc(whereLine(where))}</span></${tag}></li>`;
+      })
+      .join('');
+    return `<div class="modal world-page roster-page" role="dialog" aria-label="${esc(W.title)}">
+      <header><button class="ghost wp-back" data-cmd="dismiss">‹ Home</button><h1>${esc(W.title)}</h1></header>
+      <p class="muted small">${esc(W.note)}</p>
+      ${rows ? `<ul class="roster-list">${rows}</ul>` : `<p class="muted">${esc(W.empty)}</p>`}
+    </div>`;
+  }
+
   /** Bet 012: Needs you, at the top of home: one slim row per live world waiting on your call. */
   private paintNeeds() {
     const sec = this.app.root.querySelector<HTMLElement>('.dash-needs');
@@ -444,7 +474,11 @@ export class Dashboard {
     if (['dash-look', 'dash-build', 'dash-play', 'dash-setup', 'dash-golive', 'dash-new'].includes(cmd)) this.closePage();
     switch (cmd) {
       case 'dash-world':
+        // From the Heroes page, a hero's world opens in its place.
+        if (this.app.overlays[0]?.kind === 'heroes') this.app.overlays.shift();
         return this.app.openOverlay({ kind: 'world', worldId: id });
+      case 'dash-heroes':
+        return this.app.openOverlay({ kind: 'heroes' });
       case 'dash-look':
         return this.lookIn(id);
       case 'dash-home':

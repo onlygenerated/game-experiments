@@ -18,6 +18,9 @@ import { allScalesHTML, descriptorsHTML, flagsHTML, gateHTML, outliersHTML, ques
 import { worldCard } from '../copy/world-text.ts';
 import { ALERT_IDS, ALERT_WORDS, type AlertId, type AlertResponse, type Alerts } from './alerts.ts';
 import type { App } from './app.ts';
+import { assignHero, unassignHero, type RosterHero } from '../engine/roster.ts';
+import { heirName } from '../engine/world.ts';
+import { ROSTER_WORDS } from '../copy/roster-text.ts';
 import '../styles/opening.css';
 
 /** A notched slider, 0 (absent) to 4, the knob on this world's level and a tick at the usual one. */
@@ -173,24 +176,49 @@ function worldHTML(game: Game, lines: string[], reveal = false): string {
     </div>`;
 }
 
-/** Who descends: four characters, each with a fit badge against this world's rules; the picked one says why. */
-function heroHTML(game: Game): string {
+/**
+ * Who goes: free heroes from your roster (bet 024), or a new hero built from one of the four
+ * characters. Each chip wears a fit badge against this world; the picked one says why.
+ * `free` is null outside building a world's hero (no roster to pick from).
+ */
+function heroHTML(game: Game, free: RosterHero[] | null): string {
   const p = game.run.player;
+  const W = ROSTER_WORDS;
   const ruleName = (id: RuleId) => game.lex.rule(id).name;
-  const chips = CHARACTER_IDS.map((id) => {
+  const badge = (id: CharacterId) => {
     const fit = fitOf(id, game.ctx);
-    const on = p.character === id;
-    return `<button class="hero-chip ${fit.verdict}${on ? ' on' : ''}" data-cmd="pick-char" data-char="${id}" aria-pressed="${on}">
-      <b>${esc(CHARACTER_WORDS[id].name)}</b><span class="fit">${esc(FIT_WORDS[fit.verdict])}</span></button>`;
+    return { cls: fit.verdict, text: FIT_WORDS[fit.verdict] };
+  };
+  const roster = free
+    ? `<h3 class="hero-sub">${esc(W.fromRoster)}</h3>${
+        free.length
+          ? `<div class="hero-chips roster">${free
+              .map((h) => {
+                const on = p.heroId === h.id;
+                const b = badge(h.character);
+                return `<button class="hero-chip ${b.cls}${on ? ' on' : ''}" data-cmd="pick-hero" data-hero="${esc(h.id)}" aria-pressed="${on}">
+      <b>${esc(h.name)}</b><span class="who">${esc(CHARACTER_WORDS[h.character].name)}</span><span class="fit">${esc(b.text)}</span></button>`;
+              })
+              .join('')}</div>`
+          : `<p class="muted small">${esc(W.noneFree)}</p>`
+      }
+      <h3 class="hero-sub">${esc(W.newHero)}</h3>`
+    : '';
+  const chips = CHARACTER_IDS.map((id) => {
+    const b = badge(id);
+    const on = !p.heroId && p.character === id;
+    return `<button class="hero-chip ${b.cls}${on ? ' on' : ''}" data-cmd="pick-char" data-char="${id}" aria-pressed="${on}">
+      <b>${esc(CHARACTER_WORDS[id].name)}</b><span class="fit">${esc(b.text)}</span></button>`;
   }).join('');
   const c = p.character;
   const why = c
     ? `<div class="hero-why"><p class="muted small">${esc(CHARACTER_WORDS[c].blurb)}</p><ul>${fitOf(c, game.ctx)
         .reasons.map((r) => `<li class="${r.good ? 'good' : 'bad'}">${esc(reasonLine(c, r, ruleName))}</li>`)
         .join('')}</ul></div>`
-    : `<p class="hero-why muted small">Pick who descends. The badge is how their strengths meet this world's rules.</p>`;
+    : `<p class="hero-why muted small">${free ? esc(W.pickHint) : "Pick who descends. The badge is how their strengths meet this world's rules."}</p>`;
   return `<section class="hero-pick" aria-label="Who descends">
-      <h2>Who descends?</h2>
+      <h2>${free ? esc(W.ask) : 'Who descends?'}</h2>
+      ${roster}
       <div class="hero-chips">${chips}</div>
       ${why}
       <label class="hero-name">Name <input type="text" data-input="hero-name" value="${esc(p.name)}" maxlength="24" autocomplete="off" spellcheck="false"></label>
@@ -299,7 +327,22 @@ export function openingEnter(app: App) {
 }
 
 export function pickCharacter(app: App, id: CharacterId) {
-  if (app.game?.chooseCharacter(id)) redrawKeepingScroll(app);
+  const game = app.game;
+  if (!game) return;
+  // Bet 024: from a roster hero back to a new one, who gets a name of their own.
+  if (game.run.player.heroId && game.run.turn === 0) {
+    unassignHero(game);
+    game.run.player.name = heirName(game.world, game.run.gen);
+  }
+  if (game.chooseCharacter(id)) redrawKeepingScroll(app);
+}
+
+/** Bet 024: send a hero from the roster (only while building a world's hero). */
+export function pickHero(app: App, heroId: string) {
+  const game = app.game;
+  if (!game || app.dash.setupMode !== 'build') return;
+  const hero = app.dash.many.freeHeroes(game.world.id).find((h) => h.id === heroId);
+  if (hero && assignHero(game, hero)) redrawKeepingScroll(app);
 }
 
 /** A preset: its Orders become the run's, as a starting point for the sliders. */
@@ -326,13 +369,13 @@ export function descendWatching(app: App) {
   if (!app.watch) app.startWatch();
 }
 
-export function openingHTML(game: Game, alerts: Alerts, lines: string[] = [], step: OpeningStep = 'world', mode: SetupMode = 'play', reveal = false): string {
+export function openingHTML(game: Game, alerts: Alerts, lines: string[] = [], step: OpeningStep = 'world', mode: SetupMode = 'play', reveal = false, free: RosterHero[] | null = null): string {
   const p = game.run.player;
   const picked = !!p.character;
   if (step === 'alerts') step = 'style';
   if (step === 'style' && !picked) step = 'hero';
   const eyebrow = reveal ? 'A new world' : mode === 'build' ? `Build your hero · ${esc(p.name)}` : mode === 'edit' ? `Edit setup · ${esc(p.name)}` : `A new world · ${esc(p.name)} descends`;
-  const body = step === 'world' ? worldHTML(game, lines, reveal) : step === 'hero' ? heroHTML(game) : habitsHTML(game, alerts, mode);
+  const body = step === 'world' ? worldHTML(game, lines, reveal) : step === 'hero' ? heroHTML(game, free) : habitsHTML(game, alerts, mode);
   return `<div class="modal opening step-${step}" role="dialog" aria-label="${esc(game.world.name)}: ${STEPS.find((s) => s.id === step)!.name}">
     <header>
       <span class="eyebrow">${eyebrow}</span>
