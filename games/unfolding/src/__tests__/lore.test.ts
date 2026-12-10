@@ -1,7 +1,9 @@
 /** Bet 026 (I-26): hidden scales become known as heroes run into things. */
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../engine/balance.ts';
-import { isKnown, learn, loreView, ownScales, teachersOf, type Lore } from '../rules/lore.ts';
+import { isKnown, learn, loreView, ownScales, reveal, teachersOf, type Lore } from '../rules/lore.ts';
+import { makeItem } from '../engine/content.ts';
+import { SCROLLS } from '../engine/scrolls.ts';
 import { rollModel, SCALE_IDS } from '../rules/world-model.ts';
 import { loreFrom, loreLearned } from '../copy/lore-text.ts';
 import { Game } from '../engine/game.ts';
@@ -96,5 +98,29 @@ describe('lore', () => {
     enter(g, 4);
     expect(isKnown(lore, 'light')).toBe(true);
     expect(g.run.log.some((l) => /Light is known now/.test(l.text))).toBe(true);
+  });
+});
+
+describe('Scroll of Insight', () => {
+  it('names the least-known scales outright, then nothing once all are known', () => {
+    const lore: Lore = { density: 4, light: 1 };
+    const first = reveal(lore, 2, 7);
+    expect(first).toHaveLength(2);
+    expect(first).not.toContain('density');
+    expect(first.every((s) => isKnown(lore, s))).toBe(true);
+    for (let i = 0; i < 10; i++) reveal(lore, 2, 7);
+    expect(SCALE_IDS.every((s) => isKnown(lore, s))).toBe(true);
+    expect(reveal(lore, 2, 7)).toEqual([]);
+  });
+
+  it('in play: reading it logs the scales it names', () => {
+    const g = Game.start(createWorld(31));
+    g.chooseCharacter('fighter');
+    const scroll = makeItem('scroll', 2, g.genCtx('t'));
+    Object.assign(scroll, { key: 'scroll:insight', scroll: 'insight' });
+    g.run.player.inventory.push(scroll);
+    g.act({ type: 'use', id: scroll.id });
+    expect(g.run.log.filter((l) => /is known now/.test(l.text))).toHaveLength(SCROLLS.insight);
+    expect(g.scrollKnown('insight')).toBe(true);
   });
 });

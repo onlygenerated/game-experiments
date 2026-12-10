@@ -14,10 +14,11 @@ export const SCROLL_WORDS: Record<ScrollId, { name: string; item: string; does: 
   mapping: { name: 'Magic Mapping', item: 'Scroll of Magic Mapping', does: "Shows this floor's whole layout and its stairs (not its monsters or items)" },
   light: { name: 'Light', item: 'Scroll of Light', does: `Sight +${S.lightSight} tiles for ${S.lightTurns} turns` },
   identify: { name: 'Identify', item: 'Scroll of Identify', does: 'Names every unknown potion and scroll in your pack, and shows any curse on gear you carry' },
+  insight: { name: 'Insight', item: 'Scroll of Insight', does: `Names ${S.insight} of this world's least-known scales outright` },
 };
 
 /** Log lines when a scroll is read ({item}: the weapon or armour it touched). */
-export const SCROLL_MESSAGES: Record<ScrollId | 'enchantWeaponNone' | 'enchantArmourNone' | 'teleportFailed' | 'lightEnds' | 'identifyNone', string> = {
+export const SCROLL_MESSAGES: Record<ScrollId | 'enchantWeaponNone' | 'enchantArmourNone' | 'teleportFailed' | 'lightEnds' | 'identifyNone' | 'insightNone', string> = {
   enchantWeapon: `You read the Scroll of Enchant Weapon. Your {item} glows: attack +${S.enchant}.`,
   enchantWeaponNone: 'You read the Scroll of Enchant Weapon, but you hold no weapon. The scroll crumbles.',
   enchantArmour: `You read the Scroll of Enchant Armour. Your {item} glows: defence +${S.enchant}.`,
@@ -29,6 +30,8 @@ export const SCROLL_MESSAGES: Record<ScrollId | 'enchantWeaponNone' | 'enchantAr
   lightEnds: 'The light around you fades.',
   identify: 'You read the Scroll of Identify. It names {list}.',
   identifyNone: 'You read the Scroll of Identify, but you carry nothing unknown. The scroll crumbles.',
+  insight: 'You read the Scroll of Insight. The world shows you what it hides.',
+  insightNone: 'You read the Scroll of Insight, but this world has nothing left to show you. The scroll crumbles.',
 };
 
 export function scrollMessage(id: keyof typeof SCROLL_MESSAGES, item = ''): string {

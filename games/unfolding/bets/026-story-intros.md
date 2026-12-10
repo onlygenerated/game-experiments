@@ -27,6 +27,8 @@ instead of reading a badge, and a world feels like a place someone told you abou
 - **Darkest Dungeon** (slice 2): scouting reveals rooms ahead; some heroes' skills raise the chance.
 - **NetHack** (slice 2): the player's knowledge is the progression; items are learned by use.
 - **Path of Exile** (slice 2): unidentified maps hide their modifiers until identified.
+- **NetHack** (slice 4): enlightenment (a wand, potion or prayer) lays out hidden facts about the
+  hero at once; scrolls of identify name unknown things. https://nethackwiki.com/wiki/Enlightenment
 
 ## Built
 - **Slice 1** (this PR).
@@ -69,6 +71,12 @@ instead of reading a badge, and a world feels like a place someone told you abou
   gained is still 1 for every scale (2 for Growth). The character's own scales still learn 2x.
   Each row says what teaches it ("Learned from monsters seen, blows taken").
 
+- **Slice 4: Scroll of Insight** (Phil 2026-12-10, "both"). A seventh scroll, as common as
+  Identify (weight 2), on floors 2 and down: reading it makes the world's 2 least-known scales
+  known at once (`reveal` in `src/rules/lore.ts`, `SCROLLS.insight`), and the log names them.
+  Once every scale is known it crumbles. Like every scroll it goes by a shuffled label until read.
+  The AI reads a known one in a quiet moment while any scale is still hidden.
+
 ## Fun test (for Phil)
 1. Make a few worlds. From the story alone, can you tell who to send? Does it feel like you
    picked them, not the game?
@@ -79,7 +87,7 @@ instead of reading a badge, and a world feels like a place someone told you abou
    steps too fast or too slow? Should a character know their own scales at once?
 
 ## Open
-- An item or ability that names a scale outright (next slice); the AI playing on what is known.
+- The AI playing on what is known; a character ability that names a scale (Insight is an item).
 - Layout and Magic are hidden too (Magic can be hinted); gate lines stay shown.
 
 ## Results
