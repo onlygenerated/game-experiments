@@ -3,10 +3,11 @@
  * lives in engine/flags.ts. Log lines are second person ("you"); the log retells them about
  * the character when the AI plays (copy/voice.ts).
  */
-import { WARD, type SkillFlag } from '../engine/flags.ts';
+import { ABILITY, WARD, type SkillFlag } from '../engine/flags.ts';
+import type { CharacterId } from '../rules/characters.ts';
 import { plus, times } from './numbers.ts';
 import type { Item } from '../engine/types.ts';
-import { fill } from './fill.ts';
+import { article, fill } from './fill.ts';
 
 export interface FlagWords {
   name: string;
@@ -72,3 +73,22 @@ export function wardLine(ward: SkillFlag): string {
 export function wardLogWord(ward: SkillFlag): string {
   return `${WARD_WORDS[ward].name} (${FLAG_WORDS[ward].name})`;
 }
+
+/** Slice 4: the characters' abilities in the log. */
+export const ABILITY_MESSAGES = {
+  steady: 'You take the {foe}\'s first blow steadily: half damage.',
+  forage: 'You forage {a} {item}.',
+  locked: 'The {item} is locked in the vault. It needs Locks.',
+  picked: 'You pick the vault\'s lock: {a} {item}.',
+};
+
+export function abilityMessage(id: keyof typeof ABILITY_MESSAGES, vars: { foe?: string; item?: string }): string {
+  return fill(ABILITY_MESSAGES[id], { foe: vars.foe ?? '', item: vars.item ?? '', a: vars.item ? article(vars.item) : '' });
+}
+
+/** For the Hero step and hero page: what each character's ability does (the Scholar's is in its blurb). */
+export const ABILITY_LINES: Partial<Record<CharacterId, string>> = {
+  fighter: `Steady: each foe's first blow does ${times(ABILITY.steady)} damage.`,
+  lamplighter: 'Locks: opens the locked vault in treasuries and armouries.',
+  forager: `Forage: finds ${ABILITY.forage} food on each new floor where hunger matters.`,
+};

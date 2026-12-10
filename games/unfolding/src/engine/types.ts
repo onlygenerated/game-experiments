@@ -200,6 +200,8 @@ export interface FloorItem {
   item: Item;
   x: number;
   y: number;
+  /** Bet 027 slice 4: locked away in a vault; only a hero with Locks can take it. */
+  locked?: true;
 }
 
 export type MonsterKind = 'rat' | 'bat' | 'goblin' | 'slime';
@@ -238,6 +240,8 @@ export interface Monster {
   ward?: SkillFlag;
   /** Shoots the hero from a few tiles off (engine/archers.ts). */
   archer?: boolean;
+  /** Bet 027 slice 4: a Fighter already took this foe's first blow (Steady). */
+  braced?: boolean;
 }
 
 export interface Player {

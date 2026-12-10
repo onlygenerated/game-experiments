@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Game } from '../engine/game.ts';
 import { makeItem } from '../engine/content.ts';
-import { CHARACTER_FLAG, canUse, FLAGGED, FLAGS_FOR, WARD, wardOf, wardOn } from '../engine/flags.ts';
+import { ABILITY, CHARACTER_FLAG, canUse, FLAGGED, FLAGS_FOR, WARD, wardOf, wardOn } from '../engine/flags.ts';
 import { gateOf } from '../engine/gates.ts';
 import { gateLine } from '../copy/gate-text.ts';
 import { FLAG_WORDS } from '../copy/flag-text.ts';
@@ -99,5 +99,47 @@ describe('boss wards (bet 027 slice 3)', () => {
       g.act({ type: 'wait' });
       expect(m.hp > 1).toBe(mends);
     }
+  });
+});
+
+describe('character abilities (bet 027 slice 4)', () => {
+  it('only a Rogue (Locks) can take a vault\'s locked piece', () => {
+    for (const [character, takes] of [['scholar', false], ['lamplighter', true]] as const) {
+      const g = Game.start(createWorld(35), true);
+      g.chooseCharacter(character);
+      const p = g.run.player;
+      const item = makeItem('weapon', 3, g.genCtx('v'));
+      g.run.items.push({ item, x: p.x, y: p.y, locked: true });
+      g.act({ type: 'pickup' });
+      expect(p.inventory.includes(item)).toBe(takes);
+    }
+  });
+
+  it('a Fighter takes each foe\'s first landed blow at half damage, once', () => {
+    const g = Game.start(createWorld(36), true);
+    g.chooseCharacter('fighter');
+    const p = g.run.player;
+    const m = g.run.monsters[0];
+    m.x = p.x + 1;
+    m.y = p.y;
+    m.aware = true;
+    for (let i = 0; i < 20 && !m.braced && !g.run.over; i++) g.act({ type: 'wait' });
+    expect(m.braced).toBe(true);
+    expect(g.run.log.some((l) => /first blow steadily/.test(l.text))).toBe(true);
+  });
+
+  it('a Forager forages food on each new floor where hunger matters', () => {
+    let tried = 0;
+    for (let seed = 40; seed < 80; seed++) {
+      const g = Game.start(createWorld(seed), true);
+      if (!g.has('hunger')) continue;
+      tried++;
+      g.chooseCharacter('forager');
+      const before = g.run.player.inventory.filter((i) => i.kind === 'food').length;
+      (g as unknown as { enterFloor(d: number): void }).enterFloor(2);
+      expect(g.run.player.inventory.filter((i) => i.kind === 'food').length).toBe(before + ABILITY.forage);
+      break;
+    }
+    expect(tried).toBe(1);
   });
 });

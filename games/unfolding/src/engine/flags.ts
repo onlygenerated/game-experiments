@@ -94,3 +94,16 @@ export function wardOn(m: { ward?: SkillFlag }, p: Pick<Player, 'character'>): {
   if (m.ward === 'wild') return { ...none, venom: WARD.venom };
   return { ...none, regen: WARD.runeRegen };
 }
+
+/**
+ * Slice 4: one ability for each character besides the Scholar (who reads a hidden scale on
+ * arrival, bet 026). Phil approved the doc's suggestions 2026-12-10.
+ */
+export const ABILITY = {
+  /** Fighter, Steady: the first blow that lands from each foe does this share of its damage. */
+  steady: 0.5,
+  /** Forager, Forage: food found on arriving at each new floor (worlds with Hunger, from floor 2). */
+  forage: 1,
+  /** Rogue, Locks: every treasury and armoury holds one more Masterwork piece, locked: only Locks opens it. */
+  vault: 1,
+};

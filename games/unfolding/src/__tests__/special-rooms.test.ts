@@ -85,7 +85,8 @@ describe('special rooms and rare items (bet 011)', () => {
     g.refreshVision();
     g.refreshVision();
     expect(g.rareInSight()).toContain(fi);
-    const ev = g.events.filter((e) => e.type === 'rare');
+    // Bet 027 slice 4: a treasury or armoury also holds a locked Masterwork piece, which is news too.
+    const ev = g.events.filter((e) => e.type === 'rare' && e.id === fi.item.id);
     expect(ev).toHaveLength(1);
     expect(ev[0]).toMatchObject({ id: fi.item.id, depth: 3 });
     expect((ev[0] as { name: string }).name).toMatch(/^Masterwork /);
