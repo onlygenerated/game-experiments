@@ -81,3 +81,56 @@ describe('highlights while watching one world (bet 013 slice 2)', () => {
     expect(watchSlowFor(g, memo)).toBe('fight');
   });
 });
+
+describe('the AI shopping and putting on gear (B-12, B-13)', () => {
+  it('new gear and a trade at the merchant linger; the hold after does not', async () => {
+    const { lingers } = await import('../ui/highlights.ts');
+    const many = setup();
+    const g = live(many, 11).game;
+    g.run.monsters = [];
+    const memo = newPace(g);
+    memo.arrivedTurn = -99;
+    expect(movesThisTick(g, memo)).toBe(HIGHLIGHTS.quietSteps);
+    const p = g.run.player;
+    p.weapon = { id: 9999, kind: 'weapon', key: 'sword', name: 'sword', weight: 0, element: null, dur: 0, maxDur: 0 } as never;
+    expect(movesThisTick(g, memo)).toBe(1);
+    expect(memo.why).toBe('new gear');
+    expect(lingers(memo)).toBe(true);
+    expect(movesThisTick(g, memo)).toBe(1); // held at 2×, not lingering
+    expect(lingers(memo)).toBe(false);
+    g.run.pending = { kind: 'shop' };
+    expect(highlightOf(g, memo)).toBe('merchant');
+    p.gold += 5;
+    expect(movesThisTick(g, memo)).toBe(1);
+    expect(memo.why).toBe('shopping');
+    expect(lingers(memo)).toBe(true);
+  });
+
+  it('home waits lingerTicks after a trade instead of slowTicks', () => {
+    const many = setup();
+    const a = live(many, 21);
+    a.running = true;
+    const step = vi.spyOn(many, 'step');
+    a.pace.why = 'shopping';
+    a.pace.fresh = true;
+    a.pace.hold = 99;
+    for (let i = 0; i < 6; i++) many.stepHighlights(4, 2, 6);
+    expect(step).toHaveBeenCalledTimes(1);
+  });
+
+  it('the AI flashes its buys and new gear; the player does not', () => {
+    const many = setup();
+    const g = live(many, 12).game;
+    const p = g.run.player;
+    const sword = { id: 9998, kind: 'weapon', key: 'sword', name: 'sword', atk: 9, weight: 0, element: null, dur: 0, maxDur: 0 } as never;
+    p.inventory.push(sword);
+    g.events.splice(0);
+    g.aiPlaying = false;
+    g.act({ type: 'equip', id: 9998 });
+    expect(g.events.some((e) => e.type === 'say')).toBe(false);
+    g.act({ type: 'unequip', slot: 'weapon' });
+    g.aiPlaying = true;
+    g.act({ type: 'equip', id: 9998 });
+    expect(g.events.some((e) => e.type === 'say' && e.tone === 'good')).toBe(true);
+  });
+});

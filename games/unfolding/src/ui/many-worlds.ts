@@ -17,7 +17,7 @@ import type { RunState, World } from '../engine/types.ts';
 import { explorerAction } from '../__tests__/bot.ts';
 import { styleOrders, toExplorer, type Orders } from '../sim/batch.ts';
 import { CHARACTER_IDS, fitOf, type CharacterId } from '../rules/characters.ts';
-import { HIGHLIGHTS, highlightOf, movesThisTick, newPace, type PaceMemo } from './highlights.ts';
+import { HIGHLIGHTS, highlightOf, lingers, movesThisTick, newPace, type PaceMemo } from './highlights.ts';
 import { WatchStats } from './watch-stats.ts';
 import type { AskKind } from './autoplay.ts';
 import { AlertBook, checkAlerts, newMemo, type AlertHit, type AlertMemo, type Alerts } from './alerts.ts';
@@ -293,21 +293,24 @@ export class ManyWorlds {
    * world with something worth watching takes one move every `slowTicks`
    * ticks, which is 2× when the clock ticks at the chosen speed.
    */
-  stepHighlights(moves = 1, slowTicks = 1): boolean {
+  stepHighlights(moves = 1, slowTicks = 1, lingerTicks = slowTicks): boolean {
     let moved = false;
     for (const lane of this.lanes) {
       if (!lane.running || lane.watched) continue;
       const pace = lane.pace;
-      if ((pace.why || pace.hold > 0) && ++pace.wait < slowTicks) continue;
+      // B-12, B-13: a trade or new gear waits longer than 2×, so you can see it.
+      const need = lingers(pace) ? lingerTicks : slowTicks;
+      if ((pace.why || pace.hold > 0) && ++pace.wait < need) continue;
       pace.wait = 0;
       const n = movesThisTick(lane.game, pace) === 1 ? 1 : moves;
       for (let i = 0; i < n; i++) {
         if (!this.step(lane)) break;
         moved = true;
-        // Something came up mid-stretch: stop here so it plays at 2×.
-        const why = n > 1 ? highlightOf(lane.game, pace) : null;
+        // Something came up mid-stretch: stop here so it plays at 2× (or lingers: a trade, new gear).
+        const why = highlightOf(lane.game, pace);
         if (why) {
           pace.why = why;
+          pace.fresh = true;
           pace.hold = HIGHLIGHTS.hold;
           break;
         }
