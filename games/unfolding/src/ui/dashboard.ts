@@ -41,6 +41,12 @@ import { unassignHero } from '../engine/roster.ts';
 import { levelLine, levelTag, progressLine, recordLine, ROSTER_WORDS, whereLine } from '../copy/roster-text.ts';
 import { itemLabel } from '../engine/content.ts';
 import { xpNeeded } from '../engine/game.ts';
+import type { Offer } from '../engine/pool.ts';
+import { POOL_WORDS } from '../copy/pool-text.ts';
+import { rollModel } from '../rules/world-model.ts';
+import { rollHeart } from '../engine/world.ts';
+import { storyText } from '../story/intros.ts';
+import { questTarget } from '../story/names.ts';
 import { CHARACTERS } from '../rules/characters.ts';
 import { keepHead, nextLine, UNLOCK_WORDS, unlockLine, winsLine } from '../copy/unlock-text.ts';
 import { haulOf, keepLimit, keptOf, winsOf } from '../engine/roster.ts';
@@ -79,6 +85,8 @@ export class Dashboard {
   private editing: { worldId: string; wasRunning: boolean } | null = null;
   /** Bet 012: a world just rolled and shown, not yet kept. Leaving before Keep throws it away. */
   revealing: string | null = null;
+  /** I-36: the offer the world on show came from (it leaves the board once kept). */
+  offer: Offer | null = null;
   /** Time spent drawing mini views, and how many, for checking their cost (read from the console). */
   miniMs = 0;
   miniDraws = 0;
@@ -101,6 +109,7 @@ export class Dashboard {
     // A world shown but never kept is thrown away (after play has stopped, so nothing saves it again).
     if (this.revealing) this.many.forget(this.revealing);
     this.revealing = null;
+    this.offer = null;
     this.many.load();
     this.open = true;
     this.screen();
@@ -111,11 +120,18 @@ export class Dashboard {
     this.app.root.innerHTML = `<div class="screen dash-screen">
       <header class="dash-head">
         <h1 class="logo">Unfolding</h1>
-        <button class="primary" data-cmd="dash-new">Create a new world</button>
+        ${this.testingNew() ? `<button class="ghost" data-cmd="dash-new">Create a new world</button>` : ''}
         <button class="ghost" data-cmd="dash-heroes">${esc(ROSTER_WORDS.button)}${this.freshUnlocks() ? ` <span class="dash-new-mark">${esc(UNLOCK_WORDS.fresh)}</span>` : ''}</button>
         <button class="ghost" data-cmd="options">Options</button>
       </header>
-      ${this.app.store.worlds().length ? '' : `<p class="muted dash-lede">Make a world, build its hero, then play it yourself or let the AI play it.</p>`}
+      ${this.app.store.worlds().length ? '' : `<p class="muted dash-lede">Pick a world on offer, send a hero, then play it yourself or let the AI play it.</p>`}
+      <section class="dash-offers">
+        <div class="dash-sec-head">
+          <h2>${esc(POOL_WORDS.title)} <span class="muted dash-party"></span></h2>
+        </div>
+        <ul class="dash-offer-list"></ul>
+        <p class="muted small dash-offer-foot">${esc(POOL_WORDS.foot)}</p>
+      </section>
       <section class="dash-needs" hidden aria-live="polite">
         <h2>Needs you <span class="muted dash-ncount"></span></h2>
         <ul class="dash-needs-list"></ul>
@@ -251,8 +267,42 @@ export class Dashboard {
 
   /** Keep the world on show (bet 012): it is saved, and setup moves on to its hero. */
   keep() {
-    this.revealing = null;
+    this.kept();
     openingStep(this.app, 'hero');
+  }
+
+  /** The world on show is kept (Keep, or moving on to its hero): its offer leaves the board (I-36). */
+  kept() {
+    if (this.offer && this.revealing) this.many.takeOffer(this.offer.id, this.revealing);
+    this.offer = null;
+    this.revealing = null;
+  }
+
+  /** Testing URLs (`?seed=`, `?almanac=`, `?rulebook=`) still make a world on demand, with Reroll. */
+  private testingNew(): boolean {
+    const q = new URLSearchParams(location.search);
+    return ['seed', 'almanac', 'rulebook'].some((k) => q.has(k));
+  }
+
+  /** I-36: the board of offered worlds, each told by who offers it, with its difficulty. */
+  private buildOffers() {
+    const list = this.app.root.querySelector<HTMLElement>('.dash-offer-list');
+    if (!list) return;
+    const offers = this.many.offers();
+    const party = this.app.root.querySelector('.dash-party');
+    if (party) party.textContent = POOL_WORDS.party(this.many.partyLevel());
+    const locks = this.many.roster.unlocks.locks();
+    list.innerHTML = offers
+      .map((o) => {
+        const m = rollModel(o.seed, locks);
+        const d = m.descriptors;
+        const t = storyText(m, o.seed, questTarget(o.seed, d.goal, d.family), rollHeart(o.seed, 1, d.goal));
+        return `<li class="dash-offer"><button data-cmd="dash-offer" data-offer="${esc(o.id)}" aria-label="${esc(POOL_WORDS.look(t.name, o.difficulty))}">
+          <span class="offer-diff"><b>${o.difficulty}</b><small>${esc(POOL_WORDS.difficulty)}</small></span>
+          <span class="offer-body"><b>${esc(t.teller)}</b>${worldLineHTML(m)}<span class="offer-line muted small">${esc(t.lines[0] ?? '')}</span></span>
+        </button></li>`;
+      })
+      .join('');
   }
 
   /** Approve the hero you built: saved, then home, straight into play, or live (bet 012). */
@@ -600,7 +650,7 @@ export class Dashboard {
   onCmd(cmd: string, d: DOMStringMap): void {
     const id = d.world ?? '';
     // These leave home or reshape it: the world page closes first.
-    if (['dash-look', 'dash-build', 'dash-play', 'dash-setup', 'dash-golive', 'dash-new'].includes(cmd)) this.closePage();
+    if (['dash-look', 'dash-build', 'dash-play', 'dash-setup', 'dash-golive', 'dash-new', 'dash-offer'].includes(cmd)) this.closePage();
     switch (cmd) {
       case 'dash-world':
         // From the Heroes page, a hero's world opens in its place.
@@ -695,6 +745,20 @@ export class Dashboard {
       }
       case 'dash-keep':
         return this.keep();
+      case 'dash-offer': {
+        // I-36: hear an offer: its world is made and shown; Take keeps it, Back leaves it on the board.
+        const offer = this.many.pool.offer(d.offer ?? '');
+        if (!offer) return this.buildOffers();
+        const ff = this.app.options.forceFlags;
+        const forced = [ff === 'hunted' || ff === 'both' ? 'flag:hunted' : '', ff === 'locked' || ff === 'both' ? 'flag:locked-stairs' : ''].filter(Boolean);
+        this.many.heroes();
+        const w = this.many.createFromOffer(offer, { almanac: forced.join(',') || undefined, locks: this.many.roster.unlocks.locks() });
+        this.revealing = w.id;
+        this.offer = offer;
+        return this.buildHero(w.id);
+      }
+      case 'dash-offer-back':
+        return this.show();
       case 'dash-new': {
         // ?seed= and ?almanac= pin a new world; ?rulebook=0 gives the old bare start.
         const url = worldOptsFromUrl(location.search);
@@ -820,6 +884,7 @@ export class Dashboard {
     if (count) count.textContent = `${this.many.lanes.length} of ${MAX_LANES}`;
     this.app.root.querySelector('.dash-live-sec')?.classList.toggle('empty', !this.many.lanes.length);
     if (!this.many.lanes.length) grid.innerHTML = `<li class="dash-empty muted">Nothing live. Tap <b>Go live</b> on a world below to let the AI play it.</li>`;
+    this.buildOffers();
     this.buildList();
     this.paint(true);
   }
@@ -874,7 +939,7 @@ export class Dashboard {
         (finished.length ? `<li class="dash-finished-li"><details class="dash-finished"${wasOpen ? ' open' : ''}><summary>Finished <span class="muted">(${finished.length})</span></summary><ul class="dash-list">${finished.map(row).join('')}</ul></details></li>` : '')
       : this.many.lanes.length
         ? `<li class="dash-empty muted">Every world is live, above.</li>`
-        : `<li class="dash-empty muted">No worlds yet. Tap <b>Create a new world</b> to make one.</li>`;
+        : `<li class="dash-empty muted">No worlds yet. Pick one from <b>${esc(POOL_WORDS.title)}</b> above.</li>`;
     open();
   }
 

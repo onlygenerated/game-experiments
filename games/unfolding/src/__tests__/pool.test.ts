@@ -103,3 +103,29 @@ describe('I-28 difficulty and the steeper XP curve', () => {
     expect(outlevelled(9, undefined)).toBe(1);
   });
 });
+
+describe('I-36 the board on home (ManyWorlds)', () => {
+  it('a world kept from an offer carries its difficulty, and its win adds two offers', async () => {
+    const { ManyWorlds } = await import('../ui/many-worlds.ts');
+    const { Store } = await import('../engine/world.ts');
+    const kv = memoryKV();
+    let t = 0;
+    const many = new ManyWorlds(new Store(kv), kv, true, () => (t += 100));
+    many.load();
+    expect(many.partyLevel()).toBe(1);
+    const [o] = many.offers();
+    expect(many.offers()).toHaveLength(3);
+    const w = many.createFromOffer(o);
+    expect(w.model?.difficulty ?? 1).toBe(o.difficulty);
+    many.takeOffer(o.id, w.id);
+    expect(many.offers()).toHaveLength(2);
+    const g = Game.start(w, true);
+    g.chooseCharacter('fighter');
+    const run = g.snapshot();
+    run.over = true;
+    run.won = true;
+    many.store.saveRun(run);
+    expect(many.offers()).toHaveLength(4);
+    expect(many.offers()).toHaveLength(4); // counted once
+  });
+});

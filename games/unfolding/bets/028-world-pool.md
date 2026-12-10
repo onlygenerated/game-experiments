@@ -51,7 +51,16 @@ their level, stats and best item): won / levels gained.
 A fresh hero now wins a world at about level 8.7 (was 12.5). An easy world still gets won but
 pays a seasoned hero fewer levels; a world of their own level pays the most.
 
-**Slice 2 (UI, copy, story):** home's "Create a new world" becomes a board of offers.
+**Slice 2 (UI, copy):** home's "Create a new world" is gone. A **Worlds on offer** section
+shows each offer as a card: its difficulty number, who offers it (the bet 026 teller), Setting ·
+Ruling family and the teller's first line, with "Your heroes: level N" beside the heading. Tap
+one to hear the whole offer on the World step, which now shows the difficulty ("Difficulty 3:
+suits a level-3 hero. Foes start 2 floors stronger."); **Back to offers** leaves it on the board
+(no world made), **Take this world** keeps it and takes it off the board. No Reroll. Testing URLs
+(`?seed=`, `?almanac=`, `?rulebook=`) keep the old Create button with Reroll. Words:
+`src/copy/pool-text.ts`; UI: `src/ui/dashboard.ts` (`buildOffers`, `dash-offer`),
+`src/ui/opening.ts`, `ManyWorlds.offers()/partyLevel()/takeOffer()`; styles in
+`src/styles/dashboard.css`. Smoke test checks the board, Back and Take.
 
 ## Fun test (for Phil)
 1. With three offers on home, do you weigh which hero suits which, or just take the top one?
