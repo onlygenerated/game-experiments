@@ -1,5 +1,5 @@
 # 020 Temporary buffs
-Status: Open · Stream: mechanics (UI for buff icons later) · Opened 2026-12-09
+Status: Keep · Stream: mechanics (UI for buff icons later) · Opened 2026-12-09
 Draws on: roguelike-design, "Decisions under uncertainty". Grows from
 [I-17](../IDEAS.md#i-17-synergies-multipliers-and-temporary-buffs). Phil (2026-12-09): "temporary
 buffs should be its own feature, not just through portal travel. Buffs are just an example of
@@ -52,5 +52,7 @@ spend it on this crowd?) add timing decisions to fights, and give a hard step (b
 - Synergies (I-17): a buff that multiplies another bonus.
 
 ## Results
+**Phil, 2026-12-10:** "keep 16, 19, 20."
 
 ## Verdict
+**Keep** (Phil, 2026-12-10).

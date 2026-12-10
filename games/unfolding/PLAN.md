@@ -24,9 +24,6 @@ and [phil-taste](../../docs/reference/phil-taste.md). Mobile first. Last scored 
 |---|---|---|---|
 | 005 | [Two worlds and a portal](bets/005-two-worlds-and-a-portal.md) | Mechanics, then UI | Playable: a portal on floor 3–6 of every world; step in to cross into a world with no hero (fallen, left or new) and carry on its quest; the world you leave waits for a visitor; live worlds' AI crosses when another world suits its hero better (Portal alert: Pause to choose yourself). Awaiting Phil's play notes |
 | 013 | [Highlights speed](bets/013-highlights-speed.md) | UI | Reshape (2026-12-09): home and Watch both pick a speed (2×, 4×, 8×, 16×) and share one Highlights switch; above 2× it drops a world to 2× for fights, bosses, finds and new floors |
-| 016 | [Enchantments on weapons and armour](bets/016-enchantments.md) | Mechanics | Building: 15% of gear on floors 2+ (and all Masterwork) carries one of 4 weapon or 5 armour enchantments (Keen, Vampiric, Stunning, Slaying; Thorns, Vitality, Evasion, Mending, Seeing), working while held or worn. Slice 2: 12% of plain-looking gear is cursed (Merciful, Clumsy, Thirsting; Frailty, Vulnerability, Gloom), shows itself when worn and won't come off until an Enchant scroll lifts it. Slice 3: a Magic scale (0–100, on the world card) sets how common both are in each world |
-| 019 | [Gated floors (soft gates)](bets/019-gated-floors.md) | Mechanics, with UI hooks | Playable: bosses every 3rd floor; floors 7–9 are the Ruling family's stronghold (mostly that family, foes 6 floors deeper, a boss with HP ×8); a weapon slaying that family helps and is only found in other worlds (one lies beside every portal). Slice 2: live worlds' AI crosses to a world whose portal gift slays its family, picks it up and comes home. Awaiting Phil's play notes |
-| 020 | [Temporary buffs](bets/020-temporary-buffs.md) | Mechanics, UI | Playable: Might (attack 1.5x), Stoneskin (defence +3) and Regeneration (+1 HP every 2 turns) potions, 30 turns each, in every world's potion mix; the AI drinks them for bosses, crowds and bad wounds; running buffs show as chips with turns left (stats panel, top bar). Awaiting Phil's play notes |
 | 021 | [Throwing](bets/021-throwing.md) | Mechanics, with UI hooks | Playable: darts (2, land to pick up), javelins (5, floor 3+) and fire flasks (4 to every monster around where it bursts, used up, floor 2+) in stacks in the pack; Throw from the pack (or t) at a monster you pick, the nearest in reach first; darts on floor 1 of every world; the AI throws flasks at bosses and bunches. Awaiting Phil's play notes |
 | 022 | [Synergies](bets/022-synergies.md) | Mechanics, with UI hooks | Playable: eight named pairs (a buff, an enchantment or the character) that each change one number when both are active, e.g. Bloodlust (Might + Vampiric): Vampiric heals 3 HP a hit, not 1; buffs now stack in length up to 2x; the AI drinks and picks gear to line pairs up. Awaiting Phil's play notes |
 
@@ -34,10 +31,18 @@ and [phil-taste](../../docs/reference/phil-taste.md). Mobile first. Last scored 
 
 Unranked candidates live in [IDEAS.md](IDEAS.md); bugs and minor fixes in [BACKLOG.md](BACKLOG.md).
 
-1. World unlocks ([I-20](IDEAS.md)): decide first where unlocks show, since totals across worlds were dropped.
-2. Limited portal uses ([I-24](IDEAS.md)): each hero crosses only a few times, so they choose where their key item or skill goes.
-3. Race and class stats ([I-16](IDEAS.md)).
-4. Later: parties across worlds ([I-02](IDEAS.md)); run stories; goals that need portals.
+1. Floor log ([I-25](IDEAS.md)): the world page lists each floor reached, its type and what was
+   found there.
+2. Character roster ([I-27, I-29](IDEAS.md)): heroes live in a roster and you assign one to a
+   world, instead of building a new hero with each world.
+3. A story intro instead of shown world variables ([I-26, I-27](IDEAS.md)): most scales start
+   unknown; an NPC's story offers the world and drops hints. Setting, Ruling family and Goal stay
+   known; fit badges go.
+4. World unlocks and hero reuse ([I-20](IDEAS.md)): finishing a world unlocks things for later
+   worlds, and the hero returns to the roster.
+5. Later: limited portal uses ([I-24](IDEAS.md)); race and class stats ([I-16](IDEAS.md));
+   skill flags that let only some heroes use some items ([I-31](IDEAS.md)); parties across
+   worlds ([I-02](IDEAS.md)); run stories; goals that need portals.
 
 ## Parked
 
@@ -64,6 +69,9 @@ Unranked candidates live in [IDEAS.md](IDEAS.md); bugs and minor fixes in [BACKL
 | 015 | [Scrolls, five to start](bets/015-scrolls.md) | Keep: Enchant Weapon, Enchant Armour, Teleportation, Magic Mapping and Light on floors 2+; the AI reads them. Slice 2: unread scrolls go by a label shuffled per world until read; slice 3: untried potions go by their look until drunk (I-09); slice 4: Scroll of Identify names every unknown thing in the pack |
 | 017 | [Ranged weapons](bets/017-ranged-weapons.md) | Keep: slings, bows and crossbows in a ranged slot; Fire in a line; ammo never runs out; enchantments ride along; slice 2: goblin archers (20% of goblins, floor 2+) shoot back |
 | 018 | [Ranged magic](bets/018-ranged-magic.md) | Keep: Firebolt, Lightning and Frost staffs fire like bows; 3 charges that refill, never mana |
+| 016 | [Enchantments on weapons and armour](bets/016-enchantments.md) | Keep: 4 weapon and 5 armour enchantments on 15% of gear (floors 2+); curses that won't come off until an Enchant scroll lifts them; a Magic scale per world sets how common both are |
+| 019 | [Gated floors (soft gates)](bets/019-gated-floors.md) | Keep: bosses every 3rd floor; floors 7–9 are the Ruling family's stronghold; a weapon slaying that family is found only in other worlds (one beside every portal), and the AI crosses to fetch it |
+| 020 | [Temporary buffs](bets/020-temporary-buffs.md) | Keep: Might, Stoneskin and Regeneration potions, 30 turns each; the AI drinks them for bosses, crowds and bad wounds; chips show turns left |
 
 Before bets: Phases 0–3 of the [old roadmap](archive/ROADMAP-2026-12.md), the branch
 simulator, run batches and expeditions, phone UI, illustrated map, Watch mode.

@@ -1,5 +1,5 @@
 # 019 Gated floors (soft gates)
-Status: Open · Stream: mechanics, with UI hooks · Opened 2026-12-09
+Status: Keep · Stream: mechanics, with UI hooks · Opened 2026-12-09
 Draws on: roguelike-design, "Decisions under uncertainty". Grows from
 [I-21](../IDEAS.md#i-21-stepped-floors-gated-by-other-worlds). Built on bosses
 ([010](010-bosses.md)), portals ([005](005-two-worlds-and-a-portal.md)) and enchantments
@@ -78,5 +78,7 @@ soft gate, like monster-specific weapons or a temporary buff." (2026-12-09)
   where to take the weapon matter.
 
 ## Results
+**Phil, 2026-12-10:** "keep 16, 19, 20."
 
 ## Verdict
+**Keep** (Phil, 2026-12-10).

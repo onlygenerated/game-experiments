@@ -575,6 +575,8 @@ the discovered features of that world. For example: 1: cavern. store / 2: cavern
   seen, not what exists: a boss you never saw doesn't show.
 
 ## I-26 World variables start unknown
+*Next up 3 (2026-12-10): unknown world variables, with an NPC story intro that gives hints in
+place of the shown scales (see I-27).*
 *Added 2026-12-10.* Phil: "Most of the world variables should be unknown but as the user or AI
 explores the dungeon, the variables become closer to known. Maybe certain character types can
 identify world variables immediately or more quickly, or it is earned as an ability."
@@ -632,3 +634,53 @@ and then near starving."
     ([guide](https://tung.github.io/ruggrogue/source-code-guide/hunger-and-regeneration.html)).
 - **Streams:** UI (chip, warnings), Copy (wording). The lines come from the engine: 250 is
   `BALANCE.hunger.regenAbove`; 100 is a UI line (a fifth of max).
+
+## I-31 Gear only some heroes can use (skill flags)
+*Added 2026-12-10.* Phil: "some items can only be used by certain character types. or maybe each
+character has one or more special skill flags that allow them to equip certain items. the idea
+being you can develop one very powerful character but to get past a particular boss you might need
+that special skill from another hero, who then needs to be leveled up to help on the higher
+difficulty world."
+- **Idea:** some items need a skill flag to equip or use (say a holy blade, a lockpick set, a
+  rune staff). Each character type, or each hero, has one or more flags. One strong hero can't
+  carry everything: a particular boss may need a flag only another hero has, and that hero must
+  first be levelled up enough to survive the harder world.
+- **Prior art:**
+  - Darkest Dungeon — some trinkets are class trinkets that only one hero class can equip, next
+    to many any class can wear; you pick the party with the region's threats in mind
+    ([wiki](https://darkestdungeon.wiki.gg/wiki/Trinkets_(Darkest_Dungeon))).
+  - Diablo II — class-specific items (Amazon spears and bows, Sorceress orbs, Paladin shields,
+    and so on) only that class can use; other gear is open to all.
+  - Wizardry — each class can equip only some weapons and armour; the elite classes (Samurai,
+    Lord, Ninja) open up special gear such as the Muramasa blade
+    ([wiki](https://wizardry.wiki.gg/wiki/Class)).
+  - Pokémon (main series) — HM field moves (Cut, Surf, Strength) clear obstacles on the map, and
+    only some species can learn each one, so the team must include one that can; later games
+    dropped this because it tied up team slots ([Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/HM)).
+  - The Lost Vikings — three heroes, each with one ability (run and jump, sword and arrows,
+    shield); every level needs all three to get through ([Wikipedia](https://en.wikipedia.org/wiki/The_Lost_Vikings)).
+  - Dungeon Crawl Stone Soup — some species can't wear some gear (no body armour for some, no
+    helmets or boots for others), so a find may be useless to this hero (from memory, not
+    re-checked).
+- **How they handle the trouble spots:** Diablo II and Darkest Dungeon keep most gear open to
+  all and restrict only a small share, so a drop is rarely wasted. Pokémon's HM gate was widely
+  felt as a chore (a slot spent on a "HM slave") and was replaced by ride Pokémon that don't take
+  a team slot. The Lost Vikings works because you control all three at once, so swapping in the
+  right hero is instant.
+- **Streams:** mechanics (flags on characters, a flag on some items, bosses or gates that want
+  one, AI), UI (why an item can't be equipped, what a boss needs), Copy (flag names, hints).
+- **Fits:** gives the character roster (I-27, I-29) and hero reuse (I-20) a reason to raise
+  more than one hero, and a new kind of soft gate next to bet 019's slaying weapon. Close to race
+  and class stats (I-16), where a flag could come from class. Limited portal uses (I-24) would
+  make sending the flagged hero a choice.
+- **Open questions:**
+  - Hard lock or soft gate? Bet 019 chose soft gates (harder, never locked); a boss that can't be
+    beaten without a flag would break that.
+  - Where flags come from: fixed by character type, or earned and levelled per hero (an ability
+    unlocked by finishing a world)?
+  - How the player learns a boss needs a flag before sending a hero: the story intro's hints
+    (I-27), the floor log (I-25), or meeting the boss once.
+  - One hero per world (DECISIONS 2026-12-08): the second hero gets there through a portal, or
+    by being sent to that world after the first returns to the roster?
+  - How many flags and how many flagged items, so a find for the wrong hero isn't a common let-down.
+  - The AI: carry flagged items for another hero, or leave them?
