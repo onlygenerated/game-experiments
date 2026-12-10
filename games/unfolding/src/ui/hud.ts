@@ -8,7 +8,9 @@ import { enchantDoes } from '../copy/enchant-text.ts';
 import { GIFT_WORDS } from '../copy/gate-text.ts';
 import { READ_LABEL, SCROLL_WORDS, UNKNOWN_SCROLL_DOES } from '../copy/scrolls-text.ts';
 import { BUFF_WORDS, buffLeft } from '../copy/buff-text.ts';
-import { BUFF_IDS } from '../engine/buffs.ts';
+import { BUFF_IDS, type BuffId } from '../engine/buffs.ts';
+import { activeSynergies, partOn, SYNERGY, SYNERGY_IDS, SYNERGY_PARTS, type SynergyPart } from '../engine/synergies.ts';
+import { partName, SYNERGY_UI, SYNERGY_WORDS, synergyLine } from '../copy/synergy-text.ts';
 import { ICON } from './icons.ts';
 import { hungerChipHTML, hungerLevel } from './hunger.ts';
 import { itemLabel } from '../engine/content.ts';
@@ -126,8 +128,42 @@ function itemRow(item: Item, game: Game, slot?: 'weapon' | 'armor' | 'bow'): str
   }
   return `<li class="item kind-${item.kind}${heavy ? ' heavy' : ''}">
     <div class="item-main"><span class="item-name">${esc(itemLabel(item, ctx, game.lex))}</span>${hiddenMark(item, ctx)}
-    <span class="item-facts">${facts.map(esc).join(' · ')}</span></div>
+    <span class="item-facts">${facts.map(esc).join(' · ')}</span>${pairHintsHTML(item, game)}</div>
     <div class="item-btns">${buttons.join('')}</div></li>`;
+}
+
+/**
+ * Bet 022: the named pairs a pack or worn item belongs to ("Pairs with Might: Bloodlust"), from
+ * its enchantment or, for a buff potion the hero knows, its buff. Pairs whose other part is a
+ * character show only for that character. A hint is lit when its other part is active now.
+ */
+export function pairHintsHTML(item: Item, game: Game): string {
+  if (!SYNERGY.on) return '';
+  const p = game.run.player;
+  const mine: SynergyPart[] = [];
+  if (item.enchant && !(item.curse && item.curseKnown)) mine.push({ enchant: item.enchant });
+  if (item.kind === 'potion' && item.potion && (BUFF_IDS as readonly string[]).includes(item.potion) && game.knows(item)) mine.push({ buff: item.potion as BuffId }, { anyBuff: true });
+  if (!mine.length) return '';
+  const same = (a: SynergyPart, b: SynergyPart) => JSON.stringify(a) === JSON.stringify(b);
+  const hints = SYNERGY_IDS.flatMap((id) => {
+    const parts = SYNERGY_PARTS[id];
+    const at = parts.findIndex((part) => mine.some((m) => same(m, part)));
+    if (at < 0) return [];
+    const other = parts[1 - at];
+    if ('character' in other && p.character !== other.character) return [];
+    const ready = partOn(p, other);
+    const tip = synergyLine(id) + (ready ? `. ${SYNERGY_UI.ready}` : '');
+    return [`<span class="pair-hint${ready ? ' ready' : ''}" title="${esc(tip)}">✦ ${esc(SYNERGY_UI.pairsWith(partName(other), SYNERGY_WORDS[id].name))}</span>`];
+  });
+  return hints.length ? `<span class="pair-hints">${hints.join('')}</span>` : '';
+}
+
+/** Bet 022: one chip per synergy on now (stats panel, phone stats sheet, Home's live cards). */
+export function synergiesHTML(p: Player, where: 'sb' | 'card'): string {
+  const on = activeSynergies(p);
+  if (!on.length) return '';
+  const chips = on.map((id) => `<span class="syn syn-${id}" title="${esc(synergyLine(id))}">✦ ${esc(SYNERGY_WORDS[id].name)}</span>`).join('');
+  return `<div class="syns ${where === 'card' ? 'dc-syns' : 'sb-syns'}" aria-label="${esc(SYNERGY_UI.chips)}">${chips}</div>`;
 }
 
 /** What the last item used from the pack did: its name (now known) and the log lines it brought. */
@@ -156,7 +192,7 @@ export function sidebarHTML(game: Game, fresh: ReadonlySet<string>, note?: PackN
   if (game.has('hunger'))
     vitals += bar(L.t('hud.satiety'), p.satiety, MAX_SATIETY, `food ${hungerLevel(p.satiety)}`, `${Math.max(0, Math.floor(p.satiety))}/${MAX_SATIETY}`, L.roleGloss('satiety'));
   if (game.has('growth')) vitals += bar(L.t('hud.level', { n: p.level }), p.xp, xpNeeded(p.level, game.ctx), 'xp', L.t('hud.xp', { n: p.xp, max: xpNeeded(p.level, game.ctx) }), L.roleGloss('xp'));
-  vitals += buffsHTML(p, 'sb');
+  vitals += buffsHTML(p, 'sb') + synergiesHTML(p, 'sb');
   // Means of Harm is an old-style world's choice; a world with scales always strikes.
   if (game.has('peril') && !game.world.model) vitals += meansHTML(game);
   out.push(section('core', esc(heroTitle(p.name, p.character)), vitals, fresh, 'stats'));

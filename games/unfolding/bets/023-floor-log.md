@@ -1,5 +1,5 @@
 # 023 Floor log
-Status: Open · Stream: mechanics (record), UI (show), copy (words) · Opened 2026-12-10
+Status: Keep (2026-12-10) · Stream: mechanics (record), UI (show), copy (words) · Opened 2026-12-10
 Grows from [I-25](../IDEAS.md#i-25-floor-log-study-what-a-world-has-shown). Phil: "When
 inspecting worlds in the overview list, provide a way to study all the discovered features of
 that world. For example: 1: cavern. store / 2: cavern. lair, boss / 3: maze. store, larder, boss
@@ -41,4 +41,4 @@ without looking in. It is also the home for facts the hero learns later (I-26).
 3. Should the list also show on the home rows or live tiles (e.g. just the deepest floor's line)?
 
 ## Results
-*(Phil's play notes go here first.)*
+- **Phil, 2026-12-10:** "good. keep it." Verdict: **Keep**.
