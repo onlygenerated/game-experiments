@@ -2164,6 +2164,18 @@ export class Game implements RuleHost {
     return shot.cost;
   }
 
+  /**
+   * Bet 021: the monsters one throw from this stack could reach right now, nearest first (empty
+   * if the stack isn't in the pack). For the UI's aim: highlight these, then send
+   * `{ type: 'throw', id, x, y }` with the one the player picks; without x and y the throw goes
+   * at the first of them.
+   */
+  throwTargets(id: number): Monster[] {
+    const item = this.run.player.inventory.find((i) => i.id === id);
+    if (!item || item.kind !== 'thrown') return [];
+    return this.targets(throwShot(this.run.player, item));
+  }
+
   /** Bet 021: throw one from a stack in the pack. Returns turns spent (0 if nothing happened). */
   private throwItem(id: number, at?: Pos): number {
     const p = this.run.player;

@@ -148,4 +148,28 @@ describe('bet 021: throwing', () => {
     foeAt(g, p.x + d.x * 3, p.y + d.y * 3, 20, 903);
     expect(throwAction(g, undefined, false)).toMatchObject({ type: 'throw', id: jav.id });
   });
+
+  it('aims at a chosen monster, not just the nearest (throwTargets lists who is in reach)', () => {
+    const g = game();
+    g.stats.hit = 1;
+    const darts = stack(g, 0, 5);
+    const d = openLine(g, 4);
+    const p = g.run.player;
+    // Two monsters on different lines: the nearer one straight ahead, the chosen one beside it.
+    const near = foeAt(g, p.x + d.x * 2, p.y + d.y * 2, 200, 901);
+    const side = DIRS.find((o) => (o.x !== d.x || o.y !== d.y) && passable(g.run.floor, p.x + o.x * 3, p.y + o.y * 3) && passable(g.run.floor, p.x + o.x, p.y + o.y) && passable(g.run.floor, p.x + o.x * 2, p.y + o.y * 2));
+    if (!side) return;
+    const far = foeAt(g, p.x + side.x * 3, p.y + side.y * 3, 200, 902);
+    const reach = g.throwTargets(darts.id);
+    expect(reach[0]).toBe(near);
+    expect(reach).toContain(far);
+    g.act({ type: 'throw', id: darts.id, x: far.x, y: far.y });
+    expect(far.hp).toBeLessThan(200);
+    expect(near.hp).toBe(200);
+  });
+
+  it('throwTargets is empty for something that is not a throwing stack', () => {
+    const g = game();
+    expect(g.throwTargets(12345)).toEqual([]);
+  });
 });
