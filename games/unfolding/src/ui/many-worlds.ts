@@ -12,12 +12,12 @@ import { Roster, type HeroWhere, type RosterHero } from '../engine/roster.ts';
 import { holdsHelp, needsHelp } from '../engine/gates.ts';
 import { openToVisitors } from '../engine/portal.ts';
 import { travelStep } from '../engine/travel.ts';
-import { ctxOf } from '../rules/rules.ts';
 import { crossedLine } from '../copy/portal-text.ts';
 import type { RunState, World } from '../engine/types.ts';
 import { explorerAction } from '../__tests__/bot.ts';
 import { styleOrders, toExplorer, type Orders } from '../sim/batch.ts';
-import { CHARACTER_IDS, fitOf, type CharacterId } from '../rules/characters.ts';
+import { CHARACTER_IDS, type CharacterId } from '../rules/characters.ts';
+import { believedFit } from '../rules/lore.ts';
 import { HIGHLIGHTS, highlightOf, lingers, movesThisTick, newPace, type PaceMemo } from './highlights.ts';
 import { WatchStats } from './watch-stats.ts';
 import { shopStep, type ShopMemo } from './shop-summary.ts';
@@ -108,12 +108,12 @@ export function worldState(world: World, store: Store): WorldState {
   return 'new';
 }
 
-/** The character that fits this world best (first of equals), for a hero nobody picked. */
+/** The character that fits this world best as far as anyone knows (bet 026: story hints and what's been learned, not the hidden scales), first of equals, for a hero nobody picked. */
 export function bestFit(game: Game): CharacterId {
   let best: CharacterId = CHARACTER_IDS[0];
   let score = -Infinity;
   for (const id of CHARACTER_IDS) {
-    const s = fitOf(id, game.ctx).score;
+    const s = believedFit(id, game.world).score;
     if (s > score) {
       score = s;
       best = id;
@@ -451,7 +451,8 @@ export class ManyWorlds {
 
   /**
    * Bet 005: the world the AI would take this hero to, or null to stay: the open world that
-   * suits the hero best, if it beats this one by CROSS_MARGIN. Ties go to a world whose hero
+   * suits the hero best as far as anyone knows (bet 026: learned scales and story hints, never the
+   * hidden values), if it beats this one by CROSS_MARGIN. Ties go to a world whose hero
    * fell or left (it needs help), then to the deepest.
    */
   bestCrossing(game: Game): PortalChoice | null {
@@ -460,11 +461,11 @@ export class ManyWorlds {
     if (help !== undefined) return help;
     const ch = game.run.player.character;
     if (!ch) return null;
-    const here = fitOf(ch, game.ctx).score;
+    const here = believedFit(ch, game.world).score;
     let best: PortalChoice | null = null;
     let bestKey = -Infinity;
     for (const c of this.openWorlds(game)) {
-      const score = fitOf(ch, ctxOf(c.world)).score;
+      const score = believedFit(ch, c.world).score;
       if (score < here + CROSS_MARGIN) continue;
       const key = score * 1000 + (c.run?.over ? 500 : 0) + c.world.deepest;
       if (key > bestKey) {

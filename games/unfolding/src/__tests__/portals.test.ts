@@ -184,8 +184,7 @@ describe('the AI and the Portal alert (bet 005)', async () => {
   const { memoryKV, Store } = await import('../engine/world.ts');
   const { ManyWorlds, CROSS_MARGIN } = await import('../ui/many-worlds.ts');
   const { checkAlerts, newMemo, DEFAULT_ALERTS } = await import('../ui/alerts.ts');
-  const { fitOf } = await import('../rules/characters.ts');
-  const { ctxOf } = await import('../rules/rules.ts');
+  const { believedFit } = await import('../rules/lore.ts');
 
   /** A live world whose hero stands next to its portal, and an empty world that suits them much better. */
   function setup(portalAlert: 'pause' | 'flag') {
@@ -197,8 +196,9 @@ describe('the AI and the Portal alert (bet 005)', async () => {
       const home = many.create(seed);
       many.quickHero(home.id);
       const ch = store.run(home.id)!.player.character!;
-      const here = fitOf(ch, ctxOf(home)).score;
-      const other = [1000 + seed, 2000 + seed, 3000 + seed].map((s) => createWorld(s)).find((w) => fitOf(ch, ctxOf(w)).score >= here + CROSS_MARGIN);
+      // Bet 026: the AI goes by what's known (story hints, learned scales), not the hidden values.
+      const here = believedFit(ch, home).score;
+      const other = [1000 + seed, 2000 + seed, 3000 + seed].map((s) => createWorld(s)).find((w) => believedFit(ch, w).score >= here + CROSS_MARGIN + 1);
       if (!other) {
         many.forget(home.id);
         continue;

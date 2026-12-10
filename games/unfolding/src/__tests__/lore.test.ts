@@ -1,7 +1,8 @@
 /** Bet 026 (I-26): hidden scales become known as heroes run into things. */
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../engine/balance.ts';
-import { isKnown, learn, loreView, ownScales, reveal, teachersOf, type Lore } from '../rules/lore.ts';
+import { BELIEF, believedFit, believedScales, isKnown, learn, loreView, ownScales, reveal, teachersOf, type Lore } from '../rules/lore.ts';
+import { storyOf } from '../rules/story.ts';
 import { makeItem } from '../engine/content.ts';
 import { SCROLLS } from '../engine/scrolls.ts';
 import { rollModel, SCALE_IDS } from '../rules/world-model.ts';
@@ -122,5 +123,39 @@ describe('Scroll of Insight', () => {
     g.act({ type: 'use', id: scroll.id });
     expect(g.run.log.filter((l) => /is known now/.test(l.text))).toHaveLength(SCROLLS.insight);
     expect(g.scrollKnown('insight')).toBe(true);
+  });
+});
+
+describe('the AI plays on what is known', () => {
+  const dark = (): Parameters<typeof believedFit>[1] => {
+    const w = createWorld(31);
+    w.model = { ...w.model!, scales: { ...w.model!.scales, light: 5, aggression: 50, toughness: 50, weapons: 50, armour: 50, appetite: 50, food: 50, potions: 50, density: 50 }, flags: [] };
+    return w;
+  };
+
+  it('before anything is learned it goes by the story: a dark hint makes the Rogue the pick', () => {
+    const w = dark();
+    expect(believedScales(w.model!, undefined, w.seed).light).toBe(50 - BELIEF.strong);
+    expect(believedFit('lamplighter', w).verdict).toBe('good');
+  });
+
+  it('never reads the hidden value of a scale the story left out', () => {
+    const w = dark();
+    w.model = { ...w.model!, scales: { ...w.model!.scales, ramp: 99, abundance: 99, magic: 99 } };
+    const told = new Set(storyOf(w.model, w.seed).hints.flatMap((h) => (h.kind === 'scale' ? [h.scale] : [])));
+    const b = believedScales(w.model, undefined, w.seed);
+    const untold = (['ramp', 'abundance', 'magic'] as const).filter((s) => !told.has(s));
+    expect(untold.length).toBeGreaterThan(0);
+    for (const s of untold) expect(b[s]).toBe(50);
+  });
+
+  it('a range counts as its middle, a known scale as its value', () => {
+    const w = dark();
+    const lore: Lore = { light: L.need, density: 2.5 };
+    const b = believedScales(w.model!, lore, w.seed);
+    expect(b.light).toBe(5);
+    const k = loreView(w.model!, lore, w.seed).find((x) => x.scale === 'density')!;
+    expect(k.state).toBe('range');
+    if (k.state === 'range') expect(b.density).toBe(Math.round((k.lo + k.hi) / 2));
   });
 });

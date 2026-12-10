@@ -11,7 +11,9 @@
  */
 import { BALANCE } from '../engine/balance.ts';
 import { hashSeed, Rng } from '../engine/rng.ts';
-import { CHARACTERS, type CharacterId } from './characters.ts';
+import { CHARACTERS, fitOf, type CharacterId, type Fit } from './characters.ts';
+import { storyOf } from './story.ts';
+import type { World } from '../engine/types.ts';
 import { SCALE_IDS, type ScaleId, type WorldModel } from './world-model.ts';
 
 const L = BALANCE.lore;
@@ -87,4 +89,39 @@ export function loreView(m: WorldModel, lore: Lore | undefined, seed: number): S
     const hi = Math.min(100, Math.round(v + (1 - at) * width));
     return { scale: s, state: 'range', lo, hi, progress };
   });
+}
+
+/**
+ * Bet 026 slice 5: what the AI takes a scale to be, from what this world has shown, never the
+ * hidden value. Known: the value. A range: its middle. Unknown: what the story hinted (a strong
+ * hint `strong` from 50 toward its end, a mild one `mild`), else 50.
+ */
+export const BELIEF = { strong: 35, mild: 15 } as const;
+
+export function believedScales(m: WorldModel, lore: Lore | undefined, seed: number): Record<ScaleId, number> {
+  const hinted = new Map<ScaleId, number>();
+  for (const h of storyOf(m, seed).hints) {
+    if (h.kind !== 'scale') continue;
+    const d = h.strength === 'strong' ? BELIEF.strong : BELIEF.mild;
+    hinted.set(h.scale, 50 + (h.end === 'high' ? d : -d));
+  }
+  const out = {} as Record<ScaleId, number>;
+  for (const k of loreView(m, lore, seed)) {
+    out[k.scale] = k.state === 'known' ? k.value : k.state === 'range' ? Math.round((k.lo + k.hi) / 2) : (hinted.get(k.scale) ?? 50);
+  }
+  return out;
+}
+
+/** The world as the AI believes it: the same model with believed scales in place of the real ones. */
+export function believedModel(w: Pick<World, 'model' | 'lore' | 'seed'>): WorldModel | undefined {
+  return w.model && { ...w.model, scales: believedScales(w.model, w.lore, w.seed) };
+}
+
+/**
+ * How well a character fits a world as far as anyone knows (the AI's choice of hero and of
+ * portal). An old-style world without scales falls back to its rule levels.
+ */
+export function believedFit(id: CharacterId, w: Pick<World, 'model' | 'lore' | 'seed' | 'rules' | 'levels'>): Fit {
+  const model = believedModel(w);
+  return model ? fitOf(id, { model }) : fitOf(id, { rules: new Set(w.rules), levels: w.levels });
 }
