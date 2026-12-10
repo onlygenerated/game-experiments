@@ -50,6 +50,7 @@ import { questTarget } from '../story/names.ts';
 import { CHARACTERS } from '../rules/characters.ts';
 import { keepHead, nextLine, UNLOCK_WORDS, unlockLine, winsLine } from '../copy/unlock-text.ts';
 import { haulOf, keepLimit, keptOf, winsOf } from '../engine/roster.ts';
+import { DEPOT_WORDS, depotFromLine, depotHeldLine, depotItemName } from '../copy/depot-text.ts';
 
 /** Cards redraw at most this often, however fast the worlds play. */
 const PAINT_MS = 150;
@@ -122,6 +123,7 @@ export class Dashboard {
         <h1 class="logo">Unfolding</h1>
         ${this.testingNew() ? `<button class="ghost" data-cmd="dash-new">Create a new world</button>` : ''}
         <button class="ghost" data-cmd="dash-heroes">${esc(ROSTER_WORDS.button)}${this.freshUnlocks() ? ` <span class="dash-new-mark">${esc(UNLOCK_WORDS.fresh)}</span>` : ''}</button>
+        <button class="ghost" data-cmd="dash-depot">${esc(DEPOT_WORDS.button)}</button>
         <button class="ghost" data-cmd="options">Options</button>
       </header>
       ${this.app.store.worlds().length ? '' : `<p class="muted dash-lede">Pick a world on offer, send a hero, then play it yourself or let the AI play it.</p>`}
@@ -175,7 +177,7 @@ export class Dashboard {
     // Bet 024: a roster hero picked here earlier who has since gone to another world isn't this world's.
     const held = game.run.player.heroId;
     if (held && !this.many.freeHeroes(worldId).some((h) => h.id === held)) {
-      unassignHero(game);
+      unassignHero(game, this.many.roster.depot);
       game.run.player.name = heirName(world, game.run.gen);
     }
     if (!world.rulebook) {
@@ -469,6 +471,30 @@ export class Dashboard {
     </div>`;
   }
 
+  /** Bet 029: the shared depot: everything heroes brought home, who brought it and from where. */
+  depotHTML(): string {
+    const W = DEPOT_WORDS;
+    this.many.heroes(); // settle holds first
+    const heroes = new Map(this.many.roster.heroes().map((h) => [h.id, h.name]));
+    const worlds = new Map(this.app.store.worlds().map((w) => [w.id, w]));
+    const runOf = (id: string) => this.app.store.run(id);
+    const rows = this.many.roster.depot
+      .entries()
+      .slice()
+      .reverse()
+      .map((e) => {
+        const held = e.held ? runOf(e.held)?.player.name ?? worlds.get(e.held)?.name ?? '' : '';
+        return `<li class="depot-row${e.held ? ' held' : ''}"><b>${esc(depotItemName(e.item.name, e.item.plus))}</b>
+          <span class="muted small">${esc(depotFromLine(heroes.get(e.from.heroId) ?? e.from.hero, e.from.world))}</span>${held ? `<span class="small depot-held">${esc(depotHeldLine(held))}</span>` : ''}</li>`;
+      })
+      .join('');
+    return `<div class="modal world-page depot-page" role="dialog" aria-label="${esc(W.title)}">
+      <header><button class="ghost wp-back" data-cmd="dismiss">‹ Home</button><h1>${esc(W.title)}</h1></header>
+      <p class="muted small">${esc(W.note)}</p>
+      ${rows ? `<ul class="depot-list">${rows}</ul>` : `<p class="muted">${esc(W.empty)}</p>`}
+    </div>`;
+  }
+
   /** One hero's page: who they are, stats, gear and pack, and how far they got (from their run). */
   heroHTML(heroId: string): string {
     const W = ROSTER_WORDS;
@@ -537,6 +563,8 @@ export class Dashboard {
     const haul = haulOf(k);
     const kept = keptOf(k);
     const limit = keepLimit(k);
+    // Bet 029: the pick sits in the depot; once a hero takes it out it is settled.
+    editable = editable && this.many.roster.canRepick(hero);
     if (!haul.length || !limit) return `<div class="keep-pick" data-hero="${esc(heroId)}"><p class="muted small">${esc(U.keepNone)}</p></div>`;
     const chips = haul
       .map((it, i) => {
@@ -547,9 +575,9 @@ export class Dashboard {
       })
       .join('');
     return `<div class="keep-pick" data-hero="${esc(heroId)}">
-      <h2 class="wv-head">${esc(editable ? keepHead(limit) : U.brings)}</h2>
+      <h2 class="wv-head">${esc(editable ? keepHead(limit) : DEPOT_WORDS.brings)}</h2>
       <div class="keep-chips">${chips}</div>
-      ${editable ? `<p class="muted small">${esc(U.keepNote)}</p>` : ''}
+      <p class="muted small">${esc(editable ? DEPOT_WORDS.keepNote : DEPOT_WORDS.keepSettled)}</p>
     </div>`;
   }
 
@@ -658,6 +686,8 @@ export class Dashboard {
         return this.app.openOverlay({ kind: 'world', worldId: id });
       case 'dash-heroes':
         return this.app.openOverlay({ kind: 'heroes' });
+      case 'dash-depot':
+        return this.app.openOverlay({ kind: 'depot' });
       case 'dash-hero':
         return this.app.openOverlay({ kind: 'hero', heroId: d.hero ?? '' });
       case 'dash-keep-item': {

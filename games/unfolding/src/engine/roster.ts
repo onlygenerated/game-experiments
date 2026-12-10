@@ -21,6 +21,7 @@ import type { Game } from './game.ts';
 import type { KV, Store } from './world.ts';
 import type { Item, Player, RunState, World } from './types.ts';
 import { CARRY, keepScore, Unlocks, type Unlock } from './unlocks.ts';
+import { Depot, returnAll, takeFromDepot, takesLeft } from './depot.ts';
 
 /**
  * I-20: what a hero brings home from a world they won, for their next world: their level
@@ -36,6 +37,11 @@ export interface HeroKit {
   haul?: Item[];
   /** Indexes into the haul. Absent: the AI's pick. */
   keep?: number[];
+  /**
+   * Bet 029: the depot entries the kept things went into. While none has been taken out,
+   * changing the pick swaps them; once one has, the pick is settled.
+   */
+  banked?: string[];
   /** Before the one-item rule (PR 122): what they wore and carried. Read into the haul. */
   weapon?: Item | null;
   armor?: Item | null;
@@ -141,9 +147,12 @@ export function keptOf(k: HeroKit): number[] {
 export class Roster {
   kv: KV;
   unlocks: Unlocks;
-  constructor(kv: KV) {
+  /** Bet 029: the shared depot every hero banks into and takes from. */
+  depot: Depot;
+  constructor(kv: KV, now?: () => number) {
     this.kv = kv;
     this.unlocks = new Unlocks(kv);
+    this.depot = new Depot(kv, now);
   }
 
   heroes(): RosterHero[] {
@@ -180,20 +189,45 @@ export class Roster {
   }
 
   /**
+   * Can this hero's pick of what to bring home still change? Yes until any of it is taken out
+   * of the depot (bet 029).
+   */
+  canRepick(h: RosterHero): boolean {
+    if (!h.kit || !haulOf(h.kit).length) return false;
+    const free = new Set(this.depot.free().map((e) => e.id));
+    return (h.kit.banked ?? []).every((d) => free.has(d));
+  }
+
+  /**
    * Bring item `index` of a returning hero's haul. With a limit of one it replaces the pick;
-   * with more it toggles, up to the limit.
+   * with more it toggles, up to the limit. What they bring sits in the depot (bet 029), so a
+   * new pick swaps it there, until someone takes it out.
    */
   keep(id: string, index: number) {
     this.write(
       this.heroes().map((h) => {
         if (h.id !== id || !h.kit) return h;
         const limit = keepLimit(h.kit);
-        if (index < 0 || index >= haulOf(h.kit).length || limit < 1) return h;
+        if (index < 0 || index >= haulOf(h.kit).length || limit < 1 || !this.canRepick(h)) return h;
         const now = keptOf(h.kit);
         const keep = limit === 1 ? [index] : now.includes(index) ? now.filter((i) => i !== index) : [...now, index].slice(-limit);
-        return { ...h, kit: { ...h.kit, keep } };
+        const kit = { ...h.kit, keep };
+        if (!h.kit.banked) return { ...h, kit };
+        this.depot.drop(h.kit.banked);
+        return { ...h, kit: this.bankKit(h, kit) };
       }),
     );
+  }
+
+  /** Bet 029: put a winner's pick into the depot; the kit remembers where it went. */
+  private bankKit(h: RosterHero, kit: HeroKit, world?: { id: string; world: string }): HeroKit {
+    const last = world ?? winsOf(h).at(-1) ?? { id: '', world: '' };
+    const haul = haulOf(kit);
+    const banked = this.depot.bank(
+      keptOf(kit).map((i) => haul[i]),
+      { heroId: h.id, hero: h.name, worldId: last.id, world: last.world },
+    );
+    return { ...kit, banked };
   }
 
   /** Take a hero off the roster for good. */
@@ -205,6 +239,7 @@ export class Roster {
   reset(seed: number) {
     this.write([]);
     this.unlocks.clear();
+    this.depot.clear();
     this.kv.removeItem(SEEDED_KEY);
     this.seedStarters(seed);
   }
@@ -261,11 +296,11 @@ export class Roster {
         if (h.wins) return h;
         won?.(w.id);
         const { won: _old, ...rest } = h;
-        return { ...rest, wins: [{ id: w.id, world: w.name }], kit: kitOf(run.player) };
+        return { ...rest, wins: [{ id: w.id, world: w.name }], kit: this.bankKit(h, kitOf(run.player), { id: w.id, world: w.name }) };
       }
       won?.(w.id);
       const { won: _old, ...rest } = h;
-      return { ...rest, wins: [...wins, { id: w.id, world: w.name }], kit: kitOf(run.player) };
+      return { ...rest, wins: [...wins, { id: w.id, world: w.name }], kit: this.bankKit(h, kitOf(run.player), { id: w.id, world: w.name }) };
     }
     if (run.over && !run.left) return { ...h, fell: { world: w.name, depth: run.depth } };
     return h;
@@ -293,10 +328,13 @@ export class Roster {
         s = this.stamp(s, w, run, recordWin);
         if (s.fell) break;
       }
+      // Bet 029: a winner from before the depot banks their pick now.
+      if (s.kit && !s.kit.banked && !s.fell) s = { ...s, kit: this.bankKit(s, s.kit) };
       if (s !== h) changed = true;
       return s;
     });
     if (changed) this.write(all);
+    this.depot.settle(store);
     for (const u of opened) if (u.kind === 'recruit') this.recruit(store.worlds().length + this.heroes().length);
     return opened;
   }
@@ -325,14 +363,6 @@ export class Roster {
   }
 }
 
-/** Where a kept thing goes on a hero: wielded, worn or slung if that slot is empty, else the pack. */
-function equipKept(p: Player, it: Item) {
-  if (it.kind === 'weapon' && !p.weapon) p.weapon = it;
-  else if (it.kind === 'armor' && !p.armor) p.armor = it;
-  else if ((it.kind === 'bow' || it.kind === 'staff') && !p.bow) p.bow = it;
-  else p.inventory.push(it);
-}
-
 /** A hero as built: level 1, nothing carried (before their character's stats go on). */
 function asBuilt(p: Player) {
   p.level = 1;
@@ -346,22 +376,22 @@ function asBuilt(p: Player) {
 
 /**
  * Send a roster hero into a world whose run hasn't started: the run's hero becomes them
- * (name, character, their id), with their level and the one thing they brought home from
- * their last win (I-20, by CARRY). Returns false once the run has started.
+ * (name, character, their id), at their level (I-20). Anything the last hero took from the
+ * depot goes back first. Bet 029: what they brought home sits in the shared depot; they take
+ * it back by default (if it's still there and the depot limit allows), and the Hero step can
+ * swap it for anything else in the depot. Returns false once the run has started.
  */
-export function assignHero(game: Game, hero: RosterHero): boolean {
+export function assignHero(game: Game, hero: RosterHero, depot?: Depot): boolean {
   if (game.run.turn !== 0 || game.run.over) return false;
   const p = game.run.player;
+  if (depot) returnAll(game, depot);
   asBuilt(p);
   if (!game.chooseCharacter(hero.character, hero.race ?? 'human')) return false;
   p.name = hero.name;
   p.heroId = hero.id;
   const k = hero.kit;
   if (k && CARRY.level) Object.assign(p, { level: k.level, xp: k.xp, str: k.str, agi: k.agi, vit: k.vit });
-  if (k) {
-    const haul = haulOf(k);
-    for (const i of keptOf(k)) equipKept(p, structuredClone(haul[i]));
-  }
+  if (k && depot) for (const id of k.banked ?? []) if (takesLeft(game) > 0) takeFromDepot(game, depot, id);
   const d = game.stats;
   p.hp = d.maxHp;
   p.mana = d.maxMana;
@@ -369,10 +399,11 @@ export function assignHero(game: Game, hero: RosterHero): boolean {
 }
 
 /** Back to a hero not yet on the roster (Build a new hero): the run's hero loses the id and anything a roster hero brought. */
-export function unassignHero(game: Game) {
+export function unassignHero(game: Game, depot?: Depot) {
   if (game.run.turn !== 0) return;
   const p = game.run.player;
   if (!p.heroId) return;
+  if (depot) returnAll(game, depot);
   delete p.heroId;
   asBuilt(p);
   if (p.character) game.chooseCharacter(p.character);

@@ -21,6 +21,9 @@ import { worldCard } from '../copy/world-text.ts';
 import { ALERT_IDS, ALERT_WORDS, type AlertId, type AlertResponse, type Alerts } from './alerts.ts';
 import type { App } from './app.ts';
 import { assignHero, unassignHero, type RosterHero } from '../engine/roster.ts';
+import { DEPOT, returnToDepot, takeFromDepot, takenOn, type Depot } from '../engine/depot.ts';
+import { itemLabel } from '../engine/content.ts';
+import { DEPOT_WORDS, depotFromLine, takeNote } from '../copy/depot-text.ts';
 import { heirName } from '../engine/world.ts';
 import { ROSTER_WORDS, levelTag } from '../copy/roster-text.ts';
 import { RACE_IDS, type RaceId } from '../rules/races.ts';
@@ -198,7 +201,28 @@ function worldHTML(game: Game, lines: string[], reveal: boolean | 'offer' = fals
  * to weigh against the story.
  * `free` is null outside building a world's hero (no roster to pick from).
  */
-function heroHTML(game: Game, free: RosterHero[] | null, canBuild = true): string {
+/**
+ * Bet 029: what this world's hero takes from the shared depot before setting off. Tap to take,
+ * tap again to put back; up to DEPOT.take(level). A returning hero has their own thing picked.
+ */
+function depotHTML(game: Game, depot: Depot): string {
+  const p = game.run.player;
+  const entries = depot.free(game.world.id);
+  const taken = takenOn(p);
+  const limit = DEPOT.take(p.level);
+  const full = taken.length >= limit;
+  const chips = entries
+    .map((e) => {
+      const on = taken.includes(e.id);
+      return `<button class="hero-chip depot-chip${on ? ' on' : ''}" data-cmd="take-depot" data-entry="${esc(e.id)}" aria-pressed="${on}"${!on && full ? ' disabled' : ''}>
+      <b>${esc(itemLabel(e.item, game.ctx, game.lex))}</b><span class="who">${esc(depotFromLine(e.from.hero, e.from.world))}</span></button>`;
+    })
+    .join('');
+  return `<h3 class="hero-sub">${esc(DEPOT_WORDS.take)}</h3>
+    ${entries.length ? `<div class="hero-chips depot">${chips}</div><p class="muted small">${esc(full ? DEPOT_WORDS.takeFull : takeNote(limit))}</p>` : `<p class="muted small">${esc(DEPOT_WORDS.takeEmpty)}</p>`}`;
+}
+
+function heroHTML(game: Game, free: RosterHero[] | null, canBuild = true, depot: Depot | null = null): string {
   const p = game.run.player;
   const W = ROSTER_WORDS;
   const roster = free
@@ -245,6 +269,7 @@ function heroHTML(game: Game, free: RosterHero[] | null, canBuild = true): strin
       ${building ? `<div class="hero-chips">${chips}</div>` : ''}
       ${races}
       ${why}
+      ${depot && c ? depotHTML(game, depot) : ''}
       ${!c && !building ? '' : `<label class="hero-name">Name <input type="text" data-input="hero-name" value="${esc(p.name)}" maxlength="24" autocomplete="off" spellcheck="false"></label>`}
     </section>
     <div class="opening-go">
@@ -355,10 +380,24 @@ export function pickCharacter(app: App, id: CharacterId) {
   if (!game || (app.dash.setupMode === 'build' && !app.dash.many.canBuild())) return;
   // Bet 024: from a roster hero back to a new one, who gets a name of their own.
   if (game.run.player.heroId && game.run.turn === 0) {
-    unassignHero(game);
+    unassignHero(game, app.dash.many.roster.depot);
     game.run.player.name = heirName(game.world, game.run.gen);
   }
-  if (game.chooseCharacter(id, game.run.player.race ?? 'human')) redrawKeepingScroll(app);
+  if (game.chooseCharacter(id, game.run.player.race ?? 'human')) {
+    app.save();
+    redrawKeepingScroll(app);
+  }
+}
+
+/** Bet 029: take a thing from the depot for this world's hero, or put it back (only while building). */
+export function toggleDepot(app: App, entryId: string) {
+  const game = app.game;
+  if (!game || app.dash.setupMode !== 'build') return;
+  const depot = app.dash.many.roster.depot;
+  const ok = takenOn(game.run.player).includes(entryId) ? returnToDepot(game, depot, entryId) : takeFromDepot(game, depot, entryId);
+  if (!ok) return;
+  app.save();
+  redrawKeepingScroll(app);
 }
 
 /** Bet 027: a new hero's race (a roster hero keeps theirs). Picks the Fighter if no character yet. */
@@ -373,7 +412,11 @@ export function pickHero(app: App, heroId: string) {
   const game = app.game;
   if (!game || app.dash.setupMode !== 'build') return;
   const hero = app.dash.many.freeHeroes(game.world.id).find((h) => h.id === heroId);
-  if (hero && assignHero(game, hero)) redrawKeepingScroll(app);
+  if (hero && assignHero(game, hero, app.dash.many.roster.depot)) {
+    // Bet 029: save at once, so the depot sees what they took.
+    app.save();
+    redrawKeepingScroll(app);
+  }
 }
 
 /** A preset: its Orders become the run's, as a starting point for the sliders. */
@@ -400,13 +443,13 @@ export function descendWatching(app: App) {
   if (!app.watch) app.startWatch();
 }
 
-export function openingHTML(game: Game, alerts: Alerts, lines: string[] = [], step: OpeningStep = 'world', mode: SetupMode = 'play', reveal: boolean | 'offer' = false, free: RosterHero[] | null = null, peek = false, canBuild = true): string {
+export function openingHTML(game: Game, alerts: Alerts, lines: string[] = [], step: OpeningStep = 'world', mode: SetupMode = 'play', reveal: boolean | 'offer' = false, free: RosterHero[] | null = null, peek = false, canBuild = true, depot: Depot | null = null): string {
   const p = game.run.player;
   const picked = !!p.character;
   if (step === 'alerts') step = 'style';
   if (step === 'style' && !picked) step = 'hero';
   const eyebrow = reveal ? 'A new world' : mode === 'build' ? `Build your hero · ${esc(p.name)}` : mode === 'edit' ? `Edit setup · ${esc(p.name)}` : `A new world · ${esc(p.name)} descends`;
-  const body = step === 'world' ? worldHTML(game, lines, reveal, peek) : step === 'hero' ? heroHTML(game, free, canBuild) : habitsHTML(game, alerts, mode);
+  const body = step === 'world' ? worldHTML(game, lines, reveal, peek) : step === 'hero' ? heroHTML(game, free, canBuild, depot) : habitsHTML(game, alerts, mode);
   return `<div class="modal opening step-${step}" role="dialog" aria-label="${esc(game.world.name)}: ${STEPS.find((s) => s.id === step)!.name}">
     <header>
       <span class="eyebrow">${eyebrow}</span>

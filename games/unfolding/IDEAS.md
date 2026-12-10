@@ -793,6 +793,7 @@ difficulty world."
 *Designed in bet [027](bets/027-race-character-and-skill-flags.md) (2026-12-10): one flag per character, about 10% of gear flagged, hard-step boss wards as soft gates. Waits for Phil's OK.*
 
 ## I-32 A shared depot, and mining worlds for items
+*Being built as bet [029](bets/029-shared-depot.md) (2026-12-10).*
 *Added 2026-12-10.* Phil: "I'm imagining we have one shared depot for all heroes to share items
 with each other between runs. One of the core game loops would be using heroes to 'mine' worlds
 for items to reuse later."

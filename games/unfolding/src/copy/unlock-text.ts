@@ -21,10 +21,7 @@ export const UNLOCK_WORDS = {
   home: '{name} returns to your heroes at level {level}.',
   /** What they bring back (the one-item rule, Phil 2026-12-10). */
   keep: { one: 'Bring one thing home', many: 'Bring {n} things home' },
-  keepNote: 'Everything else stays behind. You can change this on their page until they set off again.',
   keepNone: 'They come home empty-handed.',
-  /** On a hero's page. */
-  brings: 'Brings to their next world',
   opened: 'Unlocked: {what}',
 } as const;
 

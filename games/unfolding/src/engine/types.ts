@@ -190,6 +190,8 @@ export interface Item {
   maxCharges?: number;
   amount?: number;
   nourish?: number;
+  /** Bet 029: taken from the shared depot; the entry it came from (engine/depot.ts). */
+  depot?: string;
   weight: number;
   element: Element | null;
   dur: number;
