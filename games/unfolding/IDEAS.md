@@ -604,3 +604,53 @@ identify world variables immediately or more quickly, or it is earned as an abil
   known values), UI (?, ranges and reveals on cards and pages).
 - **Fits:** extends identification (I-09, built for potions and scrolls) from items to the world.
   Feeds I-25. Interacts with race and class (I-16) and world unlocks (I-20) as sources of "senses".
+
+## I-28 World difficulty tiers and a steeper XP curve
+*Added 2026-12-10.* Phil: "We could have a variety of world difficulties, so a hero starts on an
+easy world, and looks for a harder world next. Leveling up would require a steeper curve of XP so
+they would need to challenge harder monsters to improve."
+- **Idea:** every world has a difficulty tier (say Easy, Normal, Hard, Brutal). A new hero is sent
+  to an easy world. Levels cost more XP the higher you are, so staying in an easy world stops
+  paying off, and a hero must move to a harder world, where foes give more XP, to keep growing.
+- **What exists today:** the `Toughness` and `Ramp` scales already set how strong foes are and how
+  fast they scale by depth; `Growth` sets how fast XP comes. `xpNeeded(level)` is a power curve
+  (`BALANCE.growth.xpBase × level^xpExp`). A tier would be a label that nudges those scales, not a
+  new system, and a steeper `xpExp` is a number change.
+- **Prior art:**
+  - Diablo II — Normal, Nightmare and Hell replay the same game with stronger monsters and
+    better drops; you move up when the last one gets easy
+    ([difficulty guide](https://classic.battle.net/diablo2exp/basics/difficulty.shtml)).
+  - Hades — the Pact of Punishment: optional "Heat" raises foe strength and rewards, so you ramp
+    difficulty yourself after the first escape
+    ([wiki](https://hades.fandom.com/wiki/Heat)).
+  - Darkest Dungeon — each expedition has a difficulty level, and heroes below a level can't take
+    on the harder dungeons ([wiki](https://darkestdungeon.wiki.gg/wiki/Expedition)).
+  - Slay the Spire — Ascension levels (cited in I-20) stack one extra challenge at a time.
+  - Pokémon Mystery Dungeon — later dungeons are for higher-level teams (already in the library).
+- **Streams:** mechanics (a tier, how it nudges scales and XP, the level curve), UI (tier on the
+  card and the offer), copy (names).
+- **Fits:** gives portals (005) and I-24 a reason: you cross to a harder world to keep levelling.
+  Pairs with I-27 offers ("an easy world needs a hero") and I-20 unlocks (harder tiers unlock as
+  you finish worlds). Open question: is the tier rolled with the world, or chosen by the player?
+  And does XP need to be per-world (a hero's level resets on crossing) or carried? Today a hero
+  carries all gear into the next world (bet 005).
+
+## I-29 Ways to get roster heroes
+*Added 2026-12-10.* Phil: "The player might build some of their roster, or they could find other
+heroes in the dungeon to add, or earn them by finishing quests."
+- **Idea:** the roster (I-27) fills three ways: build a hero yourself (today's Create), rescue one
+  you meet in a dungeon (a prisoner, a lost adventurer who joins), or earn one as a quest reward.
+- **Prior art:**
+  - Darkest Dungeon — new recruits arrive on the stagecoach and you hire them for gold
+    ([wiki](https://darkestdungeon.wiki.gg/wiki/Expedition)).
+  - Pokémon Mystery Dungeon — Pokémon you meet in dungeons can be recruited onto your team
+    (already in the library).
+  - Wildermyth — heroes join the party through story events in a chapter.
+  - Battle Brothers — you hire mercenaries at towns to fill your company (see I-27).
+  - Shattered Pixel Dungeon — quest-givers' rewards (already in I-10 and I-27).
+- **Streams:** mechanics (a hero as a reward or a dungeon encounter, the roster's size limit),
+  UI (a roster page, "a hero joins" moment), copy (rescue text).
+- **Fits:** needs I-27 (the roster). Dungeon heroes link to bet 014's quests (a quest can pay
+  with a hero) and to I-02 parties. A roster also sets where I-20 unlocks (extra characters for
+  the bench) go. Tension, as in I-27: DECISIONS "One hero per world" assumes heroes are born
+  with a world.
