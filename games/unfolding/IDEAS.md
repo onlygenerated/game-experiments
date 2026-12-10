@@ -609,6 +609,7 @@ identify world variables immediately or more quickly, or it is earned as an abil
   Feeds I-25. Interacts with race and class (I-16) and world unlocks (I-20) as sources of "senses".
 
 ## I-27 Quest-givers and a roster of heroes
+*Roster built as bet [024](bets/024-character-roster.md) (2026-12-10); quest offers still open.*
 *Added 2026-12-10.* Phil: "Maybe the setup is that the player is being offered quests by NPCs,
 who share that basic info and maybe some hints about what will be found, through a story. The
 player has a roster of heroes they can choose to play that world. We would remove fit badges,
@@ -674,6 +675,7 @@ they would need to challenge harder monsters to improve."
   carries all gear into the next world (bet 005).
 
 ## I-29 Ways to get roster heroes
+*Building heroes and four starters built in bet [024](bets/024-character-roster.md); rescue and reward still open.*
 *Added 2026-12-10.* Phil: "The player might build some of their roster, or they could find other
 heroes in the dungeon to add, or earn them by finishing quests."
 - **Idea:** the roster (I-27) fills three ways: build a hero yourself (today's Create), rescue one

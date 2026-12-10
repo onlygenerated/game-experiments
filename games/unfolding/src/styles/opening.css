@@ -487,3 +487,15 @@
 .hero-name input { font: inherit; font-size: 1rem; color: var(--text); background: var(--bg-2); border: 1px solid var(--line-2); border-radius: 8px; padding: 8px 10px; min-height: 44px; }
 .habits details > summary { cursor: pointer; padding: 6px 0; color: var(--accent); }
 .habits .alerts-line { margin: 4px 0 0; }
+
+/* Bet 024: the Hero step's roster: free heroes first, then the four characters for a new one. */
+.hero-sub {
+  margin: 10px 2px 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted, #9a9488);
+}
+.hero-chip .who {
+  font-size: 12px;
+  color: var(--muted, #9a9488);
+}

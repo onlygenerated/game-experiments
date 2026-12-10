@@ -234,6 +234,8 @@ export interface Player {
   name: string;
   /** Bet 004: who this hero is (rules/characters.ts). Absent: the plain hero, all stats 3. */
   character?: CharacterId;
+  /** Bet 024: this hero's roster id (engine/roster.ts). Travels with them through portals. Absent: not on the roster. */
+  heroId?: string;
   x: number;
   y: number;
   hp: number;

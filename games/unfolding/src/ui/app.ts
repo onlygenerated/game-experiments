@@ -68,7 +68,9 @@ export type Overlay =
   /** Bet 006: on the way home, whether the AI keeps playing this world. */
   | { kind: 'home' }
   /** Bet 012: one world's page, opened from its row on home. */
-  | { kind: 'world'; worldId: string };
+  | { kind: 'world'; worldId: string }
+  /** Bet 024: the roster of heroes, opened from home. */
+  | { kind: 'heroes' };
 
 export class App {
   root: HTMLElement;
@@ -144,7 +146,11 @@ export class App {
       const el = e.target as HTMLInputElement;
       if (el.dataset?.input !== 'hero-name' || !this.game) return;
       const name = el.value.replace(/\s+/g, ' ').trim();
-      if (name) this.game.run.player.name = name.slice(0, 24);
+      if (!name) return;
+      const p = this.game.run.player;
+      p.name = name.slice(0, 24);
+      // Bet 024: a roster hero's name is theirs everywhere.
+      if (p.heroId) this.dash.many.roster.rename(p.heroId, p.name);
     });
     document.fonts?.ready.then(() => this.draw());
     this.exp = new Expedition({
@@ -824,11 +830,12 @@ export class App {
     if (top?.kind === 'options') html = optionsHTML(this.options, alertDefaultsHTML(this.dash.many.book.defaults(), this.dash.many.alerting));
     else if (top?.kind === 'help') html = helpHTML(game?.lex);
     else if (top?.kind === 'world') html = this.dash.pageHTML(top.worldId);
+    else if (top?.kind === 'heroes') html = this.dash.heroesHTML();
     else if (!game) html = '';
     else if (top?.kind === 'banner') html = bannerHTML(top.rule, top.how, game.world, game.lex);
     else if (top?.kind === 'axiom') html = axiomBannerHTML(top.harm, top.how, game.lex);
     else if (top?.kind === 'story') html = storyHTML(top);
-    else if (top?.kind === 'opening') html = openingHTML(game, this.dash.many.alertsOf(game.world.id), top.lines, top.step, this.dash.setupMode, this.dash.revealing === game.world.id);
+    else if (top?.kind === 'opening') html = openingHTML(game, this.dash.many.alertsOf(game.world.id), top.lines, top.step, this.dash.setupMode, this.dash.revealing === game.world.id, this.dash.setupMode === 'build' ? this.dash.many.freeHeroes(game.world.id) : null);
     else if (top?.kind === 'home') html = this.dash.homeHTML();
     else if (top?.kind === 'codex') html = codexHTML(game.world, game.lex, game.run.depth);
     else if (top?.kind === 'history') html = historyHTML(game);

@@ -10,7 +10,7 @@ import type { App } from '../app.ts';
 import { WATCH_MS, type AskKind } from '../autoplay.ts';
 import { saveStatsBig } from '../watch-stats.ts';
 import { saveWatchHighlights } from '../highlights.ts';
-import { descendWatching, openingStep, pickCharacter, pickStyle, setOrder, type OpeningStep } from '../opening.ts';
+import { descendWatching, openingStep, pickCharacter, pickHero, pickStyle, setOrder, type OpeningStep } from '../opening.ts';
 import type { CharacterId, StyleId } from '../../rules/characters.ts';
 
 export function onClick(app: App, e: MouseEvent) {
@@ -160,6 +160,9 @@ export function onClick(app: App, e: MouseEvent) {
       break;
     case 'pick-char':
       pickCharacter(app, d.char as CharacterId);
+      break;
+    case 'pick-hero':
+      pickHero(app, d.hero ?? '');
       break;
     case 'pick-style':
       pickStyle(app, d.style as StyleId);

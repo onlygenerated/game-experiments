@@ -30,7 +30,7 @@ hit on mobile.
 offer contracts with written briefings, and you choose which of your men to take into each
 fight. Dead brothers stay dead.
 **Defining:** Contracts as written offers with hints; a roster of fragile, distinct characters.
-**Cited in:** U I-27 (contracts, roster); I-29 (hiring).
+**Cited in:** U I-27 (contracts, roster); I-29 (hiring); bet [024](../games/unfolding/bets/024-character-roster.md) (company roster).
 
 ### Brogue
 **Genres:** classic roguelike.
@@ -90,7 +90,7 @@ across worlds.
 **How it works:** Keep a roster of heroes, send parties of four on expeditions into regions,
 manage their stress and quirks back in town.
 **Defining:** Stress as a second health bar; quirks tied to regions; heroes as expendable.
-**Cited in:** U bets [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), [005](../games/unfolding/bets/005-two-worlds-and-a-portal.md), [006](../games/unfolding/bets/006-many-worlds-at-once.md) (embark: confirm the party first).; bet [012](../games/unfolding/bets/012-home-screen.md) (roster rows open a full sheet: compact world rows plus a world page); I-20 (bench roster); I-26 (scouting); I-27 (roster, expedition briefing); I-28 (expedition difficulty); I-29 (stagecoach recruits); I-31 (class trinkets).
+**Cited in:** U bets [004](../games/unfolding/bets/004-characters-that-fit-worlds.md), [005](../games/unfolding/bets/005-two-worlds-and-a-portal.md), [006](../games/unfolding/bets/006-many-worlds-at-once.md) (embark: confirm the party first).; bet [012](../games/unfolding/bets/012-home-screen.md) (roster rows open a full sheet: compact world rows plus a world page); I-20 (bench roster); I-26 (scouting); I-27 (roster, expedition briefing); I-28 (expedition difficulty); I-29 (stagecoach recruits); I-31 (class trinkets); bet [024](../games/unfolding/bets/024-character-roster.md) (roster, pick who goes).
 
 ### Dead Cells
 **Genres:** roguelite, action platformer ("roguevania").

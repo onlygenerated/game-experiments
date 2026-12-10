@@ -91,7 +91,8 @@ try {
     const rerolled = await page.evaluate(() => { const a = window.unfolding; return { id: a.game.world.id, n: a.store.worlds().length, reveal: a.dash.revealing === a.game.world.id }; });
     ok(`${vp.name}: Reroll replaces the world (still one world, still on show)`, rerolled.id !== firstId && rerolled.n === 1 && rerolled.reveal);
     await page.click('.modal.opening [data-cmd="dash-keep"]');
-    ok(`${vp.name}: Keep opens the Hero screen with four fit badges`, (await page.locator('.modal.opening .hero-chip .fit').count()) === 4 && (await page.evaluate(() => window.unfolding.dash.revealing === null)));
+    ok(`${vp.name}: Keep opens the Hero screen with four fit badges`, (await page.locator('.modal.opening [data-cmd="pick-char"] .fit').count()) === 4 && (await page.evaluate(() => window.unfolding.dash.revealing === null)));
+    ok(`${vp.name}: the Hero screen offers the four starter heroes (bet 024)`, (await page.locator('.modal.opening [data-cmd="pick-hero"]').count()) === 4);
     ok(`${vp.name}: Choose waits until a character is picked`, await page.isDisabled('.modal.opening .opening-go [data-step="style"]'));
     await page.click('.modal.opening [data-char="lamplighter"]');
     await page.fill('.modal.opening [data-input="hero-name"]', 'Smoke Test');
