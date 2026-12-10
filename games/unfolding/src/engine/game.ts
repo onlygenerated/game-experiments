@@ -1447,8 +1447,36 @@ export class Game implements RuleHost {
         p.light = SCROLLS.lightTurns;
         this.log(scrollMessage('light'), 'good');
         break;
+      case 'identify':
+        this.identifyPack();
+        break;
     }
     this.refreshVision();
+  }
+
+  /**
+   * Scroll of Identify: every potion and scroll kind in the pack that this world hasn't taught
+   * yet becomes known (for the whole world, as if drunk or read), and a hidden curse on any
+   * carried piece of gear shows itself.
+   */
+  private identifyPack() {
+    const p = this.run.player;
+    const named: string[] = [];
+    for (const it of p.inventory) {
+      if (it.kind === 'potion' && it.potion && it.key?.startsWith('potion:') && !this.potionKnown(it.potion)) {
+        (this.world.potionsKnown ??= []).push(it.potion);
+        named.push(this.lex.itemName(it));
+      } else if (it.kind === 'scroll' && it.scroll && !this.scrollKnown(it.scroll)) {
+        (this.world.scrollsKnown ??= []).push(it.scroll);
+        named.push(this.lex.itemName(it));
+      } else if (it.curse && !it.curseKnown) {
+        it.curseKnown = true;
+        named.push(this.lex.itemName(it));
+      }
+    }
+    this.count('identified', named.length);
+    if (named.length) this.log(scrollMessage('identify', this.lex.list(named)), 'good');
+    else this.log(scrollMessage('identifyNone'), 'dim');
   }
 
   /** Bet 008: one of the five potion types of a world of variables (numbers in BALANCE.potions). */

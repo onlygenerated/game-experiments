@@ -13,10 +13,11 @@ export const SCROLL_WORDS: Record<ScrollId, { name: string; item: string; does: 
   teleport: { name: 'Teleportation', item: 'Scroll of Teleportation', does: `Moves you to a random spot on this floor, at least ${S.teleportMin} tiles away` },
   mapping: { name: 'Magic Mapping', item: 'Scroll of Magic Mapping', does: "Shows this floor's whole layout and its stairs (not its monsters or items)" },
   light: { name: 'Light', item: 'Scroll of Light', does: `Sight +${S.lightSight} tiles for ${S.lightTurns} turns` },
+  identify: { name: 'Identify', item: 'Scroll of Identify', does: 'Names every unknown potion and scroll in your pack, and shows any curse on gear you carry' },
 };
 
 /** Log lines when a scroll is read ({item}: the weapon or armour it touched). */
-export const SCROLL_MESSAGES: Record<ScrollId | 'enchantWeaponNone' | 'enchantArmourNone' | 'teleportFailed' | 'lightEnds', string> = {
+export const SCROLL_MESSAGES: Record<ScrollId | 'enchantWeaponNone' | 'enchantArmourNone' | 'teleportFailed' | 'lightEnds' | 'identifyNone', string> = {
   enchantWeapon: `You read the Scroll of Enchant Weapon. Your {item} glows: attack +${S.enchant}.`,
   enchantWeaponNone: 'You read the Scroll of Enchant Weapon, but you hold no weapon. The scroll crumbles.',
   enchantArmour: `You read the Scroll of Enchant Armour. Your {item} glows: defence +${S.enchant}.`,
@@ -26,10 +27,13 @@ export const SCROLL_MESSAGES: Record<ScrollId | 'enchantWeaponNone' | 'enchantAr
   mapping: 'You read the Scroll of Magic Mapping. The whole floor appears on your map.',
   light: `You read the Scroll of Light. Sight +${S.lightSight} for ${S.lightTurns} turns.`,
   lightEnds: 'The light around you fades.',
+  identify: 'You read the Scroll of Identify. It names {list}.',
+  identifyNone: 'You read the Scroll of Identify, but you carry nothing unknown. The scroll crumbles.',
 };
 
 export function scrollMessage(id: keyof typeof SCROLL_MESSAGES, item = ''): string {
-  return SCROLL_MESSAGES[id].replace('{item}', item.charAt(0).toLowerCase() + item.slice(1));
+  // {list}: names as they are (Identify); {item}: one piece of gear, lower-cased mid-sentence.
+  return SCROLL_MESSAGES[id].replace('{list}', item).replace('{item}', item.charAt(0).toLowerCase() + item.slice(1));
 }
 
 /** An enchanted piece's name: "Long sword +1". */
