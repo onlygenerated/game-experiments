@@ -21,6 +21,7 @@ Rules for every line a player reads (from the copy report, 2026-12-09):
 | hunger | satiety | Appetite stays as the scale's name |
 | goal | quest | A world's Goal: reach the bottom, slay the Warden, recover the relic |
 | character | class, hero (for Fighter, Scholar…) | Phil, 2026-12-09: keep "characters" for now |
+| race | species, kin, folk (for Human, Dwarf, Elf, Halfling) | Bet 027, 2026-12-10: classic dungeon term; shown as "Dwarf Fighter" |
 | hero | heir | The one person a world gets. Heirs, graves and Ages are retired |
 | Heroes (roster) | bench, barracks, party | Bet 024: every hero you have, free or in a world. "Your heroes" on the page title |
 | unlock (Unlocks, "Next win opens") | blueprint, reward, achievement | Bet 025: what a world won opens for later worlds. A hero who joins that way is a new hero, not a recruit, on screen |

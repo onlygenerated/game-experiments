@@ -22,6 +22,8 @@ import type { App } from './app.ts';
 import { assignHero, unassignHero, type RosterHero } from '../engine/roster.ts';
 import { heirName } from '../engine/world.ts';
 import { ROSTER_WORDS, levelTag } from '../copy/roster-text.ts';
+import { RACE_IDS, type RaceId } from '../rules/races.ts';
+import { RACE_UI, RACE_WORDS, characterTrait, heroStats, raceAndCharacter } from '../copy/race-text.ts';
 import '../styles/opening.css';
 
 /** A notched slider, 0 (absent) to 4, the knob on this world's level and a tick at the usual one. */
@@ -190,7 +192,7 @@ function heroHTML(game: Game, free: RosterHero[] | null): string {
               .map((h) => {
                 const on = p.heroId === h.id;
                 return `<button class="hero-chip${on ? ' on' : ''}" data-cmd="pick-hero" data-hero="${esc(h.id)}" aria-pressed="${on}">
-      <b>${esc(h.name)}</b><span class="who">${esc(CHARACTER_WORDS[h.character].name)}${h.kit && h.kit.level > 1 ? ` · ${esc(levelTag(h.kit.level))}` : ''}</span></button>`;
+      <b>${esc(h.name)}</b><span class="who">${esc(raceAndCharacter(h.character, h.race ?? 'human'))}${h.kit && h.kit.level > 1 ? ` · ${esc(levelTag(h.kit.level))}` : ''}</span></button>`;
               })
               .join('')}</div>`
           : `<p class="muted small">${esc(W.noneFree)}</p>`
@@ -202,9 +204,19 @@ function heroHTML(game: Game, free: RosterHero[] | null): string {
     return `<button class="hero-chip${on ? ' on' : ''}" data-cmd="pick-char" data-char="${id}" aria-pressed="${on}">
       <b>${esc(CHARACTER_WORDS[id].name)}</b></button>`;
   }).join('');
+  // Bet 027: a new hero picks a race too (a roster hero already has one).
+  const race: RaceId = p.race ?? 'human';
+  const races = p.heroId
+    ? ''
+    : `<h3 class="hero-sub">${esc(RACE_UI.pick)}</h3><div class="hero-chips races">${RACE_IDS.map((id) => {
+        const on = p.race === id || (!p.race && id === 'human' && !!p.character);
+        return `<button class="hero-chip${on ? ' on' : ''}" data-cmd="pick-race" data-race="${id}" aria-pressed="${on}">
+      <b>${esc(RACE_WORDS[id].name)}</b></button>`;
+      }).join('')}</div>`;
   const c = p.character;
   const why = c
-    ? `<div class="hero-why"><p class="muted small">${esc(CHARACTER_WORDS[c].blurb)}</p><ul>${leaningLines(c)
+    ? `<div class="hero-why"><p class="small"><b>${esc(raceAndCharacter(c, race))}</b> · ${esc(heroStats(race, c))}</p>
+      <p class="muted small">${esc(RACE_WORDS[race].trait)} ${esc(characterTrait(c))}</p><ul>${leaningLines(c)
         .map((l, i) => `<li class="${i === 0 ? 'good' : 'bad'}">${esc(l)}</li>`)
         .join('')}</ul></div>`
     : `<p class="hero-why muted small">${free ? esc(W.pickHint) : esc(W.pickNew)}</p>`;
@@ -212,6 +224,7 @@ function heroHTML(game: Game, free: RosterHero[] | null): string {
       <h2>${free ? esc(W.ask) : 'Who descends?'}</h2>
       ${roster}
       <div class="hero-chips">${chips}</div>
+      ${races}
       ${why}
       <label class="hero-name">Name <input type="text" data-input="hero-name" value="${esc(p.name)}" maxlength="24" autocomplete="off" spellcheck="false"></label>
     </section>
@@ -326,7 +339,14 @@ export function pickCharacter(app: App, id: CharacterId) {
     unassignHero(game);
     game.run.player.name = heirName(game.world, game.run.gen);
   }
-  if (game.chooseCharacter(id)) redrawKeepingScroll(app);
+  if (game.chooseCharacter(id, game.run.player.race ?? 'human')) redrawKeepingScroll(app);
+}
+
+/** Bet 027: a new hero's race (a roster hero keeps theirs). Picks the Fighter if no character yet. */
+export function pickRace(app: App, id: RaceId) {
+  const game = app.game;
+  if (!game || game.run.player.heroId) return;
+  if (game.chooseCharacter(game.run.player.character ?? 'fighter', id)) redrawKeepingScroll(app);
 }
 
 /** Bet 024: send a hero from the roster (only while building a world's hero). */

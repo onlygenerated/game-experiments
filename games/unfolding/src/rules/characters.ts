@@ -12,6 +12,7 @@ import type { Player } from '../engine/types.ts';
 import { has, type Derived, type RuleCtx } from './ctx.ts';
 import { dial } from './dials.ts';
 import { neutralModel, type ScaleId } from './world-model.ts';
+import { raceShift, type RaceId } from './races.ts';
 
 export type CharacterId = 'fighter' | 'lamplighter' | 'forager' | 'scholar';
 export const CHARACTER_IDS: CharacterId[] = ['fighter', 'lamplighter', 'forager', 'scholar'];
@@ -142,12 +143,15 @@ export function characterOf(p: Pick<Player, 'character'>): CharacterDef | null {
 }
 
 /** Give a fresh hero a character's stats. Only for a run that hasn't started (the engine checks). */
-export function applyCharacter(p: Player, id: CharacterId) {
+export function applyCharacter(p: Player, id: CharacterId, race: RaceId | undefined = p.race) {
   const c = CHARACTERS[id];
   p.character = id;
-  p.str = c.str;
-  p.agi = c.agi;
-  p.vit = c.vit;
+  // Bet 027: a race shifts the points from Human's (no race: the character's own numbers).
+  const r = race ? raceShift(race) : { str: 0, agi: 0, vit: 0 };
+  if (race) p.race = race;
+  p.str = c.str + r.str;
+  p.agi = c.agi + r.agi;
+  p.vit = c.vit + r.vit;
 }
 
 /** One reason a character suits this world or doesn't. */

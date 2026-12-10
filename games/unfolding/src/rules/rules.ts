@@ -10,6 +10,7 @@ import type { MessageKey } from '../copy/base.ts';
 import { has, withRule, type Derived, type RuleCtx } from './ctx.ts';
 import { baseDerived, MODULES, type RuleModule } from './modules.ts';
 import { CHARACTERS } from './characters.ts';
+import { RACES } from './races.ts';
 
 export { alt, ctxOf, has, weightOf, withRule } from './ctx.ts';
 export type { Derived, RuleCtx } from './ctx.ts';
@@ -93,6 +94,8 @@ export function derive(p: Player, ctx: RuleCtx): Derived {
   for (const id of RULE_ORDER) if (has(ctx, id)) RULES[id].derive?.(d, p, ctx);
   // Bet 004: a character's trait reads the rules after they've had their say.
   if (p.character) CHARACTERS[p.character].derive?.(d, p, ctx);
+  // Bet 027: then the race's body trait.
+  if (p.race) RACES[p.race].derive(d, p, ctx);
   // Bet 016: worn enchantments, once every rule (Darkness's sight included) has had its say.
   if (has(ctx, 'arms')) enchantDerive(d, p);
   // I-17: temporary buffs, last.

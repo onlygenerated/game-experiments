@@ -51,7 +51,7 @@ Every new world opens on three screens, with Back / Next and step tabs between t
 1. **World**: the rulebook. Every rule in one fixed reading order with its level as a number,
    0 to 4 (0 shows as "off").
 2. **Hero**: send a free hero from your roster (bet 024: four starters, plus every hero you
-   build; a Heroes page on home shows where each is), or build a new one from four characters, each with 10 stat points and traits that read rules
+   build; a Heroes page on home shows where each is), or build a new one from a race and one of four characters (bet 027: the race gives 7 stat points and a body trait, the character 3 more and its trait; the numbers below are a Human's), each with 10 stat points and traits that read rules
    differently, and a fit badge for this world (Good fit / Mixed / Hard here) with reasons.
    - Fighter (STR 5 / AGI 2 / VIT 3): heavy gear fits; poor under Darkness and Hunger.
    - Lamplighter (STR 2 / AGI 5 / VIT 3): sees further and sneaks better under Darkness.
