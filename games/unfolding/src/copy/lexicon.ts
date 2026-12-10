@@ -2,6 +2,7 @@ import { bowName } from './ranged-text.ts';
 import { thrownName } from './throw-text.ts';
 import type { PotionId } from '../rules/world-model.ts';
 import { enchantName } from './enchant-text.ts';
+import { flaggedName } from './flag-text.ts';
 import { POTION_WORDS, rareName } from './world-text.ts';
 import { SCROLL_WORDS } from './scrolls-text.ts';
 import type { ScrollId } from '../engine/scrolls.ts';
@@ -204,7 +205,9 @@ export class Lexicon {
   }
 
   /** What an item is called in this world: by its genotype key when it has one. */
-  itemName(item: Pick<Item, 'name' | 'key'> & Partial<Pick<Item, 'rare' | 'kind' | 'enchant' | 'slays' | 'curse' | 'curseKnown'>>): string {
+  itemName(item: Pick<Item, 'name' | 'key'> & Partial<Pick<Item, 'rare' | 'kind' | 'enchant' | 'slays' | 'curse' | 'curseKnown' | 'needs'>>): string {
+    // Bet 027: gear only one character can use says so in its name ("Great long sword").
+    if (item.needs) return flaggedName(this.itemName({ ...item, needs: undefined }), item.needs, item.kind ?? (item.key?.split(':')[0] as Item['kind']));
     if (item.rare) return rareName(this.itemName({ ...item, rare: false }));
     // Bet 016: an enchantment, or a curse once known, names the piece ("Keen short sword", "Leather armour of Gloom").
     if (item.enchant || (item.curse && item.curseKnown)) {

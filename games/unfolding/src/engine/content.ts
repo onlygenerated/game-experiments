@@ -1,4 +1,5 @@
 import { alt, has, RULE_ORDER, RULES, type RuleCtx } from '../rules/rules.ts';
+import { rollFlag } from './flags.ts';
 import type { Lexicon } from '../copy/lexicon.ts';
 import { BALANCE as B } from './balance.ts';
 import { idx, randomFloorTile } from './dungeon.ts';
@@ -119,13 +120,18 @@ export function makeItem(kind: ItemKind, depth: number, g: GenCtx): Item {
       const def = BOWS[i];
       const item: Item = { ...base, key: `bow:${i}`, name: 'bow', atk: def.dmg, range: def.range };
       if (g.ctx.model) rollEnchant(item, depth, rng.state, false, g.noSlay, magicOdds(g.ctx.model));
+      // Bet 027: now and then only one character can use it.
+      if (g.ctx.model) rollFlag(item, depth, rng.state);
       return item;
     }
     case 'staff': {
       // Bet 018: a staff of bolts, with charges that refill by themselves.
       const i = rng.int(0, STAFFS.length - 1);
       const def = STAFFS[i];
-      return { ...base, key: `staff:${i}`, name: 'staff', atk: def.dmg, range: def.range, charges: def.charges, maxCharges: def.charges };
+      const staff: Item = { ...base, key: `staff:${i}`, name: 'staff', atk: def.dmg, range: def.range, charges: def.charges, maxCharges: def.charges };
+      // Bet 027: now and then only one character can use it.
+      if (g.ctx.model) rollFlag(staff, depth, rng.state);
+      return staff;
     }
     case 'thrown': {
       // Bet 021: a pile of darts, javelins or fire flasks; one pack slot for the stack.
@@ -153,6 +159,8 @@ export function makeItem(kind: ItemKind, depth: number, g: GenCtx): Item {
       if (g.ctx.model && B.rare.chance > 0 && rng.chance(B.rare.chance)) makeRare(item, g.noSlay);
       // Bet 016: in a world of variables, some gear carries an enchantment (Masterwork always). Own stream.
       if (g.ctx.model) rollEnchant(item, depth, rng.state, false, g.noSlay, magicOdds(g.ctx.model));
+      // Bet 027: now and then only one character can use it (never a Masterwork piece).
+      if (g.ctx.model && !item.rare) rollFlag(item, depth, rng.state);
       return item;
     }
   }
