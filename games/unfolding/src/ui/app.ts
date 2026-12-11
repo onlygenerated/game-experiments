@@ -110,7 +110,7 @@ export class App {
   /** Watch mode: the hero plays itself under your Orders (from the Run batches page). */
   watch: { timer: number; rng: Rng; waiting: boolean; pace: PaceMemo; slow: Highlight | null; linger: boolean } | null = null;
   watchSpeed = 1;
-  /** The item just bought or sold in the open shop: shown selected at once (B-22). */
+  /** The item just bought or sold in the open shop: shown selected at once (B-24). */
   shopPick: number | null = null;
   /** Bet 013: at 4× and faster, Watch drops to 2× for the moments worth watching. */
   watchHighlights = loadWatchHighlights();
