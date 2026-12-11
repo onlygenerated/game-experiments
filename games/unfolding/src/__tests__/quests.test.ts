@@ -108,10 +108,11 @@ describe('world quests (bet 014)', () => {
       for (let seed = 1; seed <= 6; seed++) {
         const g = Game.start(createWorld(seed, { almanac: `goal:${goal}` }));
         enter(g, g.world.heart!);
-        // A strong hero, so the floor (not the fight) is what's tested.
+        // A strong hero, so the floor (not the fight) is what's tested. B-28: +12 still lost a
+        // fight or two at random to an early crowd on floor 8, which says nothing about the quest.
         const p = g.run.player;
         p.str += 12;
-        p.vit += 12;
+        p.vit += 24;
         p.hp = g.stats.maxHp;
         const rng = new Rng(seed);
         for (let i = 0; i < 6000 && !g.run.over; i++) g.act(explorerAction(g, rng));
