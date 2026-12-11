@@ -16,7 +16,7 @@ import { ICON } from './icons.ts';
 import { hungerChipHTML, hungerLevel } from './hunger.ts';
 import { itemLabel } from '../engine/content.ts';
 import type { TileInfo } from './describe.ts';
-import { aboutWorldHTML } from './world-view.ts';
+import { aboutWorldHTML, trailHTML } from './world-view.ts';
 import { OPTION_DEFS, type OptionDef, type Options } from './options.ts';
 import { CLEAVE_COST, MEND_COST, xpNeeded, type Game } from '../engine/game.ts';
 import { BALANCE } from '../engine/balance.ts';
@@ -286,6 +286,8 @@ export function sidebarHTML(game: Game, fresh: ReadonlySet<string>, note?: PackN
     // Phones only: the Pack sheet says why it's empty instead of opening blank.
     out.push(section('core', esc(L.t('hud.pack')), `<p class="muted">${esc(L.t('hud.packEmpty'))}</p>`, fresh, 'pack', 'sheet-only'));
   }
+
+  if (game.world.model && game.run.turn > 0) out.push(section('core', '', trailHTML(game.world), fresh, 'stats', 'trail-panel'));
 
   const rules = game.world.rules;
   out.push(

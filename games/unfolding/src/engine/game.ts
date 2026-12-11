@@ -41,7 +41,7 @@ import type { RaceId } from '../rules/races.ts';
 import { ABILITY, canUse, flagsOf, wardOf, wardOn } from './flags.ts';
 import { abilityMessage, skillMessage, wardMessage } from '../copy/flag-text.ts';
 import { hashSeed, Rng } from './rng.ts';
-import { T_FLOOR, T_UP, type FloorItem, type MonsterKind, type Rect, type Schism, type SpaceId, type TimeId, type Grave, type Item, type Monster, type Player, type Pos, type RuleId, type RunState, type SpecialKind, type SpecialRoom, type Tone, type World, type FloorNote, type StoredFloor } from './types.ts';
+import { T_FLOOR, T_UP, TRAIL_MAX, type FloorItem, type MonsterKind, type Rect, type Schism, type SpaceId, type TimeId, type Grave, type Item, type Monster, type Player, type Pos, type RuleId, type RunState, type SpecialKind, type SpecialRoom, type Tone, type World, type FloorNote, type StoredFloor, type Crumb } from './types.ts';
 import { floorTypeAt, floorWeights, POTION_IDS, type FlagId, type GoalId, type PotionId } from '../rules/world-model.ts';
 import { heirName, openRulebook, rollHeart } from './world.ts';
 import { openToVisitors, portalDepth } from './portal.ts';
@@ -501,6 +501,7 @@ export class Game implements RuleHost {
     const mc = floor.merchant;
     if (mc && !this.note().shop && this.visible.has(idx(floor, mc.pos.x, mc.pos.y))) this.note().shop = true;
     this.noteSights();
+    this.noteTrail();
     // Bet 011: a rare item is news the first time it comes into sight.
     for (const fi of this.run.items) {
       if (!fi.item.rare || fi.item.spotted || !this.visible.has(idx(floor, fi.x, fi.y))) continue;
@@ -509,6 +510,27 @@ export class Game implements RuleHost {
       this.log(RARE_WORDS.seen.replace('{item}', name), 'good', true);
       this.events.push({ type: 'rare', id: fi.item.id, name, depth: this.run.depth });
     }
+  }
+
+  /** B-27: landmarks the hero has walked up to (within a step, or inside a special room), in time order. */
+  private noteTrail() {
+    if (this.run.turn === 0) return;
+    const { floor, player: p, depth } = this.run;
+    const near = (q?: Pos | null) => !!q && Math.abs(q.x - p.x) <= 1 && Math.abs(q.y - p.y) <= 1;
+    const here: Crumb['kind'][] = [];
+    if (near(floor.merchant?.pos)) here.push('shop');
+    if (near(floor.stairs)) here.push('stairs');
+    if (near(floor.portal)) here.push('portal');
+    if (near(floor.relic)) here.push('relic');
+    const sp = this.specialRoomHere();
+    if (sp) here.push(sp.kind);
+    const trail = (this.world.trail ??= []);
+    for (const kind of here) {
+      // Standing by the same landmark turn after turn leaves one crumb, not many.
+      if (trail.slice(-3).some((c) => c.depth === depth && c.kind === kind)) continue;
+      trail.push({ depth, kind });
+    }
+    if (trail.length > TRAIL_MAX) trail.splice(0, trail.length - TRAIL_MAX);
   }
 
   /** I-25: this floor's line in the world's floor log, made on first use. */
