@@ -990,6 +990,15 @@ try {
     await page.click('[data-cmd="dash-setup-done"]');
     const after = await page.evaluate((id) => window.unfolding.store.run(id).player.heroId, ids[2]);
     ok('trap: Edit setup swaps in a free hero before the run starts (B-17)', !!after && after !== before && (await where()).filter((s) => s === 'free').length === 1);
+    // Restart Galaxy from Options (B-20): two taps (arm, then confirm) forget every world.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.locator('[data-cmd="options"]:visible').first().click();
+    const had = await page.evaluate(() => window.unfolding.store.worlds().length);
+    await page.locator('.modal.options [data-cmd="dash-startover"]').click();
+    await page.locator('.modal.options [data-cmd="dash-startover"]').click();
+    await page.waitForTimeout(300);
+    const left = await page.evaluate(() => window.unfolding.store.worlds().length);
+    ok('restart: Restart Galaxy in Options forgets every world (B-20)', had > 0 && left === 0 && !(await page.isVisible('.modal.options')));
     ok(`trap: no console errors${errs.length ? ': ' + errs.join(' | ') : ''}`, errs.length === 0);
     await page.close();
   }

@@ -574,6 +574,10 @@ export function optionsHTML(o: Options, extra = ''): string {
     ${groups
       .map((g) => `<section class="opt-group"><h3>${esc(W.groups[g])}</h3>${OPTION_DEFS.filter((d) => d.group === g).map(field).join('')}</section>`)
       .join('')}
+    <section class="opt-group opt-restart"><h3>${esc(W.restart.title)}</h3>
+      <button class="ghost danger" data-cmd="dash-startover">${esc(W.restart.button)}</button>
+      <p class="muted small">${esc(W.restart.note)}</p>
+    </section>
     ${extra}
     <footer><button data-cmd="dismiss" class="primary"><kbd>Esc</kbd> ${esc(W.done)}</button></footer>
   </div>`;
