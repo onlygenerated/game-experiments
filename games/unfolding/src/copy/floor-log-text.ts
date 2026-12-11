@@ -3,7 +3,7 @@
  * One line per floor reached: its type, then what a hero saw there, in Phil's shape
  * "3: Maze. shop, larder, boss". Only what was seen is ever named (engine `World.floorLog`).
  */
-import type { FloorNote } from '../engine/types.ts';
+import type { Crumb, FloorNote } from '../engine/types.ts';
 import { FLOOR_TYPE_WORDS, SPECIAL_WORDS } from './world-text.ts';
 import { wardLogWord } from './flag-text.ts';
 
@@ -47,4 +47,18 @@ export function floorLogLine(depth: number, n: FloorNote): { floor: string; type
 export function floorLogText(depth: number, n: FloorNote): string {
   const l = floorLogLine(depth, n);
   return `${l.floor}: ${l.type ? `${l.type}. ` : ''}${l.found}`;
+}
+
+/** B-25 breadcrumb list: the landmarks a hero has walked up to, newest first. */
+export const TRAIL_WORDS = {
+  title: 'Recent landmarks',
+  empty: 'No landmarks visited yet.',
+  floor: 'floor',
+  kind: { shop: 'shop', stairs: 'stairs', portal: 'portal', relic: 'the relic' },
+} as const;
+
+/** One crumb as plain text: "stairs, floor 3". */
+export function trailText(c: Crumb): string {
+  const name = c.kind in TRAIL_WORDS.kind ? TRAIL_WORDS.kind[c.kind as keyof typeof TRAIL_WORDS.kind] : SPECIAL_WORDS[c.kind as keyof typeof SPECIAL_WORDS].name.toLowerCase();
+  return `${name}, ${TRAIL_WORDS.floor} ${c.depth}`;
 }

@@ -36,7 +36,7 @@ import { endLine, ManyWorlds, MAX_LANES, worldState, type Lane, type WorldState 
 import { WatchStats } from './watch-stats.ts';
 import { drawMini, MINI_H, MINI_W } from './mini-view.ts';
 import type { App } from './app.ts';
-import { floorLogHTML, questOf, worldLineHTML, worldPartHTML } from './world-view.ts';
+import { floorLogHTML, trailHTML, questOf, worldLineHTML, worldPartHTML } from './world-view.ts';
 import { ALERT_IDS, ALERT_PRESETS, HP_STEPS, type AlertId, type AlertResponse, type Alerts } from './alerts.ts';
 import { openingStep, type SetupMode } from './opening.ts';
 import { unassignHero } from '../engine/roster.ts';
@@ -453,6 +453,7 @@ export class Dashboard {
       <div class="wp-acts">${acts}</div>
       ${twoPartsHTML(w, p, run?.style, this.app.options.plainLabels, this.app.options.showScales)}
       ${floorLogHTML(lane ? lane.game.world : w, run && !run.over ? depth : undefined)}
+      ${trailHTML(lane ? lane.game.world : w)}
     </div>`;
   }
 
