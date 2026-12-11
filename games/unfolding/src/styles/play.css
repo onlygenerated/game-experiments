@@ -587,3 +587,4 @@ p.gloss {
 .pair-hints { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
 .pair-hint { font-size: 11px; line-height: 1.4; padding: 0 6px; border-radius: 999px; border: 1px dashed var(--line-2); color: var(--muted); }
 .pair-hint.ready { border-style: solid; border-color: #ffd27a; color: #ffd27a; }
+.topbar .tb-diff { flex: none; font-size: 0.8rem; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line-2); color: var(--muted); white-space: nowrap; }

@@ -11,6 +11,8 @@ export const POOL_WORDS = {
   difficulty: 'Difficulty',
   /** On the World step, under the descriptors. */
   difficultyLine: (n: number) => `Difficulty ${n}: suits a level-${n} hero. Foes start ${n - 1} ${n - 1 === 1 ? 'floor' : 'floors'} stronger.`,
+  /** On a taken world: its row, page and top bar. */
+  chip: (n: number) => `Difficulty ${n}`,
   easiest: 'Difficulty 1: suits a new hero.',
   /** Under the board. */
   foot: 'Win a world to get 2 new offers; any other ending brings 1.',

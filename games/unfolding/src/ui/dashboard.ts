@@ -449,7 +449,7 @@ export class Dashboard {
       acts = `${rescue}${waits}${lane ? b('ghost', 'dash-unpin', 'Remove from live') : ''}${forget}`;
     }
     return `<div class="modal world-page" role="dialog" aria-label="${esc(w.name)}">
-      <header><button class="ghost wp-back" data-cmd="dismiss">‹ Home</button><span class="eyebrow">${esc(statusWords(w, state, lane, depth))}</span><h1>${esc(w.name)}</h1></header>
+      <header><button class="ghost wp-back" data-cmd="dismiss">‹ Home</button><span class="eyebrow">${esc(statusWords(w, state, lane, depth))}</span><h1>${esc(w.name)}</h1>${w.model ? `<p class="muted small wp-diff">${esc(POOL_WORDS.chip(w.model.difficulty ?? 1))}</p>` : ''}</header>
       <div class="wp-acts">${acts}</div>
       ${twoPartsHTML(w, p, run?.style, this.app.options.plainLabels, this.app.options.showScales)}
       ${floorLogHTML(lane ? lane.game.world : w, run && !run.over ? depth : undefined)}
@@ -1182,7 +1182,7 @@ function rowHTML(w: World, state: WorldState, lane: Lane | undefined, p: Player 
   return `<li class="dash-row compact" data-world-id="${w.id}" data-state="${live ? 'pinned' : state}" data-cmd="dash-world" data-world="${w.id}" role="button" tabindex="0" aria-label="Open ${esc(w.name)}">
       <div class="dl-top"><h3>${esc(w.name)}</h3>${pin}<span class="dl-pill ${live ? 'live' : state}">${esc(statusWords(w, state, lane, depth))}</span></div>
       <div class="dl-line">${w.model ? worldLineHTML(w.model) : '<span class="wl-words muted">Old-style world</span>'}</div>
-      ${w.model ? `<div class="dl-quest small">⚑ ${esc(questOf(w, true))}</div>` : ''}
+      ${w.model ? `<div class="dl-quest small">⚑ ${esc(questOf(w, true))} · ${esc(POOL_WORDS.chip(w.model.difficulty ?? 1))}</div>` : ''}
       <div class="dl-heroline muted small">${state === 'left' ? esc(portalScreen('rowWaits')) : heroLine(p)}</div>
     </li>`;
 }
