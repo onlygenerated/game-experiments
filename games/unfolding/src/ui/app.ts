@@ -109,7 +109,9 @@ export class App {
   travel: { target: Pos; timer: number; known: Set<number> } | null = null;
   /** Watch mode: the hero plays itself under your Orders (from the Run batches page). */
   watch: { timer: number; rng: Rng; waiting: boolean; pace: PaceMemo; slow: Highlight | null; linger: boolean } | null = null;
-  watchSpeed = 0;
+  watchSpeed = 1;
+  /** The item just bought or sold in the open shop: shown selected at once (B-22). */
+  shopPick: number | null = null;
   /** Bet 013: at 4× and faster, Watch drops to 2× for the moments worth watching. */
   watchHighlights = loadWatchHighlights();
   /** Watch mode's live stats: rolling health, damage and pack (src/ui/watch-stats.ts). */
@@ -312,7 +314,7 @@ export class App {
     if (ws && !ws.hidden && ws.offsetLeft + ws.offsetWidth > layer.offsetLeft) layer.style.top = `${ws.offsetTop + ws.offsetHeight + 8}px`;
     layer.appendChild(el);
     while (layer.children.length > 3) layer.firstElementChild!.remove();
-    window.setTimeout(() => el.remove(), big ? 4400 : 3800);
+    window.setTimeout(() => el.remove(), big ? 7000 : 6000);
   }
 
   death() {
@@ -660,7 +662,7 @@ export class App {
     const game = this.game;
     if (!game) return;
     // 8× and 16× Watch draw lite (no glows or vignette, fewer pixels) to stay smooth on phones (B-05).
-    const fast = !!this.watch && this.watchSpeed >= 2;
+    const fast = !!this.watch && this.watchSpeed >= 3;
     this.renderer?.setLite(fast);
     const q = (s: string) => this.root.querySelector<HTMLElement>(s);
     q('.topbar')!.innerHTML = topbarHTML(game, !!this.look);
@@ -859,18 +861,21 @@ export class App {
     else if (game.run.pending?.kind === 'shrine') html = shrineHTML(game);
     else if (game.run.pending?.kind === 'levelup') html = levelupHTML(game);
     else if (game.run.pending?.kind === 'schism') html = schismHTML(game);
-    else if (game.run.pending?.kind === 'shop') html = shopHTML(game);
+    else if (game.run.pending?.kind === 'shop') html = shopHTML(game, this.shopPick);
     const pk = game?.run.pending?.kind;
     if (html && !top && this.watch && (pk === 'shrine' || pk === 'schism' || pk === 'levelup')) html = autoplay.watchAskHTML(pk) + html;
     el.hidden = !html;
     if (el.dataset.html !== html) {
       // The same dialog redrawn keeps its open <details> (Fine-tune, Change, All scales).
       const was = el.querySelector('.modal')?.getAttribute('aria-label');
+      const scrollWas = el.querySelector<HTMLElement>('.modal')?.scrollTop ?? 0;
       const open = new Set([...el.querySelectorAll('details[open]')].map((d) => d.className));
       el.innerHTML = html;
       el.dataset.html = html;
       if (open.size && el.querySelector('.modal')?.getAttribute('aria-label') === was) el.querySelectorAll('details').forEach((d) => (d.open = open.has(d.className)));
-      el.querySelector<HTMLElement>('.modal')?.scrollTo(0, 0);
+      // A shop redrawn after a pick keeps its scroll, so the pick stays in view; other dialogs open at the top.
+      const keep = top == null && game?.run.pending?.kind === 'shop' && was === el.querySelector('.modal')?.getAttribute('aria-label') ? scrollWas : 0;
+      el.querySelector<HTMLElement>('.modal')?.scrollTo(0, keep);
       // The history opens at its newest line, next to where the log was.
       const list = el.querySelector<HTMLElement>('.history-list');
       if (list) list.scrollTop = list.scrollHeight;
@@ -957,7 +962,7 @@ export class App {
     }
     if (this.renderer) this.renderer.hitDelay = 0;
     // Fast Watch saves about once a second, not every 40 ms tick (B-05); stopping Watch saves.
-    if (fromTravel !== 'watch' || this.watchSpeed < 2 || game.run.over || performance.now() - this.savedAt > 1000) this.save();
+    if (fromTravel !== 'watch' || this.watchSpeed < 3 || game.run.over || performance.now() - this.savedAt > 1000) this.save();
     this.refresh();
     if (this.renderer?.animating) this.animate();
     if (game.run.over) {

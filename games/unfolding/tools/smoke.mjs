@@ -169,7 +169,7 @@ try {
     const held = await page.evaluate(() => { const a = window.unfolding; return { watch: !!a.watch, turn: a.game.run.turn, log: a.game.run.log.map((l) => l.text).join('|') }; });
     ok(`${vp.name}: looking in on a paused world keeps it paused and says why`, !held.watch && held.turn === turn0 && /Paused: a boss/.test(held.log));
     // Bet 013 slice 2: Watch's Highlights switch; at 16× a foe in sight slows it to 2×.
-    await page.evaluate(() => { const a = window.unfolding; a.watchSpeed = 3; a.startWatch(); });
+    await page.evaluate(() => { const a = window.unfolding; a.watchSpeed = 4; a.startWatch(); });
     await page.waitForTimeout(200);
     ok(`${vp.name}: while watching, the Highlights switch is on${vp.isMobile ? ' and shows on the pad' : ''}`, (!vp.isMobile || (await page.isVisible('.pad-hl'))) && (await page.getAttribute('.pad-hl', 'aria-pressed')) === 'true');
     await page.evaluate(() => {
@@ -191,7 +191,7 @@ try {
       await page.click('.watch-bar .wb-hl');
       ok('desktop: the bar turns Highlights off', (await page.getAttribute('.wb-hl', 'aria-pressed')) === 'false' && (await page.evaluate(() => window.unfolding.watchHighlights)) === false);
       await page.click('.watch-bar .wb-speed');
-      ok('desktop: the bar steps the speed', (await page.evaluate(() => window.unfolding.watchSpeed)) === 0 && (await page.textContent('.wb-speed')) === '2×');
+      ok('desktop: the bar steps the speed', (await page.evaluate(() => window.unfolding.watchSpeed)) === 0 && (await page.textContent('.wb-speed')) === '1×');
       await page.click('.watch-bar .wb-hl');
       await page.click('.watch-bar .wb-watch');
       ok('desktop: the bar stops Watch and offers it again', (await page.evaluate(() => !window.unfolding.watch)) && (await page.textContent('.wb-watch')) === 'Watch' && !(await page.isVisible('.wb-speed')));
@@ -201,7 +201,7 @@ try {
     await goHome(page);
     await page.evaluate(() => { const d = window.unfolding.dash; d.many.lanes[0].waiting = null; d.paint(true); });
     // Bet 013 reshape: home always has a speed (8× to start); Highlights is its own switch, shared with Watch.
-    ok(`${vp.name}: the live strip has four speeds with 8× picked, and Highlights on as a separate switch`, (await page.locator('.dash-speed button').count()) === 4 && (await page.getAttribute('.dash-speed [data-i="2"]', 'aria-pressed')) === 'true' && (await page.getAttribute('.dash-hl', 'aria-pressed')) === 'true');
+    ok(`${vp.name}: the live strip has five speeds with 8× picked, and Highlights on as a separate switch`, (await page.locator('.dash-speed button').count()) === 5 && (await page.getAttribute('.dash-speed [data-i="3"]', 'aria-pressed')) === 'true' && (await page.getAttribute('.dash-hl', 'aria-pressed')) === 'true');
     await page.click('.dash-hl');
     ok(`${vp.name}: home's Highlights switch turns off, and so does Watch's`, (await page.getAttribute('.dash-hl', 'aria-pressed')) === 'false' && (await page.evaluate(() => window.unfolding.watchHighlights)) === false);
     await page.click('.dash-hl');

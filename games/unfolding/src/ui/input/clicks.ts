@@ -105,12 +105,15 @@ export function onClick(app: App, e: MouseEvent) {
       app.act({ type: 'schism', harm: (d.harm || null) as HarmId | null });
       break;
     case 'buy':
+      app.shopPick = Number(d.id);
       app.act({ type: 'buy', id: Number(d.id) });
       break;
     case 'sell':
+      app.shopPick = Number(d.id);
       app.act({ type: 'sell', id: Number(d.id) });
       break;
     case 'leave-shop':
+      app.shopPick = null;
       app.act({ type: 'leaveShop' });
       break;
     case 'reroll':

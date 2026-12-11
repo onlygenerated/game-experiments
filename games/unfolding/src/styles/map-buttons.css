@@ -248,6 +248,11 @@
   font-size: 13px;
   color: var(--muted);
 }
+.modal.shop .item.picked {
+  outline: 2px solid var(--gold, #f2c46d);
+  outline-offset: -2px;
+  background: rgba(242, 196, 109, 0.12);
+}
 .modal.shop footer {
   margin-top: 1em;
 }

@@ -736,14 +736,15 @@ function rerollHTML(game: Game): string {
 }
 
 /** A merchant's wares and what you could sell. */
-export function shopHTML(game: Game): string {
+export function shopHTML(game: Game, picked: number | null = null): string {
   const L = game.lex;
   const p = game.run.player;
   const mc = game.run.floor.merchant;
   const stock = mc?.stock ?? [];
   const row = (it: Item, price: number, cmd: 'buy' | 'sell', ok: boolean) => {
     const facts = itemFacts(it, game);
-    return `<li class="item kind-${it.kind}"><div class="item-main"><span class="item-name">${esc(itemLabel(it, game.ctx, L))}</span>${glossHTML(L.itemGloss(it))}
+    const sel = it.id === picked;
+    return `<li class="item kind-${it.kind}${sel ? ' picked' : ''}"${sel ? ' aria-current="true"' : ''}><div class="item-main"><span class="item-name">${esc(itemLabel(it, game.ctx, L))}</span>${glossHTML(L.itemGloss(it))}
       <span class="item-facts">${facts.map(esc).join(' · ')}</span></div>
       <div class="item-btns"><button data-cmd="${cmd}" data-id="${it.id}"${ok ? '' : ' disabled'}>${cmd === 'buy' ? 'Buy' : 'Sell'} · ${esc(L.t('shop.price', { n: price }))}</button></div></li>`;
   };

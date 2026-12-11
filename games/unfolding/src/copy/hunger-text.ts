@@ -9,9 +9,9 @@ export const HUNGER_WORDS = {
   /** Hover / screen-reader text on the satiety chip. */
   chip: 'Satiety {n}/{max}. Below {low} you stop healing; at 0 you starve and lose HP.',
   /** Crossing below the "low" line (healing stops). */
-  low: 'You are getting hungry: satiety {n}. You stop healing until you eat.',
+  low: 'Hungry: satiety {n}. No healing until you eat.',
   /** Crossing below the "near starving" line. */
-  near: 'You are close to starving: satiety {n}. Eat now!',
+  near: 'Starving soon: satiety {n}. Eat now!',
 };
 
 export function hungerChip(n: number, max: number, low: number): string {
