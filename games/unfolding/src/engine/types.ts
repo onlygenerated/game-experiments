@@ -515,6 +515,8 @@ export interface RunState {
   /**
    * Bet 030 (I-37): this run's hero rejoined a world whose last hero fell. `name` fell on floor
    * `depth`, and what they carried lies there (items tagged `fallen`) unless a looter got to it.
+   * With `left` set, `name` walked out through the portal instead: nothing lies there, and
+   * `heroId` is unset (the hero is alive in another world, not fallen).
    */
-  recover?: { name: string; depth: number; heroId?: string };
+  recover?: { name: string; depth: number; heroId?: string; left?: boolean };
 }

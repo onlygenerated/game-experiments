@@ -443,6 +443,9 @@ export class Dashboard {
       if (state === 'fallen' && run) {
         const vars = { fallen: run.player.name, n: run.depth };
         rescue = `${b('primary big', 'dash-rescue', esc(rescueScreen('send')))}<p class="muted small">${esc(rescueScreen(fallenLeft(run) ? 'note' : 'noteEmpty', vars))}</p>`;
+      } else if (state === 'left' && run?.left) {
+        // Phil, 2026-12-11: a left world takes another roster hero too, from floor 1, floors as left.
+        rescue = `${b('primary big', 'dash-rescue', esc(rescueScreen('send')))}<p class="muted small">${esc(rescueScreen('noteLeft', { fallen: run.left.name, n: run.depth }))}</p>`;
       }
       acts = `${rescue}${waits}${lane ? b('ghost', 'dash-unpin', 'Remove from live') : ''}${forget}`;
     }
@@ -748,7 +751,7 @@ export class Dashboard {
       case 'dash-build':
         return this.buildHero(id);
       case 'dash-rescue':
-        // Bet 030: a new hero rejoins a fallen world; pick them on the Hero step as for any world.
+        // Bet 030: a new hero rejoins a fallen or left world; pick them on the Hero step as for any world.
         this.app.overlays = this.app.overlays.filter((o) => o.kind !== 'world');
         if (this.many.rejoin(id)) return this.buildHero(id);
         break;

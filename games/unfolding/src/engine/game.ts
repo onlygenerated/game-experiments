@@ -260,15 +260,18 @@ export class Game implements RuleHost {
   /**
    * Bet 030 (I-37): a new hero rejoins a world whose last hero fell. They start on floor 1 like
    * any hero, but every floor is as the last hero left it, and on the floor where that hero fell
-   * lie the things they carried (unless a looter gets there first). Null if `fallen` isn't a run
-   * whose hero fell. Sync the roster first (so the fallen hero is stamped and the depot settled),
+   * lie the things they carried (unless a looter gets there first). A world whose hero left
+   * through a portal can be rejoined the same way, with no pile (`recover.left`). Null if `fallen`
+   * isn't a run whose hero fell or left. Sync the roster first (so the fallen hero is stamped and the depot settled),
    * then save the new run.
    */
   static rejoin(world: World, fallen: RunState, plain = false, testing = false): Game | null {
-    if (!fallen.over || fallen.won || fallen.left) return null;
+    if (!fallen.over || fallen.won) return null;
     const last = new Game(world, structuredClone(fallen), plain);
     if (!last.run.visited?.[last.run.depth]) last.leaveFloor();
-    const recover = { name: fallen.player.name, depth: fallen.depth, heroId: fallen.player.heroId };
+    const recover = fallen.left
+      ? { name: fallen.left.name, depth: fallen.depth, left: true }
+      : { name: fallen.player.name, depth: fallen.depth, heroId: fallen.player.heroId };
     return Game.start(world, plain, testing, { visited: last.run.visited ?? {}, recover });
   }
 
@@ -318,7 +321,7 @@ export class Game implements RuleHost {
     if (from) {
       // Bet 030: rejoining a world whose hero fell.
       const vars = { world: world.name, fallen: from.recover.name, n: from.recover.depth };
-      story.push(rescueMessage('rejoin', vars), rescueMessage('rejoinHint', vars));
+      story.push(...(from.recover.left ? [rescueMessage('rejoinLeft', vars), rescueMessage('rejoinLeftHint', vars)] : [rescueMessage('rejoin', vars), rescueMessage('rejoinHint', vars)]));
       for (const line of story) game.log(line, 'rule');
     } else if (world.rulebook && gen === 1) {
       // Bet 003: the world opens with its whole rulebook, read out once.

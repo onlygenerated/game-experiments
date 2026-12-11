@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Game } from '../engine/game.ts';
 import { fallenItems, fallenLeft, RESCUE } from '../engine/rescue.ts';
 import { whereIs, type RosterHero } from '../engine/roster.ts';
+import { openToVisitors, portalDepth } from '../engine/portal.ts';
 import { createWorld } from '../engine/world.ts';
 import { T_FLOOR, type Item, type Monster } from '../engine/types.ts';
 
@@ -107,6 +108,37 @@ describe('fallen heroes leave their things (bet 030)', () => {
     expect(Game.rejoin(g.world, g.run)).toBeNull();
   });
 
+  it('a world whose hero left through the portal can be rejoined, with no pile; a hero walking back in is refused while the new one is there', () => {
+    const home = Game.start(createWorld(11));
+    enter(home, portalDepth(home.world)!);
+    Object.assign(home.run.player, home.run.floor.portal);
+    home.run.turn = 40;
+    const away = createWorld(12);
+    const there = home.crossPortal(away, null)!;
+    expect(home.run.left).toBeTruthy();
+    const r = Game.rejoin(home.world, home.run)!;
+    expect(r).toBeTruthy();
+    expect(r.run.depth).toBe(1);
+    expect(r.run.turn).toBe(0);
+    expect(r.run.recover).toEqual({ name: home.run.left!.name, depth: home.run.depth, left: true });
+    expect(r.run.visited?.[portalDepth(home.world)!]).toBeTruthy();
+    expect(fallenLeft(r.run)).toBe(0);
+    // The hero who left is not fallen, and the world is held: no visitor, not even them.
+    expect(openToVisitors(r.world, r.run)).toBe(false);
+    expect(openToVisitors(r.world, home.run)).toBe(true); // the left run itself is still open until replaced
+    // Once the new hero has fallen, the first hero can walk back in and nothing breaks.
+    r.run.turn = 9;
+    expect(openToVisitors(r.world, r.run)).toBe(false);
+    inner(r).die('a rat');
+    expect(openToVisitors(r.world, r.run)).toBe(true);
+    inner(there).enterFloor(portalDepth(there.world)!);
+    Object.assign(there.run.player, there.run.floor.portal);
+    const back = there.crossPortal(r.world, r.run)!;
+    expect(back).toBeTruthy();
+    expect(back.run.player.name).toBe(home.run.left!.name);
+    expect(back.run.over).toBe(false);
+  });
+
   it('the fallen hero stays fallen on the roster after another hero rejoins', () => {
     const g = fallOn(9);
     const r = Game.rejoin(g.world, g.run)!;
@@ -205,5 +237,31 @@ describe('sending a hero into a fallen world (bet 030 slice 2)', () => {
     const fallen = many.heroes().find((h) => h.hero.id === fallenId)!;
     expect(fallen.where.state).toBe('fell');
     expect(many.freeHeroes(id).some((h) => h.id === fallenId)).toBe(false);
+  });
+
+  it('a world whose hero left through its portal offers Send a hero, and rejoin works; offers() still counts it as not ended', async () => {
+    const { memoryKV, Store } = await import('../engine/world.ts');
+    const { ManyWorlds, worldState } = await import('../ui/many-worlds.ts');
+    const kv = memoryKV();
+    const many = new ManyWorlds(new Store(kv), kv, true, () => 0);
+    const id = many.create(21).id;
+    many.quickHero(id);
+    const g = new Game(many.store.world(id)!, many.store.run(id)!, true);
+    g.run.turn = 10;
+    const name = g.run.player.name;
+    g.run.over = true;
+    g.run.left = { to: 'w-else', toName: 'Elsewhere', name };
+    many.store.saveRun(g.run);
+    expect(worldState(many.store.world(id)!, many.store)).toBe('left');
+    const offer = many.offers()[0];
+    many.pool.take(offer.id, id);
+    many.offers();
+    expect(many.pool.follows(id)).toBe(true); // a left world has not ended
+    expect(many.rejoin(id)).toBe(true);
+    const run = many.store.run(id)!;
+    expect(run.turn).toBe(0);
+    expect(run.left).toBeUndefined();
+    expect(run.recover).toMatchObject({ name, left: true });
+    expect(worldState(many.store.world(id)!, many.store)).toBe('new');
   });
 });

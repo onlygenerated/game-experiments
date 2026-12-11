@@ -8,6 +8,15 @@ entry names the principle.
 
 ---
 
+**2026-12-11 — Any roster hero can rejoin a world whose hero left through a portal.** Same as the
+bet 030 rejoin (from floor 1, floors as the first hero left them, one hero at a time), with no
+fallen pile. The first hero is not fallen; if they walk back in while the new hero is there the
+world is refused (a world holding a rejoined hero is closed to visitors), and once that hero is
+gone they arrive as a visitor. A left world still has not ended for the offers board. *Why:* Phil,
+2026-12-11: a left world only waited for a portal visitor, so nobody could be sent in.
+*Overrides:* bet 005's "the world left behind waits for a visitor" as the only way in; bet 030's
+rejoin for fallen worlds only.
+
 **2026-12-10 — A fallen hero's things stay in their world (bet 030).** When a hero falls,
 everything they carried drops where they fell. Another hero can rejoin that world (from floor 1,
 floors as left) and use those things there; only a winner's one pick ever comes home. Some

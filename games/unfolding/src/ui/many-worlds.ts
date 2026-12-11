@@ -303,14 +303,14 @@ export class ManyWorlds {
   }
 
   /**
-   * Bet 030 (I-37): another hero rejoins a world whose hero fell, to use what they left. The
+   * Bet 030 (I-37): another hero rejoins a world whose hero fell (to use what they left) or left through a portal. The
    * world gets a fresh run from floor 1 (floors as left) and waits, unapproved, for its Hero
    * step. The roster is synced first, so the fallen hero is stamped and the depot settled.
    */
   rejoin(worldId: string): boolean {
     const world = this.store.world(worldId);
     const run = this.store.run(worldId);
-    if (!world || !run || worldState(world, this.store) !== 'fallen') return false;
+    if (!world || !run || !['fallen', 'left'].includes(worldState(world, this.store))) return false;
     this.heroes();
     const game = Game.rejoin(world, run, this.plain);
     if (!game) return false;
