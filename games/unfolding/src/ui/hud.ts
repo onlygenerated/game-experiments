@@ -1,4 +1,5 @@
 import { bowFacts, NO_BOW, staffFacts } from '../copy/ranged-text.ts';
+import { POOL_WORDS } from '../copy/pool-text.ts';
 import { shotDamage } from '../engine/ranged.ts';
 import { throwShot } from '../engine/throwing.ts';
 import { THROW_AIM, THROW_LABEL, thrownFacts } from '../copy/throw-text.ts';
@@ -357,13 +358,18 @@ function questChipHTML(game: Game): string {
   return `<span class="tb-quest${here ? ' here' : ''}" title="${esc(q.line)}">⚑ ${esc(q.short)}</span>`;
 }
 
+function difficultyChipHTML(game: Game): string {
+  const m = game.world.model;
+  return m ? `<span class="tb-diff" title="${esc((m.difficulty ?? 1) > 1 ? POOL_WORDS.difficultyLine(m.difficulty!) : POOL_WORDS.easiest)}">${esc(POOL_WORDS.chip(m.difficulty ?? 1))}</span>` : '';
+}
+
 export function topbarHTML(game: Game, look: boolean): string {
   const run = game.run;
   const L = game.lex;
   return `<span class="brand">Unfolding</span>
     <span class="tb-world">${esc(game.world.name)}</span>
     <span class="tb-heir"${run.player.character ? ` title="${esc(CHARACTER_WORDS[run.player.character].blurb)}"` : ''}>${esc(heroTitleWithRace(run.player.name, run.player.character, run.player.race))}</span>
-    <span class="tb-depth">${esc(L.t('hud.depth', { n: run.depth }))}${floorNameHTML(game)}</span>${questChipHTML(game)}${game.testing ? '<span class="tb-testing" title="Testing mode is on (Options)">Testing</span>' : ''}
+    <span class="tb-depth">${esc(L.t('hud.depth', { n: run.depth }))}${floorNameHTML(game)}</span>${questChipHTML(game)}${difficultyChipHTML(game)}${game.testing ? '<span class="tb-testing" title="Testing mode is on (Options)">Testing</span>' : ''}
     ${game.has('peril') ? `<span data-cmd="stats" role="button" tabindex="0" class="tb-hp${run.player.hp <= game.stats.maxHp / 3 ? ' low' : ''}"><span class="tb-heart" aria-hidden="true"></span><span class="tb-hp-text">${esc(L.t('hud.hpOf', { n: Math.max(0, run.player.hp), max: game.stats.maxHp }))}</span><span class="tb-hp-bar" aria-hidden="true"><span style="width:${Math.max(0, Math.min(100, (run.player.hp / game.stats.maxHp) * 100)).toFixed(0)}%"></span></span></span>` : ''}
     ${game.stats.maxMana > 0 ? `<span data-cmd="stats" role="button" tabindex="0" class="tb-mana" title="${esc(L.t('hud.mana'))}" aria-label="${esc(L.t('hud.mana'))}">${esc(L.t('hud.mpOf'))} ${game.run.player.mana}/${game.stats.maxMana}</span>` : ''}
     ${hungerChipHTML(game)}${buffsHTML(run.player, 'tb')}

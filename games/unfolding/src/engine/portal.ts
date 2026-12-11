@@ -36,5 +36,7 @@ export function openToVisitors(world: World, run: RunState | null): boolean {
   if (portalDepth(world) === null || worldWon(world)) return false;
   if (!run) return true;
   if (run.won) return false;
+  // A hero sent into a fallen or left world (bet 030, B-19) holds it, even before setting off.
+  if (!run.over && (run.rejoined || run.recover)) return false;
   return run.over || run.turn === 0;
 }

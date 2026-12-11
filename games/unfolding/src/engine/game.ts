@@ -292,7 +292,7 @@ export class Game implements RuleHost {
       pendingLevelUps: 0,
       over: false,
       cause: null,
-      ...(from ? { visited: from.visited, ...(from.recover ? { recover: from.recover } : {}) } : {}),
+      ...(from ? { visited: from.visited, rejoined: true, ...(from.recover ? { recover: from.recover } : {}) } : {}),
     };
     const game = new Game(world, run, plain);
     game.testing = testing;

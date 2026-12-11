@@ -526,4 +526,6 @@ export interface RunState {
    * `depth`, and what they carried lies there (items tagged `fallen`) unless a looter got to it.
    */
   recover?: { name: string; depth: number; heroId?: string };
+  /** This run's hero was sent into a world whose last hero fell or left through its portal (bet 030, B-19). Such a world takes no portal visitor while this run lives, even before it sets off. */
+  rejoined?: boolean;
 }
