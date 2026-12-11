@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Game } from '../engine/game.ts';
 import { assignHero, Roster, whereIs } from '../engine/roster.ts';
+import { CHARACTER_IDS } from '../rules/characters.ts';
+import { RACE_IDS } from '../rules/races.ts';
 import { memoryKV, Store } from '../engine/world.ts';
 import { approvedSet, ManyWorlds } from '../ui/many-worlds.ts';
 
@@ -12,12 +14,14 @@ function setup() {
 }
 
 describe('roster of heroes (bet 024)', () => {
-  it('a first visit gets four starters, random race and character pairs, all free', () => {
+  it('a first visit gets four starters covering every race and character once, all free', () => {
     const { many } = setup();
     many.load();
     const all = many.heroes();
     expect(all).toHaveLength(4);
     expect(new Set(all.map((h) => `${h.hero.race}/${h.hero.character}`)).size).toBe(4);
+    expect(new Set(all.map((h) => h.hero.race))).toEqual(new Set(RACE_IDS));
+    expect(new Set(all.map((h) => h.hero.character))).toEqual(new Set(CHARACTER_IDS));
     expect(new Set(all.map((h) => h.hero.name)).size).toBe(4);
     expect(all.every((h) => h.where.state === 'free')).toBe(true);
     // Only once per browser.

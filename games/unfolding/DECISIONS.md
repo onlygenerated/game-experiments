@@ -13,8 +13,9 @@ entry names the principle.
 **2026-12-11 — A world whose hero left through its portal takes a new hero from home (B-19).**
 Send a hero works on a left world as on a fallen one: a free roster hero starts on floor 1, the
 floors as the last hero left them; nothing lies there to recover (they took it all). The hero who
-left stays in the world they crossed into; once a new hero has set off in their old world, they
-can't walk back into it. *Why:* Phil's playtest, 2026-12-11: such a world could only ever be
+left stays in the world they crossed into; once a new hero is sent into their old world (even
+before setting off), they can't walk back into it, nor can any other visitor (Phil, 2026-12-11,
+from PR 147). *Why:* Phil's playtest, 2026-12-11: such a world could only ever be
 entered by a visitor through another world's portal, so it stalled. A default, picked as the
 safest fix; Phil may change it (see the portal-loop question in the fix plan). *Overrides:* a
 left world taking a new hero only through a portal (bet 005).
