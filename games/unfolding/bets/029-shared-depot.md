@@ -50,6 +50,8 @@ harder.
   lock once a hero has taken it.
 - Words: `src/copy/depot-text.ts`; GLOSSARY.md has "depot".
 
+**Fix (2026-12-11, BACKLOG B-14):** real wins never reached the roster (the won run was cleared on save before any sync), so nothing was banked. `Roster.comeHome` now stamps the win first.
+
 ## Fun test (for Phil)
 1. Do you start sending heroes to worlds to fetch something for another hero?
 2. Is one thing out and one thing in the right size, or does the depot fill up or run dry?

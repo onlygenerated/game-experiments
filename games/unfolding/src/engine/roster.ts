@@ -318,6 +318,21 @@ export class Roster {
   sync(store: Store): Unlock[] {
     const worlds = store.worlds();
     const runs = new Map(worlds.map((w) => [w.id, store.run(w.id)] as const));
+    return this.stampAll(worlds, runs, store);
+  }
+
+  /**
+   * A world was won and its run is about to be cleared from the store (a won run isn't kept,
+   * bet 005): stamp the win from the run itself first, so the hero comes home with their pick
+   * banked in the depot and the win counts for unlocks. Without this the run is gone before
+   * any sync sees it (the depot stayed empty, Phil 2026-12-11).
+   */
+  comeHome(world: World, run: RunState, store: Store): Unlock[] {
+    if (!run.won || !run.player.heroId) return [];
+    return this.stampAll([world], new Map([[world.id, run]]), store);
+  }
+
+  private stampAll(worlds: World[], runs: Map<string, RunState | null>, store: Store): Unlock[] {
     let changed = false;
     const opened: Unlock[] = [];
     const recordWin = (worldId: string) => {

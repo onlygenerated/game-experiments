@@ -883,7 +883,11 @@ export class App {
     this.savedAt = performance.now();
     this.store.saveWorld(game.world);
     // Bet 005: a world whose hero fell or left keeps its run (floors, graves) for a visitor.
-    if (game.run.over && game.run.won) this.store.clearRun(game.world.id);
+    if (game.run.over && game.run.won) {
+      // A winner comes home first (their pick into the depot, the win's unlock), then the run goes.
+      this.dash.many.roster.comeHome(game.world, game.run, this.store);
+      this.store.clearRun(game.world.id);
+    }
     else this.store.saveRun(game.snapshot());
   }
 

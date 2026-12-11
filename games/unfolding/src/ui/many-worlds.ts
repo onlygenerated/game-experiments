@@ -631,7 +631,11 @@ export class ManyWorlds {
     lane.savedAt = this.clock();
     this.store.saveWorld(lane.game.world);
     // Bet 005: a fallen hero's run stays (floors, graves) for a visitor; a won one goes.
-    if (lane.game.run.over && lane.game.run.won) this.store.clearRun(lane.worldId);
+    if (lane.game.run.over && lane.game.run.won) {
+      // A winner comes home first (their pick into the depot, the win's unlock), then the run goes.
+      this.roster.comeHome(lane.game.world, lane.game.run, this.store);
+      this.store.clearRun(lane.worldId);
+    }
     else this.store.saveRun(lane.game.snapshot());
   }
 
