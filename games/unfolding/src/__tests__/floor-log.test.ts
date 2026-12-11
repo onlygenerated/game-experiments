@@ -4,7 +4,7 @@ import { Game } from '../engine/game.ts';
 import { floorLogFrom } from '../engine/game.ts';
 import { createWorld } from '../engine/world.ts';
 import { floorLogText } from '../copy/floor-log-text.ts';
-import { floorLogHTML } from '../ui/world-view.ts';
+import { floorLogHTML, trailHTML } from '../ui/world-view.ts';
 
 /** Jump straight to a floor (tests only). */
 const enter = (g: Game, depth: number) => (g as unknown as { enterFloor(d: number): void }).enterFloor(depth);
@@ -88,5 +88,19 @@ describe('floor log (I-25)', () => {
     g.run.turn = 5;
     const back = new Game(w, structuredClone(g.run));
     expect(Object.keys(back.world.floorLog!).sort()).toEqual(['1', '2']);
+  });
+});
+
+describe('landmark trail (B-27)', () => {
+  it('fills as the hero walks up to landmarks, newest last, and one crumb per stop', () => {
+    const g = Game.start(createWorld(31));
+    g.run.turn = 1;
+    const s = g.run.floor.stairs;
+    g.run.player.x = s.x;
+    g.run.player.y = s.y;
+    g.refreshVision();
+    g.refreshVision();
+    expect(g.world.trail).toEqual([{ depth: 1, kind: 'stairs' }]);
+    expect(trailHTML(g.world)).toContain('stairs, floor 1');
   });
 });

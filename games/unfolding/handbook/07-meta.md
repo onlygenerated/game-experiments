@@ -44,6 +44,7 @@ Each world won opens the next step for every later world. Past the end, every wi
 |---|---|---|
 | Starting heroes | 4, each a random race and character | |
 | Heroes per world | 1 at a time | |
+| Rejoining a world | Any free roster hero, from floor 1, floors as left, when its hero fell (their things lie there) or left through a portal (no pile) | Left worlds: Phil, 2026-12-11 |
 | Building a hero | Locked until the 2nd win | |
 | A hero who falls | Gone for good | |
 | A hero who wins | Returns at their level and stats, bringing 1 thing they pick (the AI picks for AI heroes) | |

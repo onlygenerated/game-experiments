@@ -430,7 +430,16 @@ export interface World {
    * here once reached; a feature only once it has been in sight (or stepped into, for rooms).
    */
   floorLog?: Record<number, FloorNote>;
+  /** B-27 breadcrumb: the landmarks any hero has walked up to, oldest first (the last TRAIL_MAX). */
+  trail?: Crumb[];
 }
+
+/** B-27: one landmark visited: on which floor, and what it was. */
+export interface Crumb {
+  depth: number;
+  kind: 'shop' | 'stairs' | 'portal' | 'relic' | SpecialKind;
+}
+export const TRAIL_MAX = 40;
 
 /** I-25: what has been seen on one floor. Only what a hero saw: a boss never sighted isn't here. */
 export interface FloorNote {
@@ -517,4 +526,6 @@ export interface RunState {
    * `depth`, and what they carried lies there (items tagged `fallen`) unless a looter got to it.
    */
   recover?: { name: string; depth: number; heroId?: string };
+  /** This run's hero was sent into a world whose last hero fell or left through its portal (bet 030, B-19). Such a world takes no portal visitor while this run lives, even before it sets off. */
+  rejoined?: boolean;
 }

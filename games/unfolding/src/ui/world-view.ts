@@ -13,7 +13,7 @@ import { questTarget } from '../story/names.ts';
 import type { World } from '../engine/types.ts';
 import { gateOf, giftOf } from '../engine/gates.ts';
 import { gateLine, giftLine } from '../copy/gate-text.ts';
-import { FLOOR_LOG_WORDS, floorLogLine } from '../copy/floor-log-text.ts';
+import { FLOOR_LOG_WORDS, TRAIL_WORDS, floorLogLine, trailText } from '../copy/floor-log-text.ts';
 import { STORY_WORDS, storyText } from '../story/intros.ts';
 import { fill } from '../copy/fill.ts';
 
@@ -108,6 +108,15 @@ export function floorLogHTML(w: World, here?: number): string {
   return `<section class="floor-log" aria-label="${esc(W.title)}">
     <h2 class="fl-title">${esc(W.title)}</h2>
     ${rows.length ? `<ol class="fl-list">${rows.join('')}</ol>` : `<p class="muted small">${esc(W.empty)}</p>`}
+  </section>`;
+}
+
+/** B-27 breadcrumb: the last `max` landmarks any hero walked up to, newest first. */
+export function trailHTML(w: World, max = 8): string {
+  const rows = (w.trail ?? []).slice(-max).reverse().map((c) => `<li>${esc(trailText(c))}</li>`);
+  return `<section class="trail" aria-label="${esc(TRAIL_WORDS.title)}">
+    <h2 class="fl-title">${esc(TRAIL_WORDS.title)}</h2>
+    ${rows.length ? `<ol class="trail-list">${rows.join('')}</ol>` : `<p class="muted small">${esc(TRAIL_WORDS.empty)}</p>`}
   </section>`;
 }
 
@@ -257,6 +266,7 @@ export function aboutWorldHTML(w: World, here?: number, peek = false): string {
     ${storyHTML(w, true)}
     ${knownScalesHTML(w)}
     ${floorLogHTML(w, here)}
+    ${trailHTML(w)}
     ${peek ? hiddenScalesHTML(m) : ''}
     <footer><button data-cmd="dismiss" class="primary"><kbd>Esc</kbd> Close</button></footer>
   </div>`;

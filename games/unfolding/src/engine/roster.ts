@@ -247,16 +247,18 @@ export class Roster {
   }
 
   /**
-   * The four starters, once per browser: each a random race and a random character (Phil,
-   * 2026-12-10), no two the same pair.
+   * The four starters, once per browser: between them every race and every character once
+   * (Phil, 2026-12-11). Races are shuffled and dealt to the characters in order.
    */
   seedStarters(seed: number) {
     if (this.kv.getItem(SEEDED_KEY)) return;
     const rng = new Rng(hashSeed(seed, 'starters'));
     const names = [...PREMISES[DEFAULT_PREMISE].naming.heirs];
-    const pairs = rng.shuffle(RACE_IDS.flatMap((race) => CHARACTER_IDS.map((character) => ({ race, character }))));
+    const races = rng.shuffle([...RACE_IDS]);
+    const characters = rng.shuffle([...CHARACTER_IDS]);
     for (let i = 0; i < STARTERS; i++) {
-      const { race, character } = pairs[i];
+      const race = races[i % races.length];
+      const character = characters[i % characters.length];
       const name = names.splice(rng.int(0, names.length - 1), 1)[0];
       this.add(name, character, seed + i, false, race);
     }
