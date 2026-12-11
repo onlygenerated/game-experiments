@@ -8,6 +8,8 @@ entry names the principle.
 
 ---
 
+**2026-12-11 — Bet 027 kept.** Races under characters, skill flags on gear, boss wards and the characters' abilities stay as built. *Why:* Phil: "keep".
+
 **2026-12-11 — A world whose hero left through its portal takes a new hero from home (B-19).**
 Send a hero works on a left world as on a fallen one: a free roster hero starts on floor 1, the
 floors as the last hero left them; nothing lies there to recover (they took it all). The hero who
