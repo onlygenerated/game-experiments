@@ -885,6 +885,10 @@ try {
     await shot(page, `${vp.name}-7d-heart-floor`);
     await page.evaluate(() => {
       const a = window.unfolding, g = a.game;
+      // Bet 029 fix (2026-12-11): win as a roster hero carrying something, so the win banks it.
+      const free = a.dash.many.heroes().find((h) => h.where.state === 'free');
+      if (free) g.run.player.heroId = free.hero.id;
+      g.run.player.inventory.push({ id: 99001, kind: 'potion', name: 'Smoke potion', weight: 0, element: null, dur: 0, maxDur: 0 });
       for (const m of g.run.monsters) m.stun = 9999;
       g.run.pending = null;
       a.overlays = [];
@@ -895,7 +899,12 @@ try {
     await page.waitForSelector('.victory-screen', { timeout: 3000 }).catch(() => {});
     ok(`${vp.name}: reaching the Heart shows the end of the Age`, await page.isVisible('.victory-screen'));
     await shot(page, `${vp.name}-7e-victory`);
+    ok(`${vp.name}: the win screen asks what the hero brings home (bet 029)`, (await page.locator('.victory-screen .keep-pick .keep-chip').count()) >= 1);
+    ok(`${vp.name}: a win banks one thing in the depot (bet 029)`, await page.evaluate(() => window.unfolding.dash.many.roster.depot.entries().length === 1));
     await page.click('.victory-screen >> text=Back to your worlds');
+    await page.click('[data-cmd="dash-depot"]');
+    ok(`${vp.name}: the Depot page lists it`, (await page.locator('.depot-page .depot-row').count()) === 1);
+    await page.click('.depot-page [data-cmd="dismiss"]');
     ok(`${vp.name}: after a win, home lists the world as won`, (await page.locator('.dash-finished .dash-row[data-state="won"]').count()) === 1);
 
     // ---- Every premise speaks its own words -----------------------------

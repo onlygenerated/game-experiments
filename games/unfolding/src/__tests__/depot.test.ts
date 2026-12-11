@@ -157,4 +157,29 @@ describe('the shared depot (bet 029)', () => {
     many.startOver(1);
     expect(depot.entries()).toHaveLength(0);
   });
+
+  it('a win saved the way the game saves it (the won run is cleared) still banks the pick and counts', () => {
+    // Phil 2026-12-11: heroes brought nothing home and the depot stayed empty, because a won run
+    // is cleared from the store on save before any roster sync saw it.
+    const { many, depot } = setup();
+    const hero = many.heroes()[0].hero;
+    const w = many.create(60);
+    const g = Game.start(w, true);
+    assignHero(g, hero, depot);
+    many.store.saveRun(g.snapshot());
+    many.approve(w.id);
+    const lane = many.pin(w.id)!;
+    Object.assign(lane.game.run, { turn: 200, over: true, won: true });
+    lane.game.run.player.weapon = { id: 9101, kind: 'weapon', name: 'Won blade', atk: 3 } as never;
+    many.save(lane);
+    expect(many.store.run(w.id)).toBeNull();
+    const back = many.heroes().find((h) => h.hero.id === hero.id)!;
+    expect(back.where.state).toBe('free');
+    expect(back.hero.wins?.map((x) => x.id)).toEqual([w.id]);
+    expect(depot.entries().map((e) => e.item.name)).toEqual(['Won blade']);
+    expect(many.roster.unlocks.wins).toBe(1);
+    // Saving again changes nothing.
+    many.save(lane);
+    expect(depot.entries()).toHaveLength(1);
+  });
 });
