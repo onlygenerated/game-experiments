@@ -17,6 +17,8 @@ export const POOL_WORDS = {
   /** World step buttons for a world on offer. */
   back: '‹ Back to offers',
   take: 'Take this world',
+  /** B-15: Take is off while every hero is busy and building is still locked. */
+  takeBusy: 'Every hero is busy. Free one first: forget a world, or win one to unlock building heroes.',
   /** Card button label for screen readers. */
   look: (teller: string, n: number) => `Hear ${teller}'s offer, difficulty ${n}`,
 };

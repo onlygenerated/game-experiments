@@ -54,6 +54,20 @@
 .opening header {
   text-align: center;
   margin-bottom: 10px;
+  position: relative;
+}
+/* B-16: the way home from setup, top-left of the card. */
+.opening .opening-home {
+  position: absolute;
+  top: -8px;
+  left: -6px;
+  min-height: 36px;
+  padding: 4px 10px;
+  font-size: 0.85rem;
+}
+.opening .opening-busy {
+  text-align: center;
+  margin: 8px 0 0;
 }
 .opening .eyebrow {
   color: var(--theme, var(--accent));
@@ -495,3 +509,7 @@
 
 /* Bet 029: taking from the depot on the Hero step. */
 .hero-chip.depot-chip:disabled { opacity: 0.45; }
+.opening header:has(.opening-home) .eyebrow {
+  display: block;
+  padding: 0 64px;
+}

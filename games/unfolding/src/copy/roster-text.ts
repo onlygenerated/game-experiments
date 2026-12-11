@@ -18,6 +18,9 @@ export const ROSTER_WORDS = {
   pickHint: 'Pick a hero from your roster, or build a new one. Weigh what each thrives with against the story.',
   /** Bet 026: the same hint where there is no roster to pick from. */
   pickNew: 'Pick who descends. Weigh what each thrives with against the story.',
+  /** B-16: on every setup step while building a world's hero: leave for home (a kept world waits, New). */
+  setupHome: '‹ Home',
+  setupHomeLabel: 'Back home; this world waits for its hero',
   /** Home: the button and the page. */
   button: 'Heroes',
   title: 'Your heroes',
