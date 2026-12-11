@@ -73,8 +73,8 @@ const STAT_TOP = 8;
 
 export class Dashboard {
   many: ManyWorlds;
-  /** Index into Watch's speeds (2× 4× 8× 16×); 8× by default. Highlights is a separate switch, shared with Watch (bet 013 reshape). */
-  speed = 2;
+  /** Index into Watch's speeds (1× 2× 4× 8× 16×); 8× by default. Highlights is a separate switch, shared with Watch (bet 013 reshape). */
+  speed = 3;
   private timer = 0;
   private paintedAt = 0;
   private listedAt = 0;

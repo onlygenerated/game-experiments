@@ -70,8 +70,8 @@ Each floor rolls its own type from the world's floor-type shares (file 01).
 |---|---|---|
 | Portals per world | 1 | |
 | Floor | rolled 3–6, above the last floor | |
-| Where to | Any world with no hero in it now (fell, left, or never started) and not won | |
+| Where to | Any world with no hero in it now (fell, left, or never started) and not won | A world whose hero has rejoined, even before setting off, takes no visitor (2026-12-11) |
 | What crosses | The hero and everything they carry; they arrive on the other world's portal floor and take on its quest | |
-| The world left behind | Waits, open, for a visitor | |
+| The world left behind | Waits, open, for a visitor, or for any roster hero you send in: from floor 1, floors as the first hero left them, no fallen pile. A world holding a rejoined hero takes no visitor | Phil, 2026-12-11 |
 | Uses | Unlimited (I-24 limited uses is open) | |
 | AI | Crosses when another open world suits its hero better by what is known, or to fetch the hard-step help, then comes home (Portal alert lets you choose) | |

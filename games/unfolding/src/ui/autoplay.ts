@@ -13,11 +13,11 @@ import type { App } from './app.ts';
 import { HIGHLIGHTS, lingers, newPace, watchSlowFor } from './highlights.ts';
 
 /** Watch mode: how long between the hero's moves at each speed. */
-/** Phil (2026-12-09): 2×, 4×, 8×, 16×, each twice the last (1× would be 450 ms). */
-export const WATCH_MS = [225, 112, 56, 28];
-export const WATCH_LABEL = ['2×', '4×', '8×', '16×'];
+/** Phil (2026-12-09, 1× added 2026-12-11): 1×, 2×, 4×, 8×, 16×, each twice the last. */
+export const WATCH_MS = [450, 225, 112, 56, 28];
+export const WATCH_LABEL = ['1×', '2×', '4×', '8×', '16×'];
 /** The 2× pace Highlights drops to. */
-export const WATCH_2X = 0;
+export const WATCH_2X = 1;
 /** Decisions the hero leaves to you while you watch, until you hand them over. */
 export type AskKind = 'shrine' | 'schism' | 'levelup';
 /** Player actions that take the wheel back from the hero. */
@@ -63,6 +63,8 @@ export function watchTick(app: App) {
     if (app.watch === w) w.timer = window.setTimeout(() => watchTick(app), ms);
   };
   if (game.run.over) return stopWatch(app, null);
+  // The Pack or Stats sheet is open: hold still, and carry on at the same speed once it closes.
+  if (app.root.querySelector('.sheet-open')) return later(200);
   const top = app.overlays[0];
   if (top) {
     // News of a new rule or a story: let it show for a moment, then carry on.
