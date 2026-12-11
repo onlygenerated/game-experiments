@@ -1,5 +1,5 @@
 # 027 Race, character and skill flags
-Status: Open · Stream: mechanics (races, flags, boss wards), UI (Hero step, Heroes page), copy (words) · Opened 2026-12-10
+Status: Kept · Stream: mechanics (races, flags, boss wards), UI (Hero step, Heroes page), copy (words) · Opened 2026-12-10
 Grows from [I-16](../IDEAS.md#i-16-race-stats-and-class-stats) (race and class stats) and
 [I-31](../IDEAS.md#i-31-gear-only-some-heroes-can-use-skill-flags) (gear only some heroes can use).
 Phil: "work on class and race related features." Design doc:
@@ -80,4 +80,4 @@ different from a Halfling Fighter in a few floors?
 (Phil's play notes.)
 
 ## Verdict
-(Keep / Reshape / Kill.)
+Keep (Phil, 2026-12-11).
