@@ -14,9 +14,9 @@ function openFloor(seed: number): Game {
     for (let x = 0; x < f.w; x++) f.tiles[idx(f, x, y)] = x === 0 || y === 0 || x === f.w - 1 || y === f.h - 1 ? T_WALL : T_FLOOR;
   f.rooms = [];
   f.glimmer = {};
-  f.shrine = undefined;
-  f.merchant = undefined;
-  f.key = undefined;
+  f.shrine = null;
+  f.merchant = null;
+  f.key = null;
   f.explored = new Array(f.w * f.h).fill(1);
   g.run.monsters = [];
   g.run.items = [];
