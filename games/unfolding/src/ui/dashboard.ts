@@ -440,9 +440,11 @@ export class Dashboard {
       const waits = state === 'fallen' || state === 'left' ? `<p class="muted">${esc(portalScreen('homeWaits'))}</p>` : '';
       // Bet 030: or you send one of your heroes in after what the fallen hero left.
       let rescue = '';
-      if (state === 'fallen' && run) {
+      // B-19: a world whose hero left through the portal takes a new hero the same way.
+      if ((state === 'fallen' || state === 'left') && run) {
         const vars = { fallen: run.player.name, n: run.depth };
-        rescue = `${b('primary big', 'dash-rescue', esc(rescueScreen('send')))}<p class="muted small">${esc(rescueScreen(fallenLeft(run) ? 'note' : 'noteEmpty', vars))}</p>`;
+        const note = state === 'left' ? 'noteLeft' : fallenLeft(run) ? 'note' : 'noteEmpty';
+        rescue = `${b('primary big', 'dash-rescue', esc(rescueScreen('send')))}<p class="muted small">${esc(rescueScreen(note, vars))}</p>`;
       }
       acts = `${rescue}${waits}${lane ? b('ghost', 'dash-unpin', 'Remove from live') : ''}${forget}`;
     }

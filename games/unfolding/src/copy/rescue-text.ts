@@ -10,6 +10,9 @@ export const RESCUE_MESSAGES = {
   /** The story card and log of a hero rejoining a world whose hero fell. */
   rejoin: 'In {world}, {fallen} fell on floor {n}.',
   rejoinHint: 'What {fallen} carried lies there still, unless something has carried it off. Use it here; only a winner’s one pick comes home.',
+  /** B-19: rejoining a world whose hero left through its portal. */
+  rejoinLeft: 'In {world}, {fallen} stepped through the portal on floor {n} and did not come back.',
+  rejoinLeftHint: 'The floors are as {fallen} left them. The world’s goal is still there for the taking.',
   /** Arriving on the floor where the last hero fell. */
   pileFloor: '{fallen} fell somewhere on this floor. Their things may still be here.',
   /** Picking up a fallen hero's thing. */
@@ -36,6 +39,8 @@ export const RESCUE_SCREEN = {
   note: '{fallen} fell on floor {n}. A hero you send starts on floor 1 and can use what {fallen} left; only one thing comes home with a winner.',
   /** When nothing of theirs is left out there. */
   noteEmpty: '{fallen} fell on floor {n}. A hero you send starts on floor 1.',
+  /** B-19: a world whose hero left through its portal. */
+  noteLeft: '{fallen} left through the portal on floor {n}, taking everything with them. A hero you send starts on floor 1, with the floors as {fallen} left them.',
 } as const;
 
 /** A world-page line for a fallen world ({fallen}, {n}). */
