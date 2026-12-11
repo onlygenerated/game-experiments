@@ -154,8 +154,11 @@ function difficultyHTML(n: number | undefined): string {
   return `<p class="wv-difficulty"><span class="offer-diff"><b>${d}</b><small>${esc(POOL_WORDS.difficulty)}</small></span><span>${esc(d > 1 ? POOL_WORDS.difficultyLine(d) : POOL_WORDS.easiest)}</span></p>`;
 }
 
-/** `reveal`: a world on show (bet 012), with Reroll and Keep; 'offer': one from the board (I-36), with Back and Take. */
-function worldHTML(game: Game, lines: string[], reveal: boolean | 'offer' = false, peek = false): string {
+/**
+ * `reveal`: a world on show (bet 012), with Reroll and Keep; 'offer': one from the board (I-36), with Back and Take.
+ * `busy` (B-15): no hero is free and building is locked, so it can't be kept: nobody could go.
+ */
+function worldHTML(game: Game, lines: string[], reveal: boolean | 'offer' = false, peek = false, busy = false): string {
   const m = game.world.model;
   if (m) {
     // Bet 026: Setting, Ruling family and Goal are known; the rest comes as the teller's story.
@@ -166,16 +169,17 @@ function worldHTML(game: Game, lines: string[], reveal: boolean | 'offer' = fals
     ${gateHTML(game.world)}
     ${storyHTML(game.world)}
     ${peek ? hiddenScalesHTML(m) : ''}
+    ${reveal && busy ? `<p class="muted small opening-busy">${esc(POOL_WORDS.takeBusy)}</p>` : ''}
     ${
       reveal === 'offer'
         ? `<div class="opening-go">
       <button class="big" data-cmd="dash-offer-back">${esc(POOL_WORDS.back)}</button>
-      <button class="primary big" data-cmd="dash-keep"><kbd>Enter</kbd> ${esc(POOL_WORDS.take)}</button>
+      <button class="primary big" data-cmd="dash-keep"${busy ? ' disabled' : ''}><kbd>Enter</kbd> ${esc(POOL_WORDS.take)}</button>
     </div>`
         : reveal
         ? `<div class="opening-go">
       <button class="big" data-cmd="dash-reroll">↻ Reroll</button>
-      <button class="primary big" data-cmd="dash-keep"><kbd>Enter</kbd> Keep this world</button>
+      <button class="primary big" data-cmd="dash-keep"${busy ? ' disabled' : ''}><kbd>Enter</kbd> Keep this world</button>
     </div>`
         : `<div class="opening-go one">
       <button class="primary big" data-cmd="opening-step" data-step="hero"><kbd>Enter</kbd> Next: who descends</button>
@@ -356,8 +360,11 @@ export function openingStep(app: App, step: OpeningStep) {
   if (!top || !app.game) return;
   if (step === 'alerts') step = 'style';
   if (step === 'style' && !app.game.run.player.character) step = 'hero';
-  // Moving on from a world on show keeps it (bet 012).
-  if (step !== 'world' && app.dash.revealing === app.game.world.id) app.dash.kept();
+  // Moving on from a world on show keeps it (bet 012), unless nobody could go (B-15).
+  if (step !== 'world' && app.dash.revealing === app.game.world.id) {
+    if (app.dash.heroless(app.game.world.id)) return;
+    app.dash.kept();
+  }
   top.step = step;
   app.renderOverlay();
 }
@@ -377,7 +384,7 @@ export function openingEnter(app: App) {
 
 export function pickCharacter(app: App, id: CharacterId) {
   const game = app.game;
-  if (!game || (app.dash.setupMode === 'build' && !app.dash.many.canBuild())) return;
+  if (!game || (app.dash.setupMode !== 'play' && !app.dash.many.canBuild())) return;
   // Bet 024: from a roster hero back to a new one, who gets a name of their own.
   if (game.run.player.heroId && game.run.turn === 0) {
     unassignHero(game, app.dash.many.roster.depot);
@@ -389,10 +396,10 @@ export function pickCharacter(app: App, id: CharacterId) {
   }
 }
 
-/** Bet 029: take a thing from the depot for this world's hero, or put it back (only while building). */
+/** Bet 029: take a thing from the depot for this world's hero, or put it back (only before they set off). */
 export function toggleDepot(app: App, entryId: string) {
   const game = app.game;
-  if (!game || app.dash.setupMode !== 'build') return;
+  if (!game || !app.dash.canSwapHero()) return;
   const depot = app.dash.many.roster.depot;
   const ok = takenOn(game.run.player).includes(entryId) ? returnToDepot(game, depot, entryId) : takeFromDepot(game, depot, entryId);
   if (!ok) return;
@@ -403,14 +410,14 @@ export function toggleDepot(app: App, entryId: string) {
 /** Bet 027: a new hero's race (a roster hero keeps theirs). Picks the Fighter if no character yet. */
 export function pickRace(app: App, id: RaceId) {
   const game = app.game;
-  if (!game || game.run.player.heroId || (app.dash.setupMode === 'build' && !app.dash.many.canBuild())) return;
+  if (!game || game.run.player.heroId || (app.dash.setupMode !== 'play' && !app.dash.many.canBuild())) return;
   if (game.chooseCharacter(game.run.player.character ?? 'fighter', id)) redrawKeepingScroll(app);
 }
 
-/** Bet 024: send a hero from the roster (only while building a world's hero). */
+/** Bet 024: send a hero from the roster (while building a world's hero, or in Edit setup before they set off: B-17). */
 export function pickHero(app: App, heroId: string) {
   const game = app.game;
-  if (!game || app.dash.setupMode !== 'build') return;
+  if (!game || !app.dash.canSwapHero()) return;
   const hero = app.dash.many.freeHeroes(game.world.id).find((h) => h.id === heroId);
   if (hero && assignHero(game, hero, app.dash.many.roster.depot)) {
     // Bet 029: save at once, so the depot sees what they took.
@@ -445,14 +452,18 @@ export function descendWatching(app: App) {
 
 export function openingHTML(game: Game, alerts: Alerts, lines: string[] = [], step: OpeningStep = 'world', mode: SetupMode = 'play', reveal: boolean | 'offer' = false, free: RosterHero[] | null = null, peek = false, canBuild = true, depot: Depot | null = null): string {
   const p = game.run.player;
+  // B-15: nobody free and building locked: a world on show can't be taken.
+  const busy = !!free && !free.length && !canBuild;
+  // B-16: building a hero can always go home; the world waits, New (an offer not taken goes back on the board).
+  const home = mode === 'build' ? `<button class="ghost opening-home" data-cmd="dash-home" aria-label="${esc(ROSTER_WORDS.setupHomeLabel)}">${esc(ROSTER_WORDS.setupHome)}</button>` : '';
   const picked = !!p.character;
   if (step === 'alerts') step = 'style';
   if (step === 'style' && !picked) step = 'hero';
   const eyebrow = reveal ? 'A new world' : mode === 'build' ? `Build your hero · ${esc(p.name)}` : mode === 'edit' ? `Edit setup · ${esc(p.name)}` : `A new world · ${esc(p.name)} descends`;
-  const body = step === 'world' ? worldHTML(game, lines, reveal, peek) : step === 'hero' ? heroHTML(game, free, canBuild, depot) : habitsHTML(game, alerts, mode);
+  const body = step === 'world' ? worldHTML(game, lines, reveal, peek, busy) : step === 'hero' ? heroHTML(game, free, canBuild, depot) : habitsHTML(game, alerts, mode);
   return `<div class="modal opening step-${step}" role="dialog" aria-label="${esc(game.world.name)}: ${STEPS.find((s) => s.id === step)!.name}">
     <header>
-      <span class="eyebrow">${eyebrow}</span>
+      ${home}<span class="eyebrow">${eyebrow}</span>
       <h1>${esc(game.world.name)}</h1>
       ${stepsHTML(step, picked)}
     </header>

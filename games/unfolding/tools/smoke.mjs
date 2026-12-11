@@ -939,6 +939,60 @@ try {
     ok(`${vp.name}: no console errors${errs.length ? ': ' + errs.join(' | ') : ''}`, errs.length === 0);
     await page.close();
   }
+
+  // B-15/B-16/B-17 (Phil's playtest, 2026-12-11): the world-build trap. A fresh browser, building locked.
+  {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const errs = [];
+    page.on('pageerror', (e) => errs.push('PAGEERROR ' + e.message));
+    await page.goto(ORIGIN);
+    await page.waitForTimeout(300);
+    const where = () => page.evaluate(() => window.unfolding.dash.many.heroes().map((h) => h.where.state));
+    await newWorld(page);
+    await page.click('.modal.opening .opening-home');
+    ok('trap: Home on an offer on show goes home and leaves the offer on the board', (await page.evaluate(() => window.unfolding.store.worlds().length)) === 0 && !(await page.isVisible('.modal.opening')) && (await page.locator('.dash-offer').count()) === 3);
+    for (let i = 0; i < 4; i++) {
+      await newWorld(page);
+      await page.click('.modal.opening [data-cmd="dash-keep"]');
+      await page.locator('.modal.opening [data-cmd="pick-hero"]').first().click();
+      await page.click('.modal.opening .opening-go [data-step="style"]');
+      await page.click('[data-cmd="dash-approve"][data-then="home"]');
+    }
+    ok('trap: four worlds hold all four starters', (await where()).every((s) => s === 'waiting'));
+    await newWorld(page);
+    ok('trap: with every hero busy and building locked, Take is off and says why (B-15)', (await page.isDisabled('.modal.opening [data-cmd="dash-keep"]')) && (await page.isVisible('.modal.opening .opening-busy')));
+    await page.keyboard.press('Enter');
+    await page.click('.modal.opening .opening-steps [data-step="hero"]');
+    ok('trap: neither Enter nor the Hero tab keeps the world', (await page.isVisible('.modal.opening.step-world')) && (await page.evaluate(() => window.unfolding.dash.revealing !== null)));
+    await page.keyboard.press('Escape');
+    ok('trap: Escape leaves setup for home (B-16)', !(await page.isVisible('.modal.opening')) && (await page.evaluate(() => window.unfolding.store.worlds().length)) === 4);
+    // Free a hero, keep a world, go home mid-build: it waits New, and Build a hero sends the free hero later.
+    const ids = await page.evaluate(() => window.unfolding.store.worlds().map((w) => w.id));
+    await page.evaluate((id) => window.unfolding.dash.many.forget(id), ids[0]);
+    await newWorld(page);
+    await page.click('.modal.opening [data-cmd="dash-keep"]');
+    await page.click('.modal.opening .opening-home');
+    const kept = await page.evaluate(() => { const u = window.unfolding; return u.store.worlds().find((w) => !u.store.run(w.id)?.player.heroId)?.id; });
+    ok('trap: Home on the Hero step keeps the world, waiting for its hero (B-16)', !!kept && !(await page.isVisible('.modal.opening')));
+    await page.evaluate((id) => window.unfolding.dash.onCmd('dash-build', { world: id }), kept);
+    await page.click('.modal.opening .opening-steps [data-step="hero"]');
+    await page.locator('.modal.opening [data-cmd="pick-hero"]').first().click();
+    await page.click('.modal.opening .opening-go [data-step="style"]');
+    await page.click('[data-cmd="dash-approve"][data-then="home"]');
+    ok('trap: Build a hero later sends the freed hero', (await where()).every((s) => s === 'waiting'));
+    // B-17: Edit setup swaps a waiting world's hero for a free one before they set off.
+    await page.evaluate((id) => window.unfolding.dash.many.forget(id), ids[1]);
+    await page.evaluate((id) => window.unfolding.dash.onCmd('dash-setup', { world: id }), ids[2]);
+    await page.click('.modal.opening .opening-steps [data-step="hero"]');
+    const before = await page.evaluate((id) => window.unfolding.store.run(id).player.heroId, ids[2]);
+    await page.locator('.modal.opening [data-cmd="pick-hero"]:not(.on)').first().click();
+    await page.click('.modal.opening .opening-steps [data-step="style"]');
+    await page.click('[data-cmd="dash-setup-done"]');
+    const after = await page.evaluate((id) => window.unfolding.store.run(id).player.heroId, ids[2]);
+    ok('trap: Edit setup swaps in a free hero before the run starts (B-17)', !!after && after !== before && (await where()).filter((s) => s === 'free').length === 1);
+    ok(`trap: no console errors${errs.length ? ': ' + errs.join(' | ') : ''}`, errs.length === 0);
+    await page.close();
+  }
 } finally {
   await browser.close();
   server.kill();

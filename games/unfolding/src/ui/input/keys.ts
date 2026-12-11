@@ -60,6 +60,10 @@ export function onKey(app: App, e: KeyboardEvent) {
     if (k === 'Enter') {
       handled();
       openingEnter(app);
+    } else if (k === 'Escape' && app.dash.setupMode === 'build') {
+      // B-16: Escape leaves setup for home, like its Home button.
+      handled();
+      app.dash.askHome();
     }
     return;
   }

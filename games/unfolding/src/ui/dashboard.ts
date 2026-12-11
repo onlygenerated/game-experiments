@@ -235,6 +235,8 @@ export class Dashboard {
   setupDone() {
     const e = this.editing;
     if (!e) return;
+    // B-17: a new hero picked on Edit setup joins the roster as on Approve.
+    if (this.app.game && this.app.game.run.turn === 0) this.many.enlist(this.app.game);
     this.app.save();
     this.leavePlay(e.wasRunning);
   }
@@ -269,8 +271,24 @@ export class Dashboard {
     this.app.root.querySelector<HTMLElement>('.overlay .modal')?.scrollTo(0, y);
   }
 
+  /** B-15: no hero could go to this world: none free (or picked there) and building is locked. */
+  heroless(worldId: string): boolean {
+    return !this.many.canBuild() && !this.many.freeHeroes(worldId).length;
+  }
+
+  /**
+   * Can the Hero step change who goes? While building, and (B-17) in Edit setup while the run
+   * hasn't started, so a kept world's hero can be swapped for any free roster hero.
+   */
+  canSwapHero(): boolean {
+    const game = this.app.game;
+    if (!game || game.run.over || game.run.turn !== 0) return false;
+    return this.setupMode === 'build' || this.setupMode === 'edit';
+  }
+
   /** Keep the world on show (bet 012): it is saved, and setup moves on to its hero. */
   keep() {
+    if (this.revealing && this.heroless(this.revealing)) return this.app.renderOverlay();
     this.kept();
     openingStep(this.app, 'hero');
   }
