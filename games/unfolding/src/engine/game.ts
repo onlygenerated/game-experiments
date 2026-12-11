@@ -265,14 +265,15 @@ export class Game implements RuleHost {
    * then save the new run.
    */
   static rejoin(world: World, fallen: RunState, plain = false, testing = false): Game | null {
-    if (!fallen.over || fallen.won || fallen.left) return null;
+    if (!fallen.over || fallen.won) return null;
     const last = new Game(world, structuredClone(fallen), plain);
     if (!last.run.visited?.[last.run.depth]) last.leaveFloor();
-    const recover = { name: fallen.player.name, depth: fallen.depth, heroId: fallen.player.heroId };
-    return Game.start(world, plain, testing, { visited: last.run.visited ?? {}, recover });
+    // B-19: a hero who left through the portal took their things and isn't fallen: nothing to recover.
+    const recover = fallen.left ? undefined : { name: fallen.player.name, depth: fallen.depth, heroId: fallen.player.heroId };
+    return Game.start(world, plain, testing, { visited: last.run.visited ?? {}, recover, last: { name: fallen.player.name, depth: fallen.depth } });
   }
 
-  static start(world: World, plain = false, testing = false, from?: { visited: RunState['visited']; recover: NonNullable<RunState['recover']> }): Game {
+  static start(world: World, plain = false, testing = false, from?: { visited: RunState['visited']; recover?: RunState['recover']; last: { name: string; depth: number } }): Game {
     world.generation += 1;
     const gen = world.generation;
     const run: RunState = {
@@ -291,7 +292,7 @@ export class Game implements RuleHost {
       pendingLevelUps: 0,
       over: false,
       cause: null,
-      ...(from ? { visited: from.visited, recover: from.recover } : {}),
+      ...(from ? { visited: from.visited, ...(from.recover ? { recover: from.recover } : {}) } : {}),
     };
     const game = new Game(world, run, plain);
     game.testing = testing;
@@ -316,9 +317,10 @@ export class Game implements RuleHost {
       }
     }
     if (from) {
-      // Bet 030: rejoining a world whose hero fell.
-      const vars = { world: world.name, fallen: from.recover.name, n: from.recover.depth };
-      story.push(rescueMessage('rejoin', vars), rescueMessage('rejoinHint', vars));
+      // Bet 030: rejoining a world whose hero fell (B-19: or left through the portal).
+      const vars = { world: world.name, fallen: from.last.name, n: from.last.depth };
+      if (from.recover) story.push(rescueMessage('rejoin', vars), rescueMessage('rejoinHint', vars));
+      else story.push(rescueMessage('rejoinLeft', vars), rescueMessage('rejoinLeftHint', vars));
       for (const line of story) game.log(line, 'rule');
     } else if (world.rulebook && gen === 1) {
       // Bet 003: the world opens with its whole rulebook, read out once.

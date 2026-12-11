@@ -310,7 +310,9 @@ export class ManyWorlds {
   rejoin(worldId: string): boolean {
     const world = this.store.world(worldId);
     const run = this.store.run(worldId);
-    if (!world || !run || worldState(world, this.store) !== 'fallen') return false;
+    // B-19: or one whose hero left through the portal (they took everything; floors stay as left).
+    const state = world ? worldState(world, this.store) : null;
+    if (!world || !run || (state !== 'fallen' && state !== 'left')) return false;
     this.heroes();
     const game = Game.rejoin(world, run, this.plain);
     if (!game) return false;

@@ -60,6 +60,9 @@ world that needs it". Parties of visitors: [I-02](../IDEAS.md).
   card flags the crossing). "Carry on" on a portal pause lets the AI decide. Code:
   `ManyWorlds.openWorlds / bestCrossing / aiCrossing` in `src/ui/many-worlds.ts`; alert in
   `src/ui/alerts.ts`; words `PORTAL_ALERT` in `src/copy/portal-text.ts`.
+- **B-19 (2026-12-11):** a world whose hero left can also take a hero from home: Send a hero on
+  its page, as for a fallen world (bet 030), from floor 1 with the floors as left
+  (`Game.rejoin` accepts a left run; no `recover`). See DECISIONS.md.
 
 ## Fun test
 - Did you want to cross? Did crossing feel like a decision or an obvious move?
