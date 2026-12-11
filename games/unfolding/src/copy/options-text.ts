@@ -14,6 +14,12 @@ export const OPTIONS_SCREEN = {
     Display: 'Display',
     Testing: 'For testing',
   },
+  restart: {
+    title: 'Restart Galaxy',
+    button: 'Restart Galaxy',
+    sure: 'Forget every world, hero and unlock?',
+    note: 'Forgets every world, every hero and everything unlocked, then gives you the four starter heroes again.',
+  },
 } as const;
 
 const onOff = { true: 'On', false: 'Off' };

@@ -735,7 +735,7 @@ export class Dashboard {
       case 'dash-startover': {
         if (!this.armed(cmd, ROSTER_WORDS.startOverSure)) return;
         this.many.startOver();
-        this.app.overlays = this.app.overlays.filter((o) => o.kind !== 'hero' && o.kind !== 'heroes' && o.kind !== 'world');
+        this.app.overlays = this.app.overlays.filter((o) => o.kind !== 'hero' && o.kind !== 'heroes' && o.kind !== 'world' && o.kind !== 'options');
         this.app.renderOverlay();
         return this.show();
       }
