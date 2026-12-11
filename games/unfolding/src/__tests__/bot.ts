@@ -303,7 +303,7 @@ const visitedShop = new WeakSet<object>();
  * a sleeping boss, then sneak away from the boss toward the stairs) made it step back and forth
  * between two tiles forever.
  */
-const trails = new WeakMap<Game, { floor: unknown; at: string[]; banned: Set<string>; turn?: number }>();
+const trails = new WeakMap<Game, { floor: unknown; at: string[]; banned: Set<string>; turn?: number; goal?: { x: number; y: number } }>();
 /** Moves back and forth between the same two tiles before the explorer gives up its target. */
 export const LOOP_TURNS = 10;
 
@@ -524,10 +524,6 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
   // Once a floor has drifted, its rooms will only move again: head for the stairs, which stay put.
   const diving = run.depth >= (opts.diveFrom ?? Infinity);
   const unseen = f.shifts || diving ? [] : f.rooms.map((_, i) => i).filter((i) => !mem!.rooms.has(i) && clear(centre(i)));
-  const near = (ts: { x: number; y: number }[]) => {
-    const dist = distanceMap(f, p);
-    return ts.filter((t) => dist[idx(f, t.x, t.y)] > 0).sort((a, b) => dist[idx(f, a.x, a.y)] - dist[idx(f, b.x, b.y)])[0];
-  };
   const loot = run.items
     .filter((i) => {
       // Bet 027 slice 4: a vault's locked piece only for a hero with Locks.
@@ -555,13 +551,8 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
   if (f.merchant && p.x === f.merchant.pos.x && p.y === f.merchant.pos.y) visitedShop.add(f);
   // B-18: a target the hero kept turning back from is given up for this floor.
   const open = (ts: { x: number; y: number }[]) => ts.filter((t) => !trail.banned.has(`${t.x},${t.y}`));
-  const pick = () => (diving ? undefined : (near(open(loot)) ?? near(open(shrine)) ?? near(open(shop)) ?? (unseen.length ? near(open(unseen.map(centre))) : undefined)));
-  let target = pick();
-  if (target && bouncing(g)) {
-    trail.banned.add(`${target.x},${target.y}`);
-    trail.at.length = 0;
-    target = pick();
-  }
+  const target = diving ? undefined : exploreTarget(g, trail, open(loot), open([...shrine, ...shop]), open(unseen.map(centre)));
+  headingFor.set(g, target && trail.goal);
   if (!target) {
     // Bet 014: the quest floor's relic, or its Warden.
     if (f.relic) return stepToward(g, f.relic, rng);
@@ -576,6 +567,52 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
     return stepToward(g, f.stairs, rng);
   }
   return stepToward(g, target, rng);
+}
+
+/** Where the explorer last headed to explore (loot, a stop or a room), for probes. */
+const headingFor = new WeakMap<Game, { x: number; y: number } | undefined>();
+export const exploreHeading = (g: Game) => headingFor.get(g);
+
+/** B-28: how many steps nearer a room an item, shrine or merchant counts, so the explorer picks up what is close and leaves what is across the floor for later. */
+export const EXPLORE = { pull: 5, detour: 3 } as const;
+
+/**
+ * B-28: where the explorer heads next. Like a careful player it keeps the target it chose until
+ * it gets there or the target is gone (picked up, room seen, given up), instead of re-picking
+ * the nearest every turn and flipping between far ones. On the way it steps aside only for
+ * loot a few steps off. A fresh pick weighs everything by path distance, items and stops
+ * counting EXPLORE.pull steps nearer, so it clears the rooms around it before crossing the floor.
+ */
+function exploreTarget(
+  g: Game,
+  trail: ReturnType<typeof trailOf>,
+  loot: { x: number; y: number }[],
+  stops: { x: number; y: number }[],
+  rooms: { x: number; y: number }[],
+): { x: number; y: number } | undefined {
+  const f = g.run.floor;
+  const dist = distanceMap(f, g.run.player);
+  const d = (t: { x: number; y: number }) => dist[idx(f, t.x, t.y)];
+  const same = (a: { x: number; y: number }, b?: { x: number; y: number }) => !!b && a.x === b.x && a.y === b.y;
+  const goal = trail.goal;
+  const all = [...loot, ...stops, ...rooms];
+  // Bouncing (B-18): give up the goal for this floor.
+  if (goal && bouncing(g)) {
+    trail.banned.add(`${goal.x},${goal.y}`);
+    trail.at.length = 0;
+    trail.goal = undefined;
+    return exploreTarget(g, trail, loot.filter((t) => !same(t, goal)), stops.filter((t) => !same(t, goal)), rooms.filter((t) => !same(t, goal)));
+  }
+  if (goal && all.some((t) => same(t, goal)) && d(goal) > 0) {
+    const aside = loot.filter((t) => !same(t, goal) && d(t) > 0 && d(t) <= EXPLORE.detour).sort((a, b) => d(a) - d(b))[0];
+    return aside ?? goal;
+  }
+  const score = (t: { x: number; y: number }, pull: number) => d(t) - pull;
+  const ranked = [...loot.map((t) => ({ t, s: score(t, EXPLORE.pull) })), ...stops.map((t) => ({ t, s: score(t, EXPLORE.pull) })), ...rooms.map((t) => ({ t, s: score(t, 0) }))]
+    .filter((c) => d(c.t) > 0)
+    .sort((a, b) => a.s - b.s);
+  trail.goal = ranked[0]?.t;
+  return trail.goal;
 }
 
 /**
@@ -596,10 +633,45 @@ function rescueAction(g: Game, rng: Rng): Action | null {
   return reach.length ? stepToward(g, reach[0], rng) : null;
 }
 
+/** A known trap: an ember or frost stone the hero has seen, while Elements makes them hurt. */
+export function knownTrap(g: Game, i: number): boolean {
+  const f = g.run.floor;
+  return g.has('elements') && !!f.glimmer[i] && !!f.explored[i];
+}
+
+/** B-28: distances to `target` that never cross a known trap (the hero's own tile and the target excepted). Null when there are none to avoid. */
+function carefulMap(g: Game, target: { x: number; y: number }): Int16Array | null {
+  const f = g.run.floor;
+  if (!g.has('elements')) return null;
+  const p = g.run.player;
+  const from = idx(f, target.x, target.y);
+  const here = idx(f, p.x, p.y);
+  const dist = new Int16Array(f.w * f.h).fill(-1);
+  dist[from] = 0;
+  const q = [from];
+  for (let qi = 0; qi < q.length; qi++) {
+    const i = q[qi];
+    const x = i % f.w;
+    const y = (i - x) / f.w;
+    for (const d of DIRS) {
+      const nx = x + d.x;
+      const ny = y + d.y;
+      if (!passable(f, nx, ny)) continue;
+      const ni = idx(f, nx, ny);
+      if (dist[ni] !== -1 || (ni !== here && knownTrap(g, ni))) continue;
+      dist[ni] = dist[i] + 1;
+      q.push(ni);
+    }
+  }
+  return dist;
+}
+
 function stepToward(g: Game, target: { x: number; y: number }, rng: Rng): Action {
   const f = g.run.floor;
   const p = g.run.player;
-  const dist = distanceMap(f, target);
+  // B-28: around known ember and frost stones when another way exists, as auto-travel does.
+  let dist = carefulMap(g, target);
+  if (!dist || dist[idx(f, p.x, p.y)] <= 0) dist = distanceMap(f, target);
   let best: { dx: number; dy: number } | null = null;
   let bestD = dist[idx(f, p.x, p.y)];
   for (const d of DIRS) {
