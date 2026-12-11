@@ -91,7 +91,7 @@ describe('floor log (I-25)', () => {
   });
 });
 
-describe('landmark trail (B-25)', () => {
+describe('landmark trail (B-27)', () => {
   it('fills as the hero walks up to landmarks, newest last, and one crumb per stop', () => {
     const g = Game.start(createWorld(31));
     g.run.turn = 1;

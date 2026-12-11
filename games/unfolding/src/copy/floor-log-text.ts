@@ -49,7 +49,7 @@ export function floorLogText(depth: number, n: FloorNote): string {
   return `${l.floor}: ${l.type ? `${l.type}. ` : ''}${l.found}`;
 }
 
-/** B-25 breadcrumb list: the landmarks a hero has walked up to, newest first. */
+/** B-27 breadcrumb list: the landmarks a hero has walked up to, newest first. */
 export const TRAIL_WORDS = {
   title: 'Recent landmarks',
   empty: 'No landmarks visited yet.',

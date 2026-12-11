@@ -512,7 +512,7 @@ export class Game implements RuleHost {
     }
   }
 
-  /** B-25: landmarks the hero has walked up to (within a step, or inside a special room), in time order. */
+  /** B-27: landmarks the hero has walked up to (within a step, or inside a special room), in time order. */
   private noteTrail() {
     if (this.run.turn === 0) return;
     const { floor, player: p, depth } = this.run;

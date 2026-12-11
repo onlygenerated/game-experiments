@@ -111,7 +111,7 @@ export function floorLogHTML(w: World, here?: number): string {
   </section>`;
 }
 
-/** B-25 breadcrumb: the last `max` landmarks any hero walked up to, newest first. */
+/** B-27 breadcrumb: the last `max` landmarks any hero walked up to, newest first. */
 export function trailHTML(w: World, max = 8): string {
   const rows = (w.trail ?? []).slice(-max).reverse().map((c) => `<li>${esc(trailText(c))}</li>`);
   return `<section class="trail" aria-label="${esc(TRAIL_WORDS.title)}">
