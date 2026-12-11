@@ -15,7 +15,7 @@ import { openToVisitors } from '../engine/portal.ts';
 import { travelStep } from '../engine/travel.ts';
 import { crossedLine } from '../copy/portal-text.ts';
 import type { RunState, World } from '../engine/types.ts';
-import { explorerAction } from '../__tests__/bot.ts';
+import { bouncing, explorerAction, noteStep } from '../__tests__/bot.ts';
 import { styleOrders, toExplorer, type Orders } from '../sim/batch.ts';
 import { CHARACTER_IDS, type CharacterId } from '../rules/characters.ts';
 import { believedFit } from '../rules/lore.ts';
@@ -582,8 +582,10 @@ export class ManyWorlds {
     if (!decided) lane.crossTo = { depth: run.depth, worldId: this.bestCrossing(game)?.world.id ?? null };
     const to = lane.crossTo!.worldId;
     if (!to) return false;
-    // Foes close by: fight or flee as usual first.
-    if (run.monsters.some((m) => m.aware && game.isVisible(m.x, m.y) && Math.max(Math.abs(m.x - run.player.x), Math.abs(m.y - run.player.y)) <= 2)) return false;
+    // Foes close by: fight or flee as usual first, unless that has the hero stepping back and
+    // forth between the portal path and the fight (B-18): then make for the portal.
+    noteStep(game);
+    if (!bouncing(game) && run.monsters.some((m) => m.aware && game.isVisible(m.x, m.y) && Math.max(Math.abs(m.x - run.player.x), Math.abs(m.y - run.player.y)) <= 2)) return false;
     if (game.onPortal()) return this.cross(lane, to);
     // No known way there yet (dark, unexplored): explore as usual and try again next move.
     const step = travelStep(game, portal); // a direction

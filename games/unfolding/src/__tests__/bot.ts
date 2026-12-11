@@ -6,7 +6,7 @@ import { SYNERGY, SYNERGY_PARTS, SYNERGY_IDS, partOn, synergiesWith } from '../e
 import { bowShot } from '../engine/ranged.ts';
 import { throwShot } from '../engine/throwing.ts';
 import { DIRS, distanceMap, idx, passable } from '../engine/dungeon.ts';
-import type { Action, Game } from '../engine/game.ts';
+import { INVENTORY_CAP, type Action, type Game } from '../engine/game.ts';
 import type { Rng } from '../engine/rng.ts';
 import { MONSTERS } from '../engine/content.ts';
 import { BALANCE } from '../engine/balance.ts';
@@ -298,6 +298,57 @@ const seenRooms = new WeakMap<Game, { floor: unknown; layout: unknown; rooms: Se
 const visitedShop = new WeakSet<object>();
 
 /**
+ * B-18 (Phil's playtest, 2026-12-11): where the explorer stood lately on this floor, and the
+ * targets it gave up on there. Two branches that pull opposite ways (explore toward a room past
+ * a sleeping boss, then sneak away from the boss toward the stairs) made it step back and forth
+ * between two tiles forever.
+ */
+const trails = new WeakMap<Game, { floor: unknown; at: string[]; banned: Set<string>; turn?: number }>();
+/** Moves back and forth between the same two tiles before the explorer gives up its target. */
+export const LOOP_TURNS = 10;
+
+function trailOf(g: Game) {
+  let t = trails.get(g);
+  if (!t || t.floor !== g.run.floor) trails.set(g, (t = { floor: g.run.floor, at: [], banned: new Set() }));
+  return t;
+}
+
+/** Note where the hero stands this turn (explorerAction does; so does any other AI that moves them, e.g. toward a portal). */
+export function noteStep(g: Game) {
+  const t = trailOf(g);
+  // Once a turn, however many AI layers look at it.
+  if (t.turn === g.run.turn) return;
+  t.turn = g.run.turn;
+  t.at.push(`${g.run.player.x},${g.run.player.y}`);
+  if (t.at.length > LOOP_TURNS * 2) t.at.shift();
+}
+
+/** Bouncing between exactly two tiles (A, B, A, B, ...) for LOOP_TURNS moves. */
+export function bouncing(g: Game): boolean {
+  const at = trailOf(g).at;
+  if (at.length < LOOP_TURNS) return false;
+  const last = at.slice(-LOOP_TURNS);
+  return new Set(last).size === 2 && last.every((k, i) => i < 2 || k === last[i - 2]);
+}
+
+/** The thing the hero can best spare to make room in a full pack. */
+function spareItem(g: Game): Item | undefined {
+  const p = g.run.player;
+  const inv = p.inventory;
+  const spares = inv.filter((i) => i.kind === 'weapon' || i.kind === 'armor');
+  const food = inv.filter((i) => i.kind === 'food');
+  return (
+    inv.find((i) => !canUse(p, i)) ??
+    inv.find(isRanged) ??
+    spares.find((i) => i.kind === 'armor') ??
+    spares[0] ??
+    (food.length > 2 ? food[0] : undefined) ??
+    inv.find((i) => i.kind !== 'food' && !isHealing(i)) ??
+    inv[0]
+  );
+}
+
+/**
  * A thorough player: visits every room before descending, eats when Hungry,
  * drinks below 40% HP, fights what comes to it. Closer to how a person plays
  * than the greedy bot, so it's what the balance probe uses.
@@ -328,6 +379,8 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
   const run = g.run;
   const p = run.player;
   const f = run.floor;
+  noteStep(g);
+  const trail = trailOf(g);
   const other = pendingAction(g, rng);
   if (other) return other;
   if (run.pending?.kind === 'shrine') {
@@ -416,6 +469,11 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
     const want = g.errandItem();
     if (want && !g.errandDone()) {
       why('errand');
+      // B-18: standing on it with a full pack, walking on can't take it: make room, then take it.
+      if (want.x === p.x && want.y === p.y) {
+        const spare = p.inventory.length >= INVENTORY_CAP ? spareItem(g) : undefined;
+        return spare ? { type: 'drop', id: spare.id } : { type: 'pickup', id: want.item.id };
+      }
       return stepToward(g, want, rng);
     }
     if (g.errandDone() && f.portal) {
@@ -495,8 +553,15 @@ export function explorerAction(g: Game, rng: Rng, opts: ExplorerOpts = {}): Acti
   // Visit a merchant once per floor, with something to spend.
   const shop = opts.shop !== false && f.merchant && g.has('commerce') && p.gold >= 15 && !visitedShop.has(f) ? [f.merchant.pos] : [];
   if (f.merchant && p.x === f.merchant.pos.x && p.y === f.merchant.pos.y) visitedShop.add(f);
-  // Diving: straight for the stairs, past loot, shrines and merchants.
-  const target = diving ? undefined : (near(loot) ?? near(shrine) ?? near(shop) ?? (unseen.length ? near(unseen.map(centre)) : undefined));
+  // B-18: a target the hero kept turning back from is given up for this floor.
+  const open = (ts: { x: number; y: number }[]) => ts.filter((t) => !trail.banned.has(`${t.x},${t.y}`));
+  const pick = () => (diving ? undefined : (near(open(loot)) ?? near(open(shrine)) ?? near(open(shop)) ?? (unseen.length ? near(open(unseen.map(centre))) : undefined)));
+  let target = pick();
+  if (target && bouncing(g)) {
+    trail.banned.add(`${target.x},${target.y}`);
+    trail.at.length = 0;
+    target = pick();
+  }
   if (!target) {
     // Bet 014: the quest floor's relic, or its Warden.
     if (f.relic) return stepToward(g, f.relic, rng);
@@ -548,6 +613,8 @@ function stepToward(g: Game, target: { x: number; y: number }, rng: Rng): Action
     }
   }
   if (best) return { type: 'move', ...best };
+  // B-18: already there: a random step only walks off it to walk back next turn.
+  if (bestD === 0) return { type: 'wait' };
   const d = rng.pick(DIRS);
   return { type: 'move', dx: d.x, dy: d.y };
 }
