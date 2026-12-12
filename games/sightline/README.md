@@ -8,11 +8,17 @@ crossings, steam, turn budgets) are in git history.
 ## How a round works
 - **Placement:** before round 1 you tap a lit hex in the back half of the room to place your hero, then **Start**. The
   enemy's start is fixed.
-- Before each round you fill a **time budget**: a round is **60 ticks** (3 seconds of replay, 50 ms a tick). Each action
-  costs ticks: **Move** one hex = 20 (a third of a round), **Shot** = 10 (a sixth), **Beam** = 30 (a half, on for its whole
-  span and tracking the target). You add actions in order; one that would overflow the round can't be added, and any time
-  left at the end is **Wait** (the hero stands still). Nothing carries over to the next round. The enemy plans with the
-  same budget and costs (a step, then beams).
+- Before each round you fill a **time budget**: a round is **60 ticks** (3 seconds of replay, 50 ms a tick). Each hero has its
+  own **move set** (data in `rules.moves`, the set per build in `rules.builds`), and every move has a tick cost that Dexterity
+  (physical) or Intelligence (spell) shortens. You add moves in order; one that would overflow the round, or whose target is out
+  of range, can't be added (its button says why), and any time left at the end is **Wait**. Nothing carries over to the next
+  round. The enemy plans from its own set under the same rules.
+  - **Ranger:** Step (1 hex), Dash (2 hexes in a line, dearer than a Step, cheaper than two), Quick Shot (cheap, light), Aimed Shot (dear, narrow cone, hits hard).
+  - **Mage:** Step, Beam, Blink (teleport up to 2 hexes, over the enemy if need be), Fire Bolt (thrown spell, range 4, lands where the
+    target stood and also hits the hex behind it).
+  - **Enemy:** Step, Lunge (2 hexes), Claw (adjacent hex only) and a **Beam with a wind-up**: 10 ticks with its line drawn and
+    its aim locked (no damage), then 15 firing ticks along that line, 5 damage in all. Step off the line before it fires and it
+    does nothing. Lane blocks before the round show only who it is aiming at.
 - **One shared clock:** both lanes of the timeline show each action as a block sized by its cost. An action takes effect at
   its **start tick**: a move lands, a shot fires, a beam covers its span. Within a tick **moves resolve first, then
   attacks**. Before the round the enemy's lane only shows who it is aiming at; the replay reveals its blocks under a
@@ -20,10 +26,10 @@ crossings, steam, turn budgets) are in git history.
 - An attack is aimed where its target stands when its **action starts** (the next action re-aims) and then hits whatever is on
   the line. A beam keeps its line for its whole span, so stepping out of it mid-beam dodges the rest. A shot fires on its
   first tick, so only a step on that same tick beats it.
-- A beam's damage is split across its 30 ticks (so hp can be fractional).
-- Every attack has an accuracy **cone**: the real angle is drawn at random inside it, once per action. Lines and cones
-  run across the whole board, and a shot or beam hits the first unit it passes through. A `range` per attack
-  (in hexes, unlimited for now) is in the rules for later thrown items.
+- A beam's damage is split across its firing ticks (so hp can be fractional).
+- Every attack has an accuracy **cone** (`cone`): the real angle is drawn at random inside it, once per action. Lines and cones
+  run across the board, and a shot or beam hits the first unit it passes through. `range` (hexes, null = unlimited) limits what can be planned
+  and what can land.
 - Units face their move direction or their target. A hit that travels the way the target faces (within 60 degrees)
   is a hit on the back and does double.
 - The enemy plans its own round (one step to close in or flank round your side, then beams; or beams from where it is).
@@ -40,14 +46,9 @@ Place your hero, tap **Start**, then add **Move** (and tap a lit neighbouring he
 - The round stops early when someone falls. Two units stepping into one hex, or onto a unit that stays, are both blocked.
 - Hits are tested against a unit circle (`unitRadius`) around the hex centre, not the hex outline.
 - With one enemy, Shot and Beam target it automatically (plans store a target for later).
-- Numbers are a first pass. Enemy hp 14 and beam damage 12 (one landed beam kills the hero) were tuned so an all-shots plan wins
-  about 60% (`npm run balance`, 1000 seeds from the default start): all shots 60%, move + 4 shots 59%, all beam 1%. A beam
-  is all-or-nothing on its 30 degree cone for 30 ticks and does less per tick than shots, so it is weak for now.
+- Numbers are tuned with `npm run balance` (1000 seeds, from the default start; a second argument is a JSON merge over the rules to try values).
 
-## Stats and builds
-Each unit has Dexterity and Intelligence. Move and Shot are physical (Dexterity shortens them), Beam is a spell
-(Intelligence shortens it): `cost = round(base x (1 - 0.05 x (stat - 10)))`, never below half the base (`statCost` in rules).
-Before placing you pick a **Ranger** (Dex 16, Int 6: move 14, shot 7, beam 36) or a **Mage** (Dex 6, Int 16: move 24,
-shot 12, beam 21); the enemy is Dex 10, Int 10. The beam is a 3 degree cone (shots 6) dealing 8 over its span, so on the
-Mage's 21 ticks it out-damages shots per tick. Enemy hp is now 24. 1000-seed win rates (`npm run balance`): Ranger all shots 59.8%,
-mixed 58.6%, all beam 12.1%; Mage all beam 58.8%, mixed 58.6%, all shots 31.0%.
+## Stats, builds and balance
+Each unit has Dexterity and Intelligence: `cost = round(base x (1 - 0.05 x (stat - 10)))`, never below half the base
+(`statCost`). Ranger = Dex 16, Int 6 (Step 14, Dash 21, Quick 7, Aimed 18); Mage = Dex 6, Int 16 (Step 24, Beam 21, Blink 14, Bolt 18).
+Enemy hp 38. Win rates over 1000 seeds are printed by `npm run balance`; see the PR for the latest table.
