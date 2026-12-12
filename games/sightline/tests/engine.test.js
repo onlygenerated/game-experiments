@@ -3,230 +3,262 @@ const assert = require('node:assert');
 const E = require('../src/engine.js');
 const BASE = require('../src/rules.js');
 
-// A small deterministic setup: given rule tweaks, hero placements, and the monster.
-function setup(over = {}, placements = {}) {
-  const rules = JSON.parse(JSON.stringify(BASE));
-  Object.assign(rules, over.rules || {});
-  Object.assign(rules.monster, over.monster || {});
-  const s = E.newGame(rules);
-  if (!over.keepCone) s.heroes.forEach((h) => { h.accuracy = 0; }); // tests are exact unless they opt in
-  for (const [id, [q, r, f]] of Object.entries(placements)) {
-    assert.ok(E.place(s, id, q, r), `place ${id}`);
-    if (f !== undefined) E.setFacing(s, id, f * 60); // f is a hex direction 0..5; use setFacing for other angles
-  }
+// Deterministic setup: perfect accuracy unless a test opts in, units placed where the test wants them.
+function setup({ hero = [0, 3], enemy = [0, -3], accuracy = 0, rules = {} } = {}) {
+  const r = JSON.parse(JSON.stringify(BASE));
+  for (const a of Object.values(r.hero.attacks)) a.accuracy = accuracy;
+  for (const a of Object.values(r.enemy.attacks)) a.accuracy = accuracy;
+  Object.assign(r, rules);
+  const s = E.newGame(r, 7);
+  [s.hero.q, s.hero.r] = hero; [s.enemy.q, s.enemy.r] = enemy;
+  s.hero.facing = E.angleToward(s.hero, s.enemy); s.enemy.facing = E.angleToward(s.enemy, s.hero);
+  s.enemyPlan = [null, null, null];                       // the enemy idles unless a test says otherwise
   return s;
 }
-const mute = (s, ...ids) => ids.forEach((id) => { E.hero(s, id).window = [0, 0]; });
-const go = (s) => { for (const h of s.heroes) if (!h.placed) E.place(s, h.id, -3 + s.heroes.indexOf(h), 3); assert.ok(E.start(s)); return s; };
+const plan = (s, ...acts) => acts.forEach((a, i) => assert.ok(E.setSlot(s, i, a), `slot ${i}`));
+const MOVE = (dir) => ({ type: 'move', dir }), SHOT = { type: 'shot' }, BEAM = { type: 'beam' };
 
-test('hex helpers: distance and direction', () => {
+test('hex helpers', () => {
   assert.equal(E.dist({ q: 0, r: 0 }, { q: 2, r: -2 }), 2);
   assert.equal(E.dist({ q: -3, r: 3 }, { q: 3, r: -3 }), 6);
-  assert.equal(E.dirToward({ q: 0, r: 0 }, { q: 1, r: -1 }), 5);
-  assert.equal(E.dirToward({ q: 0, r: 0 }, { q: 0, r: 1 }), 1);
+  assert.equal(E.dirBetween({ q: 0, r: 0 }, { q: 1, r: -1 }), 5);
   assert.equal(E.angDiff(0, 300), 60);
   assert.equal(E.angDiff(60, 240), 180);
-  assert.equal(E.angDelta(10, 350), 20);
-  assert.equal(E.angDelta(350, 10), -20);
-  assert.deepEqual(E.hexFromPixel(...Object.values(E.toPixel(2, -1))), { q: 2, r: -1 });
+  assert.equal(E.allHexes(BASE).length, 37);
+  assert.deepEqual(E.hexFromPixel(E.toPixel(2, -1).x, E.toPixel(2, -1).y), { q: 2, r: -1 });
 });
 
-test('placement only on back rows, not on each other', () => {
+test('new game: one hero, one enemy, three empty slots, facing each other', () => {
+  const s = E.newGame(BASE, 1);
+  assert.equal(s.phase, 'plan');
+  assert.deepEqual(s.plan, [null, null, null]);
+  assert.equal(s.enemyPlan.length, 3);
+  assert.equal(s.enemyTarget, 'hero');
+  assert.ok(E.angDiff(s.hero.facing, E.angleToward(s.hero, s.enemy)) < 1e-9 && E.angDiff(s.enemy.facing, E.angleToward(s.enemy, s.hero)) < 1e-9);
+});
+
+test('planning: moves step to neighbours, projection follows, edits revalidate later steps', () => {
   const s = setup();
-  assert.equal(E.canPlace(s, 'ember', 0, 0), false);
-  assert.equal(E.canPlace(s, 'ember', 0, 2), true);
-  E.place(s, 'ember', 0, 2);
-  assert.equal(E.canPlace(s, 'rime', 0, 2), false);
-  assert.equal(E.canPlace(s, 'rime', 5, 2), false); // off board
-  assert.equal(E.start(s), false); // not all placed
+  assert.equal(E.legalMoves(s, 0).length, 3);                       // a bottom-edge hex has three neighbours
+  assert.ok(!E.setSlot(s, 0, MOVE(1)));                             // off the board
+  plan(s, MOVE(4), MOVE(1), BEAM);
+  assert.deepEqual(E.projection(s), [{ q: 0, r: 2 }, { q: 0, r: 3 }, { q: 0, r: 3 }]);
+  E.setSlot(s, 0, MOVE(3));                                         // (-1,3): the planned south step is now off the board
+  assert.equal(s.plan[1], null);
+  assert.ok(!E.canPlan(s, 3, BEAM) && !E.canPlan(s, 0, { type: 'lob' }));
+  E.setSlot(s, 0, null);
+  assert.equal(s.plan[0], null);
 });
 
-test('turn budget is degrees per pause, measured from the pause start, and refreshes', () => {
-  const s = go(setup({}, { ember: [0, 2, 5] })); // 300 degrees, budget 120
-  const e = E.hero(s, 'ember');
-  assert.equal(E.turnsLeft(s, e), 120);
-  assert.ok(E.rotate(s, 'ember', 100));
-  assert.equal(E.turnsLeft(s, e), 20);
-  assert.equal(E.setFacing(s, 'ember', 300 + 121), false); // past the budget
-  assert.equal(e.facing, 40); // unchanged by the refusal (300 + 100 wraps to 40)
-  assert.ok(E.rotate(s, 'ember', -100)); // undo is free
-  assert.equal(E.turnsLeft(s, e), 120);
-  assert.ok(E.setFacing(s, 'ember', 300 - 120)); // other way round, exactly the budget
-  assert.ok(E.setFacing(s, 'ember', 300 + 130, { clamp: true })); // clamps at the limit
-  assert.equal(e.facing, 60);
-  assert.equal(E.turnsLeft(s, e), 0);
-  const next = E.resolveRound(s).state;
-  assert.equal(next.round, 2);
-  assert.equal(E.turnsLeft(next, E.hero(next, 'ember')), 120); // refreshed around the new aim
+test('cannot plan a step onto the enemy', () => {
+  const s = setup({ hero: [0, -2], enemy: [0, -3] });
+  assert.ok(!E.legalMoves(s, 0).some((m) => m.q === 0 && m.r === -3));
 });
 
-test('free aim: any angle, aimAt points at a position', () => {
-  const s = go(setup({}, { ember: [0, 2, 5] }));
-  const c = E.toPixel(0, 2);
-  assert.ok(E.aimAt(s, 'ember', c.x, c.y - 3)); // straight up
-  assert.ok(Math.abs(E.hero(s, 'ember').facing - 270) < 1e-9);
-  assert.ok(E.aimAt(s, 'ember', c.x + 3, c.y - 3)); // 45 degrees up-right
-  assert.ok(Math.abs(E.hero(s, 'ember').facing - 315) < 1e-9);
+test('a shot hits the first unit on its line', () => {
+  const s = setup();
+  plan(s, SHOT);
+  const res = E.resolveRound(s), a = res.frames[0].attacks[0];
+  assert.equal(a.hit, 'enemy');
+  assert.equal(res.state.enemy.hp, BASE.enemy.hp - BASE.hero.attacks.shot.damage * (a.behind ? 2 : 1));
+  assert.equal(E.castRay(s, s.hero, 0, null), null);                // pointing away: nothing
+  assert.equal(E.castRay(s, s.hero, E.angleToward(s.hero, s.enemy), null).unit, s.enemy);
 });
 
-test('beams are straight lines at any angle and hit every hex they pass through', () => {
-  const s = go(setup({ monster: { q: 3, r: -3 } }, { ash: [-3, 3, 3], ember: [-2, 3, 5], rime: [-1, 3, 5] }));
-  const ash = E.hero(s, 'ash');
-  for (const a of [270, 285, 300, 313, 330, 347]) {
-    const cells = E.traceBeam(s, ash, a).cells;
-    assert.ok(cells.length >= 4, `angle ${a} travels`);
-    assert.ok(E.dist(ash, cells[0]) === 1);
-    for (let i = 1; i < cells.length; i++) assert.equal(E.dist(cells[i - 1], cells[i]), 1, `angle ${a}: step ${i}`); // no gaps
+test('a beam hits once per slot it is on, for as many slots in a row as planned', () => {
+  const s = setup();
+  plan(s, BEAM, BEAM, BEAM);
+  const res = E.resolveRound(s);
+  assert.equal(res.frames.length, 3);
+  assert.ok(res.frames.every((f) => f.attacks[0].hit === 'enemy'));
+  assert.equal(res.state.enemy.hp, BASE.enemy.hp - 3 * BASE.hero.attacks.beam.damage * (res.frames[0].attacks[0].behind ? 2 : 1));
+});
+
+test('range limits an attack; unlimited by default', () => {
+  const s = setup({ rules: {} });
+  s.rules.hero.attacks.shot.range = 5;
+  plan(s, SHOT);
+  assert.equal(E.resolveRound(s).frames[0].attacks[0].hit, null);   // 6 hexes away
+  s.rules.hero.attacks.shot.range = 6;
+  assert.equal(E.resolveRound(s).frames[0].attacks[0].hit, 'enemy');
+  assert.equal(BASE.hero.attacks.shot.range, null);
+});
+
+test('moves resolve before attacks: stepping out of the line dodges', () => {
+  const s = setup();
+  s.enemyPlan = [{ type: 'beam', target: 'hero' }, null, null];
+  plan(s, MOVE(3));                                                  // sidestep west, off the enemy's line
+  const res = E.resolveRound(s);
+  assert.deepEqual([res.state.hero.q, res.state.hero.r], [-1, 3]);
+  assert.equal(res.frames[0].attacks[0].hit, null);
+  assert.equal(res.state.hero.hp, BASE.hero.hp);
+  // standing still takes the hit
+  const t = setup(); t.enemyPlan = [{ type: 'beam', target: 'hero' }, null, null];
+  assert.equal(E.resolveRound(t).frames[0].attacks[0].hit, 'hero');
+});
+
+test('hero and enemy act at the same time: both can hit in one slot', () => {
+  const s = setup();
+  s.enemyPlan = [{ type: 'beam', target: 'hero' }, null, null];
+  plan(s, SHOT);
+  const res = E.resolveRound(s);
+  assert.ok(res.state.hero.hp < BASE.hero.hp && res.state.enemy.hp < BASE.enemy.hp);
+});
+
+test('attacks track the target between slots: each slot aims where the target stood at its start', () => {
+  const s = setup();
+  s.enemyPlan = [{ type: 'move', dir: 0 }, { type: 'move', dir: 0 }, { type: 'move', dir: 0 }];
+  plan(s, BEAM, BEAM, BEAM);
+  const res = E.resolveRound(s);
+  res.frames.forEach((f) => {
+    const a = f.attacks[0], from = f.start.hero, foe = f.start.enemy;
+    assert.ok(E.angDiff(a.angle, E.angleToward(from, foe)) < 1e-6);
+  });
+  assert.notEqual(res.frames[0].attacks[0].angle, res.frames[2].attacks[0].angle);
+});
+
+test('accuracy cone: the angle is within the cone, drawn once per slot, and replays from the seed', () => {
+  const s = setup({ accuracy: 30 });
+  plan(s, BEAM, BEAM, BEAM);
+  const a = E.resolveRound(s), b = E.resolveRound(s);
+  assert.deepEqual(a.frames.map((f) => f.attacks[0].angle), b.frames.map((f) => f.attacks[0].angle));
+  const seen = new Set();
+  for (let seed = 1; seed < 60; seed++) {
+    const t = E.clone(s); t.rng = seed;
+    for (const f of E.resolveRound(t).frames) {
+      const at = f.attacks[0];
+      assert.ok(E.angDiff(at.angle, at.aim) <= 15 + 1e-9);
+      seen.add(Math.round(E.angDiff(at.angle, at.aim)));
+    }
   }
-  // 15 degrees off a hex direction, still a straight line: it drifts across edges rather than snapping
-  const b = E.traceBeam(s, ash, 285);
-  assert.deepEqual(b.cells.slice(0, 3).map((c) => [c.q, c.r]), [[-2, 2], [-2, 1], [-1, 1]]);
-  assert.ok(b.cells.every((c) => !E.isMirror(s, c.q, c.r) || b.pts.length > b.cells.length - 1));
+  assert.ok(seen.size > 5, 'offsets vary');
+  assert.ok(new Set(a.frames.map((f) => f.attacks[0].angle)).size > 1, 'each slot is drawn separately');
 });
 
-test('accuracy cone: real angle is random within the cone, seeded and repeatable', () => {
-  const mk = () => go(setup({ keepCone: true, monster: { q: 3, r: -3, hp: 100 } }, { ember: [0, 2, 5], rime: [-2, 3, 5], ash: [-1, 3, 4] }));
-  const a = E.resolveRound(mk()), b = E.resolveRound(mk());
-  assert.deepEqual(a.aims, b.aims); // same seed, same spread
-  for (const h of E.live(mk())) {
-    assert.ok(E.angDiff(a.aims[h.id], h.facing) <= h.accuracy / 2 + 1e-9, `${h.id} inside cone`);
-  }
-  assert.ok(Object.values(a.aims).some((v, i) => v !== E.live(mk())[i].facing)); // spread actually applied
-  // many rounds: offsets cover both sides of centre and stay in the cone
-  const s = mk(); let lo = 0, hi = 0;
-  for (let i = 0; i < 200; i++) {
-    const r = E.resolveRound(s);
-    const d = E.angDelta(r.aims.rime, s.heroes[1].facing);
-    assert.ok(Math.abs(d) <= 5 + 1e-9);
-    if (d < 0) lo++; else hi++;
-    s.rng = r.state.rng;
-  }
-  assert.ok(lo > 40 && hi > 40);
-  // noSpread fires dead centre
-  const c = E.resolveRound(mk(), { noSpread: true });
-  assert.equal(c.aims.ember, 300);
-});
-
-test('move: one free neighbouring hex per pause, separate from the turn budget', () => {
-  const s = go(setup({}, { ember: [0, 2, 5], rime: [1, 2, 5], ash: [-3, 3, 5] }));
-  const e = E.hero(s, 'ember');
-  assert.equal(E.canMove(s, 'ember', 1, 2), false); // occupied by rime
-  assert.equal(E.canMove(s, 'ember', 2, 2), false); // not adjacent
-  assert.equal(E.canMove(s, 'ember', 2, 0), false);
-  s.monster.q = 0; s.monster.r = 1;
-  assert.equal(E.canMove(s, 'ember', 0, 1), false); // monster there
-  assert.ok(E.moveHero(s, 'ember', -1, 2));
-  assert.deepEqual([e.q, e.r], [-1, 2]);
-  assert.equal(E.moveHero(s, 'ember', -1, 1), false); // once per pause
-  assert.equal(E.turnsLeft(s, e), 120); // moving costs no turning
-  assert.ok(E.rotate(s, 'ember', 60));
-  assert.ok(E.undoMove(s, 'ember'));
-  assert.deepEqual([e.q, e.r], [0, 2]);
-  assert.ok(E.moveHero(s, 'ember', 1, 1));
-  const next = E.resolveRound(s).state;
-  assert.equal(E.hero(next, 'ember').moved, false); // refreshed
-});
-
-test('mirror turns the beam by its rule', () => {
-  // (0,2) facing NE -> (1,1) -> mirror (2,0) turn -1 -> NW -> (2,-1) -> (2,-2)
-  const s = go(setup({ monster: { q: 2, r: -2 } }, { rime: [0, 2, 5] }));
-  const b = E.traceBeam(s, E.hero(s, 'rime'));
-  assert.deepEqual(b.cells.map((c) => [c.q, c.r]), [[1, 1], [2, 0], [2, -1], [2, -2]]);
-  assert.ok(b.hitMonster);
-  // the mirror reflects at the true angle: a beam 10 degrees off turns 60 degrees from where it really was
-  const off = E.traceBeam(s, E.hero(s, 'rime'), 310);
-  assert.ok(off.pts.length >= 3 && Math.abs(off.pts[off.pts.length - 1].y) < 99);
-  const last = off.cells[off.cells.length - 1];
-  assert.equal(E.dist(last, { q: 2, r: 0 }) > 0, true);
-  assert.ok(E.angDiff(off.cells[off.cells.length - 1].dir, 250) < 1e-9); // 310 - 60
-});
-
-test('beams pick up an ally element, neutral allies do not change it', () => {
-  // ash (neutral) fires along row r=2 east->west? use column q=0 up: (0,3)->NW? place ash at (0,3) facing NW(4)
-  const s = go(setup({ monster: { q: 0, r: -2 } }, { ash: [0, 3, 4], ember: [0, 2, 4] }));
-  const b = E.traceBeam(s, E.hero(s, 'ash'));
-  assert.equal(b.cells[0].el, 'fire'); // passes through ember
-  assert.equal(b.element, 'fire');
-  const s2 = go(setup({ monster: { q: 0, r: -2 } }, { rime: [0, 3, 4], ash: [0, 2, 4] }));
-  assert.equal(E.traceBeam(s2, E.hero(s2, 'rime')).element, 'frost'); // ash is neutral
-});
-
-test('damage by element, doubled from behind', () => {
-  // Monster facing away from the hero: facing 4 (NW), beam travels NW (4) => from behind.
-  const front = go(setup({ monster: { q: 0, r: -1, facing: 1, hp: 100 } }, { ember: [0, 3, 4] }));
-  mute(front, 'rime', 'ash');
-  const f = E.resolveRound(front).frames.flatMap((x) => x.hits);
-  assert.deepEqual(f.map((h) => h.damage), [2, 2, 2]); // fire x3 ticks
-  const back = go(setup({ monster: { q: 0, r: -1, facing: 4, hp: 100 } }, { ember: [0, 3, 4] }));
-  mute(back, 'rime', 'ash');
-  const b = E.resolveRound(back).frames.flatMap((x) => x.hits);
-  assert.deepEqual(b.map((h) => h.damage), [4, 4, 4]);
-  assert.ok(b.every((h) => h.behind));
-});
-
-test('crossing: two beams on a hex in the same tick burst nearby monster; timing matters', () => {
-  // ember (-2,2) NE: (-1,1),(0,0),(1,-1)... ; ash (0,3)? build a crossing at (0,0):
-  // ash at (0,2) facing NW(4) goes (0,1),(0,0),(0,-1)... ember crosses at (0,0).
-  const mk = (ashWindow) => {
-    const s = setup({ monster: { q: 3, r: -3, hp: 100 } }, { ember: [-2, 2, 5], ash: [0, 2, 4] });
-    E.hero(s, 'ash').window = ashWindow;
-    mute(s, 'rime');
-    return go(s);
+test('a wide cone misses sometimes at long range, a narrow one does not', () => {
+  const hits = (acc) => {
+    let n = 0;
+    for (let seed = 1; seed <= 80; seed++) {
+      const s = setup({ accuracy: acc }); s.rng = seed; plan(s, SHOT);
+      if (E.resolveRound(s).frames[0].attacks[0].hit) n++;
+    }
+    return n;
   };
-  const monsterAtCenter = (s) => { s.monster.q = 0; s.monster.r = -1; return s; };
-  // both windows overlap -> crossings at (0,0)
-  const s1 = monsterAtCenter(mk([0, 3]));
-  const x = E.resolveRound(s1).frames.flatMap((f) => f.crossings).filter((c) => c.q === 0 && c.r === 0);
-  assert.equal(x.length, 3);
-  assert.ok(x.every((c) => c.bonus === BASE.crossing.bonus));
-  // disjoint windows -> no crossing
-  const s2 = monsterAtCenter(mk([4, 6]));
-  const none = E.resolveRound(s2).frames.flatMap((f) => f.crossings);
-  assert.equal(none.length, 0);
+  assert.equal(hits(0), 80);
+  assert.equal(hits(6), 80);
+  assert.ok(hits(60) < 60);
 });
 
-test('steam: fire crossing frost near the monster stuns it and it skips its action', () => {
-  const s = setup({ monster: { q: 0, r: -1, facing: 1, hp: 100 } }, { ember: [-2, 2, 5], rime: [0, 2, 4] });
-  E.hero(s, 'rime').window = [0, 3];
-  go(s);
+test('hits from behind do double damage', () => {
+  const front = setup({ hero: [0, 2], enemy: [0, 0] });
+  front.enemy.facing = 60;                                           // looking back down at the hero
+  plan(front, SHOT);
+  assert.equal(E.resolveRound(front).state.enemy.hp, BASE.enemy.hp - 2);
+  const back = setup({ hero: [0, 2], enemy: [0, 0] });
+  back.enemy.facing = 240;                                           // looking away, the shot travels the way it faces
+  plan(back, SHOT);
+  const res = E.resolveRound(back);
+  assert.equal(res.frames[0].attacks[0].behind, true);
+  assert.equal(res.state.enemy.hp, BASE.enemy.hp - 4);
+});
+
+test('units face their move direction, and their target after attacking', () => {
+  const s = setup();
+  plan(s, MOVE(3), SHOT);
   const res = E.resolveRound(s);
-  assert.ok(res.frames.some((f) => f.crossings.some((c) => c.steam && c.stun)));
-  assert.deepEqual(res.monsterEvents, [{ type: 'stunned' }]);
-  assert.equal(res.state.heroes.every((h) => h.hp === h.maxHp), true);
-  assert.equal(res.state.monster.stunned, false); // stun is spent
+  assert.equal(res.frames[0].end.hero.facing, 180);
+  assert.ok(E.angDiff(res.frames[1].end.hero.facing, E.angleToward(res.frames[1].end.hero, res.frames[1].end.enemy)) < 1e-6);
 });
 
-test('monster turns to its last hitter, moves toward nearest hero, hits the hex in front', () => {
-  // Monster at (0,-1) hit by ember (0,3) (beam up column q=0). Nearest hero ember at dist 4 -> moves to (0,0).
-  const s0 = setup({ monster: { q: 0, r: -1, facing: 1, hp: 100 } }, { ember: [0, 3, 4], rime: [-3, 3, 5], ash: [-2, 3, 5] });
-  mute(s0, 'rime', 'ash');
-  const s = go(s0);
+test('retreating turns your back: the enemy beam on a moving-away hero is a back hit', () => {
+  const s = setup({ hero: [0, 0], enemy: [0, -2] });
+  s.enemyPlan = [null, { type: 'beam', target: 'hero' }, null];
+  plan(s, MOVE(1), null);                                            // step south-east... slot 1 idle, facing 60 deg
+  s.enemy.q = 0; s.enemy.r = -2;
   const res = E.resolveRound(s);
-  const m = res.state.monster;
-  assert.equal(m.lastHitBy, 'ember');
-  assert.deepEqual([m.q, m.r], [0, 0]);
-  assert.equal(m.facing, E.dirToward({ q: 0, r: 0 }, { q: 0, r: 3 }));
-  // Put a hero directly in front after the move: monster at (0,1) faces south-ish toward ember at (0,2)? attack.
-  const s2 = go(setup({ monster: { q: 0, r: 0, facing: 1, hp: 100 } }, { ember: [-1, 2, 4], rime: [-3, 3, 5], ash: [-2, 3, 5] }));
-  s2.monster.lastHitBy = 'ember';
-  E.hero(s2, 'ember').window = [0, 0]; // no beams
-  E.hero(s2, 'rime').window = [0, 0];
-  E.hero(s2, 'ash').window = [0, 0];
-  // ember at (-1,2): from (0,0) dist 2 -> moves to (-1,1)?? or (0,1); either way faces ember: front hex holds ember when adjacent in line.
-  const r2 = E.resolveRound(s2);
-  const att = r2.monsterEvents.find((e) => e.type === 'attack');
-  assert.ok(att, 'monster attacked');
-  assert.equal(att.heroId, 'ember');
-  assert.equal(E.hero(r2.state, 'ember').hp, 0);
-  assert.equal(E.hero(r2.state, 'ember').alive, false);
+  assert.equal(res.frames[1].attacks[0].by, 'enemy');
+  // the enemy's beam travels roughly south; the hero faces 60 deg (south-east), within 60 of it
+  assert.equal(res.frames[1].attacks[0].behind, true);
 });
 
-test('win when monster dies; lose when rounds run out or heroes die', () => {
-  const w = go(setup({ monster: { q: 0, r: -1, facing: 1, hp: 3 } }, { ember: [0, 3, 4] }));
-  assert.equal(E.resolveRound(w).state.phase, 'won');
-  const l = go(setup({ monster: { q: 3, r: -3, hp: 100 } }, {}));
-  let st = l;
-  for (let i = 0; i < 3; i++) { assert.equal(st.phase, 'aim'); st = E.resolveRound(st).state; }
-  assert.equal(st.phase, 'lost');
-  assert.match(st.result, /rounds/);
+test('blocked moves: two units stepping into one hex both stay put', () => {
+  const s = setup({ hero: [0, 1], enemy: [0, -1] });
+  s.enemyPlan = [{ type: 'move', dir: 1 }, null, null];
+  s.plan[0] = MOVE(4);
+  const res = E.resolveRound(s);
+  assert.deepEqual([res.state.hero.q, res.state.hero.r, res.state.enemy.q, res.state.enemy.r], [0, 1, 0, -1]);
+  assert.ok(res.frames[0].moves.every((m) => m.blocked));
+});
+
+test('blocked moves: cannot step onto a unit that stays, or swap places', () => {
+  const a = setup({ hero: [0, 1], enemy: [0, 0] });
+  a.plan[0] = MOVE(4);
+  assert.deepEqual([E.resolveRound(a).state.hero.q, E.resolveRound(a).state.hero.r], [0, 1]);
+  const b = setup({ hero: [0, 1], enemy: [0, 0] });
+  b.plan[0] = MOVE(4); b.enemyPlan = [{ type: 'move', dir: 1 }, null, null];
+  const r = E.resolveRound(b).state;
+  assert.deepEqual([r.hero.r, r.enemy.r], [1, 0]);
+});
+
+test('the hero keeps its position between rounds, and the next round starts fresh', () => {
+  const s = setup();
+  plan(s, MOVE(4), MOVE(4), MOVE(4));
+  const res = E.resolveRound(s);
+  assert.deepEqual([res.state.hero.q, res.state.hero.r], [0, 0]);
+  assert.equal(res.state.round, 2);
+  assert.equal(res.state.phase, 'plan');
+  assert.deepEqual(res.state.plan, [null, null, null]);
+  assert.equal(E.projection(res.state)[0].r, 0);
+});
+
+test('resolveRound does not touch its input', () => {
+  const s = setup(); plan(s, BEAM, BEAM, BEAM);
+  const copy = JSON.stringify(s);
+  E.resolveRound(s);
+  assert.equal(JSON.stringify(s), copy);
+});
+
+test('win when the enemy dies (round stops there); lose when the hero dies; no round limit', () => {
+  const w = setup(); w.enemy.hp = 2; plan(w, SHOT, SHOT, SHOT);
+  const win = E.resolveRound(w);
+  assert.equal(win.state.phase, 'won'); assert.equal(win.frames.length, 1);
+  const l = setup(); l.hero.hp = 3; l.enemyPlan = [{ type: 'beam', target: 'hero' }, null, null];
+  const loss = E.resolveRound(l);
+  assert.equal(loss.state.phase, 'lost'); assert.equal(loss.state.hero.alive, false);
+  const long = setup(); long.round = 99;
+  assert.equal(E.resolveRound(long).state.phase, 'plan');
+});
+
+test('enemy AI: three slots of moves and beams, hidden from the state beyond its target', () => {
+  for (let seed = 1; seed < 40; seed++) {
+    const s = E.newGame(BASE, seed);
+    assert.equal(s.enemyPlan.length, 3);
+    assert.ok(s.enemyPlan.every((a) => a.type === 'beam' || (a.type === 'move' && a.dir >= 0 && a.dir < 6)));
+    assert.equal(s.enemyTarget, 'hero');
+  }
+});
+
+test('enemy AI: close moves toward the hero then beams; flank heads for the hero\'s side; beam stays put', () => {
+  const rules = (w) => { const r = JSON.parse(JSON.stringify(BASE)); r.enemy.ai.far = r.enemy.ai.near = w; return r; };
+  const close = E.newGame(rules({ close: 1, flank: 0, beam: 0 }), 3);
+  assert.ok(close.enemyPlan.every((a) => a.type === 'move'));
+  const stay = E.newGame(rules({ close: 0, flank: 0, beam: 1 }), 3);
+  assert.ok(stay.enemyPlan.every((a) => a.type === 'beam'));
+  const flank = E.newGame(rules({ close: 0, flank: 1, beam: 0 }), 3);
+  const end = E.clone(flank); end.hero = flank.hero;
+  let p = { q: flank.enemy.q, r: flank.enemy.r };
+  flank.enemyPlan.forEach((a) => { if (a.type === 'move') p = E.neighbor(p, a.dir); });
+  assert.ok(E.dist(p, flank.hero) < E.dist(flank.enemy, flank.hero));
+  // adjacent enemy that closes just beams
+  const near = E.newGame(rules({ close: 1, flank: 0, beam: 0 }), 3);
+  near.enemy.q = 0; near.enemy.r = 2; E.planEnemy(near);
+  assert.ok(near.enemyPlan.every((a) => a.type === 'beam'));
+});
+
+test('a full game against the AI always ends one way or the other', () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    let s = E.newGame(BASE, seed), rounds = 0;
+    while (s.phase === 'plan' && rounds++ < 60) { E.setSlot(s, 0, SHOT); E.setSlot(s, 1, BEAM); E.setSlot(s, 2, BEAM); s = E.resolveRound(s).state; }
+    assert.ok(s.phase === 'won' || s.phase === 'lost', `seed ${seed} finished`);
+  }
 });
