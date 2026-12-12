@@ -1,52 +1,53 @@
-/* Sightline engine: pure rules, no DOM. State is plain JSON (it carries its own rules). */
+/* Sightline engine: pure rules, no DOM. State is plain JSON (it carries its own rules).
+ *
+ * A round: both sides have `slots` planned actions. Slot by slot (one second each, both sides at once):
+ *   1. aim is fixed: each attacker points at its target where it stands at the start of the slot (plus a random
+ *      angle inside the attack's accuracy cone, drawn once per slot);
+ *   2. moves resolve;
+ *   3. attacks resolve against where units now stand, so stepping out of the line dodges. A shot or beam hits the
+ *      first unit it passes through; a hit on the back does double.
+ */
 (function (root) {
   'use strict';
   var isNode = typeof module !== 'undefined' && module.exports;
   var DEFAULT_RULES = isNode ? require('./rules.js') : root.Sightline.RULES;
 
   var DIRS = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]];
+  var SQ3 = Math.sqrt(3);
 
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
-  function mod6(n) { return ((n % 6) + 6) % 6; }
   function normDeg(a) { return ((a % 360) + 360) % 360; }
-  // Signed shortest turn from b to a, in (-180, 180].
-  function angDelta(a, b) { var d = normDeg(a - b); return d > 180 ? d - 360 : d; }
-  function angDiff(a, b) { return Math.abs(angDelta(a, b)); }
+  function angDiff(a, b) { var d = normDeg(a - b); return Math.abs(d > 180 ? d - 360 : d); }
   function hexFromPixel(x, y) {
-    var qf = (Math.sqrt(3) / 3) * x - y / 3, rf = (2 / 3) * y, sf = -qf - rf;
+    var qf = (SQ3 / 3) * x - y / 3, rf = (2 / 3) * y, sf = -qf - rf;
     var q = Math.round(qf), r = Math.round(rf), t = Math.round(sf);
     var dq = Math.abs(q - qf), dr = Math.abs(r - rf), dt = Math.abs(t - sf);
     if (dq > dr && dq > dt) q = -r - t; else if (dr > dt) r = -q - t;
     return { q: q + 0, r: r + 0 };
   }
-  // Seeded RNG (mulberry32); the state lives in s.rng so a run can be replayed.
+  // Seeded RNG (mulberry32); the state lives in s.rng so a run replays.
   function nextRand(s) {
     var a = (s.rng = (s.rng + 0x6D2B79F5) | 0);
     a = Math.imul(a ^ (a >>> 15), a | 1);
     a ^= a + Math.imul(a ^ (a >>> 7), a | 61);
     return ((a ^ (a >>> 14)) >>> 0) / 4294967296;
   }
-  function key(q, r) { return q + ',' + r; }
   function inBoard(rules, q, r) { return Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) <= rules.radius; }
   function dist(a, b) {
     var dq = a.q - b.q, dr = a.r - b.r;
     return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
   }
-  function toPixel(q, r) { return { x: Math.sqrt(3) * (q + r / 2), y: 1.5 * r }; }
+  function toPixel(q, r) { return { x: SQ3 * (q + r / 2), y: 1.5 * r }; }
   function angleToward(a, b) {
     var pa = toPixel(a.q, a.r), pb = toPixel(b.q, b.r);
     return normDeg(Math.atan2(pb.y - pa.y, pb.x - pa.x) * 180 / Math.PI);
-  }
-  function dirToward(a, b) {
-    var pa = toPixel(a.q, a.r), pb = toPixel(b.q, b.r);
-    return mod6(Math.round(Math.atan2(pb.y - pa.y, pb.x - pa.x) * 180 / Math.PI / 60));
   }
   function neighbor(h, d) { return { q: h.q + DIRS[d][0], r: h.r + DIRS[d][1] }; }
   function dirBetween(a, b) {
     for (var d = 0; d < 6; d++) if (a.q + DIRS[d][0] === b.q && a.r + DIRS[d][1] === b.r) return d;
     return -1;
   }
-
+  function same(a, b) { return a.q === b.q && a.r === b.r; }
   function allHexes(rules) {
     var out = [];
     for (var r = -rules.radius; r <= rules.radius; r++)
@@ -55,254 +56,216 @@
     return out;
   }
 
+  /* ---- state ---- */
+  function makeUnit(id, def) {
+    return { id: id, name: def.name, q: def.q, r: def.r, hp: def.hp, maxHp: def.hp, alive: true, facing: 0 };
+  }
+  function units(s) { return [s.hero, s.enemy]; }
+  function other(s, u) { return u.id === 'hero' ? s.enemy : s.hero; }
+  function emptyPlan(R) { var a = []; for (var i = 0; i < R.slots; i++) a.push(null); return a; }
+
   function newGame(rules, seed) {
     rules = clone(rules || DEFAULT_RULES);
-    var m = rules.monster, aim = rules.startAim === undefined ? 270 : rules.startAim;
-    return {
+    var s = {
       rules: rules,
       rng: (seed === undefined ? rules.seed || 1 : seed) >>> 0,
-      phase: 'setup',            // setup | aim | playing | won | lost
-      round: 0,
+      phase: 'plan',               // plan | won | lost
+      round: 1,
       result: null,
-      heroes: rules.heroes.map(function (h) {
-        return {
-          id: h.id, name: h.name, element: h.element, window: h.window,
-          turnDeg: h.turnDeg, accuracy: h.accuracy, move: h.move === undefined ? 1 : h.move,
-          hp: h.hp, maxHp: h.hp, alive: true, placed: false,
-          q: null, r: null, facing: aim, facing0: aim, moved: false, q0: null, r0: null,
-        };
-      }),
-      monster: { q: m.q, r: m.r, facing: m.facing, hp: m.hp, maxHp: m.hp, stunned: false, lastHitBy: null },
+      hero: makeUnit('hero', rules.hero),
+      enemy: makeUnit('enemy', rules.enemy),
+      plan: emptyPlan(rules),      // the hero's slots: null | {type:'move',dir} | {type:'shot'|'beam', target:'enemy'}
+      enemyTarget: 'hero',         // what the player is shown of the enemy's plan
+      enemyPlan: null,             // hidden: same shape as plan
     };
+    s.hero.facing = angleToward(s.hero, s.enemy);
+    s.enemy.facing = angleToward(s.enemy, s.hero);
+    planEnemy(s);
+    return s;
   }
 
-  function hero(s, id) { return s.heroes.filter(function (h) { return h.id === id; })[0]; }
-  function live(s) { return s.heroes.filter(function (h) { return h.alive && h.placed; }); }
-  function heroAt(s, q, r) {
-    for (var i = 0; i < s.heroes.length; i++) {
-      var h = s.heroes[i];
-      if (h.alive && h.placed && h.q === q && h.r === r) return h;
-    }
-    return null;
-  }
-  function isMirror(s, q, r) { return s.rules.mirror.q === q && s.rules.mirror.r === r; }
-
-  /* ---- setup ---- */
-  function canPlace(s, id, q, r) {
-    var R = s.rules;
-    if (s.phase !== 'setup' || !inBoard(R, q, r) || R.backRows.indexOf(r) < 0 || isMirror(s, q, r)) return false;
-    var other = heroAt(s, q, r);
-    return !other || other.id === id;
-  }
-  function place(s, id, q, r) {
-    if (!canPlace(s, id, q, r)) return false;
-    var h = hero(s, id), first = !h.placed;
-    h.q = q; h.r = r; h.placed = true; h.q0 = q; h.r0 = r;
-    if (first) h.facing = h.facing0 = s.rules.startAim === undefined ? 270 : s.rules.startAim;
-    return true;
-  }
-  function allPlaced(s) { return s.heroes.every(function (h) { return h.placed; }); }
-  function start(s) {
-    if (s.phase !== 'setup' || !allPlaced(s)) return false;
-    s.phase = 'aim'; s.round = 1;
-    s.heroes.forEach(newPause);
-    return true;
-  }
-  // Start of a pause: the turn budget and the step both refresh.
-  function newPause(h) { h.facing0 = h.facing; h.moved = false; h.q0 = h.q; h.r0 = h.r; }
-
-  /* ---- aiming ---- */
-  // Degrees of turn spent this pause, measured from the aim at the start of the pause (undo is free).
-  function turnsUsed(s, h) { return s.phase === 'aim' ? angDiff(h.facing, h.facing0) : 0; }
-  function turnsLeft(s, h) { return Math.max(0, h.turnDeg - turnsUsed(s, h)); }
-  // Sets the aim angle. Past the budget it fails, or with opts.clamp it stops at the limit.
-  function setFacing(s, id, deg, opts) {
-    var h = hero(s, id);
-    if (!h || !h.alive || !h.placed) return false;
-    deg = normDeg(deg);
-    if (s.phase === 'setup') { h.facing = h.facing0 = deg; return true; }
-    if (s.phase !== 'aim') return false;
-    var d = angDelta(deg, h.facing0);
-    if (Math.abs(d) > h.turnDeg + 1e-9) {
-      if (!(opts && opts.clamp)) return false;
-      d = d > 0 ? h.turnDeg : -h.turnDeg;
-    }
-    h.facing = normDeg(h.facing0 + d);
-    return true;
-  }
-  function rotate(s, id, delta, opts) { var h = hero(s, id); return !!h && setFacing(s, id, h.facing + delta, opts); }
-  function aimAt(s, id, x, y, opts) {
-    var h = hero(s, id);
-    if (!h || !h.placed) return false;
-    var c = toPixel(h.q, h.r);
-    if (Math.abs(x - c.x) + Math.abs(y - c.y) < 0.05) return false;
-    return setFacing(s, id, Math.atan2(y - c.y, x - c.x) * 180 / Math.PI, opts);
-  }
-
-  /* ---- moving ---- */
-  function canMove(s, id, q, r) {
-    var h = hero(s, id);
-    if (s.phase !== 'aim' || !h || !h.alive || !h.placed || h.moved) return false;
-    if (dist(h, { q: q, r: r }) !== 1 || !inBoard(s.rules, q, r) || isMirror(s, q, r)) return false;
-    if (heroAt(s, q, r) || (s.monster.hp > 0 && s.monster.q === q && s.monster.r === r)) return false;
-    return true;
-  }
-  function moveHero(s, id, q, r) {
-    if (!canMove(s, id, q, r)) return false;
-    var h = hero(s, id);
-    h.q = q; h.r = r; h.moved = true;
-    return true;
-  }
-  function undoMove(s, id) {
-    var h = hero(s, id);
-    if (s.phase !== 'aim' || !h || !h.moved || heroAt(s, h.q0, h.r0)) return false;
-    h.q = h.q0; h.r = h.r0; h.moved = false;
-    return true;
-  }
-
-  /* ---- beams ---- */
-  // Follows a hero's beam as a straight ray in pixel space from the hero's centre, along
-  // `angle` (default: the hero's aim), and lists every hex it passes through. The mirror turns it
-  // where the ray passes nearest the mirror hex's centre. Cells carry the beam's element on arrival.
-  var STEP = 0.05, MAX_LEN = 16;
-  function traceBeam(s, h, angle) {
-    var R = s.rules, m = s.monster, mir = R.mirror;
-    var ang = normDeg(angle === undefined ? h.facing : angle), el = h.element;
-    var pos = toPixel(h.q, h.r); pos.x += 1e-7; pos.y += 2e-7; // tiny bias so a ray along an edge picks a side and sticks
-    var cur = { q: h.q, r: h.r }, mirrored = false;
-    var out = { heroId: h.id, angle: ang, cells: [], pts: [{ x: pos.x - 1e-7, y: pos.y - 2e-7, el: el }], hitMonster: false, hitDir: null, element: el };
-    for (var i = 0, n = Math.ceil(MAX_LEN / STEP); i < n; i++) {
-      var rad = ang * Math.PI / 180, dx = Math.cos(rad), dy = Math.sin(rad);
-      pos = { x: pos.x + dx * STEP, y: pos.y + dy * STEP };
-      var hx = hexFromPixel(pos.x, pos.y);
-      if (hx.q === cur.q && hx.r === cur.r) continue;
-      if (!inBoard(R, hx.q, hx.r)) break;
-      cur = hx;
-      var ally = heroAt(s, cur.q, cur.r);
-      if (ally && ally.id !== h.id && (ally.element !== 'neutral' || R.pickupNeutral)) el = ally.element;
-      out.cells.push({ q: cur.q, r: cur.r, el: el, dir: ang, x: pos.x, y: pos.y });
-      out.pts.push({ x: pos.x, y: pos.y, el: el });
-      if (m.hp > 0 && cur.q === m.q && cur.r === m.r) { out.hitMonster = true; out.hitDir = ang; break; }
-      if (!mirrored && cur.q === mir.q && cur.r === mir.r) {
-        mirrored = true;
-        var c = toPixel(mir.q, mir.r), tc = (c.x - pos.x) * dx + (c.y - pos.y) * dy;
-        if (tc > 0) pos = { x: pos.x + dx * tc, y: pos.y + dy * tc };
-        out.pts.push({ x: pos.x, y: pos.y, el: el });
-        ang = normDeg(ang + mir.turn * 60);
+  /* ---- the hero's plan ---- */
+  // Where the hero expects to stand after each slot of its plan (blocked steps are only found out in the round).
+  function projection(s, plan) {
+    var p = { q: s.hero.q, r: s.hero.r }, out = [];
+    for (var i = 0; i < s.rules.slots; i++) {
+      var a = (plan || s.plan)[i];
+      if (a && a.type === 'move') {
+        var n = neighbor(p, a.dir);
+        if (inBoard(s.rules, n.q, n.r) && !same(n, s.enemy)) p = n;
       }
+      out.push({ q: p.q, r: p.r });
     }
-    var last = out.pts[out.pts.length - 1];
-    if (!out.hitMonster && (last.x !== pos.x || last.y !== pos.y)) out.pts.push({ x: pos.x, y: pos.y, el: el });
-    out.element = el;
     return out;
   }
+  // Where the hero stands at the start of `slot` according to the plan.
+  function posBefore(s, slot) { return slot === 0 ? { q: s.hero.q, r: s.hero.r } : projection(s)[slot - 1]; }
+  function legalMoves(s, slot) {
+    var p = posBefore(s, slot), out = [];
+    for (var d = 0; d < 6; d++) {
+      var n = neighbor(p, d);
+      if (inBoard(s.rules, n.q, n.r) && !same(n, s.enemy)) out.push({ dir: d, q: n.q, r: n.r });
+    }
+    return out;
+  }
+  function canPlan(s, slot, action) {
+    if (s.phase !== 'plan' || !(slot >= 0 && slot < s.rules.slots) || slot !== Math.floor(slot)) return false;
+    if (action === null || action === undefined) return true;
+    if (action.type === 'move') return legalMoves(s, slot).some(function (m) { return m.dir === action.dir; });
+    return !!s.rules.hero.attacks[action.type] && (action.target === undefined || action.target === 'enemy');
+  }
+  function setSlot(s, slot, action) {
+    if (!canPlan(s, slot, action)) return false;
+    s.plan[slot] = action ? (action.type === 'move' ? { type: 'move', dir: action.dir } : { type: action.type, target: 'enemy' }) : null;
+    for (var i = slot + 1; i < s.rules.slots; i++) {      // a changed step can leave a later step off the board
+      var a = s.plan[i];
+      if (a && a.type === 'move' && !legalMoves(s, i).some(function (m) { return m.dir === a.dir; })) s.plan[i] = null;
+    }
+    return true;
+  }
+  // The cone the hero's attack in `slot` is drawn from, aimed at the enemy where it stands now.
+  function previewCone(s, slot) {
+    var a = s.plan[slot];
+    if (!a || a.type === 'move') return null;
+    var p = posBefore(s, slot), def = s.rules.hero.attacks[a.type];
+    return { type: a.type, q: p.q, r: p.r, angle: angleToward(p, s.enemy), width: def.accuracy, range: def.range };
+  }
 
-  /* ---- monster ---- */
-  function nearestHero(s) {
-    var best = null, m = s.monster;
-    live(s).forEach(function (h) { if (!best || dist(h, m) < dist(best, m)) best = h; });
+  /* ---- enemy AI ---- */
+  function stepToward(s, from, goal, avoid) {
+    var best = null, bd = dist(from, goal);
+    for (var d = 0; d < 6; d++) {
+      var n = neighbor(from, d);
+      if (!inBoard(s.rules, n.q, n.r) || same(n, avoid)) continue;
+      var nd = dist(n, goal);
+      if (nd < bd) { bd = nd; best = { dir: d, q: n.q, r: n.r }; }
+    }
     return best;
   }
-  function monsterAct(s) {
-    var R = s.rules, m = s.monster, ev = [];
-    if (m.stunned) { m.stunned = false; ev.push({ type: 'stunned' }); return ev; }
-    var target = nearestHero(s);
-    if (!target) return ev;
-    var hitter = m.lastHitBy ? hero(s, m.lastHitBy) : null;
-    var face = (hitter && hitter.alive) ? hitter : target;
-    var f = dirToward(m, face);
-    if (f !== m.facing) { m.facing = f; ev.push({ type: 'turn', to: f, toward: face.id }); }
-    if (dist(m, target) > 1) {
-      var best = null, bestD = dist(m, target);
+  function planEnemy(s) {
+    var R = s.rules, ai = R.enemy.ai, e = { q: s.enemy.q, r: s.enemy.r }, h = s.hero;
+    var w = dist(e, h) > ai.farFrom ? ai.far : ai.near;
+    var roll = nextRand(s) * (w.close + w.flank + w.beam), mode = roll < w.close ? 'close' : roll < w.close + w.flank ? 'flank' : 'beam';
+    var goal = h;
+    if (mode === 'flank') {                  // the hex beside the hero that is furthest round from where it faces
+      var bestA = -1;
       for (var d = 0; d < 6; d++) {
-        var n = neighbor(m, d);
-        if (!inBoard(R, n.q, n.r) || isMirror(s, n.q, n.r) || heroAt(s, n.q, n.r)) continue;
-        var nd = dist(n, target);
-        if (nd < bestD) { best = n; bestD = nd; }
+        var n = neighbor(h, d);
+        if (!inBoard(R, n.q, n.r)) continue;
+        var a = angDiff(angleToward(h, n), h.facing);
+        if (a > bestA) { bestA = a; goal = n; }
       }
-      if (best) { ev.push({ type: 'move', from: { q: m.q, r: m.r }, to: best }); m.q = best.q; m.r = best.r; }
     }
-    var front = neighbor(m, m.facing), v = heroAt(s, front.q, front.r);
-    if (v) {
-      v.hp -= R.monster.damage;
-      var dead = v.hp <= 0;
-      if (dead) { v.hp = 0; v.alive = false; }
-      ev.push({ type: 'attack', heroId: v.id, at: front, damage: R.monster.damage, killed: dead });
+    var plan = [];
+    for (var i = 0; i < R.slots; i++) {
+      var step = null;
+      if (mode === 'close' && dist(e, h) > 1) step = stepToward(s, e, h, h);
+      else if (mode === 'flank' && !same(e, goal)) step = stepToward(s, e, goal, h);
+      if (step) { plan.push({ type: 'move', dir: step.dir }); e = { q: step.q, r: step.r }; }
+      else plan.push({ type: 'beam', target: 'hero' });
     }
-    return ev;
+    s.enemyPlan = plan;
+    s.enemyMode = mode;
+    return plan;
+  }
+
+  /* ---- rays ---- */
+  // First living unit (other than `from`) that a ray from `from` along `ang` passes through, or null.
+  function castRay(s, from, ang, range) {
+    var o = toPixel(from.q, from.r), rad = ang * Math.PI / 180, dx = Math.cos(rad), dy = Math.sin(rad), best = null;
+    units(s).forEach(function (u) {
+      if (u === from || !u.alive) return;
+      var c = toPixel(u.q, u.r), vx = c.x - o.x, vy = c.y - o.y, t = vx * dx + vy * dy;
+      if (t <= 0 || Math.abs(vx * dy - vy * dx) > s.rules.unitRadius) return;
+      if (range !== null && range !== undefined && t / SQ3 > range + 1e-9) return;
+      if (!best || t < best.t) best = { unit: u, t: t };
+    });
+    return best;
   }
 
   /* ---- a round ---- */
-  // Pure: returns { frames, monsterEvents, state } without touching `s`.
-  // Each beam's real angle is its aim plus a random offset within the hero's accuracy cone, drawn
-  // once per round (so the beam is steady across ticks). opts.noSpread fires dead-centre (previews).
-  function resolveRound(s, opts) {
-    var next = clone(s), R = next.rules, m = next.monster;
-    var beams = {}, aims = {};
-    live(next).forEach(function (h) {
-      var off = (nextRand(next) * 2 - 1) * (h.accuracy || 0) / 2;
-      if (opts && opts.noSpread) off = 0;
-      aims[h.id] = normDeg(h.facing + off);
-      beams[h.id] = traceBeam(next, h, aims[h.id]);
+  function resolveMoves(s, acts, moves) {
+    var R = s.rules, tent = {};
+    units(s).forEach(function (u) {
+      var a = acts[u.id];
+      if (!u.alive || !a || a.type !== 'move') return;
+      var to = neighbor(u, a.dir);
+      tent[u.id] = { to: to, ok: inBoard(R, to.q, to.r) };
+      u.facing = a.dir * 60;
     });
-    var frames = [];
-    for (var t = 0; t < R.ticksPerRound; t++) {
-      var active = live(next).filter(function (h) { return t >= h.window[0] && t < h.window[1]; });
-      var frame = { tick: t, beams: [], hits: [], crossings: [], monsterHp: m.hp };
-      var cells = {};
-      active.forEach(function (h) {
-        var b = beams[h.id];
-        frame.beams.push({ heroId: h.id, cells: b.cells, pts: b.pts, angle: b.angle, hitMonster: b.hitMonster });
-        b.cells.forEach(function (c) {
-          var k = key(c.q, c.r);
-          cells[k] = cells[k] || { q: c.q, r: c.r, els: [], ids: [] };
-          cells[k].els.push(c.el); cells[k].ids.push(h.id);
-        });
+    for (var pass = 0; pass < 3; pass++) {              // each pass judges everyone from the same snapshot
+      var fail = [];
+      units(s).forEach(function (u) {
+        var t = tent[u.id];
+        if (!t || !t.ok) return;
+        var o = other(s, u), ot = tent[o.id], oEnd = (ot && ot.ok) ? ot.to : o;
+        if (same(t.to, oEnd) || (same(t.to, o) && ot && ot.ok && same(ot.to, u))) fail.push(u.id);
       });
-      active.forEach(function (h) {
-        var b = beams[h.id];
-        if (!b.hitMonster || m.hp <= 0) return;
-        var behind = angDiff(b.hitDir, m.facing * 60) <= R.behindArc * 60 + 1e-9;
-        var el = b.cells[b.cells.length - 1].el;
-        var dmg = R.damage[el] * (behind ? R.behindMultiplier : 1);
-        m.hp -= dmg; m.lastHitBy = h.id;
-        frame.hits.push({ heroId: h.id, damage: dmg, behind: behind, element: el });
-      });
-      Object.keys(cells).forEach(function (k) {
-        var c = cells[k];
-        if (c.ids.length < 2) return;
-        var near = m.hp > 0 && dist(c, m) <= R.crossing.radius;
-        var steam = c.els.indexOf('fire') >= 0 && c.els.indexOf('frost') >= 0;
-        var x = { q: c.q, r: c.r, steam: steam, bonus: 0, stun: false };
-        if (near) { x.bonus = R.crossing.bonus; m.hp -= x.bonus; }
-        if (steam && m.hp > 0 && dist(c, m) <= R.steam.radius) { x.stun = true; m.stunned = true; }
-        frame.crossings.push(x);
-      });
-      m.hp = Math.max(0, m.hp);
-      frame.monsterHp = m.hp;
-      frames.push(frame);
+      fail.forEach(function (id) { tent[id].ok = false; });
     }
-    var events = [];
-    if (m.hp <= 0) {
-      next.phase = 'won'; next.result = 'The monster falls.';
-    } else {
-      events = monsterAct(next);
-      if (!live(next).length) { next.phase = 'lost'; next.result = 'Every hero is down.'; }
-      else if (next.round >= R.rounds) { next.phase = 'lost'; next.result = 'Out of rounds. The monster still stands.'; }
-      else { next.round++; next.phase = 'aim'; next.heroes.forEach(newPause); }
+    units(s).forEach(function (u) {
+      var t = tent[u.id];
+      if (!t) return;
+      var from = { q: u.q, r: u.r };
+      if (t.ok) { u.q = t.to.q; u.r = t.to.r; }
+      moves.push({ id: u.id, from: from, to: { q: u.q, r: u.r }, blocked: !t.ok });
+    });
+  }
+
+  // Pure: returns { frames, state } without touching `s`. One frame per slot played (the round stops early when
+  // someone falls). Offsets are drawn up front, so a round's randomness does not depend on how it unfolds.
+  function resolveRound(s) {
+    var next = clone(s), R = next.rules, N = R.slots, frames = [], offs = { hero: [], enemy: [] };
+    for (var t = 0; t < N; t++) { offs.hero.push(nextRand(next) * 2 - 1); offs.enemy.push(nextRand(next) * 2 - 1); }
+    var plans = { hero: next.plan, enemy: next.enemyPlan };
+    for (t = 0; t < N; t++) {
+      var f = { slot: t, start: snap(next), moves: [], attacks: [] };
+      var acts = { hero: plans.hero[t], enemy: plans.enemy[t] };
+      var base = {};                                    // aim is fixed from where everyone stands now
+      units(next).forEach(function (u) { base[u.id] = angleToward(u, other(next, u)); });
+      resolveMoves(next, acts, f.moves);
+      var dealt = [];
+      units(next).forEach(function (u) {
+        var a = acts[u.id];
+        if (!u.alive || !a || a.type === 'move') return;
+        var def = R[u.id].attacks[a.type], ang = normDeg(base[u.id] + offs[u.id][t] * def.accuracy / 2);
+        var foe = other(next, u), hit = castRay(next, u, ang, def.range), o = toPixel(u.q, u.r);
+        var rec = { by: u.id, type: a.type, ox: o.x, oy: o.y, angle: ang, aim: base[u.id], width: def.accuracy,
+                    range: def.range, target: foe.id, hit: null, damage: 0, behind: false };
+        if (hit) {
+          var behind = angDiff(ang, hit.unit.facing) <= R.behindDeg + 1e-9;
+          rec.hit = hit.unit.id; rec.behind = behind; rec.len = hit.t;
+          rec.damage = def.damage * (behind ? R.behindMultiplier : 1);
+          dealt.push({ unit: hit.unit, damage: rec.damage });
+        }
+        f.attacks.push(rec);
+      });
+      dealt.forEach(function (d) { d.unit.hp = Math.max(0, d.unit.hp - d.damage); d.unit.alive = d.unit.hp > 0; });
+      units(next).forEach(function (u) {                // attackers end up facing their target
+        var a = acts[u.id];
+        if (u.alive && a && a.type !== 'move') u.facing = angleToward(u, other(next, u));
+      });
+      f.end = snap(next);
+      frames.push(f);
+      if (!next.hero.alive || !next.enemy.alive) break;
     }
-    return { frames: frames, monsterEvents: events, aims: aims, state: next };
+    if (!next.hero.alive) { next.phase = 'lost'; next.result = next.enemy.alive ? 'The hero falls.' : 'Both fall together.'; }
+    else if (!next.enemy.alive) { next.phase = 'won'; next.result = 'The enemy falls.'; }
+    else { next.round++; next.plan = emptyPlan(R); planEnemy(next); }
+    return { frames: frames, state: next };
+  }
+  function snap(s) {
+    var o = {};
+    units(s).forEach(function (u) { o[u.id] = { q: u.q, r: u.r, facing: u.facing, hp: u.hp, alive: u.alive }; });
+    return o;
   }
 
   var api = {
-    DIRS: DIRS, clone: clone, mod6: mod6, normDeg: normDeg, angDelta: angDelta, angDiff: angDiff, angleToward: angleToward,
-    hexFromPixel: hexFromPixel, nextRand: nextRand, dist: dist, inBoard: inBoard, key: key,
-    toPixel: toPixel, dirToward: dirToward, neighbor: neighbor, dirBetween: dirBetween, allHexes: allHexes,
-    newGame: newGame, hero: hero, live: live, heroAt: heroAt, isMirror: isMirror,
-    canPlace: canPlace, place: place, allPlaced: allPlaced, start: start,
-    turnsUsed: turnsUsed, turnsLeft: turnsLeft, setFacing: setFacing, rotate: rotate, aimAt: aimAt,
-    canMove: canMove, moveHero: moveHero, undoMove: undoMove,
-    traceBeam: traceBeam, resolveRound: resolveRound,
+    DIRS: DIRS, clone: clone, normDeg: normDeg, angDiff: angDiff, hexFromPixel: hexFromPixel, nextRand: nextRand,
+    dist: dist, inBoard: inBoard, toPixel: toPixel, angleToward: angleToward, neighbor: neighbor, dirBetween: dirBetween,
+    allHexes: allHexes, newGame: newGame, projection: projection, posBefore: posBefore, legalMoves: legalMoves,
+    canPlan: canPlan, setSlot: setSlot, previewCone: previewCone, planEnemy: planEnemy, castRay: castRay,
+    resolveRound: resolveRound,
   };
   if (isNode) module.exports = api;
   else { root.Sightline = root.Sightline || {}; Object.assign(root.Sightline, api); }

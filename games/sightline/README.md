@@ -1,36 +1,36 @@
 # Sightline
 
-A hex-grid squad tactics proof of concept for phones (portrait, touch). Plain HTML/CSS/JS, no build step:
-open `index.html`, or `npm run site` from the repo root for the published layout.
+A hex-grid tactics proof of concept for phones (portrait, touch). Plain HTML/CSS/JS, no build step: open
+`index.html`, or `npm run site` from the repo root for the published layout. This version is stripped back to
+movement and targeting only: one hero against one enemy. Earlier versions (three heroes, mirror, elements,
+crossings, steam, turn budgets) are in git history.
 
-Three heroes (fire, frost, neutral) face the monster across a 7-hex room with one mirror. You aim, then a
-3-second round plays out in 6 ticks. Each hero's beam is on for part of the round (the timeline under the
-board). Beams reflect off the mirror, pick up an ally's element when they pass through it, and two beams on one
-hex in the same tick make a crossing burst; fire crossing frost near the monster makes steam and stuns it.
-The monster turns to face its last hitter, steps toward the nearest hero and strikes the hex in front. Hits
-from behind do double. 3 rounds: kill it, or lose.
+## How a round works
+- Before each round you plan **3 action slots**: **Move** (step to a neighbouring hex, 1 slot), **Shot** (fire at the
+  enemy, 1 slot) or **Beam** (a beam at the enemy; beams in consecutive slots form one longer beam). Empty slots idle.
+- The round is 3 seconds, one slot per second, you and the enemy acting at the same time.
+- Within each second **moves resolve first, then attacks**. Each attack is aimed where its target stood at the *start*
+  of the second (so it tracks the target from slot to slot) and then hits whatever is on the line, so stepping out of
+  the line dodges.
+- Every attack has an accuracy **cone**: the real angle is drawn at random inside it, once per slot. Lines and cones
+  run across the whole board, and a shot or beam hits the first unit it passes through. A `range` per attack
+  (in hexes, unlimited for now) is in the rules for later thrown items.
+- Units face their move direction or their target. A hit that travels the way the target faces (within 60 degrees)
+  is a hit on the back and does double.
+- The enemy plans its own 3 slots (close in, flank round your side, or beam from where it is). Before you plan you
+  see only who it is aiming at (the red ring), not its moves.
+- Win when the enemy dies, lose when you die. No round limit. Your position carries over between rounds.
 
-**Tweak rules:** everything is in `src/rules.js` (hex count, windows, damage, turn budgets, mirror, HP).
-**Tests:** `npm test` covers the engine (`src/engine.js`, pure, no DOM).
+**Tweak rules:** everything is in `src/rules.js`. **Tests:** `npm test` covers the engine (`src/engine.js`, pure, no DOM).
 
 ## Controls
-- Setup: tap a hero card, then a highlighted back-row hex. Drag anywhere on the board to aim the selected hero.
-- Aim: tap a hero to select it, then tap or drag on the board to point it at any angle (or use the nudge buttons).
-  The number on each hero is the degrees of turn left this pause (120 each, refreshes every round). The faint cone
-  is the accuracy spread; dashed lines preview the dead-centre beam, gold rings mark crossings.
-- Step: **Step** then a highlighted neighbouring hex moves the hero one hex, once per pause, separate from turning.
-  **Undo step** takes it back.
+Tap a slot, then **Move** (and tap a lit neighbouring hex, or just tap one), **Shot** or **Beam**. **Clear** empties
+the slot. Faint blue cones show where your planned attacks point (at the enemy where it stands now). **Go** plays the round.
 
 ## Choices made where the brief was loose
-- Free aim: heroes face any angle; the monster still faces one of 6 directions. Beams are straight rays that hit every
-  hex they pass through. Each beam's real angle is drawn once per round from its hero's cone (seeded, so runs replay),
-  so it is steady across ticks and crossings still line up. Previews and rings show the dead-centre aim only.
-- The mirror turns a beam 60 degrees at the point of the mirror hex nearest its centre, from the beam's true angle.
-- The monster turns, moves and attacks at the end of each round, after the beams. Steam makes it skip that next action.
-- Crossing bursts and steam only count when the monster is within 1 hex of the crossing.
-- The mirror rotates any beam entering it by 60 degrees (counter-clockwise as set up).
-- "Behind" means the beam travels the way the monster faces, within 60 degrees.
-
-## Open
-Is timing (the beam windows) a real decision or just bookkeeping? Does the monster threaten enough
-(it can only strike the one hex it faces)? Greedy-bot sanity check wins about half of random setups.
+- Aim is taken at the start of each slot, before moves, so a dodge can work; an attacker never moves in its own attack slot.
+- Both sides' attacks in a slot land together (both can hit, or both die; both dead counts as a loss).
+- The round stops early when someone falls. Two units stepping into one hex, or onto a unit that stays, are both blocked.
+- Hits are tested against a unit circle (`unitRadius`) around the hex centre, not the hex outline.
+- With one enemy, Shot and Beam target it automatically (plans store a target for later).
+- Numbers are a first pass: a shot-only plan beats the AI about 85% of the time in a quick simulation.
