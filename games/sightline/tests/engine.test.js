@@ -9,9 +9,10 @@ function setup(over = {}, placements = {}) {
   Object.assign(rules, over.rules || {});
   Object.assign(rules.monster, over.monster || {});
   const s = E.newGame(rules);
+  if (!over.keepCone) s.heroes.forEach((h) => { h.accuracy = 0; }); // tests are exact unless they opt in
   for (const [id, [q, r, f]] of Object.entries(placements)) {
     assert.ok(E.place(s, id, q, r), `place ${id}`);
-    if (f !== undefined) E.setFacing(s, id, f);
+    if (f !== undefined) E.setFacing(s, id, f * 60); // f is a hex direction 0..5; use setFacing for other angles
   }
   return s;
 }
@@ -23,8 +24,11 @@ test('hex helpers: distance and direction', () => {
   assert.equal(E.dist({ q: -3, r: 3 }, { q: 3, r: -3 }), 6);
   assert.equal(E.dirToward({ q: 0, r: 0 }, { q: 1, r: -1 }), 5);
   assert.equal(E.dirToward({ q: 0, r: 0 }, { q: 0, r: 1 }), 1);
-  assert.equal(E.angDiff(0, 5), 1);
-  assert.equal(E.angDiff(1, 4), 3);
+  assert.equal(E.angDiff(0, 300), 60);
+  assert.equal(E.angDiff(60, 240), 180);
+  assert.equal(E.angDelta(10, 350), 20);
+  assert.equal(E.angDelta(350, 10), -20);
+  assert.deepEqual(E.hexFromPixel(...Object.values(E.toPixel(2, -1))), { q: 2, r: -1 });
 });
 
 test('placement only on back rows, not on each other', () => {
@@ -37,18 +41,90 @@ test('placement only on back rows, not on each other', () => {
   assert.equal(E.start(s), false); // not all placed
 });
 
-test('facing turn budget is measured from the round start and refreshes', () => {
-  const s = go(setup({}, { ember: [0, 2, 5] })); // ember has 1 turn
-  assert.equal(E.turnsLeft(s, E.hero(s, 'ember')), 1);
-  assert.ok(E.rotate(s, 'ember', 1));
-  assert.equal(E.turnsLeft(s, E.hero(s, 'ember')), 0);
-  assert.equal(E.rotate(s, 'ember', 1), false);
-  assert.ok(E.rotate(s, 'ember', -1)); // undo is free
-  assert.equal(E.turnsLeft(s, E.hero(s, 'ember')), 1);
-  E.rotate(s, 'ember', 1);
+test('turn budget is degrees per pause, measured from the pause start, and refreshes', () => {
+  const s = go(setup({}, { ember: [0, 2, 5] })); // 300 degrees, budget 120
+  const e = E.hero(s, 'ember');
+  assert.equal(E.turnsLeft(s, e), 120);
+  assert.ok(E.rotate(s, 'ember', 100));
+  assert.equal(E.turnsLeft(s, e), 20);
+  assert.equal(E.setFacing(s, 'ember', 300 + 121), false); // past the budget
+  assert.equal(e.facing, 40); // unchanged by the refusal (300 + 100 wraps to 40)
+  assert.ok(E.rotate(s, 'ember', -100)); // undo is free
+  assert.equal(E.turnsLeft(s, e), 120);
+  assert.ok(E.setFacing(s, 'ember', 300 - 120)); // other way round, exactly the budget
+  assert.ok(E.setFacing(s, 'ember', 300 + 130, { clamp: true })); // clamps at the limit
+  assert.equal(e.facing, 60);
+  assert.equal(E.turnsLeft(s, e), 0);
   const next = E.resolveRound(s).state;
   assert.equal(next.round, 2);
-  assert.equal(E.turnsLeft(next, E.hero(next, 'ember')), 1); // refreshed
+  assert.equal(E.turnsLeft(next, E.hero(next, 'ember')), 120); // refreshed around the new aim
+});
+
+test('free aim: any angle, aimAt points at a position', () => {
+  const s = go(setup({}, { ember: [0, 2, 5] }));
+  const c = E.toPixel(0, 2);
+  assert.ok(E.aimAt(s, 'ember', c.x, c.y - 3)); // straight up
+  assert.ok(Math.abs(E.hero(s, 'ember').facing - 270) < 1e-9);
+  assert.ok(E.aimAt(s, 'ember', c.x + 3, c.y - 3)); // 45 degrees up-right
+  assert.ok(Math.abs(E.hero(s, 'ember').facing - 315) < 1e-9);
+});
+
+test('beams are straight lines at any angle and hit every hex they pass through', () => {
+  const s = go(setup({ monster: { q: 3, r: -3 } }, { ash: [-3, 3, 3], ember: [-2, 3, 5], rime: [-1, 3, 5] }));
+  const ash = E.hero(s, 'ash');
+  for (const a of [270, 285, 300, 313, 330, 347]) {
+    const cells = E.traceBeam(s, ash, a).cells;
+    assert.ok(cells.length >= 4, `angle ${a} travels`);
+    assert.ok(E.dist(ash, cells[0]) === 1);
+    for (let i = 1; i < cells.length; i++) assert.equal(E.dist(cells[i - 1], cells[i]), 1, `angle ${a}: step ${i}`); // no gaps
+  }
+  // 15 degrees off a hex direction, still a straight line: it drifts across edges rather than snapping
+  const b = E.traceBeam(s, ash, 285);
+  assert.deepEqual(b.cells.slice(0, 3).map((c) => [c.q, c.r]), [[-2, 2], [-2, 1], [-1, 1]]);
+  assert.ok(b.cells.every((c) => !E.isMirror(s, c.q, c.r) || b.pts.length > b.cells.length - 1));
+});
+
+test('accuracy cone: real angle is random within the cone, seeded and repeatable', () => {
+  const mk = () => go(setup({ keepCone: true, monster: { q: 3, r: -3, hp: 100 } }, { ember: [0, 2, 5], rime: [-2, 3, 5], ash: [-1, 3, 4] }));
+  const a = E.resolveRound(mk()), b = E.resolveRound(mk());
+  assert.deepEqual(a.aims, b.aims); // same seed, same spread
+  for (const h of E.live(mk())) {
+    assert.ok(E.angDiff(a.aims[h.id], h.facing) <= h.accuracy / 2 + 1e-9, `${h.id} inside cone`);
+  }
+  assert.ok(Object.values(a.aims).some((v, i) => v !== E.live(mk())[i].facing)); // spread actually applied
+  // many rounds: offsets cover both sides of centre and stay in the cone
+  const s = mk(); let lo = 0, hi = 0;
+  for (let i = 0; i < 200; i++) {
+    const r = E.resolveRound(s);
+    const d = E.angDelta(r.aims.rime, s.heroes[1].facing);
+    assert.ok(Math.abs(d) <= 5 + 1e-9);
+    if (d < 0) lo++; else hi++;
+    s.rng = r.state.rng;
+  }
+  assert.ok(lo > 40 && hi > 40);
+  // noSpread fires dead centre
+  const c = E.resolveRound(mk(), { noSpread: true });
+  assert.equal(c.aims.ember, 300);
+});
+
+test('move: one free neighbouring hex per pause, separate from the turn budget', () => {
+  const s = go(setup({}, { ember: [0, 2, 5], rime: [1, 2, 5], ash: [-3, 3, 5] }));
+  const e = E.hero(s, 'ember');
+  assert.equal(E.canMove(s, 'ember', 1, 2), false); // occupied by rime
+  assert.equal(E.canMove(s, 'ember', 2, 2), false); // not adjacent
+  assert.equal(E.canMove(s, 'ember', 2, 0), false);
+  s.monster.q = 0; s.monster.r = 1;
+  assert.equal(E.canMove(s, 'ember', 0, 1), false); // monster there
+  assert.ok(E.moveHero(s, 'ember', -1, 2));
+  assert.deepEqual([e.q, e.r], [-1, 2]);
+  assert.equal(E.moveHero(s, 'ember', -1, 1), false); // once per pause
+  assert.equal(E.turnsLeft(s, e), 120); // moving costs no turning
+  assert.ok(E.rotate(s, 'ember', 60));
+  assert.ok(E.undoMove(s, 'ember'));
+  assert.deepEqual([e.q, e.r], [0, 2]);
+  assert.ok(E.moveHero(s, 'ember', 1, 1));
+  const next = E.resolveRound(s).state;
+  assert.equal(E.hero(next, 'ember').moved, false); // refreshed
 });
 
 test('mirror turns the beam by its rule', () => {
@@ -57,6 +133,12 @@ test('mirror turns the beam by its rule', () => {
   const b = E.traceBeam(s, E.hero(s, 'rime'));
   assert.deepEqual(b.cells.map((c) => [c.q, c.r]), [[1, 1], [2, 0], [2, -1], [2, -2]]);
   assert.ok(b.hitMonster);
+  // the mirror reflects at the true angle: a beam 10 degrees off turns 60 degrees from where it really was
+  const off = E.traceBeam(s, E.hero(s, 'rime'), 310);
+  assert.ok(off.pts.length >= 3 && Math.abs(off.pts[off.pts.length - 1].y) < 99);
+  const last = off.cells[off.cells.length - 1];
+  assert.equal(E.dist(last, { q: 2, r: 0 }) > 0, true);
+  assert.ok(E.angDiff(off.cells[off.cells.length - 1].dir, 250) < 1e-9); // 310 - 60
 });
 
 test('beams pick up an ally element, neutral allies do not change it', () => {
@@ -72,9 +154,11 @@ test('beams pick up an ally element, neutral allies do not change it', () => {
 test('damage by element, doubled from behind', () => {
   // Monster facing away from the hero: facing 4 (NW), beam travels NW (4) => from behind.
   const front = go(setup({ monster: { q: 0, r: -1, facing: 1, hp: 100 } }, { ember: [0, 3, 4] }));
+  mute(front, 'rime', 'ash');
   const f = E.resolveRound(front).frames.flatMap((x) => x.hits);
   assert.deepEqual(f.map((h) => h.damage), [2, 2, 2]); // fire x3 ticks
   const back = go(setup({ monster: { q: 0, r: -1, facing: 4, hp: 100 } }, { ember: [0, 3, 4] }));
+  mute(back, 'rime', 'ash');
   const b = E.resolveRound(back).frames.flatMap((x) => x.hits);
   assert.deepEqual(b.map((h) => h.damage), [4, 4, 4]);
   assert.ok(b.every((h) => h.behind));
