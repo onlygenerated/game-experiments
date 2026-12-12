@@ -17,7 +17,7 @@ header { display: flex; align-items: center; gap: 10px; }
 .bar { position: relative; height: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .bar .fill { height: 100%; background: var(--foe); transition: width .25s; }
 .bar span { position: absolute; inset: 0; text-align: center; font-size: 12px; line-height: 16px; font-weight: 700; }
-#board { flex: 1 1 0; min-height: 0; width: 100%; touch-action: manipulation; user-select: none; }
+#board { flex: 1 1 0; min-height: 0; width: 100%; touch-action: none; user-select: none; }
 .cell { fill: #232738; stroke: #151822; stroke-width: .06; }
 .cell.back { fill: #292e44; }
 .cell.legal { fill: #38507a; }
@@ -27,7 +27,7 @@ header { display: flex; align-items: center; gap: 10px; }
 .cell.fx-hit { fill: #7a2433; }
 #board text { font-family: inherit; text-anchor: middle; pointer-events: none; }
 .unit-letter { font-size: .55px; font-size: 0.55px; font-weight: 800; fill: #11131a; dominant-baseline: central; }
-.badge-t { font-size: .34px; font-weight: 800; fill: #11131a; dominant-baseline: central; }
+.badge-t { font-size: .3px; font-weight: 800; fill: #11131a; dominant-baseline: central; }
 .beam { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .beam.live { stroke-width: .22; filter: drop-shadow(0 0 .12px currentColor); }
 .beam.preview { stroke-width: .09; stroke-dasharray: .2 .2; opacity: .55; }
@@ -53,9 +53,15 @@ header { display: flex; align-items: center; gap: 10px; }
 .pips { letter-spacing: 2px; color: var(--gold); }
 .msg { min-height: 2.6em; color: var(--dim); font-size: 13px; }
 .msg b { color: var(--text); }
-footer { display: grid; grid-template-columns: 64px 1fr 64px; gap: 8px; }
+footer { display: grid; grid-template-columns: 52px 72px 1fr 52px; gap: 8px; }
 footer button { height: 52px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); font-size: 24px; }
 footer .primary { background: var(--gold); color: #1a1500; font-weight: 800; font-size: 17px; border: none; }
 footer button:disabled { opacity: .35; }
 .shake { animation: shake .25s; }
 @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+footer #move { font-size: 15px; font-weight: 700; }
+footer #move.on { border-color: var(--gold); color: var(--gold); }
+.cone { opacity: .13; pointer-events: none; }
+.cone-edge { stroke-width: .035; stroke-dasharray: .08 .12; opacity: .4; pointer-events: none; }
+.limit { fill: none; stroke: var(--gold); stroke-width: .06; opacity: .6; pointer-events: none; }
+.badge-t.moved { font-size: .5px; fill: var(--gold); }

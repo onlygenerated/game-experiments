@@ -14,11 +14,18 @@ from behind do double. 3 rounds: kill it, or lose.
 **Tests:** `npm test` covers the engine (`src/engine.js`, pure, no DOM).
 
 ## Controls
-- Setup: tap a hero card, then a highlighted back-row hex. Tap a placed hero again to turn it.
-- Aim: tap a hero, then a neighbouring hex (or the hero again, or the turn buttons). The number on each hero is its
-  turns left; the budget refreshes every round. Dashed lines preview beams, gold rings mark crossings.
+- Setup: tap a hero card, then a highlighted back-row hex. Drag anywhere on the board to aim the selected hero.
+- Aim: tap a hero to select it, then tap or drag on the board to point it at any angle (or use the nudge buttons).
+  The number on each hero is the degrees of turn left this pause (120 each, refreshes every round). The faint cone
+  is the accuracy spread; dashed lines preview the dead-centre beam, gold rings mark crossings.
+- Step: **Step** then a highlighted neighbouring hex moves the hero one hex, once per pause, separate from turning.
+  **Undo step** takes it back.
 
 ## Choices made where the brief was loose
+- Free aim: heroes face any angle; the monster still faces one of 6 directions. Beams are straight rays that hit every
+  hex they pass through. Each beam's real angle is drawn once per round from its hero's cone (seeded, so runs replay),
+  so it is steady across ticks and crossings still line up. Previews and rings show the dead-centre aim only.
+- The mirror turns a beam 60 degrees at the point of the mirror hex nearest its centre, from the beam's true angle.
 - The monster turns, moves and attacks at the end of each round, after the beams. Steam makes it skip that next action.
 - Crossing bursts and steam only count when the monster is within 1 hex of the crossing.
 - The mirror rotates any beam entering it by 60 degrees (counter-clockwise as set up).
