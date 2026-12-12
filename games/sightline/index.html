@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sightline</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+  <header>
+    <div class="title">Sightline</div>
+    <div id="round" class="round"></div>
+    <button id="restart" class="ghost" type="button">Restart</button>
+  </header>
+  <section class="foe">
+    <div class="foe-name">Monster <span id="stun" class="stun" hidden>STUNNED</span></div>
+    <div class="bar"><div id="foe-hp" class="fill"></div><span id="foe-hp-text"></span></div>
+  </section>
+  <svg id="board" xmlns="http://www.w3.org/2000/svg" viewBox="-6.3 -5.7 12.6 11.4" preserveAspectRatio="xMidYMid meet"></svg>
+  <section id="timeline" class="timeline"></section>
+  <section id="cards" class="cards"></section>
+  <div id="msg" class="msg"></div>
+  <footer>
+    <button id="ccw" type="button" aria-label="Turn counter-clockwise">&#x27F2;</button>
+    <button id="main" class="primary" type="button"></button>
+    <button id="cw" type="button" aria-label="Turn clockwise">&#x27F3;</button>
+  </footer>
+</main>
+<script src="src/rules.js"></script>
+<script src="src/engine.js"></script>
+<script src="src/ui.js"></script>
+</body>
+</html>
