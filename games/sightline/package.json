@@ -1,0 +1,9 @@
+{
+  "name": "sightline",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node --test tests/*.test.js"
+  }
+}
