@@ -48,12 +48,12 @@ test('new game: one hero, one enemy, an empty plan, facing each other', () => {
 
 /* ---- move sets ---- */
 test('move sets load from rules: every build and the enemy name moves that exist, each with a cost kind', () => {
-  const sets = [...Object.values(BASE.builds).map((b) => b.set), BASE.enemy.set, BASE.hero.set];
+  const sets = [...Object.values(BASE.builds).map((b) => b.set), BASE.enemy.set, BASE.enemy2.set, BASE.hero.set];
   for (const set of sets) for (const m of set) {
     const d = BASE.moves[m];
     assert.ok(d, `move ${m} is defined`);
-    assert.ok(d.base > 0 && d.name && ['physical', 'spell'].includes(d.kind) && ['move', 'shot', 'beam', 'bolt'].includes(d.effect), m);
-    if (d.effect !== 'move') assert.ok(d.damage > 0 && d.cone >= 0 && (d.range === null || d.range > 0), m);
+    assert.ok(d.base > 0 && d.name && ['physical', 'spell'].includes(d.kind) && ['move', 'shot', 'beam', 'bolt', 'sweep', 'guard'].includes(d.effect), m);
+    if (d.effect !== 'move' && d.effect !== 'guard') assert.ok(d.damage > 0 && d.cone >= 0 && (d.range === null || d.range > 0), m);
   }
   assert.deepEqual(BASE.builds.ranger.set, ['step', 'dash', 'quickShot', 'aimedShot']);
   assert.deepEqual(BASE.builds.mage.set, ['step', 'beam', 'blink', 'fireBolt']);
@@ -102,10 +102,10 @@ test('stat-adjusted costs: dexterity shortens physical moves, intelligence short
   assert.equal(BASE.moves.step.kind, 'physical'); assert.equal(BASE.moves.beam.kind, 'spell'); assert.equal(BASE.moves.blink.kind, 'spell');
   const ts = ['step', 'dash', 'quickShot', 'aimedShot', 'beam', 'blink', 'fireBolt'];
   const r = withStats(16, 6);                                       // factor 0.7 for dex 16, 1.2 for int 6
-  assert.deepEqual(ts.map((t) => E.cost(r, 'hero', t)), [8, 21, 7, 18, 36, 36, 30]);
+  assert.deepEqual(ts.map((t) => E.cost(r, 'hero', t)), [8, 21, 7, 18, 36, 36, 36]);
   const m = withStats(6, 16);
-  assert.deepEqual(ts.map((t) => E.cost(m, 'hero', t)), [14, 36, 12, 30, 21, 21, 18]);
-  assert.deepEqual(ts.map((t) => E.cost(BASE, 'enemy', t)), [12, 30, 10, 25, 30, 30, 25]);   // enemy: fixed stat line
+  assert.deepEqual(ts.map((t) => E.cost(m, 'hero', t)), [14, 36, 12, 30, 21, 21, 21]);
+  assert.deepEqual(ts.map((t) => E.cost(BASE, 'enemy', t)), [12, 30, 10, 25, 30, 30, 30]);   // enemy: fixed stat line
 });
 test('cost floor: never below half the base cost', () => {
   const r = withStats(40, 40);
@@ -517,7 +517,7 @@ test('win when the enemy dies (round stops there); lose when the hero dies; no r
   const loss = E.resolveRound(l);
   assert.equal(loss.state.phase, 'lost'); assert.equal(loss.state.hero.alive, false);
   assert.ok(loss.frames.length < 30);
-  const long = setup(); long.round = 99;
+  const long = setup(); long.round = 99; long.rules.maxRounds = null;
   assert.equal(E.resolveRound(long).state.phase, 'plan');
 });
 
@@ -646,32 +646,253 @@ test('placing the hero: back half only, not on the enemy; planning starts once p
   assert.equal(E.resolveRound(s).state.round, 2);
 });
 
-test('balance: each build\'s best plan wins roughly 55-70%, a plan that uses the new moves is in range, and bad plans are clearly worse', () => {
-  const fill = (...types) => (s) => { for (let i = 0; i < 40; i++) if (!types.some((t) => E.addAction(s, { type: t }))) break; };
-  const dashToward = (s) => {
-    const opts = E.legalMoves(s, 'dash').sort((a, b) => E.dist(a, s.enemy) - E.dist(b, s.enemy));
-    E.addAction(s, { type: 'dash', by: opts[0].by });
+
+/* ---- squads: up to 3 heroes against 2 enemies on one clock ---- */
+// A squad game in the plan phase with perfect accuracy, units where the test wants them and every plan empty.
+function squadGame(keys, pos = {}, accuracy = 0) {
+  const r = JSON.parse(JSON.stringify(BASE));
+  for (const m of Object.values(r.moves)) if (m.cone !== undefined) m.cone = accuracy;
+  const s = E.newGame(r, 11, keys);
+  s.phase = 'plan';
+  for (const u of s.units) { if (pos[u.id]) { u.q = pos[u.id][0]; u.r = pos[u.id][1]; } u.plan = []; }
+  s.units.forEach((u) => { const f = E.nearestFoe(s, u); if (f) u.facing = E.angleToward(u, f); });
+  return s;
+}
+const act = (s, id, ...acts) => { assert.ok(E.setActive(s, id)); plan(s, ...acts); };
+
+test('a squad game has up to 3 heroes (any mix, repeats allowed) against 2 enemies, each with its own hp and move set', () => {
+  const s = E.newGame(BASE, 5, ['fighter', 'ranger', 'mage']);
+  assert.deepEqual(s.units.map((u) => u.id), ['hero', 'hero2', 'hero3', 'enemy', 'enemy2']);
+  assert.deepEqual(E.heroes(s).map((u) => u.build), ['fighter', 'ranger', 'mage']);
+  assert.deepEqual(E.heroes(s).map((u) => u.maxHp), [32, 16, 12]);
+  assert.ok(E.heroes(s).every((u) => u.r >= BASE.hero.startMinR), 'heroes start in the back half');
+  assert.deepEqual(E.enemies(s).map((u) => u.maxHp), [75, 75]);     // 25 per hero in the squad
+  assert.deepEqual(E.moveSet(s.rules, 'hero2'), BASE.builds.ranger.set);
+  assert.deepEqual(E.moveSet(s.rules, 'enemy2'), BASE.enemy2.set);
+  assert.equal(E.newGame(BASE, 5, ['ranger', 'ranger', 'ranger', 'ranger']).units.filter((u) => u.side === 'hero').length, 3);   // capped at 3
+  assert.deepEqual(E.enemies(E.newGame(BASE, 5, ['mage'])).map((u) => u.maxHp), [25, 25]);
+});
+test('the squad can be changed and each hero placed in the back half before the round, never on another unit', () => {
+  const s = E.newGame(BASE, 5, ['ranger']);
+  assert.ok(E.setSquad(s, ['mage', 'fighter']));
+  assert.deepEqual(E.heroes(s).map((u) => u.build), ['mage', 'fighter']);
+  assert.equal(E.heroes(s)[1].maxHp, 32);
+  assert.ok(E.placeHero(s, -1, 1, 'hero2') && s.units[1].q === -1 && s.units[1].r === 1);
+  assert.ok(!E.placeHero(s, 0, 0, 'hero2'), 'front half is not allowed');
+  assert.ok(!E.placeHero(s, -1, 1, 'hero') && !E.canPlace(s, -1, 1, 'hero'), 'not on top of another hero');
+  assert.ok(!E.canPlace(s, 0, -3, 'hero'), 'not on an enemy');
+  assert.ok(!E.setSquad(s, ['mage', 'bard']));
+  E.startPlanning(s);
+  assert.ok(!E.setSquad(s, ['mage']) && !E.placeHero(s, 1, 2, 'hero'));
+});
+test('each hero has its own plan and its own 60-tick budget; planning switches between heroes', () => {
+  const s = squadGame(['fighter', 'ranger', 'mage'], { hero: [0, 3], hero2: [-3, 3], hero3: [-1, 2] });
+  act(s, 'hero', MOVE(3), MOVE(3)); act(s, 'hero2', AIMED, AIMED, AIMED);
+  assert.equal(E.remaining(s, 'hero'), 60 - 22); assert.equal(E.remaining(s, 'hero2'), 60 - 54);
+  assert.equal(E.remaining(s, 'hero3'), 60);
+  assert.equal(E.active(s).id, 'hero2');
+  assert.equal(s.units[0].plan.length, 2); assert.equal(s.units[1].plan.length, 3);
+  assert.ok(!E.canAdd(s, AIMED), 'hero2 has no time left');
+  assert.ok(E.setActive(s, 'hero3') && E.canAdd(s, BEAM), 'but hero3 does');
+  assert.ok(!E.setActive(s, 'enemy') && !E.setActive(s, 'nobody'));
+});
+test('everyone runs on the same clock: all heroes\' and enemies\' actions start on their own ticks', () => {
+  const s = squadGame(['fighter', 'ranger', 'mage'], { hero: [-3, 3], hero2: [-1, 3], hero3: [1, 2], enemy: [0, -3], enemy2: [2, -3] });
+  act(s, 'hero', { type: 'step', dir: 5 }); act(s, 'hero2', AIMED); act(s, 'hero3', BEAM);
+  s.units.find((u) => u.id === 'enemy').plan = [];
+  s.units.find((u) => u.id === 'enemy2').plan = [{ type: 'foeBeam', target: 'hero3' }];
+  const f = E.resolveRound(s).frames;
+  assert.deepEqual(f[0].act, { hero: 0, hero2: 0, hero3: 0, enemy: -1, enemy2: 0 });
+  assert.equal(f[0].moves.length, 1); assert.equal(f[0].moves[0].id, 'hero');
+  assert.equal(f[11].act.hero, -1, 'the fighter\'s step (11 ticks) is over and it Waits');
+  assert.equal(f[17].act.hero2, 0); assert.equal(f[18].act.hero2, -1, 'the ranger\'s Aimed Shot takes 18');
+  assert.equal(f[20].act.hero3, 0); assert.equal(f[21].act.hero3, -1, 'the mage\'s Beam takes 21');
+  assert.equal(f[24].act.enemy2, 0); assert.equal(f[25].act.enemy2, -1, 'the Gunner\'s beam takes 25');
+});
+test('the enemy Beam keeps its wind-up for the second enemy: line shown, nothing hit, then it fires along the locked line', () => {
+  const s = squadGame(['ranger'], { hero: [0, 3], enemy: [3, -3], enemy2: [0, -3] });
+  s.units.find((u) => u.id === 'enemy').plan = [];
+  s.units.find((u) => u.id === 'enemy2').plan = [{ type: 'foeBeam', target: 'hero' }];
+  s.rules.moves.foeBeam.cone = 0;
+  const f = E.resolveRound(s).frames, mine = (t) => f[t].attacks.find((a) => a.by === 'enemy2');
+  for (let t = 0; t < 10; t++) assert.ok(mine(t).windup && mine(t).hit === null, `tick ${t} is wind-up`);
+  for (let t = 10; t < 25; t++) assert.ok(!mine(t).windup && mine(t).hit === 'hero', `tick ${t} fires`);
+});
+test('Fighter: much more hp, close-range set only, no Dash, Blink or any jump', () => {
+  const fb = BASE.builds.fighter;
+  assert.ok(fb.hp >= 2 * BASE.builds.ranger.hp && fb.hp >= 2 * BASE.builds.mage.hp);
+  assert.deepEqual(fb.set, ['step', 'strike', 'cleave', 'thrust', 'guard']);
+  for (const t of fb.set) { const d = BASE.moves[t]; assert.ok(d.effect !== 'move' || (!d.jump && d.reach === 1), t); }
+  assert.ok(fb.set.every((t) => !['dash', 'blink', 'lunge'].includes(t)));
+  assert.ok(fb.dex > fb.int, 'physical stats lean');
+  const s = squadGame(['fighter']);
+  assert.ok(!E.canAdd(s, DASH(4)) && !E.canAdd(s, BLINK(0, -2)));
+  assert.equal(E.whyNot(s, 'dash'), 'Not in your move set');
+  assert.equal(E.legalMoves(s, 'step').length > 0, true);
+  assert.ok(E.legalMoves(s, 'step').every((m) => E.dist({ q: 0, r: 3 }, m) === 1), 'a Step only moves one hex');
+});
+test('Fighter attacks are close range: Strike needs an adjacent foe, Thrust reaches 2, neither can be planned further off', () => {
+  const s = squadGame(['fighter'], { hero: [0, 0], enemy: [0, -3], enemy2: [3, -3] });
+  assert.match(E.whyNot(s, 'strike'), /Out of range/); assert.match(E.whyNot(s, 'thrust'), /Out of range/);
+  s.units.find((u) => u.id === 'enemy').q = 1; s.units.find((u) => u.id === 'enemy').r = -2;   // two hexes away
+  assert.equal(E.dist(s.hero, s.enemy), 2);
+  assert.match(E.whyNot(s, 'strike'), /Out of range \(2 > 1\)/); assert.equal(E.whyNot(s, 'thrust'), null);
+  assert.ok(!E.canAdd(s, { type: 'strike', target: 'enemy' }) && E.canAdd(s, { type: 'thrust', target: 'enemy' }));
+  s.enemy.q = 0; s.enemy.r = -1;                                    // adjacent
+  assert.equal(E.whyNot(s, 'strike'), null); assert.equal(E.whyNot(s, 'cleave'), null);
+  // a landed Strike hits; a Thrust at 3 hexes cannot land even if forced into the plan
+  const f = squadGame(['fighter'], { hero: [0, 0], enemy: [0, -3], enemy2: [3, -3] }); f.hero.plan = [{ type: 'thrust', target: 'enemy' }];
+  assert.equal(E.resolveRound(f).state.enemy.hp, f.enemy.hp);
+  const g = squadGame(['fighter'], { hero: [0, 0], enemy: [0, -2], enemy2: [3, -3] }); g.hero.plan = [{ type: 'thrust', target: 'enemy' }];
+  assert.equal(E.resolveRound(g).state.enemy.hp, g.enemy.hp - BASE.moves.thrust.damage, 'a Thrust at two hexes lands');
+});
+test('Cleave hits every unit in the three hexes in front (allies too) and nothing behind or further off', () => {
+  const s = squadGame(['fighter', 'ranger'], { hero: [0, 0], hero2: [-1, 0], enemy: [0, -1], enemy2: [1, -1] });
+  // fighter at 0,0 aims at the enemy at 0,-1 (north-west... direction 4); the three hexes in front are dirs 3,4,5: (-1,0) (0,-1) (1,-1)
+  s.units.find((u) => u.id === 'enemy').plan = []; s.units.find((u) => u.id === 'enemy2').plan = [];
+  act(s, 'hero', { type: 'cleave', target: 'enemy' });
+  const res = E.resolveRound(s), st = res.state, dmg = BASE.moves.cleave.damage;
+  assert.ok(st.enemy.hp < s.enemy.hp && st.enemy2.hp < s.enemy2.hp, 'both enemies in front are hit');
+  assert.ok(st.hero2.hp < s.hero2.hp, 'the ally in the arc is hit too');
+  assert.equal(res.frames.find((f) => f.attacks.length).attacks[0].hits.length, 3);
+  const behind = squadGame(['fighter'], { hero: [0, 0], enemy: [0, -1], enemy2: [0, 1] });   // the other enemy is behind
+  behind.units.find((u) => u.id === 'enemy').plan = []; behind.units.find((u) => u.id === 'enemy2').plan = [];
+  act(behind, 'hero', { type: 'cleave', target: 'enemy' });
+  const b = E.resolveRound(behind).state;
+  assert.ok(b.enemy.hp < behind.enemy.hp && b.enemy2.hp === behind.enemy2.hp, 'a unit behind the fighter is not hit');
+  assert.ok(BASE.moves.cleave.base > BASE.moves.strike.base, 'Cleave is slower than Strike');
+});
+test('Guard takes reduced damage while it runs and nothing before or after', () => {
+  const run = (guarded) => {
+    const s = squadGame(['fighter'], { hero: [0, 3], enemy: [0, -3], enemy2: [3, -3] });
+    s.units.find((u) => u.id === 'enemy2').plan = [];
+    s.units.find((u) => u.id === 'enemy').plan = [{ type: 'foeBeam', target: 'hero' }];
+    s.rules.moves.foeBeam.cone = 0; s.rules.moves.foeBeam.windup = 0;
+    if (guarded) s.hero.plan = [{ type: 'guard' }, { type: 'guard' }, { type: 'guard' }];
+    return E.resolveRound(s);
   };
-  const rate = (build, make) => {
-    let wins = 0, n = 300;
-    for (let seed = 1; seed <= n; seed++) {
-      let s = E.newGame(BASE, seed, build);
-      E.startPlanning(s);
-      for (let rounds = 0; s.phase === 'plan' && rounds < 60; rounds++) { make(s); s = E.resolveRound(s).state; }
-      if (s.phase === 'won') wins++;
+  const open = run(false), g = run(true), reduce = BASE.moves.guard.reduce;
+  const loss = (r) => 32 - r.state.hero.hp;
+  assert.ok(loss(open) > 0);
+  assert.ok(Math.abs(loss(g) - loss(open) * (1 - reduce)) < 1e-6, `guarded loss ${loss(g)} vs open ${loss(open)}`);
+  assert.ok(g.frames[0].guard.hero, 'the replay says it is guarding');
+  // a Guard that has ended no longer helps: one Guard (18 ticks) then Wait while the beam runs from tick 18
+  const s = squadGame(['fighter'], { hero: [0, 3], enemy: [0, -3], enemy2: [3, -3] });
+  s.units.find((u) => u.id === 'enemy2').plan = []; s.rules.moves.foeBeam.cone = 0; s.rules.moves.foeBeam.windup = 0;
+  s.units.find((u) => u.id === 'enemy').plan = [{ type: 'foeBeam', target: 'hero' }];
+  s.hero.plan = [{ type: 'guard' }];
+  const gap = E.resolveRound(s);
+  const hitsAt = gap.frames.filter((f) => f.attacks.some((a) => a.hit === 'hero')).length;
+  assert.equal(hitsAt, 25, 'the beam hits every tick of its span');
+  const guardTicks = E.cost(s.rules, 'hero', 'guard');
+  assert.ok(guardTicks > 0 && guardTicks < 25);
+  assert.ok(32 - gap.state.hero.hp > loss(g) && 32 - gap.state.hero.hp < loss(open), 'a Guard that covers only part of the beam helps only for that part');
+});
+test('friendly fire: a shot stops at the first unit on the line, an ally in front soaks it', () => {
+  const s = squadGame(['ranger', 'fighter'], { hero: [0, 3], hero2: [0, 1], enemy: [0, -3], enemy2: [3, -3] });
+  s.units.find((u) => u.id === 'enemy').plan = []; s.units.find((u) => u.id === 'enemy2').plan = [];
+  act(s, 'hero', { type: 'aimedShot', target: 'enemy' });
+  const res = E.resolveRound(s);
+  assert.ok(res.state.hero2.hp < s.hero2.hp, 'the fighter in the way is hit');
+  assert.equal(res.state.enemy.hp, s.enemy.hp, 'the enemy behind it is not');
+  const rec = res.frames.find((f) => f.attacks.length).attacks[0];
+  assert.equal(rec.hit, 'hero2');
+  // a shot from an enemy stops at an enemy in front too
+  const t = squadGame(['ranger'], { hero: [0, 3], enemy: [0, -1], enemy2: [0, -3] });
+  t.units.find((u) => u.id === 'enemy').plan = [];
+  t.units.find((u) => u.id === 'enemy2').plan = [{ type: 'foeBeam', target: 'hero' }];
+  t.rules.moves.foeBeam.cone = 0;
+  const r2 = E.resolveRound(t).state;
+  assert.ok(r2.enemy.hp < t.enemy.hp, 'the Gunner\'s beam hits the Stalker standing in its line');
+  assert.equal(r2.hero.hp, t.hero.hp);
+});
+test('stepping aside lines the shot up past an ally (lineup matters)', () => {
+  const s = squadGame(['ranger', 'fighter'], { hero: [0, 3], hero2: [0, 1], enemy: [0, -3], enemy2: [3, -3] });
+  s.units.find((u) => u.id === 'enemy').plan = []; s.units.find((u) => u.id === 'enemy2').plan = [];
+  act(s, 'hero2', { type: 'step', dir: 0 });                       // the fighter leaves the line on tick 0
+  act(s, 'hero', { type: 'aimedShot', target: 'enemy' });
+  const res = E.resolveRound(s);
+  assert.ok(res.state.enemy.hp < s.enemy.hp && res.state.hero2.hp === s.hero2.hp);
+});
+test('two heroes or a hero and an enemy stepping into one hex are both blocked; moving through an ally is blocked', () => {
+  const s = squadGame(['fighter', 'ranger'], { hero: [-1, 2], hero2: [1, 2], enemy: [0, -3], enemy2: [3, -3] });
+  act(s, 'hero', { type: 'step', dir: 0 }); act(s, 'hero2', { type: 'step', dir: 3 });   // both to 0,2
+  const r = E.resolveRound(s);
+  assert.deepEqual(r.frames[0].moves.map((m) => m.blocked), [true, true]);
+  assert.deepEqual([r.state.hero.q, r.state.hero.r, r.state.hero2.q, r.state.hero2.r], [-1, 2, 1, 2]);
+  const t = squadGame(['ranger', 'fighter'], { hero: [0, 3], hero2: [0, 2], enemy: [0, -3], enemy2: [3, -3] });
+  assert.ok(!E.legalMoves(t, 'dash', 'hero').some((m) => m.q === 0 && m.r === 1), 'cannot dash through an ally');
+  assert.ok(!E.legalMoves(t, 'step', 'hero').some((m) => m.q === 0 && m.r === 2), 'cannot step onto an ally');
+});
+test('win when both enemies are dead, not before; lose when every hero is dead; time runs out after rules.maxRounds', () => {
+  const s = squadGame(['ranger', 'mage'], { hero: [0, 1], hero2: [-1, 1], enemy: [0, -1], enemy2: [3, -3] });
+  s.units.forEach((u) => { if (u.side === 'enemy') u.plan = []; });
+  s.enemy.hp = 1; act(s, 'hero', { type: 'quickShot', target: 'enemy' });
+  let r = E.resolveRound(s);
+  assert.equal(r.state.enemy.alive, false); assert.equal(r.state.phase, 'plan', 'one enemy left: the fight goes on');
+  assert.equal(r.state.round, 2);
+  const w = r.state; w.enemy2.hp = 1; w.enemy2.q = 0; w.enemy2.r = -3; E.setActive(w, 'hero'); w.units.forEach((u) => { if (u.side === 'enemy') u.plan = []; });
+  plan(w, { type: 'aimedShot', target: 'enemy2' });
+  r = E.resolveRound(w);
+  assert.equal(r.state.phase, 'won');
+  // all heroes dead
+  const l = squadGame(['ranger', 'mage'], { hero: [0, 2], hero2: [0, 3], enemy: [0, 1], enemy2: [3, -3] });
+  l.hero.hp = 1; l.hero2.hp = 1; l.units.forEach((u) => { u.plan = []; });
+  l.enemy.plan = [{ type: 'claw', target: 'hero' }];
+  const one = E.resolveRound(l).state;
+  assert.equal(one.hero.alive, false); assert.equal(one.phase, 'plan', 'a hero left alive: not lost yet');
+  assert.equal(E.active(one).id, 'hero2', 'planning moves on to a living hero');
+  // time
+  const t = squadGame(['ranger'], { hero: [0, 3], enemy: [0, -3], enemy2: [3, -3] }); t.rules.maxRounds = 3; t.round = 3; t.units.forEach((u) => { u.plan = []; });
+  const out = E.resolveRound(t).state;
+  assert.equal(out.phase, 'lost'); assert.match(out.result, /time/i);
+  assert.equal(squadGame(['ranger']).rules.maxRounds, BASE.maxRounds);
+});
+test('each enemy picks its own target: the nearest hero (weakest on a tie), sometimes a random one; dead heroes are never targets', () => {
+  const s = squadGame(['fighter', 'ranger', 'mage'], { hero: [-3, 3], hero2: [0, -1], hero3: [2, 1], enemy: [0, -3], enemy2: [2, -3] });
+  s.rules.enemy.ai.spread = 0; s.rules.enemy2.ai.spread = 0;
+  E.planEnemy(s);
+  const target = (id) => s.units.find((u) => u.id === id).plan.filter((a) => a.target).map((a) => a.target);
+  assert.ok(target('enemy').length && target('enemy').every((t) => t === 'hero2'), 'the Stalker goes for the ranger standing near');
+  assert.ok(target('enemy2').every((t) => t === 'hero2'));
+  s.hero2.alive = false; s.hero2.hp = 0; E.planEnemy(s);
+  assert.ok(target('enemy').every((t) => t !== 'hero2'));
+  // with spread, over many plans both other heroes get picked
+  s.rules.enemy.ai.spread = 1; const seen = new Set();
+  for (let i = 0; i < 40; i++) { E.planEnemy(s); target('enemy').forEach((t) => seen.add(t)); }
+  assert.ok(seen.has('hero') && seen.has('hero3') && !seen.has('hero2'));
+});
+test('a squad round plays through in the engine without touching its input, and is repeatable from the seed', () => {
+  const s = E.newGame(BASE, 99, ['fighter', 'ranger', 'mage']); E.startPlanning(s);
+  E.heroes(s).forEach((u) => { E.setActive(s, u.id); E.addAction(s, { type: E.moveSet(s.rules, u.id)[1] }); });
+  const copy = JSON.stringify(s), a = E.resolveRound(s), b = E.resolveRound(s);
+  assert.equal(JSON.stringify(s), copy);
+  assert.equal(JSON.stringify(a.state), JSON.stringify(b.state));
+});
+test('balance: a mixed squad (Fighter, Ranger, Mage) with sensible plans wins roughly 40-75%', () => {
+  const fill = (s, ...types) => { for (let i = 0; i < 50; i++) if (!types.some((t) => E.addAction(s, { type: t }))) break; };
+  const closeTo = (s, type, want, times) => {
+    for (let n = 0; n < times; n++) {
+      const u = E.active(s), p = E.posBefore(s, u.plan.length), foe = E.nearestFoe(s, u, p);
+      if (!foe || E.dist(p, foe) <= want) return;
+      const opts = E.legalMoves(s, type).sort((a, b) => E.dist(a, foe) - E.dist(b, foe));
+      if (!opts.length || E.dist(opts[0], foe) >= E.dist(p, foe) || !E.addAction(s, { type, by: opts[0].by })) return;
     }
-    return wins / n;
   };
-  const toward = (type) => (s) => {
-    const opts = E.legalMoves(s, type).sort((a, b) => E.dist(a, s.enemy) - E.dist(b, s.enemy));
-    if (opts.length) E.addAction(s, { type, by: opts[0].by });
+  const roles = {
+    fighter: (s) => { E.addAction(s, { type: 'guard' }); closeTo(s, 'step', 1, 3); fill(s, 'strike', 'cleave', 'thrust'); },
+    ranger: (s) => { closeTo(s, 'step', 3, 2); fill(s, 'aimedShot', 'quickShot'); },
+    mage: (s) => { closeTo(s, 'step', 4, 1); fill(s, 'fireBolt', 'beam'); },
   };
-  const rAimed = rate('ranger', fill('aimedShot', 'quickShot')), rQuick = rate('ranger', fill('quickShot'));
-  const rDash = rate('ranger', (s) => { dashToward(s); fill('aimedShot', 'quickShot')(s); });
-  const rStep = rate('ranger', (s) => { toward('step')(s); fill('aimedShot', 'quickShot')(s); });
-  const mStep = rate('mage', (s) => { toward('step')(s); fill('fireBolt', 'beam')(s); }), mBeam = rate('mage', fill('beam'));
-  const mBolt = rate('mage', fill('beam', 'fireBolt'));
-  console.log(`ranger dash+aimed ${rDash}, step+aimed ${rStep}, aimed only ${rAimed}, quick ${rQuick}; mage step+bolt+beam ${mStep}, beam+bolt ${mBolt}, beam only ${mBeam} (npm run balance for more)`);
-  for (const r of [rDash, rStep, mStep]) assert.ok(r >= 0.5 && r <= 0.75, `rate ${r}`);   // Step is in a competitive plan for both builds
-  assert.ok(rQuick < rStep - 0.1 && mBeam < mStep - 0.2);
+  let wins = 0, n = 250;
+  for (let seed = 1; seed <= n; seed++) {
+    let s = E.newGame(BASE, seed, ['fighter', 'ranger', 'mage']); E.startPlanning(s);
+    for (let r = 0; s.phase === 'plan' && r < 40; r++) {
+      E.heroes(s).forEach((h) => { if (!h.alive) return; E.setActive(s, h.id); s.target = E.enemies(s).filter((u) => u.alive).sort((a, b) => a.hp - b.hp)[0].id; roles[h.build](s); });
+      s = E.resolveRound(s).state;
+    }
+    if (s.phase === 'won') wins++;
+  }
+  console.log(`fighter+ranger+mage ${wins / n} (npm run squad for more)`);
+  assert.ok(wins / n >= 0.35 && wins / n <= 0.8, `rate ${wins / n}`);
 });

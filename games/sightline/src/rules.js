@@ -29,12 +29,19 @@
       step:      { name: 'Step',        short: 'Step',  base: 12, kind: 'physical', effect: 'move', reach: 1, straight: true, exact: true,  jump: false },
       dash:      { name: 'Dash',        short: 'Dash',  base: 30, kind: 'physical', effect: 'move', reach: 2, straight: true, exact: true,  jump: false },  // dearer than a Step, cheaper than two
       quickShot: { name: 'Quick Shot',  short: 'Quick', base: 10, kind: 'physical', effect: 'shot', damage: 2, cone: 12, range: null },
-      aimedShot: { name: 'Aimed Shot',  short: 'Aimed', base: 25, kind: 'physical', effect: 'shot', damage: 5, cone: 2, range: null },
+      aimedShot: { name: 'Aimed Shot',  short: 'Aimed', base: 25, kind: 'physical', effect: 'shot', damage: 6, cone: 2, range: null },
       beam:      { name: 'Beam',        short: 'Beam',  base: 30, kind: 'spell',    effect: 'beam', damage: 6, cone: 3, range: null },
       blink:     { name: 'Blink',       short: 'Blink', base: 30, kind: 'spell',    effect: 'move', reach: 2, straight: false, exact: false, jump: true },
-      fireBolt:  { name: 'Fire Bolt',   short: 'Bolt',  base: 25, kind: 'spell',    effect: 'bolt', damage: 9, cone: 4, range: 4 },
+      fireBolt:  { name: 'Fire Bolt',   short: 'Bolt',  base: 30, kind: 'spell',    effect: 'bolt', damage: 7, cone: 4, range: 4 },
       lunge:     { name: 'Lunge',       short: 'Lunge', base: 30, kind: 'physical', effect: 'move', reach: 2, straight: true, exact: true,  jump: false },
       claw:      { name: 'Claw',        short: 'Claw',  base: 10, kind: 'physical', effect: 'shot', damage: 3, cone: 10, range: 1 },   // only hits an adjacent hex
+      // The Fighter's close-range set. A 'sweep' hits every unit (allies too) standing in the three hexes in front of the attacker
+      // (the one it is aimed at and its two neighbours round the attacker). A 'guard' is not an attack: while it runs the unit takes
+      // `reduce` less damage (0.5 = half).
+      strike:    { name: 'Strike',      short: 'Strike',base: 14, kind: 'physical', effect: 'shot', damage: 5, cone: 8,  range: 1 },
+      cleave:    { name: 'Cleave',      short: 'Cleave',base: 28, kind: 'physical', effect: 'sweep', damage: 5, cone: 0, range: 1 },
+      thrust:    { name: 'Thrust',      short: 'Thrust',base: 22, kind: 'physical', effect: 'shot', damage: 4, cone: 5,  range: 2 },
+      guard:     { name: 'Guard',       short: 'Guard', base: 20, kind: 'physical', effect: 'guard', reduce: 0.5 },
       foeBeam:   { name: 'Beam',        short: 'Beam',  base: 25, kind: 'spell',    effect: 'beam', damage: 5, cone: 14, range: null, windup: 10 },   // 10 ticks of wind-up (line shown, aim locked), then 15 firing; 5 total, so one beam takes under half the hero's 12 hp
     },
     statOf: { physical: 'dex', spell: 'int' },
@@ -54,10 +61,18 @@
     },
     // The two hero builds the player picks from before placing: stats (so every cost) and move set.
     defaultBuild: 'ranger',
+    maxSquad: 3,               // heroes in a squad (1 to this many; the same build may be picked more than once)
+    maxRounds: 10,             // the squad loses if the enemies still stand after this many rounds (null = no limit)
     builds: {
-      ranger: { name: 'Ranger', blurb: 'Quick on her feet, a poor caster.', dex: 16, int: 6,  set: ['step', 'dash', 'quickShot', 'aimedShot'] },
-      mage:   { name: 'Mage',   blurb: 'Slow on his feet, a quick caster.', dex: 6,  int: 16, set: ['step', 'beam', 'blink', 'fireBolt'] },
+      ranger: { name: 'Ranger', blurb: 'Quick on her feet, a poor caster.', hp: 16, dex: 16, int: 6,  set: ['step', 'dash', 'quickShot', 'aimedShot'] },
+      mage:   { name: 'Mage',   blurb: 'Slow on his feet, a quick caster.', hp: 12, dex: 6,  int: 16, set: ['step', 'beam', 'blink', 'fireBolt'] },
+      fighter:{ name: 'Fighter', blurb: 'Tough and close in. Cannot jump.', hp: 32, dex: 12, int: 6, set: ['step', 'strike', 'cleave', 'thrust', 'guard'] },
     },
+    // Squad fights: these enemies (ids 'enemy', 'enemy2') face the squad; a one-hero game (newGame with a single build name) has only 'enemy'.
+    roster: ['enemy', 'enemy2'],
+    enemyHpPerHero: 25,        // when fighting a squad each enemy has this much hp for every hero in the squad (3 heroes: 75 each; tuned with tools/squad.mjs)
+    heroStarts: [[0, 3], [-2, 3], [-1, 2]],                     // default start hexes for heroes 1, 2, 3 (all in the back half)
+    enemyStarts: { enemy: [0, -3], enemy2: [2, -3] },
     enemy: {
       name: 'Enemy', q: 0, r: -3, hp: 38, dex: 10, int: 10,   // tuned with tools/balance.mjs
       set: ['step', 'lunge', 'claw', 'foeBeam'],
@@ -70,7 +85,14 @@
         ranged: 'foeBeam',
         far:  { close: 6, flank: 4, beam: 0 },
         near: { close: 2, flank: 3, beam: 5 },
+        spread: 0.3,           // with several heroes alive: chance of picking one at random instead of the nearest
       },
+    },
+    // The second enemy: a gunner that mostly stands off and beams.
+    enemy2: {
+      name: 'Gunner', q: 2, r: -3, hp: 38, dex: 10, int: 10,
+      set: ['step', 'foeBeam', 'claw'],
+      ai: { farFrom: 3, maxMoves: 1, melee: 'claw', ranged: 'foeBeam', far: { close: 3, flank: 1, beam: 6 }, near: { close: 1, flank: 2, beam: 7 }, spread: 0.3 },
     },
   };
 

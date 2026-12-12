@@ -49,6 +49,7 @@ const PLANS = {
 const used = {}, enemyUsed = {};
 for (const build of Object.keys(BASE.builds)) {
   const st = BASE.builds[build], rr = E.newGame(BASE, 1, build).rules;
+  if (!PLANS[build]) continue;   // only the one-hero game is simulated here; squads are in tools/squad.mjs
   console.log(`${st.name} (dex ${st.dex}, int ${st.int}): ` + st.set.map((t) => `${BASE.moves[t].short} ${E.cost(rr, 'hero', t)}`).join(', '));
   for (const [name, make] of Object.entries(PLANS[build])) {
     let wins = 0, losses = 0, capped = 0, rounds = 0;
