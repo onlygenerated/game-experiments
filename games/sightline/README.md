@@ -2,12 +2,16 @@
 
 A hex-grid tactics proof of concept for phones (portrait, touch). Plain HTML/CSS/JS, no build step: open
 `index.html`, or `npm run site` from the repo root for the published layout. This version is stripped back to
-movement and targeting only: one hero against one enemy. Earlier versions (three heroes, mirror, elements,
+movement and targeting only. It is now a **squad** game: up to 3 heroes against 2 enemies. Earlier versions (three heroes, mirror, elements,
 crossings, steam, turn budgets) are in git history.
 
 ## How a round works
-- **Placement:** before round 1 you tap a lit hex in the back half of the room to place your hero, then **Start**. The
-  enemy's start is fixed.
+- **Squad and placement:** before round 1 you pick 1 to 3 heroes from Ranger, Mage and Fighter (the same build may be picked
+  more than once), then tap a lit hex in the back half to place the selected hero, then **Start**. The enemies' starts are fixed.
+  Each enemy has 25 hp per hero in your squad (75 each against three).
+  - **Fighter:** 32 hp (Ranger 16, Mage 12), physical stats, close range only, no Dash, Blink or other jump: Step, Strike
+    (adjacent hex), Cleave (slow; hits every unit, allies too, in the three hexes in front), Thrust (range 2) and Guard
+    (takes half damage while it runs).
 - Before each round you fill a **time budget**: a round is **60 ticks** (3 seconds of replay, 50 ms a tick). Each hero has its
   own **move set** (data in `rules.moves`, the set per build in `rules.builds`), and every move has a tick cost that Dexterity
   (physical) or Intelligence (spell) shortens. You add moves in order; one that would overflow the round, or whose target is out
@@ -33,7 +37,15 @@ crossings, steam, turn budgets) are in git history.
 - Units face their move direction or their target. A hit that travels the way the target faces (within 60 degrees)
   is a hit on the back and does double.
 - The enemy plans its own round (one step to close in or flank round your side, then beams; or beams from where it is).
-- Win when the enemy dies, lose when you die. No round limit. Your position carries over between rounds.
+- **Squads:** every hero has its own plan and its own 60-tick budget on the same clock as the enemies. Planning works on one hero
+  at a time: tap its lane (or the hero on the board) to switch. Tap an enemy on the board to choose what the next attack aims at
+  (if it is out of range the nearest foe in range is used). Enemy lanes only show who each enemy is aiming at until the replay.
+- **Friendly fire:** shots, beams and Cleave stop at or hit the first unit in the way, allies included, so lining up matters.
+  Straight moves cannot pass through anyone.
+- **Enemies:** the Stalker (as before: Step, Lunge, Claw, wind-up Beam) and the Gunner (Step, Claw, wind-up Beam; mostly stands off and
+  beams). Each picks its own hero each round: the nearest (weakest on a tie), 30% of the time a random one.
+- Win when both enemies die; lose when every hero dies or when round 10 ends with an enemy still standing (`maxRounds`).
+  Positions carry over between rounds.
 
 **Tweak rules:** everything is in `src/rules.js`. **Tests:** `npm test` covers the engine (`src/engine.js`, pure, no DOM).
 
@@ -46,10 +58,11 @@ Place your hero, tap **Start**, then add **Move** (and tap a lit neighbouring he
 - The round stops early when someone falls. Two units stepping into one hex, or onto a unit that stays, are both blocked.
 - Hits are tested against a unit circle (`unitRadius`) around the hex centre, not the hex outline.
 - With one enemy, Shot and Beam target it automatically (plans store a target for later).
-- Numbers are tuned with `npm run balance` (1000 seeds, from the default start; a second argument is a JSON merge over the rules to try values).
+- Squad numbers are tuned with `npm run squad` (every combination of plan style per build, 1000 seeds; a second argument is a JSON
+  merge over the rules). `npm run balance` is the older one-hero simulation and no longer reflects the current numbers.
 
 ## Stats, builds and balance
 Each unit has Dexterity and Intelligence: `cost = round(base x (1 - 0.05 x (stat - 10)))`, never below half the base
 (`statCost`). Ranger = Dex 16, Int 6 (Step 8, Dash 21, Quick 7, Aimed 18); Mage = Dex 6, Int 16 (Step 14, Beam 21, Blink 21, Bolt 18).
 Step is the cheapest way to move per hex (base 12); Dash (30) and Blink (30) cost extra for landing 2 hexes away on the first tick, and Blink for jumping.
-Enemy hp 38. Win rates over 1000 seeds are printed by `npm run balance`; see the PR for the latest table.
+Hero hp: Ranger 16, Mage 12, Fighter 32. Win rates over 1000 seeds are printed by `npm run squad`; see the PR for the latest table.
