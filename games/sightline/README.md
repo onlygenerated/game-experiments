@@ -43,3 +43,11 @@ Place your hero, tap **Start**, then add **Move** (and tap a lit neighbouring he
 - Numbers are a first pass. Enemy hp 14 and beam damage 12 (one landed beam kills the hero) were tuned so an all-shots plan wins
   about 60% (`npm run balance`, 1000 seeds from the default start): all shots 60%, move + 4 shots 59%, all beam 1%. A beam
   is all-or-nothing on its 30 degree cone for 30 ticks and does less per tick than shots, so it is weak for now.
+
+## Stats and builds
+Each unit has Dexterity and Intelligence. Move and Shot are physical (Dexterity shortens them), Beam is a spell
+(Intelligence shortens it): `cost = round(base x (1 - 0.05 x (stat - 10)))`, never below half the base (`statCost` in rules).
+Before placing you pick a **Ranger** (Dex 16, Int 6: move 14, shot 7, beam 36) or a **Mage** (Dex 6, Int 16: move 24,
+shot 12, beam 21); the enemy is Dex 10, Int 10. The beam is a 3 degree cone (shots 6) dealing 8 over its span, so on the
+Mage's 21 ticks it out-damages shots per tick. Enemy hp is now 24. 1000-seed win rates (`npm run balance`): Ranger all shots 59.8%,
+mixed 58.6%, all beam 12.1%; Mage all beam 58.8%, mixed 58.6%, all shots 31.0%.

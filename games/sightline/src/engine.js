@@ -66,7 +66,15 @@
   function other(s, u) { return u.id === 'hero' ? s.enemy : s.hero; }
   function ticksPerRound(R) { return R.roundTicks; }
   // Tick cost of an action type for a unit (a unit's own `costs` override the shared ones).
-  function cost(R, id, type) { var c = (R[id].costs && R[id].costs[type] !== undefined) ? R[id].costs : R.costs; return c[type]; }
+  // The base cost is then shortened by the stat that goes with the action's kind (see rules.statCost).
+  function baseCost(R, id, type) { var c = (R[id].costs && R[id].costs[type] !== undefined) ? R[id].costs : R.costs; return c[type]; }
+  function cost(R, id, type) {
+    var b = baseCost(R, id, type);
+    if (b === undefined) return undefined;
+    var k = R.statCost, stat = R[id][R.statOf[R.kinds[type]]];
+    if (stat === undefined) return b;
+    return Math.max(1, Math.round(Math.max(b * k.floor, b * (1 - k.perPoint * (stat - k.baseStat)))));
+  }
   // A plan laid out on the clock: [{ i, start, cost, act }]. Time after the last action is Wait.
   function schedule(R, id, plan) {
     var out = [], at = 0;
@@ -76,8 +84,16 @@
   function used(R, id, plan) { var n = 0; (plan || []).forEach(function (a) { n += cost(R, id, a.type); }); return n; }
   function remaining(s) { return s.rules.roundTicks - used(s.rules, 'hero', s.plan); }
 
-  function newGame(rules, seed) {
+  // Apply a hero build (stats from rules.builds) to a rules object; returns false for an unknown build.
+  function applyBuild(rules, key) {
+    var b = rules.builds && rules.builds[key];
+    if (!b) return false;
+    rules.hero.build = key; rules.hero.dex = b.dex; rules.hero.int = b.int;
+    return true;
+  }
+  function newGame(rules, seed, build) {
     rules = clone(rules || DEFAULT_RULES);
+    if (build) applyBuild(rules, build);
     var s = {
       rules: rules,
       rng: (seed === undefined ? rules.seed || 1 : seed) >>> 0,
@@ -105,6 +121,8 @@
     s.hero.q = q; s.hero.r = r; s.hero.facing = angleToward(s.hero, s.enemy);
     return true;
   }
+  // Pick the hero build before placing (changes the hero's stats and so every cost).
+  function setBuild(s, key) { return s.phase === 'place' && applyBuild(s.rules, key); }
   function startPlanning(s) {
     if (s.phase !== 'place') return false;
     s.phase = 'plan'; s.enemy.facing = angleToward(s.enemy, s.hero); planEnemy(s);
@@ -312,7 +330,7 @@
   var api = {
     DIRS: DIRS, clone: clone, normDeg: normDeg, angDiff: angDiff, hexFromPixel: hexFromPixel, nextRand: nextRand,
     dist: dist, inBoard: inBoard, toPixel: toPixel, angleToward: angleToward, neighbor: neighbor, dirBetween: dirBetween,
-    allHexes: allHexes, ticksPerRound: ticksPerRound, cost: cost, schedule: schedule, used: used, remaining: remaining,
+    allHexes: allHexes, baseCost: baseCost, applyBuild: applyBuild, setBuild: setBuild, ticksPerRound: ticksPerRound, cost: cost, schedule: schedule, used: used, remaining: remaining,
     canPlace: canPlace, placeHero: placeHero, startPlanning: startPlanning, newGame: newGame, projection: projection,
     posBefore: posBefore, legalMoves: legalMoves, canAdd: canAdd, addAction: addAction, removeAction: removeAction,
     undo: undo, clearPlan: clearPlan, previewCone: previewCone, planEnemy: planEnemy, castRay: castRay,
