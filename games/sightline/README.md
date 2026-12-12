@@ -50,5 +50,6 @@ Place your hero, tap **Start**, then add **Move** (and tap a lit neighbouring he
 
 ## Stats, builds and balance
 Each unit has Dexterity and Intelligence: `cost = round(base x (1 - 0.05 x (stat - 10)))`, never below half the base
-(`statCost`). Ranger = Dex 16, Int 6 (Step 14, Dash 21, Quick 7, Aimed 18); Mage = Dex 6, Int 16 (Step 24, Beam 21, Blink 14, Bolt 18).
+(`statCost`). Ranger = Dex 16, Int 6 (Step 8, Dash 21, Quick 7, Aimed 18); Mage = Dex 6, Int 16 (Step 14, Beam 21, Blink 21, Bolt 18).
+Step is the cheapest way to move per hex (base 12); Dash (30) and Blink (30) cost extra for landing 2 hexes away on the first tick, and Blink for jumping.
 Enemy hp 38. Win rates over 1000 seeds are printed by `npm run balance`; see the PR for the latest table.

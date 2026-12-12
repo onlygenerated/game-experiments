@@ -26,12 +26,12 @@
     //   damage, cone (full width in degrees the real angle is drawn from, once per action; smaller = more accurate),
     //   range in hexes (null = unlimited; an action whose target is further away cannot be planned).
     moves: {
-      step:      { name: 'Step',        short: 'Step',  base: 20, kind: 'physical', effect: 'move', reach: 1, straight: true, exact: true,  jump: false },
+      step:      { name: 'Step',        short: 'Step',  base: 12, kind: 'physical', effect: 'move', reach: 1, straight: true, exact: true,  jump: false },
       dash:      { name: 'Dash',        short: 'Dash',  base: 30, kind: 'physical', effect: 'move', reach: 2, straight: true, exact: true,  jump: false },  // dearer than a Step, cheaper than two
       quickShot: { name: 'Quick Shot',  short: 'Quick', base: 10, kind: 'physical', effect: 'shot', damage: 2, cone: 12, range: null },
       aimedShot: { name: 'Aimed Shot',  short: 'Aimed', base: 25, kind: 'physical', effect: 'shot', damage: 5, cone: 2, range: null },
       beam:      { name: 'Beam',        short: 'Beam',  base: 30, kind: 'spell',    effect: 'beam', damage: 6, cone: 3, range: null },
-      blink:     { name: 'Blink',       short: 'Blink', base: 20, kind: 'spell',    effect: 'move', reach: 2, straight: false, exact: false, jump: true },
+      blink:     { name: 'Blink',       short: 'Blink', base: 30, kind: 'spell',    effect: 'move', reach: 2, straight: false, exact: false, jump: true },
       fireBolt:  { name: 'Fire Bolt',   short: 'Bolt',  base: 25, kind: 'spell',    effect: 'bolt', damage: 9, cone: 4, range: 4 },
       lunge:     { name: 'Lunge',       short: 'Lunge', base: 30, kind: 'physical', effect: 'move', reach: 2, straight: true, exact: true,  jump: false },
       claw:      { name: 'Claw',        short: 'Claw',  base: 10, kind: 'physical', effect: 'shot', damage: 3, cone: 10, range: 1 },   // only hits an adjacent hex
