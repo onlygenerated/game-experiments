@@ -32,6 +32,8 @@ const PLANS = {
     'Dash aside, then Aimed + Quick': seq(one('dash', side), fill('aimedShot', 'quickShot')),
     'Dash aside, then Quick Shots': seq(one('dash', side), fill('quickShot')),
     'Dash toward, then Aimed + Quick': seq(one('dash', toward), fill('aimedShot', 'quickShot')),
+    'Step toward, then Aimed + Quick': seq(one('step', toward), fill('aimedShot', 'quickShot')),
+    'Two Steps aside, then Aimed + Quick': seq(one('step', side), one('step', side), fill('aimedShot', 'quickShot')),
   },
   mage: {
     'all Beam': fill('beam'),
@@ -39,6 +41,8 @@ const PLANS = {
     'Blink aside, then Beam': seq(one('blink', side), fill('beam', 'fireBolt')),
     'Blink toward, then Fire Bolts': seq(one('blink', toward), fill('fireBolt', 'beam')),
     'Step aside, then Beam': seq(one('step', side), fill('beam', 'fireBolt')),
+    'Step toward, then Bolt + Beam': seq(one('step', toward), fill('fireBolt', 'beam')),
+    'Step toward, then Beam + Bolt': seq(one('step', toward), fill('beam', 'fireBolt')),
     'Fire Bolts only (when in range)': fill('fireBolt'),
   },
 };

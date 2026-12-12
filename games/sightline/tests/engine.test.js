@@ -10,6 +10,7 @@ function setup({ hero = [0, 3], enemy = [0, -3], accuracy = 0, rules = {} } = {}
   const r = JSON.parse(JSON.stringify(BASE));
   for (const m of Object.values(r.moves)) if (m.cone !== undefined) m.cone = accuracy;
   r.hero.set = ALL.slice();
+  r.moves.step.base = 20; r.moves.blink.base = 20;               // fixture keeps the round old numbers (a third of the round); real costs are tested separately
   Object.assign(r, rules);
   const s = E.newGame(r, 7);
   s.phase = 'plan';
@@ -75,10 +76,10 @@ test('a hero can only plan moves from its own set', () => {
 });
 
 /* ---- the time budget ---- */
-test('costs: a 60-tick round; step 20, quick shot 10, beam 30 at base stats (a third, a sixth, a half)', () => {
+test('costs: a 60-tick round; step 12, quick shot 10, beam 30 at base stats', () => {
   assert.equal(E.ticksPerRound(BASE), 60);
-  assert.deepEqual(['step', 'quickShot', 'beam'].map((t) => E.baseCost(BASE, 'hero', t)), [20, 10, 30]);
-  assert.equal(E.cost(BASE, 'hero', 'step'), 20);
+  assert.deepEqual(['step', 'quickShot', 'beam'].map((t) => E.baseCost(BASE, 'hero', t)), [12, 10, 30]);
+  assert.equal(E.cost(BASE, 'hero', 'step'), 12);
   assert.equal(E.cost(BASE, 'hero', 'quickShot'), 10);
   assert.equal(E.cost(BASE, 'enemy', 'foeBeam'), 25);
   assert.equal(BASE.roundMs / BASE.roundTicks, 50);                 // 3 seconds of replay as before
@@ -86,10 +87,12 @@ test('costs: a 60-tick round; step 20, quick shot 10, beam 30 at base stats (a t
   assert.equal(E.cost(r, 'hero', 'quickShot'), 5);
   assert.equal(E.cost(r, 'hero', 'beam'), 30);
 });
-test('Dash costs more than a Step but less than two', () => {
+test('per hex, Step is the cheapest way to move: Dash and Blink cost extra for speed or for jumping', () => {
   for (const [dex, int] of [[10, 10], [16, 6], [6, 16]]) {
-    const r = withStats(dex, int), st = E.cost(r, 'hero', 'step'), da = E.cost(r, 'hero', 'dash');
-    assert.ok(da > st && da < 2 * st, `dex ${dex}: step ${st}, dash ${da}`);
+    const r = withStats(dex, int), st = E.cost(r, 'hero', 'step'), da = E.cost(r, 'hero', 'dash'), bl = E.cost(r, 'hero', 'blink');
+    assert.ok(da > 1.5 * st, `dex ${dex}: step ${st}, dash ${da}`);        // two hexes cost more than two Steps per hex... of one Step each
+    assert.ok(da / 2 > st, `dex ${dex}: dash per hex ${da / 2} vs step ${st}`);
+    assert.ok(bl / 2 > st * 0.5 && bl > st, `blink ${bl} vs step ${st}`);
   }
 });
 
@@ -99,15 +102,15 @@ test('stat-adjusted costs: dexterity shortens physical moves, intelligence short
   assert.equal(BASE.moves.step.kind, 'physical'); assert.equal(BASE.moves.beam.kind, 'spell'); assert.equal(BASE.moves.blink.kind, 'spell');
   const ts = ['step', 'dash', 'quickShot', 'aimedShot', 'beam', 'blink', 'fireBolt'];
   const r = withStats(16, 6);                                       // factor 0.7 for dex 16, 1.2 for int 6
-  assert.deepEqual(ts.map((t) => E.cost(r, 'hero', t)), [14, 21, 7, 18, 36, 24, 30]);
+  assert.deepEqual(ts.map((t) => E.cost(r, 'hero', t)), [8, 21, 7, 18, 36, 36, 30]);
   const m = withStats(6, 16);
-  assert.deepEqual(ts.map((t) => E.cost(m, 'hero', t)), [24, 36, 12, 30, 21, 14, 18]);
-  assert.deepEqual(ts.map((t) => E.cost(BASE, 'enemy', t)), [20, 30, 10, 25, 30, 20, 25]);   // enemy: fixed stat line
+  assert.deepEqual(ts.map((t) => E.cost(m, 'hero', t)), [14, 36, 12, 30, 21, 21, 18]);
+  assert.deepEqual(ts.map((t) => E.cost(BASE, 'enemy', t)), [12, 30, 10, 25, 30, 30, 25]);   // enemy: fixed stat line
 });
 test('cost floor: never below half the base cost', () => {
   const r = withStats(40, 40);
-  assert.deepEqual(['step', 'dash', 'quickShot', 'beam'].map((t) => E.cost(r, 'hero', t)), [10, 15, 5, 15]);
-  assert.equal(E.cost(withStats(10, 10), 'hero', 'step'), 20);
+  assert.deepEqual(['step', 'dash', 'quickShot', 'beam'].map((t) => E.cost(r, 'hero', t)), [6, 15, 5, 15]);
+  assert.equal(E.cost(withStats(10, 10), 'hero', 'step'), 12);
 });
 test('choosing a build before placement sets stats and the move set, and the plan budget uses the new costs', () => {
   const s = E.newGame(BASE, 3);
@@ -115,14 +118,14 @@ test('choosing a build before placement sets stats and the move set, and the pla
   assert.equal(s.rules.hero.int, 16); assert.equal(E.cost(s.rules, 'hero', 'beam'), 21);
   assert.deepEqual(s.rules.hero.set, BASE.builds.mage.set);
   assert.ok(E.setBuild(s, 'ranger'));
-  assert.equal(E.cost(s.rules, 'hero', 'step'), 14);
+  assert.equal(E.cost(s.rules, 'hero', 'step'), 8);
   assert.deepEqual(s.rules.hero.set, BASE.builds.ranger.set);
   assert.ok(!E.setBuild(s, 'bard'));
   E.startPlanning(s);
   assert.ok(!E.setBuild(s, 'mage'));                                // locked once planning starts
   assert.ok(E.addAction(s, MOVE(4)));
-  assert.equal(E.remaining(s), 60 - 14);
-  assert.deepEqual(E.schedule(s.rules, 'hero', s.plan).map((x) => x.cost), [14]);
+  assert.equal(E.remaining(s), 60 - 8);
+  assert.deepEqual(E.schedule(s.rules, 'hero', s.plan).map((x) => x.cost), [8]);
   assert.equal(E.newGame(BASE, 3, 'mage').rules.hero.dex, 6);
   assert.deepEqual(BASE.hero.set, ['step', 'dash', 'quickShot', 'aimedShot']);   // the shared rules are not changed by a game
 });
@@ -221,7 +224,7 @@ test('Blink teleports up to 2 hexes, over the enemy if need be, and is a spell (
   assert.deepEqual([res.state.hero.q, res.state.hero.r], [2, 0]);
   assert.equal(res.frames[0].moves[0].blocked, false);
   assert.equal(res.frames[0].moves[0].move, 'blink');
-  assert.ok(E.cost(withStats(6, 16), 'hero', 'blink') < E.cost(withStats(6, 16), 'hero', 'step'));
+  assert.ok(E.cost(withStats(6, 16), 'hero', 'blink') < E.cost(withStats(16, 6), 'hero', 'blink'));   // a spell: Int shortens it
   const edge = setup({ hero: [0, 3], enemy: [0, -3] });
   assert.ok(E.canAdd(edge, BLINK(0, -2)) && E.canAdd(edge, BLINK(-1, -1)) && !E.canAdd(edge, BLINK(0, 1)));
 });
@@ -659,9 +662,16 @@ test('balance: each build\'s best plan wins roughly 55-70%, a plan that uses the
     }
     return wins / n;
   };
-  const rAimed = rate('ranger', fill('aimedShot', 'quickShot')), rDash = rate('ranger', (s) => { dashToward(s); fill('aimedShot', 'quickShot')(s); }), rQuick = rate('ranger', fill('quickShot'));
-  const mBolt = rate('mage', fill('beam', 'fireBolt')), mBeam = rate('mage', fill('beam'));
-  console.log(`ranger aimed ${rAimed}, dash+aimed ${rDash}, quick ${rQuick}; mage beam+bolt ${mBolt}, beam only ${mBeam} (npm run balance for more)`);
-  for (const r of [rAimed, rDash, mBolt]) assert.ok(r >= 0.5 && r <= 0.75, `rate ${r}`);
-  assert.ok(rQuick < rAimed - 0.1 && mBeam < mBolt - 0.2);
+  const toward = (type) => (s) => {
+    const opts = E.legalMoves(s, type).sort((a, b) => E.dist(a, s.enemy) - E.dist(b, s.enemy));
+    if (opts.length) E.addAction(s, { type, by: opts[0].by });
+  };
+  const rAimed = rate('ranger', fill('aimedShot', 'quickShot')), rQuick = rate('ranger', fill('quickShot'));
+  const rDash = rate('ranger', (s) => { dashToward(s); fill('aimedShot', 'quickShot')(s); });
+  const rStep = rate('ranger', (s) => { toward('step')(s); fill('aimedShot', 'quickShot')(s); });
+  const mStep = rate('mage', (s) => { toward('step')(s); fill('fireBolt', 'beam')(s); }), mBeam = rate('mage', fill('beam'));
+  const mBolt = rate('mage', fill('beam', 'fireBolt'));
+  console.log(`ranger dash+aimed ${rDash}, step+aimed ${rStep}, aimed only ${rAimed}, quick ${rQuick}; mage step+bolt+beam ${mStep}, beam+bolt ${mBolt}, beam only ${mBeam} (npm run balance for more)`);
+  for (const r of [rDash, rStep, mStep]) assert.ok(r >= 0.5 && r <= 0.75, `rate ${r}`);   // Step is in a competitive plan for both builds
+  assert.ok(rQuick < rStep - 0.1 && mBeam < mStep - 0.2);
 });
