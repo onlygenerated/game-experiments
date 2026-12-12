@@ -286,8 +286,8 @@
     if (G.phase === 'setup' && !h.placed) say('Place <b>' + h.name + '</b> on a highlighted hex.');
     render();
   });
-  $('cw').addEventListener('click', function () { rotate(1); });
-  $('ccw').addEventListener('click', function () { rotate(-1); });
+  $('cw').addEventListener('click', function () { rotate(G.rules.nudgeDeg || 15); });
+  $('ccw').addEventListener('click', function () { rotate(-(G.rules.nudgeDeg || 15)); });
   $('restart').addEventListener('click', newRun);
   $('main').addEventListener('click', function () {
     if (G.phase === 'setup') { if (S.start(G)) { say(aimHint()); render(); } }
