@@ -34,23 +34,29 @@ header { display: flex; align-items: center; gap: 10px; }
 .float { font-size: .5px; font-weight: 800; }
 .float.miss { fill: var(--dim); font-size: .36px; }
 .slots { position: relative; display: flex; flex-direction: column; gap: 4px; }
-.lane { display: flex; gap: 3px; padding-left: 34px; position: relative; }
-.lane-name { position: absolute; left: 0; top: 0; bottom: 0; width: 30px; display: flex; align-items: center; font-size: 11px; font-weight: 700; color: var(--dim); }
+.lane { position: relative; height: 44px; margin-left: 34px; background: #151822; border-radius: 8px; }
+.lane.enemy { height: 36px; }
+.lane-name { position: absolute; left: -34px; top: 0; bottom: 0; width: 30px; display: flex; align-items: center; font-size: 11px; font-weight: 700; color: var(--dim); }
 .lane.hero .lane-name { color: var(--hero); } .lane.enemy .lane-name { color: var(--foe); }
-.seg { flex: 1 1 0; min-width: 0; background: var(--panel); border: 2px solid var(--line); border-radius: 8px; padding: 3px 2px; text-align: center; min-height: 42px; }
-.lane.enemy .seg { min-height: 34px; border-color: #4a2a33; }
-.seg .n { display: block; font-size: 10px; color: var(--dim); }
-.seg .what { font-weight: 700; font-size: 13px; white-space: nowrap; }
-.seg.sel { border-color: var(--gold); }
-.seg.now { background: #2a2f44; border-color: var(--hero); }
-.lane.enemy .seg.now { border-color: var(--foe); }
-.seg.empty .what { color: var(--dim); font-weight: 400; }
-.playhead { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--gold); box-shadow: 0 0 6px var(--gold); pointer-events: none; }
+.blk { position: absolute; top: 0; bottom: 0; background: var(--panel); border: 2px solid var(--line); border-radius: 8px; padding: 2px 1px;
+  text-align: center; overflow: hidden; display: flex; flex-direction: column; justify-content: center; }
+.lane.hero .blk { border-color: #2b5a78; } .lane.enemy .blk { border-color: #4a2a33; }
+.blk .n { font-size: 9px; color: var(--dim); line-height: 1; }
+.blk .what { font-weight: 700; font-size: 12px; white-space: nowrap; }
+.blk.now { background: #2a2f44; border-color: var(--hero); }
+.lane.enemy .blk.now { border-color: var(--foe); }
+.blk.wait { background: none; border-style: dashed; border-color: var(--line); }
+.blk.wait .what { color: var(--dim); font-weight: 400; }
+.blk.hidden { border-color: #4a2a33; }
+.budget { display: flex; justify-content: space-between; margin-left: 34px; font-size: 11px; color: var(--dim); }
+.budget b { color: var(--text); }
+.playhead { position: absolute; top: 14px; bottom: -2px; width: 2px; background: var(--gold); box-shadow: 0 0 6px var(--gold); pointer-events: none; }
 .place-hint { padding: 12px; text-align: center; color: var(--hero); font-weight: 700; border: 1px dashed var(--line); border-radius: 10px; }
 .msg { min-height: 2.6em; color: var(--dim); font-size: 13px; }
 .msg b { color: var(--text); }
-.actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.actions { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .actions button { height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); font-weight: 700; }
 .actions button.on { border-color: var(--gold); color: var(--gold); }
 .primary { height: 52px; border-radius: 12px; border: none; background: var(--gold); color: #1a1500; font-weight: 800; font-size: 17px; }
 button:disabled { opacity: .35; }
+.actions button small { display: block; font-size: 10px; font-weight: 400; color: var(--dim); }

@@ -8,35 +8,38 @@ crossings, steam, turn budgets) are in git history.
 ## How a round works
 - **Placement:** before round 1 you tap a lit hex in the back half of the room to place your hero, then **Start**. The
   enemy's start is fixed.
-- Before each round you plan **5 action slots** (the enemy has **3**): **Move** (step to a neighbouring hex), **Shot**
-  (fire at the enemy) or **Beam** (a beam at the enemy; beams in consecutive slots form one longer beam). Empty slots idle.
-- **One shared clock:** a round is always 3 seconds. Each side's slots divide it evenly, so your slots are 0.6 s and the
-  enemy's are 1.0 s. The round is resolved on a fine tick (the least common multiple of the slot counts, 15 here); a move or
-  shot happens on its slot's first tick, and a beam is on for every tick of its slot. Within a tick **moves resolve
-  first, then attacks**. Both sides' slots are shown on one timeline; before the round the enemy's slots only show who
-  it is aiming at, and the replay reveals them under a moving playhead.
-- An attack is aimed where its target stands when its **slot starts** (the next slot re-aims) and then hits whatever is on
-  the line. A beam keeps its line for its whole slot, so stepping out of it mid-beam dodges the rest. A shot fires on its
+- Before each round you fill a **time budget**: a round is **60 ticks** (3 seconds of replay, 50 ms a tick). Each action
+  costs ticks: **Move** one hex = 20 (a third of a round), **Shot** = 10 (a sixth), **Beam** = 30 (a half, on for its whole
+  span and tracking the target). You add actions in order; one that would overflow the round can't be added, and any time
+  left at the end is **Wait** (the hero stands still). Nothing carries over to the next round. The enemy plans with the
+  same budget and costs (a step, then beams).
+- **One shared clock:** both lanes of the timeline show each action as a block sized by its cost. An action takes effect at
+  its **start tick**: a move lands, a shot fires, a beam covers its span. Within a tick **moves resolve first, then
+  attacks**. Before the round the enemy's lane only shows who it is aiming at; the replay reveals its blocks under a
+  moving playhead.
+- An attack is aimed where its target stands when its **action starts** (the next action re-aims) and then hits whatever is on
+  the line. A beam keeps its line for its whole span, so stepping out of it mid-beam dodges the rest. A shot fires on its
   first tick, so only a step on that same tick beats it.
-- A beam's damage is split across the ticks it is on (so hp can be fractional).
-- Every attack has an accuracy **cone**: the real angle is drawn at random inside it, once per slot. Lines and cones
+- A beam's damage is split across its 30 ticks (so hp can be fractional).
+- Every attack has an accuracy **cone**: the real angle is drawn at random inside it, once per action. Lines and cones
   run across the whole board, and a shot or beam hits the first unit it passes through. A `range` per attack
   (in hexes, unlimited for now) is in the rules for later thrown items.
 - Units face their move direction or their target. A hit that travels the way the target faces (within 60 degrees)
   is a hit on the back and does double.
-- The enemy plans its own slots (close in, flank round your side, or beam from where it is).
+- The enemy plans its own round (one step to close in or flank round your side, then beams; or beams from where it is).
 - Win when the enemy dies, lose when you die. No round limit. Your position carries over between rounds.
 
 **Tweak rules:** everything is in `src/rules.js`. **Tests:** `npm test` covers the engine (`src/engine.js`, pure, no DOM).
 
 ## Controls
-Place your hero, tap **Start**, then tap a slot on the timeline, then **Move** (and tap a lit neighbouring hex, or just tap one), **Shot** or **Beam**. **Clear** empties
-the slot. Faint blue cones show where your planned attacks point (at the enemy where it stands now). **Go** plays the round.
+Place your hero, tap **Start**, then add **Move** (and tap a lit neighbouring hex), **Shot** or **Beam** until the bar is full or you are happy to Wait. **Undo** drops the last action, **Clear** empties the plan. Faint blue cones show where your planned attacks point (at the enemy where it stands now). **Go** plays the round.
 
 ## Choices made where the brief was loose
-- Aim is locked at the start of each slot, before moves, so a dodge can work; an attacker never moves in its own attack slot.
-- Both sides' attacks in a slot land together (both can hit, or both die; both dead counts as a loss).
+- Aim is locked at the start of each action, before moves, so a dodge can work; an attacker never moves during its own attack.
+- Both sides' attacks on a tick land together (both can hit, or both die; both dead counts as a loss).
 - The round stops early when someone falls. Two units stepping into one hex, or onto a unit that stays, are both blocked.
 - Hits are tested against a unit circle (`unitRadius`) around the hex centre, not the hex outline.
 - With one enemy, Shot and Beam target it automatically (plans store a target for later).
-- Numbers are a first pass: an all-shots plan from the default start beats the AI about 100% of the time (500 seeds, about 2 rounds, ~12 hp left). The enemy is now too weak against 5 slots.
+- Numbers are a first pass. Enemy hp 14 and beam damage 12 (one landed beam kills the hero) were tuned so an all-shots plan wins
+  about 60% (`npm run balance`, 1000 seeds from the default start): all shots 60%, move + 4 shots 59%, all beam 1%. A beam
+  is all-or-nothing on its 30 degree cone for 30 ticks and does less per tick than shots, so it is weak for now.

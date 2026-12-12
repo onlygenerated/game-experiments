@@ -4,13 +4,18 @@
  * screen (enemy side), r = +radius the bottom (hero side).
  * Angles are degrees: 0 = east, 90 = south (screen down), increasing clockwise. The six hex directions
  * (`dir` 0..5) are 0, 60, ... 300 degrees: east, south-east, south-west, west, north-west, north-east.
- * A round is split into a shared clock of lcm(hero slots, enemy slots) ticks (15 for 5 and 3).
+ * A round is `roundTicks` ticks long for everyone. Every action has a tick cost (`costs`); a side fills its round with
+ * actions in order and whatever is left at the end is Wait. Nothing carries over into the next round.
  * Distances in `range` are in hexes (null = unlimited).
  */
 (function (root) {
   var RULES = {
     radius: 3,                 // 3 => 7 hexes across the middle row
-    roundMs: 3000,             // every round lasts this long for both sides (also the replay length)
+    roundTicks: 60,            // a round is this many ticks for both sides (60 so thirds, sixths and halves are whole ticks)
+    roundMs: 3000,             // the replay of a round lasts this long (3 s => 50 ms a tick)
+    // Tick cost of each action (20 = a third of a round, 10 = a sixth, 30 = a half). A unit can override with its own
+    // `costs` later (stats will shorten them).
+    costs: { move: 20, shot: 10, beam: 30 },
     seed: 1,                   // the UI passes a fresh seed per run
 
     unitRadius: 0.6,           // how wide a unit is to a shot or beam (a hex is about 1.73 across)
@@ -19,11 +24,10 @@
     behindDeg: 60,
     behindMultiplier: 2,
 
-    // Each attack: damage per hit (a beam hits once per slot it is on), `accuracy` = full width in degrees of the
-    // cone the real angle is drawn from, once per slot (smaller = more accurate), `range` in hexes (null = unlimited).
+    // Each attack: damage per hit (a beam deals its damage over its whole span, split across its ticks), `accuracy` = full width in degrees of the
+    // cone the real angle is drawn from, once per action (smaller = more accurate), `range` in hexes (null = unlimited).
     hero: {
       name: 'Hero', q: 0, r: 3, hp: 12,
-      slots: 5,                // action slots per round, spread evenly over the round (5 => 0.6 s each)
       startMinR: 1,            // before round 1 the hero may be placed on rows r >= this (the back half of the room)
       attacks: {
         shot: { damage: 2, accuracy: 6,  range: null },
@@ -31,15 +35,15 @@
       },
     },
     enemy: {
-      name: 'Enemy', q: 0, r: -3, hp: 12,
-      slots: 3,                // enemy slots per round (3 => 1.0 s each); independent of the hero's count
+      name: 'Enemy', q: 0, r: -3, hp: 14,   // tuned so an all-shots hero plan wins about 60-65% (tools/balance.mjs)
       attacks: {
-        beam: { damage: 4, accuracy: 20, range: null },
+        beam: { damage: 12, accuracy: 20, range: null },
       },
       // Each round the enemy picks one plan: close the distance, flank (get round the hero's side or back), or beam
       // from where it stands. Weights are relative; `farFrom` is the distance in hexes beyond which it is "far".
       ai: {
         farFrom: 3,
+        maxSteps: 1,           // at most this many steps a round, so it leaves time to attack
         far:  { close: 6, flank: 4, beam: 0 },
         near: { close: 2, flank: 3, beam: 5 },
       },
