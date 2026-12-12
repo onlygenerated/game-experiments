@@ -12,7 +12,7 @@
   function newRun() {
     G = S.newGame(null, (Math.random() * 4294967296) >>> 0);
     sel = 0; moveMode = false; anim = null;
-    say('The enemy has you in its sights. Plan <b>' + G.rules.slots + ' slots</b>, then tap <b>Go</b>.');
+    say('Tap a lit hex in the back half to place your hero, then <b>Start</b>.');
     render();
   }
   function say(html) { msg = html; $('msg').innerHTML = html; }
@@ -44,12 +44,13 @@
   }
 
   /* ---------- what to draw ---------- */
+  function fmt(n) { return String(Math.round(n * 10) / 10); }
   function view() {
-    var v = { hero: unit(G.hero), enemy: unit(G.enemy), attacks: [], floats: [], slot: null, heroHp: G.hero.hp, foeHp: G.enemy.hp };
+    var v = { hero: unit(G.hero), enemy: unit(G.enemy), attacks: [], floats: [], tick: null, p: 0, heroHp: G.hero.hp, foeHp: G.enemy.hp };
     if (!anim) return v;
-    var e = performance.now() - anim.t0, sm = G.rules.slotMs, i = Math.min(anim.res.frames.length - 1, Math.floor(e / sm));
-    var f = anim.res.frames[i], u = Math.min(1, (e - i * sm) / sm), k = Math.min(1, u / .35); k = k * k * (3 - 2 * k);
-    v.slot = i;
+    var res = anim.res, F = res.frames, tm = G.rules.roundMs / res.ticks, e = performance.now() - anim.t0;
+    var i = Math.min(F.length - 1, Math.floor(e / tm)), f = F[i], u = Math.min(1, (e - i * tm) / tm), k = Math.min(1, u / .6); k = k * k * (3 - 2 * k);
+    v.tick = i; v.slot = f.slot; v.p = Math.min(e, F.length * tm) / G.rules.roundMs;
     ['hero', 'enemy'].forEach(function (id) {
       var a = S.toPixel(f.start[id].q, f.start[id].r), b = S.toPixel(f.end[id].q, f.end[id].r);
       v[id] = { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, facing: u > .1 ? f.end[id].facing : f.start[id].facing,
@@ -59,28 +60,36 @@
     f.attacks.forEach(function (a) {
       var col = a.by === 'hero' ? HERO : FOE;
       v.cones = (v.cones || []).concat([{ o: { x: a.ox, y: a.oy }, aim: a.aim, width: a.width, col: col }]);
-      var on = a.type === 'shot' ? (u >= .4 && u < .62) : (u >= .4 && u < .95);
-      if (on) v.attacks.push({ o: { x: a.ox, y: a.oy }, angle: a.angle, len: a.hit ? a.len : LEN, col: col, type: a.type });
-      if (u >= .5) {
-        var tid = a.hit || a.target, tp = v[tid], rise = (u - .5) * 1.1;
-        if (a.hit) v.floats.push({ x: tp.x, y: tp.y - .9 - rise, text: '-' + a.damage + (a.behind ? ' back x2' : ''), col: GOLD, cls: '' });
-        else v.floats.push({ x: tp.x, y: tp.y - .9 - rise, text: 'miss', col: '', cls: 'miss' });
-      }
+      if (a.type === 'beam') v.attacks.push({ o: { x: a.ox, y: a.oy }, angle: a.angle, len: a.hit ? a.len : LEN, col: col, type: a.type });
     });
+    // Shots flash briefly, and damage numbers rise for a moment after the tick they landed in.
+    for (var j = Math.max(0, i - 5); j <= i; j++) {
+      var age = e - (j + .5) * tm;
+      if (age < 0) continue;
+      F[j].attacks.forEach(function (a) {
+        if (a.type === 'shot' && age < 260 + tm / 2) v.attacks.push({ o: { x: a.ox, y: a.oy }, angle: a.angle, len: a.hit ? a.len : LEN, col: a.by === 'hero' ? HERO : FOE, type: 'shot' });
+        if (age > 900) return;
+        var tid = a.hit || a.target, tp = v[tid], rise = age / 900 * 1.1;
+        if (a.hit) v.floats.push({ x: tp.x, y: tp.y - .9 - rise, text: '-' + fmt(a.damage) + (a.behind ? ' back x2' : ''), col: GOLD, cls: '' });
+        else if (a.type === 'shot' || j === i) v.floats.push({ x: tp.x, y: tp.y - .9 - rise, text: 'miss', col: '', cls: 'miss' });
+      });
+    }
     return v;
   }
   function unit(u) { var p = S.toPixel(u.q, u.r); return { x: p.x, y: p.y, facing: u.facing, alive: u.alive }; }
 
   /* ---------- render ---------- */
   function render() {
-    var v = view(), out = '', R = G.rules, planning = G.phase === 'plan' && !anim;
+    var v = view(), out = '', R = G.rules, planning = G.phase === 'plan' && !anim, placing = G.phase === 'place';
     var legal = {};
-    if (planning && sel !== null) S.legalMoves(G, sel).forEach(function (m) { legal[m.q + ',' + m.r] = true; });
+    if (placing) S.allHexes(R).forEach(function (h) { if (S.canPlace(G, h.q, h.r)) legal[h.q + ',' + h.r] = true; });
+    else if (planning && sel !== null) S.legalMoves(G, sel).forEach(function (m) { legal[m.q + ',' + m.r] = true; });
     S.allHexes(R).forEach(function (h) {
       var c = S.toPixel(h.q, h.r), k = h.q + ',' + h.r;
-      out += '<polygon class="cell' + (legal[k] ? ' legal' + (moveMode ? ' hot' : '') : '') + '" points="' + hexPoints(c, .98) + '"/>';
+      out += '<polygon class="cell' + (legal[k] ? ' legal' + (moveMode || placing ? ' hot' : '') : '') + '" points="' + hexPoints(c, .98) + '"/>';
     });
-    if (planning) {
+    if (planning || placing) {
+      if (placing) { /* just the units and the enemy's aim */ }
       // The planned path as ghost hexes, and the cone of every planned attack.
       var proj = S.projection(G);
       G.plan.forEach(function (a, i) {
@@ -113,19 +122,33 @@
     });
     svg.innerHTML = out;
 
-    $('round').textContent = G.phase === 'plan' ? 'Round ' + G.round : G.phase === 'won' ? 'Victory' : 'Defeat';
+    $('round').textContent = placing ? 'Place your hero' : G.phase === 'plan' ? 'Round ' + G.round : G.phase === 'won' ? 'Victory' : 'Defeat';
     bar('foe', v.foeHp, G.enemy.maxHp, 'Enemy'); bar('hero', v.heroHp, G.hero.maxHp, 'You');
-    var chips = '';
-    for (var i = 0; i < R.slots; i++) {
-      var a = G.plan[i], txt = !a ? '—' : a.type === 'move' ? 'Move ' + ARROW[a.dir] : a.type === 'shot' ? 'Shot' : 'Beam';
-      chips += '<button type="button" class="slot' + (!a ? ' empty' : '') + (planning && i === sel ? ' sel' : '') + (anim && i === v.slot ? ' now' : '') +
-        '" data-slot="' + i + '"><span class="n">' + (i + 1) + '</span><span class="what">' + txt + '</span></button>';
+    var tl = '', T = S.ticksPerRound(R);
+    if (placing) tl = '<div class="place-hint">Choose your starting hex</div>';
+    else {
+      var lane = function (id, label) {
+        var n = R[id].slots, s = '<div class="lane ' + id + '"><span class="lane-name">' + label + '</span>';
+        for (var i = 0; i < n; i++) {
+          var a = id === 'hero' ? G.plan[i] : G.enemyPlan[i], txt, tag = 'div', attr = '';
+          if (id === 'hero') {
+            txt = !a ? '—' : a.type === 'move' ? 'Move ' + ARROW[a.dir] : a.type === 'shot' ? 'Shot' : 'Beam';
+            tag = 'button'; attr = ' type="button" data-slot="' + i + '"';
+          } else txt = anim ? (a.type === 'move' ? 'Move ' + ARROW[a.dir] : 'Beam') : '→ you';   // before the round: only the target
+          var now = anim && v.slot && v.slot[id] === i;
+          s += '<' + tag + attr + ' class="seg' + (id === 'hero' && !a ? ' empty' : '') + (id === 'hero' && planning && i === sel ? ' sel' : '') +
+            (now ? ' now' : '') + '" style="flex:1"><span class="n">' + (i + 1) + '</span><span class="what">' + txt + '</span></' + tag + '>';
+        }
+        return s + '</div>';
+      };
+      tl = lane('hero', 'You') + lane('enemy', 'Foe') + (anim ? '<div class="playhead" style="left:calc(34px + (100% - 34px) * ' + v.p.toFixed(4) + ')"></div>' : '');
     }
-    $('slots').innerHTML = chips;
+    $('slots').innerHTML = tl;
     ['a-move', 'a-shot', 'a-beam', 'a-clear'].forEach(function (id) { $(id).disabled = !planning; });
+    $('slots').classList.toggle('placing', placing);
     $('a-move').classList.toggle('on', moveMode);
     $('go').disabled = !!anim;
-    $('go').textContent = G.phase === 'plan' ? 'Go' : 'New game';
+    $('go').textContent = placing ? 'Start' : G.phase === 'plan' ? 'Go' : 'New game';
   }
   function bar(id, hp, max, name) {
     $(id + '-hp').style.width = (100 * hp / max) + '%';
@@ -134,7 +157,7 @@
 
   /* ---------- planning ---------- */
   function advance() {
-    var n = G.rules.slots, i;
+    var n = G.rules.hero.slots, i;
     for (i = sel + 1; i < n; i++) if (!G.plan[i]) { sel = i; return; }
     for (i = 0; i < n; i++) if (!G.plan[i]) { sel = i; return; }
   }
@@ -154,9 +177,10 @@
   $('a-beam').addEventListener('click', function () { setAction({ type: 'beam', target: 'enemy' }); });
   $('a-clear').addEventListener('click', function () { moveMode = false; S.setSlot(G, sel, null); render(); });
   svg.addEventListener('pointerup', function (e) {
-    if (anim || G.phase !== 'plan') return;
+    if (anim || (G.phase !== 'plan' && G.phase !== 'place')) return;
     var p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
     var l = p.matrixTransform(svg.getScreenCTM().inverse()), h = S.hexFromPixel(l.x, l.y);
+    if (G.phase === 'place') { if (S.placeHero(G, h.q, h.r)) { say('Starting at that hex. Tap another to move, or <b>Start</b>.'); render(); } return; }
     var m = S.legalMoves(G, sel).filter(function (x) { return x.q === h.q && x.r === h.r; })[0];
     if (m) setAction({ type: 'move', dir: m.dir });
   });
@@ -165,9 +189,14 @@
   /* ---------- the round ---------- */
   $('go').addEventListener('click', function () {
     if (anim) return;
+    if (G.phase === 'place') {
+      S.startPlanning(G); sel = 0;
+      say('The enemy has you in its sights. Plan <b>' + G.rules.hero.slots + ' slots</b> (the enemy has ' + G.rules.enemy.slots + ') on one clock, then tap <b>Go</b>.');
+      render(); return;
+    }
     if (G.phase !== 'plan') { newRun(); return; }
     var res = S.resolveRound(G);
-    anim = { res: res, t0: performance.now(), total: res.frames.length * G.rules.slotMs + 350 };
+    anim = { res: res, t0: performance.now(), total: res.frames.length * G.rules.roundMs / res.ticks + 500 };
     say('Round ' + G.round + '…');
     tick();
   });

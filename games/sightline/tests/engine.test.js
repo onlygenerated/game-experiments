@@ -4,15 +4,17 @@ const E = require('../src/engine.js');
 const BASE = require('../src/rules.js');
 
 // Deterministic setup: perfect accuracy unless a test opts in, units placed where the test wants them.
-function setup({ hero = [0, 3], enemy = [0, -3], accuracy = 0, rules = {} } = {}) {
+function setup({ hero = [0, 3], enemy = [0, -3], accuracy = 0, rules = {}, slots = [3, 3] } = {}) {
   const r = JSON.parse(JSON.stringify(BASE));
   for (const a of Object.values(r.hero.attacks)) a.accuracy = accuracy;
   for (const a of Object.values(r.enemy.attacks)) a.accuracy = accuracy;
   Object.assign(r, rules);
+  [r.hero.slots, r.enemy.slots] = slots;                  // 3 and 3 = one tick per slot, as in the old one-second slots
   const s = E.newGame(r, 7);
+  s.phase = 'plan';
   [s.hero.q, s.hero.r] = hero; [s.enemy.q, s.enemy.r] = enemy;
   s.hero.facing = E.angleToward(s.hero, s.enemy); s.enemy.facing = E.angleToward(s.enemy, s.hero);
-  s.enemyPlan = [null, null, null];                       // the enemy idles unless a test says otherwise
+  s.plan = E.newGame(r, 7).plan; s.enemyPlan = Array(slots[1]).fill(null);   // the enemy idles unless a test says otherwise
   return s;
 }
 const plan = (s, ...acts) => acts.forEach((a, i) => assert.ok(E.setSlot(s, i, a), `slot ${i}`));
@@ -28,10 +30,10 @@ test('hex helpers', () => {
   assert.deepEqual(E.hexFromPixel(E.toPixel(2, -1).x, E.toPixel(2, -1).y), { q: 2, r: -1 });
 });
 
-test('new game: one hero, one enemy, three empty slots, facing each other', () => {
+test('new game: one hero, one enemy, five hero slots against three, facing each other', () => {
   const s = E.newGame(BASE, 1);
-  assert.equal(s.phase, 'plan');
-  assert.deepEqual(s.plan, [null, null, null]);
+  assert.equal(s.phase, 'place');
+  assert.deepEqual(s.plan, [null, null, null, null, null]);
   assert.equal(s.enemyPlan.length, 3);
   assert.equal(s.enemyTarget, 'hero');
   assert.ok(E.angDiff(s.hero.facing, E.angleToward(s.hero, s.enemy)) < 1e-9 && E.angDiff(s.enemy.facing, E.angleToward(s.enemy, s.hero)) < 1e-9);
@@ -207,7 +209,7 @@ test('the hero keeps its position between rounds, and the next round starts fres
   assert.deepEqual([res.state.hero.q, res.state.hero.r], [0, 0]);
   assert.equal(res.state.round, 2);
   assert.equal(res.state.phase, 'plan');
-  assert.deepEqual(res.state.plan, [null, null, null]);
+  assert.deepEqual(res.state.plan, [null, null, null]);   // 3 slots here (setup uses 3 and 3)
   assert.equal(E.projection(res.state)[0].r, 0);
 });
 
@@ -229,7 +231,7 @@ test('win when the enemy dies (round stops there); lose when the hero dies; no r
   assert.equal(E.resolveRound(long).state.phase, 'plan');
 });
 
-test('enemy AI: three slots of moves and beams, hidden from the state beyond its target', () => {
+test('enemy AI: its own slot count of moves and beams, hidden from the state beyond its target', () => {
   for (let seed = 1; seed < 40; seed++) {
     const s = E.newGame(BASE, seed);
     assert.equal(s.enemyPlan.length, 3);
@@ -258,7 +260,123 @@ test('enemy AI: close moves toward the hero then beams; flank heads for the hero
 test('a full game against the AI always ends one way or the other', () => {
   for (let seed = 1; seed <= 20; seed++) {
     let s = E.newGame(BASE, seed), rounds = 0;
-    while (s.phase === 'plan' && rounds++ < 60) { E.setSlot(s, 0, SHOT); E.setSlot(s, 1, BEAM); E.setSlot(s, 2, BEAM); s = E.resolveRound(s).state; }
+    E.startPlanning(s);
+    while (s.phase === 'plan' && rounds++ < 60) { for (let i = 0; i < 5; i++) E.setSlot(s, i, SHOT); s = E.resolveRound(s).state; }
     assert.ok(s.phase === 'won' || s.phase === 'lost', `seed ${seed} finished`);
   }
+});
+
+// ---- uneven slot counts: the hero has 5 slots and the enemy 3 on one shared 15-tick clock ----
+const UNEVEN = { slots: [5, 3] };
+const BEAMS = (n, at) => Array.from({ length: n }, (_, i) => (i === at ? { type: 'beam', target: 'hero' } : null));
+
+test('shared clock: 5 and 3 slots share a 15-tick round; slots span 3 and 5 ticks', () => {
+  assert.equal(E.ticksPerRound(BASE), 15);
+  assert.equal(E.slotSpan(BASE, 'hero'), 3);
+  assert.equal(E.slotSpan(BASE, 'enemy'), 5);
+  assert.equal(BASE.roundMs / BASE.hero.slots, 600);
+  assert.equal(BASE.roundMs / BASE.enemy.slots, 1000);
+  const s = setup(UNEVEN);
+  assert.equal(E.resolveRound(s).frames.length, 15);
+  assert.equal(E.resolveRound(s).ticks, 15);
+  assert.equal(E.ticksPerRound({ hero: { slots: 4 }, enemy: { slots: 6 } }), 12);
+});
+
+test('uneven slots: each slot acts at its own start tick (moves and shots at tick 0, 3, 6.. for the hero)', () => {
+  const s = setup({ ...UNEVEN, hero: [0, 0], enemy: [0, -3] });
+  plan(s, null, MOVE(0), null, MOVE(0), null);          // hero steps at ticks 3 and 9
+  const res = E.resolveRound(s), moved = res.frames.filter((f) => f.moves.some((m) => m.id === 'hero')).map((f) => f.tick);
+  assert.deepEqual(moved, [3, 9]);
+  assert.deepEqual([res.state.hero.q, res.state.hero.r], [2, 0]);
+  const t = setup({ ...UNEVEN });
+  plan(t, null, SHOT, SHOT);
+  assert.deepEqual(E.resolveRound(t).frames.filter((f) => f.attacks.length).map((f) => f.tick), [3, 6]);
+  const e = setup({ ...UNEVEN }); e.enemyPlan = [null, { type: 'move', dir: 0 }, { type: 'move', dir: 0 }];
+  assert.deepEqual(E.resolveRound(e).frames.filter((f) => f.moves.length).map((f) => f.tick), [5, 10]);
+});
+
+test('a beam covers its whole span: 3 ticks for the hero, 5 for the enemy, damage split across them', () => {
+  const s = setup(UNEVEN);
+  plan(s, null, BEAM);                                   // hero slot 1 = ticks 3..5
+  s.enemyPlan = BEAMS(3, 1);                             // enemy slot 1 = ticks 5..9
+  const res = E.resolveRound(s);
+  const by = (id) => res.frames.filter((f) => f.attacks.some((a) => a.by === id)).map((f) => f.tick);
+  assert.deepEqual(by('hero'), [3, 4, 5]);
+  assert.deepEqual(by('enemy'), [5, 6, 7, 8, 9]);
+  // one full beam slot is worth the beam's damage, however many ticks it spans (nobody faces away, so no back hits)
+  assert.ok(Math.abs((BASE.enemy.hp - res.state.enemy.hp) - BASE.hero.attacks.beam.damage) < 1e-9);
+  assert.ok(Math.abs((BASE.hero.hp - res.state.hero.hp) - BASE.enemy.attacks.beam.damage) < 1e-9);
+});
+
+test('a hero step that lands between two enemy slots dodges the shot in the second one... only if the shot was aimed before it', () => {
+  // The enemy's slot 1 (a shot at tick 5) is aimed when it fires, so a step at tick 3 is already seen and the
+  // shot follows the hero: it hits. The step dodges only a shot aimed from the old spot (see the beam test below).
+  const rules = JSON.parse(JSON.stringify(BASE)); rules.enemy.attacks.shot = { damage: 3, accuracy: 0, range: null };
+  const s = setup({ ...UNEVEN, rules, hero: [0, 3] }); s.enemyPlan = [null, { type: 'shot', target: 'hero' }, null];
+  plan(s, null, MOVE(3));
+  assert.equal(E.resolveRound(s).frames[5].attacks[0].hit, 'hero');
+  // a step on the very tick the shot fires beats it (moves resolve first): tick 0 is the only tick both sides start on
+  const t = setup({ ...UNEVEN, rules }); t.enemyPlan = [{ type: 'shot', target: 'hero' }, null, null]; plan(t, MOVE(3));
+  assert.equal(E.resolveRound(t).frames[0].attacks[0].hit, null);
+});
+
+test('a hero step between two enemy slots dodges the rest of a beam locked on its old spot', () => {
+  const s = setup(UNEVEN); s.enemyPlan = BEAMS(3, 0);    // enemy beam on ticks 0..4, aimed at tick 0
+  plan(s, null, MOVE(3));                                 // hero steps aside at tick 3 (slot 1)
+  const res = E.resolveRound(s), hits = res.frames.slice(0, 5).map((f) => f.attacks.find((a) => a.by === 'enemy').hit);
+  assert.deepEqual(hits, ['hero', 'hero', 'hero', null, null]);
+  assert.ok(Math.abs(res.state.hero.hp - (BASE.hero.hp - 3 * BASE.enemy.attacks.beam.damage / 5)) < 1e-9);
+  // the enemy's next beam slot re-aims at the hero's new hex
+  const u = setup(UNEVEN); u.enemyPlan = [{ type: 'beam', target: 'hero' }, { type: 'beam', target: 'hero' }, null]; plan(u, null, MOVE(3));
+  const f = E.resolveRound(u).frames;
+  assert.equal(f[4].attacks.find((a) => a.by === 'enemy').hit, null);
+  assert.equal(f[5].attacks.find((a) => a.by === 'enemy').hit, 'hero');
+});
+
+test('within a tick, moves still resolve before attacks (a hero step at the enemy\'s own start tick)', () => {
+  const s = setup(UNEVEN); s.enemyPlan = BEAMS(3, 0); plan(s, MOVE(3));   // both act at tick 0
+  assert.equal(E.resolveRound(s).frames[0].attacks[0].hit, null);
+});
+
+test('the hero\'s slots are planned independently of the enemy\'s count', () => {
+  const s = setup(UNEVEN);
+  assert.equal(s.plan.length, 5);
+  assert.equal(s.enemyPlan.length, 3);
+  assert.ok(E.canPlan(s, 4, BEAM) && !E.canPlan(s, 5, BEAM));
+  const other = setup({ slots: [4, 6] });
+  assert.equal(E.ticksPerRound(other.rules), 12);
+  assert.equal(E.resolveRound(other).frames.length, 12);
+});
+
+test('placing the hero: back half only, not on the enemy; planning starts once placed', () => {
+  const s = E.newGame(BASE, 4);
+  assert.equal(s.phase, 'place');
+  assert.ok(!E.canPlan(s, 0, BEAM));                      // cannot plan before starting
+  assert.ok(E.canPlace(s, 0, 3) && E.canPlace(s, -2, 1) && E.canPlace(s, 2, 1));
+  assert.ok(!E.canPlace(s, 0, 0) && !E.canPlace(s, 0, -2) && !E.canPlace(s, 3, 3) && !E.canPlace(s, 9, 9));
+  assert.equal(E.allHexes(BASE).filter((h) => E.canPlace(s, h.q, h.r)).length, 15);
+  assert.ok(!E.placeHero(s, 0, -1));
+  assert.ok(E.placeHero(s, -2, 2));
+  assert.deepEqual([s.hero.q, s.hero.r], [-2, 2]);
+  assert.ok(E.angDiff(s.hero.facing, E.angleToward(s.hero, s.enemy)) < 1e-9);
+  assert.ok(E.startPlanning(s));
+  assert.equal(s.phase, 'plan');
+  assert.ok(!E.placeHero(s, 0, 3) && !E.startPlanning(s));
+  assert.ok(E.canPlan(s, 0, BEAM));
+  assert.equal(E.resolveRound(s).state.round, 2);
+});
+
+test('all-shots plan against the AI from the default start (win rate, informational)', () => {
+  let wins = 0, n = 300;
+  for (let seed = 1; seed <= n; seed++) {
+    let s = E.newGame(BASE, seed);
+    E.startPlanning(s);
+    for (let rounds = 0; s.phase === 'plan' && rounds < 60; rounds++) {
+      for (let i = 0; i < BASE.hero.slots; i++) E.setSlot(s, i, SHOT);
+      s = E.resolveRound(s).state;
+    }
+    if (s.phase === 'won') wins++;
+  }
+  console.log(`all-shots win rate: ${wins}/${n} = ${(100 * wins / n).toFixed(0)}%`);
+  assert.ok(wins > 0);
 });
