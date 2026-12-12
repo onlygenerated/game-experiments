@@ -10,7 +10,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
   display: flex; flex-direction: column; gap: 6px; }
 header { display: flex; align-items: center; gap: 10px; }
 .title { font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-.round { flex: 1; color: var(--dim); }
+.round { flex: 1; color: var(--dim); white-space: nowrap; }
 .ghost { background: none; border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; }
 .bars { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 8px; }
 .bars .col { display: flex; flex-direction: column; gap: 3px; }
@@ -91,6 +91,34 @@ button:disabled { opacity: .35; }
 .build.rm b { color: var(--foe); }
 .shield { fill: none; stroke: #8ac6ff; stroke-width: .1; opacity: .8; }
 .sel-ring { fill: none; stroke: var(--gold); stroke-width: .07; }
+
+/* Menu: when it is up, nothing else in the app shows. */
+.menu { display: none; flex: 1; flex-direction: column; justify-content: center; gap: 12px; padding: 0 4px; }
+#app.in-menu > :not(#menu) { display: none; }
+#app.in-menu > #menu { display: flex; }
+.menu-title { font-size: 34px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; text-align: center; }
+.menu-sub { margin: 0 0 8px; text-align: center; color: var(--dim); }
+.mode { display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 14px 16px; min-height: 76px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); }
+.mode b { font-size: 19px; } .mode small { color: var(--dim); font-size: 13px; line-height: 1.25; }
+.mode:active { border-color: var(--gold); }
+.mode[data-mode="default"] { border-left: 5px solid var(--gold); } .mode[data-mode="random"] { border-left: 5px solid var(--hero); } .mode[data-mode="watch"] { border-left: 5px solid #8a6cff; }
+.ghost { padding: 6px 10px; }
+/* Random Watch */
+.watchbar { display: none; grid-template-columns: 1fr 1fr; gap: 6px; }
+.watchbar button { height: 34px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); font-weight: 700; }
+.watchbar button.on { border-color: var(--gold); color: var(--gold); }
+#app.watching .watchbar { display: grid; }
+#app.watching .edit, #app.watching #go { display: none; }
+.moves button.pick { border-color: var(--gold); background: #3a3320; color: var(--gold); box-shadow: 0 0 0 2px var(--gold), 0 0 12px rgba(255, 211, 90, .5); opacity: 1; }
+.moves button:disabled:not(.pick) { opacity: .45; }
+.lane .blk.pick { border-color: var(--gold); background: #3a3320; }
+.ghost-hex.foe { fill: rgba(224, 69, 90, .12); stroke: var(--foe); }
+.slot-n.foe { fill: var(--foe); }
+.dim { color: var(--dim); font-weight: 400; }
+/* After a game: back to the menu */
+.secondary { display: none; height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); font-weight: 700; font-size: 16px; }
+#app.ended .secondary { display: block; }
+#app.ended .moves, #app.ended .edit { display: none; }
 
 @media (max-height: 720px) {
   .lane { height: 26px; } .lane.enemy { height: 20px; }
