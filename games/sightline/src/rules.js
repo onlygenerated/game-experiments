@@ -16,6 +16,11 @@
     // Tick cost of each action (20 = a third of a round, 10 = a sixth, 30 = a half). A unit can override with its own
     // `costs` later (stats will shorten them).
     costs: { move: 20, shot: 10, beam: 30 },
+    // Every action is physical (Dexterity shortens it) or a spell (Intelligence shortens it). One formula for both:
+    //   cost = round(base x (1 - perPoint x (stat - baseStat))), never below floor x base, never below 1 tick.
+    kinds: { move: 'physical', shot: 'physical', beam: 'spell' },
+    statOf: { physical: 'dex', spell: 'int' },
+    statCost: { baseStat: 10, perPoint: 0.05, floor: 0.5 },
     seed: 1,                   // the UI passes a fresh seed per run
 
     unitRadius: 0.6,           // how wide a unit is to a shot or beam (a hex is about 1.73 across)
@@ -27,15 +32,21 @@
     // Each attack: damage per hit (a beam deals its damage over its whole span, split across its ticks), `accuracy` = full width in degrees of the
     // cone the real angle is drawn from, once per action (smaller = more accurate), `range` in hexes (null = unlimited).
     hero: {
-      name: 'Hero', q: 0, r: 3, hp: 12,
+      name: 'Hero', q: 0, r: 3, hp: 12, dex: 10, int: 10,   // a build (below) overrides the stats before round 1
       startMinR: 1,            // before round 1 the hero may be placed on rows r >= this (the back half of the room)
       attacks: {
         shot: { damage: 2, accuracy: 6,  range: null },
-        beam: { damage: 3, accuracy: 30, range: null },
+        beam: { damage: 8, accuracy: 3,  range: null },   // narrower than a shot, and 8 over the span beats a shot's 2 per tick
       },
     },
+    // The two hero builds the player picks from before placing. Stats are what changes (and so every action's cost).
+    defaultBuild: 'ranger',
+    builds: {
+      ranger: { name: 'Ranger', blurb: 'Quick on her feet, a poor caster.', dex: 16, int: 6 },
+      mage:   { name: 'Mage',   blurb: 'Slow on his feet, a quick caster.', dex: 6, int: 16 },
+    },
     enemy: {
-      name: 'Enemy', q: 0, r: -3, hp: 14,   // tuned so an all-shots hero plan wins about 60-65% (tools/balance.mjs)
+      name: 'Enemy', q: 0, r: -3, hp: 24, dex: 10, int: 10,   // tuned with tools/balance.mjs
       attacks: {
         beam: { damage: 12, accuracy: 20, range: null },
       },

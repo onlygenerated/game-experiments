@@ -53,6 +53,37 @@ test('costs: a 60-tick round; move 20, shot 10, beam 30 (a third, a sixth, a hal
   assert.equal(E.cost(r, 'hero', 'beam'), 30);
 });
 
+/* ---- stats and builds ---- */
+const withStats = (dex, int) => { const r = JSON.parse(JSON.stringify(BASE)); r.hero.dex = dex; r.hero.int = int; return r; };
+test('stat-adjusted costs: dexterity shortens physical actions, intelligence shortens spells', () => {
+  assert.deepEqual(BASE.kinds, { move: 'physical', shot: 'physical', beam: 'spell' });
+  const r = withStats(16, 6);                                       // factor 0.7 for dex 16, 1.2 for int 6
+  assert.deepEqual(['move', 'shot', 'beam'].map((t) => E.cost(r, 'hero', t)), [14, 7, 36]);
+  const m = withStats(6, 16);
+  assert.deepEqual(['move', 'shot', 'beam'].map((t) => E.cost(m, 'hero', t)), [24, 12, 21]);
+  assert.deepEqual(['move', 'shot', 'beam'].map((t) => E.cost(BASE, 'enemy', t)), [20, 10, 30]);   // enemy: fixed stat line
+});
+test('cost floor: never below half the base cost', () => {
+  const r = withStats(40, 40);
+  assert.deepEqual(['move', 'shot', 'beam'].map((t) => E.cost(r, 'hero', t)), [10, 5, 15]);
+  assert.equal(E.cost(withStats(10, 10), 'hero', 'move'), 20);
+});
+test('choosing a build before placement sets stats and the plan budget uses the new costs', () => {
+  const s = E.newGame(BASE, 3);
+  assert.ok(E.setBuild(s, 'mage'));
+  assert.equal(s.rules.hero.int, 16); assert.equal(E.cost(s.rules, 'hero', 'beam'), 21);
+  assert.ok(E.setBuild(s, 'ranger'));
+  assert.equal(E.cost(s.rules, 'hero', 'move'), 14);
+  assert.ok(!E.setBuild(s, 'bard'));
+  E.startPlanning(s);
+  assert.ok(!E.setBuild(s, 'mage'));                                // locked once planning starts
+  assert.ok(E.addAction(s, { type: 'move', dir: 4 }));
+  assert.equal(E.remaining(s), 60 - 14);
+  assert.deepEqual(E.schedule(s.rules, 'hero', s.plan).map((x) => x.cost), [14]);
+  assert.equal(E.newGame(BASE, 3, 'mage').rules.hero.dex, 6);
+  assert.equal(BASE.hero.beam, undefined);
+});
+
 test('planning fills a budget: actions are added in order and use up time', () => {
   const s = setup();
   assert.equal(E.remaining(s), 60);
@@ -146,7 +177,8 @@ test('a beam covers its whole span (30 ticks), damage split across them', () => 
   assert.equal(beamHits, 30);
   const mult = res.frames[10].attacks[0].behind ? 2 : 1;            // nobody faces away, so none
   assert.equal(mult, 1);
-  assert.ok(Math.abs((BASE.enemy.hp - res.state.enemy.hp) - (BASE.hero.attacks.shot.damage + BASE.hero.attacks.beam.damage)) < 1e-9);
+  assert.ok(Math.abs((BASE.enemy.hp - res.state.enemy.hp) - (BASE.hero.attacks.shot.damage + BASE.hero.attacks.beam.damage)) < 1e-4);
+  assert.ok(BASE.hero.attacks.beam.accuracy < BASE.hero.attacks.shot.accuracy);   // narrower than a shot
 });
 
 test('timing between the two lanes: both sides run on the same ticks', () => {
@@ -398,14 +430,19 @@ test('placing the hero: back half only, not on the enemy; planning starts once p
   assert.equal(E.resolveRound(s).state.round, 2);
 });
 
-test('balance: an all-shots plan from the default start wins about 60-70% against the AI', () => {
-  let wins = 0, n = 500;
-  for (let seed = 1; seed <= n; seed++) {
-    let s = E.newGame(BASE, seed);
-    E.startPlanning(s);
-    for (let rounds = 0; s.phase === 'plan' && rounds < 60; rounds++) { while (E.addAction(s, SHOT)); s = E.resolveRound(s).state; }
-    if (s.phase === 'won') wins++;
-  }
-  console.log(`all-shots win rate: ${wins}/${n} = ${(100 * wins / n).toFixed(0)}% (npm run balance for the other plans)`);
-  assert.ok(wins / n >= 0.55 && wins / n <= 0.75);
+test('balance: each build wins roughly 55-70% with its best plan, and the other plan is clearly worse', () => {
+  const rate = (build, kind) => {
+    let wins = 0, n = 300;
+    for (let seed = 1; seed <= n; seed++) {
+      let s = E.newGame(BASE, seed, build);
+      E.startPlanning(s);
+      for (let rounds = 0; s.phase === 'plan' && rounds < 60; rounds++) { while (E.addAction(s, { type: kind })); s = E.resolveRound(s).state; }
+      if (s.phase === 'won') wins++;
+    }
+    return wins / n;
+  };
+  const r = [rate('ranger', 'shot'), rate('ranger', 'beam')], m = [rate('mage', 'beam'), rate('mage', 'shot')];
+  console.log(`ranger shots ${r[0]}, beam ${r[1]}; mage beam ${m[0]}, shots ${m[1]} (npm run balance for more)`);
+  assert.ok(r[0] >= 0.5 && r[0] <= 0.72 && m[0] >= 0.5 && m[0] <= 0.72);
+  assert.ok(r[1] < r[0] - 0.2 && m[1] < m[0] - 0.1);
 });

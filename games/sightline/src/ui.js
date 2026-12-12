@@ -7,10 +7,11 @@
   var $ = function (id) { return document.getElementById(id); };
   var svg = $('board');
 
-  var G, moveMode, anim, msg, SLIDE = 8;   // SLIDE: a step is drawn gliding over this many ticks (it lands on its first)
+  var G, moveMode, anim, msg, build, SLIDE = 8;   // SLIDE: a step is drawn gliding over this many ticks (it lands on its first)
 
   function newRun() {
-    G = S.newGame(null, (Math.random() * 4294967296) >>> 0);
+    build = build || S.RULES.defaultBuild;
+    G = S.newGame(null, (Math.random() * 4294967296) >>> 0, build);
     moveMode = false; anim = null;
     say('Tap a lit hex in the back half to place your hero, then <b>Start</b>.');
     render();
@@ -139,7 +140,17 @@
     $('round').textContent = placing ? 'Place your hero' : G.phase === 'plan' ? 'Round ' + G.round : G.phase === 'won' ? 'Victory' : 'Defeat';
     bar('foe', v.foeHp, G.enemy.maxHp, 'Enemy'); bar('hero', v.heroHp, G.hero.maxHp, 'You');
     var tl = '', T = S.ticksPerRound(R);
-    if (placing) tl = '<div class="place-hint">Choose your starting hex</div>';
+    if (placing) {
+      tl = '<div class="place-hint">Pick a build, then choose your starting hex</div><div class="builds">';
+      Object.keys(R.builds).forEach(function (k) {
+        var b = R.builds[k], h = Object.assign({}, R.hero, { dex: b.dex, int: b.int }), rr = Object.assign({}, R, { hero: h });
+        var c = function (t) { return S.cost(rr, 'hero', t); };
+        tl += '<button type="button" class="build' + (k === build ? ' on' : '') + '" data-build="' + k + '"><b>' + b.name + '</b>' +
+          '<span>Dex ' + b.dex + ' · Int ' + b.int + '</span><span>' + b.blurb + '</span>' +
+          '<small>Move ' + c('move') + ' · Shot ' + c('shot') + ' · Beam ' + c('beam') + '</small></button>';
+      });
+      tl += '</div>';
+    }
     else {
       var pct = function (x) { return (100 * x / T).toFixed(3) + '%'; };
       var blk = function (st, cost, n, txt, cls) {
@@ -201,6 +212,11 @@
     if (G.phase === 'place') { if (S.placeHero(G, h.q, h.r)) { say('Starting at that hex. Tap another to move, or <b>Start</b>.'); render(); } return; }
     var m = S.legalMoves(G).filter(function (x) { return x.q === h.q && x.r === h.r; })[0];
     if (m) addAction({ type: 'move', dir: m.dir });
+  });
+  $('slots').addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-build]');
+    if (!b || anim || G.phase !== 'place') return;
+    build = b.getAttribute('data-build'); S.setBuild(G, build); render();
   });
   $('restart').addEventListener('click', newRun);
 
