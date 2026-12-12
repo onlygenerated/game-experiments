@@ -1,12 +1,11 @@
 /* Sightline engine: pure rules, no DOM. State is plain JSON (it carries its own rules).
  *
- * A round has the same length for both sides, but each side has its own number of slots (rules.hero.slots,
- * rules.enemy.slots) spread evenly over it. The round runs on a shared clock of lcm(slots) ticks; a slot spans
- * ticks/slots ticks. Tick by tick, both sides at once:
- *   1. aim is locked when a slot starts: the attacker points at its target where it stands then (plus a random
- *      angle inside the attack's accuracy cone, drawn once per slot). A beam keeps that line for its whole slot;
- *      the next slot re-aims;
- *   2. moves resolve (a move and a shot act on their slot's first tick; a beam is on for every tick of its slot);
+ * A round is rules.roundTicks ticks long for both sides. Each side fills it with an ordered list of actions, each with
+ * a tick cost (rules.costs); an action starts when the ones before it have finished, and whatever time is left at the
+ * end is Wait (the unit stands still). Nothing carries over into the next round. Tick by tick, both sides at once:
+ *   1. aim is locked when an action starts: the attacker points at its target where it stands then (plus a random
+ *      angle inside the attack's accuracy cone, drawn once per action). A beam keeps that line for its whole span;
+ *   2. moves resolve (a move and a shot take effect on their first tick; a beam is on for every tick of its span);
  *   3. attacks resolve against where units now stand, so stepping out of the line dodges. A shot or beam hits the
  *      first unit it passes through; a hit on the back does double. A beam's damage is split over its ticks.
  */
@@ -65,10 +64,17 @@
   }
   function units(s) { return [s.hero, s.enemy]; }
   function other(s, u) { return u.id === 'hero' ? s.enemy : s.hero; }
-  function emptyPlan(R, id) { var a = []; for (var i = 0; i < R[id || 'hero'].slots; i++) a.push(null); return a; }
-  function gcd(a, b) { return b ? gcd(b, a % b) : a; }
-  function ticksPerRound(R) { return R.hero.slots * R.enemy.slots / gcd(R.hero.slots, R.enemy.slots); }
-  function slotSpan(R, id) { return ticksPerRound(R) / R[id].slots; }
+  function ticksPerRound(R) { return R.roundTicks; }
+  // Tick cost of an action type for a unit (a unit's own `costs` override the shared ones).
+  function cost(R, id, type) { var c = (R[id].costs && R[id].costs[type] !== undefined) ? R[id].costs : R.costs; return c[type]; }
+  // A plan laid out on the clock: [{ i, start, cost, act }]. Time after the last action is Wait.
+  function schedule(R, id, plan) {
+    var out = [], at = 0;
+    (plan || []).forEach(function (a, i) { var c = cost(R, id, a.type); out.push({ i: i, start: at, cost: c, act: a }); at += c; });
+    return out;
+  }
+  function used(R, id, plan) { var n = 0; (plan || []).forEach(function (a) { n += cost(R, id, a.type); }); return n; }
+  function remaining(s) { return s.rules.roundTicks - used(s.rules, 'hero', s.plan); }
 
   function newGame(rules, seed) {
     rules = clone(rules || DEFAULT_RULES);
@@ -80,9 +86,9 @@
       result: null,
       hero: makeUnit('hero', rules.hero),
       enemy: makeUnit('enemy', rules.enemy),
-      plan: emptyPlan(rules, 'hero'),// the hero's slots: null | {type:'move',dir} | {type:'shot'|'beam', target:'enemy'}
+      plan: [],                    // the hero's actions in order: {type:'move',dir} | {type:'shot'|'beam', target:'enemy'}
       enemyTarget: 'hero',         // what the player is shown of the enemy's plan
-      enemyPlan: null,             // hidden: same shape as plan
+      enemyPlan: null,             // hidden: same shape as plan, filling the same round
     };
     s.hero.facing = angleToward(s.hero, s.enemy);
     s.enemy.facing = angleToward(s.enemy, s.hero);
@@ -106,49 +112,57 @@
   }
 
   /* ---- the hero's plan ---- */
-  // Where the hero expects to stand after each slot of its plan (blocked steps are only found out in the round).
+  // Where the hero expects to stand after each action of its plan (blocked steps are only found out in the round).
   function projection(s, plan) {
     var p = { q: s.hero.q, r: s.hero.r }, out = [];
-    for (var i = 0; i < s.rules.hero.slots; i++) {
-      var a = (plan || s.plan)[i];
-      if (a && a.type === 'move') {
+    (plan || s.plan).forEach(function (a) {
+      if (a.type === 'move') {
         var n = neighbor(p, a.dir);
         if (inBoard(s.rules, n.q, n.r) && !same(n, s.enemy)) p = n;
       }
       out.push({ q: p.q, r: p.r });
-    }
+    });
     return out;
   }
-  // Where the hero stands at the start of `slot` according to the plan.
-  function posBefore(s, slot) { return slot === 0 ? { q: s.hero.q, r: s.hero.r } : projection(s)[slot - 1]; }
-  function legalMoves(s, slot) {
-    var p = posBefore(s, slot), out = [];
+  // Where the hero stands before action `i` according to the plan (i = plan length: where it ends up).
+  function posBefore(s, i) { return i === 0 ? { q: s.hero.q, r: s.hero.r } : projection(s)[i - 1]; }
+  // Steps open to the next move added to the plan.
+  function legalMoves(s) {
+    var p = posBefore(s, s.plan.length), out = [];
     for (var d = 0; d < 6; d++) {
       var n = neighbor(p, d);
       if (inBoard(s.rules, n.q, n.r) && !same(n, s.enemy)) out.push({ dir: d, q: n.q, r: n.r });
     }
     return out;
   }
-  function canPlan(s, slot, action) {
-    if (s.phase !== 'plan' || !(slot >= 0 && slot < s.rules.hero.slots) || slot !== Math.floor(slot)) return false;
-    if (action === null || action === undefined) return true;
-    if (action.type === 'move') return legalMoves(s, slot).some(function (m) { return m.dir === action.dir; });
-    return !!s.rules.hero.attacks[action.type] && (action.target === undefined || action.target === 'enemy');
+  // An action fits if the round has the time left for it (an overflowing action cannot be added).
+  function canAdd(s, action) {
+    if (s.phase !== 'plan' || !action || cost(s.rules, 'hero', action.type) === undefined) return false;
+    if (action.type !== 'move' && !s.rules.hero.attacks[action.type]) return false;
+    if (action.type === 'move' && !legalMoves(s).some(function (m) { return m.dir === action.dir; })) return false;
+    if (action.type !== 'move' && action.target !== undefined && action.target !== 'enemy') return false;
+    return cost(s.rules, 'hero', action.type) <= remaining(s);
   }
-  function setSlot(s, slot, action) {
-    if (!canPlan(s, slot, action)) return false;
-    s.plan[slot] = action ? (action.type === 'move' ? { type: 'move', dir: action.dir } : { type: action.type, target: 'enemy' }) : null;
-    for (var i = slot + 1; i < s.rules.hero.slots; i++) {      // a changed step can leave a later step off the board
-      var a = s.plan[i];
-      if (a && a.type === 'move' && !legalMoves(s, i).some(function (m) { return m.dir === a.dir; })) s.plan[i] = null;
-    }
+  function addAction(s, action) {
+    if (!canAdd(s, action)) return false;
+    s.plan.push(action.type === 'move' ? { type: 'move', dir: action.dir } : { type: action.type, target: 'enemy' });
     return true;
   }
-  // The cone the hero's attack in `slot` is drawn from, aimed at the enemy where it stands now.
-  function previewCone(s, slot) {
-    var a = s.plan[slot];
+  // Drop action `i`; later steps that no longer fit the board are dropped too.
+  function removeAction(s, i) {
+    if (s.phase !== 'plan' || !(i >= 0 && i < s.plan.length)) return false;
+    var rest = s.plan.slice(i + 1);
+    s.plan.length = i;
+    rest.forEach(function (a) { addAction(s, a); });
+    return true;
+  }
+  function undo(s) { return removeAction(s, s.plan.length - 1); }
+  function clearPlan(s) { if (s.phase !== 'plan') return false; s.plan = []; return true; }
+  // The cone the hero's attack number `i` is drawn from, aimed at the enemy where it stands now.
+  function previewCone(s, i) {
+    var a = s.plan[i];
     if (!a || a.type === 'move') return null;
-    var p = posBefore(s, slot), def = s.rules.hero.attacks[a.type];
+    var p = posBefore(s, i), def = s.rules.hero.attacks[a.type];
     return { type: a.type, q: p.q, r: p.r, angle: angleToward(p, s.enemy), width: def.accuracy, range: def.range };
   }
 
@@ -177,14 +191,19 @@
         if (a > bestA) { bestA = a; goal = n; }
       }
     }
-    var plan = [];
-    for (var i = 0; i < R.enemy.slots; i++) {
+    var plan = [], left = R.roundTicks, mc = cost(R, 'enemy', 'move');
+    for (;;) {                                // steps first, while there is time and somewhere to go
       var step = null;
+      if (left < mc || plan.length >= ai.maxSteps) break;
       if (mode === 'close' && dist(e, h) > 1) step = stepToward(s, e, h, h);
       else if (mode === 'flank' && !same(e, goal)) step = stepToward(s, e, goal, h);
-      if (step) { plan.push({ type: 'move', dir: step.dir }); e = { q: step.q, r: step.r }; }
-      else plan.push({ type: 'beam', target: 'hero' });
+      if (!step) break;
+      plan.push({ type: 'move', dir: step.dir }); e = { q: step.q, r: step.r }; left -= mc;
     }
+    ['beam', 'shot'].forEach(function (type) {  // then fill what is left with attacks (anything unused is Wait)
+      if (!R.enemy.attacks[type]) return;
+      while (left >= cost(R, 'enemy', type)) { plan.push({ type: type, target: 'hero' }); left -= cost(R, 'enemy', type); }
+    });
     s.enemyPlan = plan;
     s.enemyMode = mode;
     return plan;
@@ -237,32 +256,35 @@
   // someone falls). Offsets are drawn up front, so a round's randomness does not depend on how it unfolds.
   function resolveRound(s) {
     var next = clone(s), R = next.rules, T = ticksPerRound(R), frames = [], offs = { hero: [], enemy: [] }, base = {};
-    ['hero', 'enemy'].forEach(function (id) { for (var i = 0; i < R[id].slots; i++) offs[id].push(nextRand(next) * 2 - 1); });
-    var plans = { hero: next.plan, enemy: next.enemyPlan };
+    var plans = { hero: next.plan, enemy: next.enemyPlan }, sched = {};
+    ['hero', 'enemy'].forEach(function (id) {
+      sched[id] = schedule(R, id, plans[id]);
+      plans[id].forEach(function () { offs[id].push(nextRand(next) * 2 - 1); });
+    });
     for (var t = 0; t < T; t++) {
-      var f = { tick: t, slot: {}, start: snap(next), moves: [], attacks: [] };
-      var acts = {}, span = {}, idx = {};
+      var f = { tick: t, act: {}, start: snap(next), moves: [], attacks: [] };
+      var acts = {}, ent = {};
       ['hero', 'enemy'].forEach(function (id) {
-        span[id] = T / R[id].slots; idx[id] = Math.floor(t / span[id]); f.slot[id] = idx[id];
-        var a = plans[id][idx[id]];
-        acts[id] = a && (a.type === 'beam' || t % span[id] === 0) ? a : null;   // only a beam lasts past its first tick
+        var e = sched[id].filter(function (x) { return t >= x.start && t < x.start + x.cost; })[0] || null;
+        ent[id] = e; f.act[id] = e ? e.i : -1;          // -1 = Wait
+        acts[id] = e && (e.act.type === 'beam' || t === e.start) ? e.act : null;   // only a beam lasts past its first tick
       });
-      units(next).forEach(function (u) {                // aim is locked on a slot's first tick, from where everyone stands
-        if (t % span[u.id] === 0) base[u.id] = angleToward(u, other(next, u));
+      units(next).forEach(function (u) {                // aim is locked on an action's first tick, from where everyone stands
+        if (ent[u.id] && t === ent[u.id].start) base[u.id] = angleToward(u, other(next, u));
       });
       resolveMoves(next, acts, f.moves);
       var dealt = [];
       units(next).forEach(function (u) {
         var a = acts[u.id];
         if (!u.alive || !a || a.type === 'move') return;
-        var def = R[u.id].attacks[a.type], ang = normDeg(base[u.id] + offs[u.id][idx[u.id]] * def.accuracy / 2);
+        var e = ent[u.id], def = R[u.id].attacks[a.type], ang = normDeg(base[u.id] + offs[u.id][e.i] * def.accuracy / 2);
         var foe = other(next, u), hit = castRay(next, u, ang, def.range), o = toPixel(u.q, u.r);
         var rec = { by: u.id, type: a.type, ox: o.x, oy: o.y, angle: ang, aim: base[u.id], width: def.accuracy,
-                    range: def.range, target: foe.id, hit: null, damage: 0, behind: false, slot: idx[u.id] };
+                    range: def.range, target: foe.id, hit: null, damage: 0, behind: false, act: e.i, last: t === e.start + e.cost - 1 };
         if (hit) {
           var behind = angDiff(ang, hit.unit.facing) <= R.behindDeg + 1e-9;
           rec.hit = hit.unit.id; rec.behind = behind; rec.len = hit.t;
-          rec.damage = def.damage / (a.type === 'beam' ? span[u.id] : 1) * (behind ? R.behindMultiplier : 1);
+          rec.damage = def.damage / (a.type === 'beam' ? e.cost : 1) * (behind ? R.behindMultiplier : 1);
           dealt.push({ unit: hit.unit, damage: rec.damage });
         }
         f.attacks.push(rec);
@@ -278,7 +300,7 @@
     }
     if (!next.hero.alive) { next.phase = 'lost'; next.result = next.enemy.alive ? 'The hero falls.' : 'Both fall together.'; }
     else if (!next.enemy.alive) { next.phase = 'won'; next.result = 'The enemy falls.'; }
-    else { next.round++; next.plan = emptyPlan(R, 'hero'); planEnemy(next); }
+    else { next.round++; next.plan = []; planEnemy(next); }
     return { frames: frames, state: next, ticks: T };
   }
   function snap(s) {
@@ -290,9 +312,10 @@
   var api = {
     DIRS: DIRS, clone: clone, normDeg: normDeg, angDiff: angDiff, hexFromPixel: hexFromPixel, nextRand: nextRand,
     dist: dist, inBoard: inBoard, toPixel: toPixel, angleToward: angleToward, neighbor: neighbor, dirBetween: dirBetween,
-    allHexes: allHexes, ticksPerRound: ticksPerRound, slotSpan: slotSpan, canPlace: canPlace, placeHero: placeHero,
-    startPlanning: startPlanning, newGame: newGame, projection: projection, posBefore: posBefore, legalMoves: legalMoves,
-    canPlan: canPlan, setSlot: setSlot, previewCone: previewCone, planEnemy: planEnemy, castRay: castRay,
+    allHexes: allHexes, ticksPerRound: ticksPerRound, cost: cost, schedule: schedule, used: used, remaining: remaining,
+    canPlace: canPlace, placeHero: placeHero, startPlanning: startPlanning, newGame: newGame, projection: projection,
+    posBefore: posBefore, legalMoves: legalMoves, canAdd: canAdd, addAction: addAction, removeAction: removeAction,
+    undo: undo, clearPlan: clearPlan, previewCone: previewCone, planEnemy: planEnemy, castRay: castRay,
     resolveRound: resolveRound,
   };
   if (isNode) module.exports = api;
