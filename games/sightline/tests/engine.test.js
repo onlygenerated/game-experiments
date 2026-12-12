@@ -896,3 +896,137 @@ test('balance: a mixed squad (Fighter, Ranger, Mage) with sensible plans wins ro
   console.log(`fighter+ranger+mage ${wins / n} (npm run squad for more)`);
   assert.ok(wins / n >= 0.35 && wins / n <= 0.8, `rate ${wins / n}`);
 });
+
+/* ---- random battles ---- */
+const RR = BASE.random;
+const randomBattles = (n, opt) => Array.from({ length: n }, (_, i) => E.newRandomGame(BASE, i + 1, opt));
+const playAi = (s) => { for (let r = 0; s.phase === 'plan' && r < 40; r++) { E.planSide(s, 'hero'); s = E.resolveRound(s).state; } return s; };
+const sig = (s) => JSON.stringify(s.units.map((u) => [u.id, u.build, u.q, u.r, u.hp, s.rules[u.id].dex, s.rules[u.id].int, s.rules[u.id].damageMult, u.plan]));
+
+test('random battle: 1 to 3 heroes (Ranger, Mage, Fighter) and 1 to 3 monsters (Stalker, Gunner), every count turns up', () => {
+  const seen = new Set();
+  for (const s of randomBattles(300)) {
+    const hs = E.heroes(s), ms = E.enemies(s);
+    assert.ok(hs.length >= 1 && hs.length <= 3 && ms.length >= 1 && ms.length <= 3);
+    hs.forEach((h) => assert.ok(['ranger', 'mage', 'fighter'].includes(h.build)));
+    ms.forEach((m) => assert.ok(['stalker', 'gunner'].includes(m.build)));
+    assert.equal(s.phase, 'plan'); assert.equal(s.round, 1);
+    seen.add(hs.length + 'v' + ms.length);
+  }
+  assert.ok(seen.has('1v1') && seen.has('3v3') && seen.has('2v1') && seen.has('3v2'), [...seen].join());
+  const builds = new Set(randomBattles(60).flatMap((s) => s.units.map((u) => u.build)));
+  ['ranger', 'mage', 'fighter', 'stalker', 'gunner'].forEach((b) => assert.ok(builds.has(b), b));
+});
+
+test('random battle: room width is the default plus or minus the spread, units stand on their own half, on the board and apart', () => {
+  const widths = new Set(), half = Math.floor(RR.widthSpread / 2);
+  for (const s of randomBattles(200)) {
+    const R = s.rules.radius; widths.add(2 * R + 1);
+    assert.ok(R >= Math.max(RR.minRadius, BASE.radius - half) && R <= BASE.radius + half, 'radius ' + R);
+    const seenAt = new Set();
+    s.units.forEach((u) => {
+      assert.ok(E.inBoard(s.rules, u.q, u.r));
+      assert.ok(u.side === 'hero' ? u.r > 0 : u.r < 0, u.id + ' on the wrong half');
+      assert.ok(!seenAt.has(u.q + ',' + u.r)); seenAt.add(u.q + ',' + u.r);
+      assert.ok(u.hp === u.maxHp && u.alive);
+    });
+  }
+  assert.deepEqual([...widths].sort(), [5, 7, 9]);
+  assert.equal(E.newRandomGame(BASE, 3, { radius: 4 }).rules.radius, 4);
+});
+
+test('random battle: start stats are random but inside the rules ranges around each type\'s defaults', () => {
+  const hpSeen = new Set(), dexSeen = new Set();
+  for (const s of randomBattles(150)) s.units.forEach((u) => {
+    const r = s.rules[u.id], dflt = u.side === 'hero' ? BASE.builds[u.build] : { hp: RR.monsterHp, dex: BASE[RR.monsterTypes[u.build].from].dex, int: BASE[RR.monsterTypes[u.build].from].int };
+    const sc = u.side === 'hero' ? { hp: 1, damage: 1 } : RR.scale[s.random.heroes + 'v' + s.random.monsters];
+    assert.ok(Math.abs(r.dex - dflt.dex) <= RR.statSpread && r.dex >= 1, 'dex ' + r.dex);
+    assert.ok(Math.abs(r.int - dflt.int) <= RR.statSpread && r.int >= 1, 'int ' + r.int);
+    assert.ok(u.maxHp >= Math.floor(dflt.hp * sc.hp * (1 - RR.hpSpread)) - 1 && u.maxHp <= Math.ceil(dflt.hp * sc.hp * (1 + RR.hpSpread)) + 1, `hp ${u.maxHp} of ${dflt.hp}`);
+    assert.ok(r.damageMult >= (1 - RR.damageSpread) * sc.damage - 0.01 && r.damageMult <= (1 + RR.damageSpread) * sc.damage + 0.01, 'damage ' + r.damageMult);
+    hpSeen.add(u.build + u.maxHp); dexSeen.add(u.build + r.dex);
+  });
+  assert.ok(hpSeen.size > 20 && dexSeen.size > 10);
+});
+
+test('random battle: a pack bigger than the squad is made weaker (rules scale), and a lone hero faces less than the default pack', () => {
+  for (const [key, sc] of Object.entries(RR.scale)) {
+    const [h, m] = key.split('v').map(Number);
+    if (m > h) { assert.ok(sc.hp < 1 && sc.damage < 1, key + ' should be weaker than the default'); }
+  }
+  assert.ok(RR.scale['1v2'].hp < RR.scale['2v2'].hp && RR.scale['2v3'].hp < RR.scale['3v3'].hp);
+  const avg = (opt) => { let t = 0, n = 0; for (const s of randomBattles(80, opt)) E.enemies(s).forEach((u) => { t += u.maxHp; n++; }); return t / n; };
+  assert.ok(avg({ heroes: 1, monsters: 3 }) < avg({ heroes: 3, monsters: 3 }) && avg({ heroes: 3, monsters: 3 }) < avg({ heroes: 3, monsters: 1 }));
+  const dmg = (opt) => { let t = 0, n = 0; for (const s of randomBattles(80, opt)) E.enemies(s).forEach((u) => { t += s.rules[u.id].damageMult; n++; }); return t / n; };
+  assert.ok(dmg({ heroes: 1, monsters: 3 }) < dmg({ heroes: 3, monsters: 3 }));
+});
+
+test('random battle: heroes usually match or outnumber the monsters', () => {
+  let more = 0, n = 600;
+  for (const s of randomBattles(n)) if (s.random.monsters > s.random.heroes) more++;
+  assert.ok(more / n < 0.25, 'pack bigger in ' + more / n);
+  assert.ok(more > 0);
+});
+
+test('random battle: the same seed builds and plays the same battle, a different seed another', () => {
+  const a = E.newRandomGame(BASE, 42), b = E.newRandomGame(BASE, 42), c = E.newRandomGame(BASE, 43);
+  assert.equal(sig(a), sig(b)); assert.notEqual(sig(a), sig(c));
+  const x = playAi(E.newRandomGame(BASE, 9)), y = playAi(E.newRandomGame(BASE, 9));
+  assert.equal(JSON.stringify(x), JSON.stringify(y));
+  assert.ok(x.phase === 'won' || x.phase === 'lost');
+});
+
+test('hero AI: plans fit the round, use the hero\'s own moves, and attack foes (not allies)', () => {
+  for (const s of randomBattles(60)) {
+    E.planSide(s, 'hero');
+    E.heroes(s).forEach((h) => {
+      assert.ok(E.used(s.rules, h.id, h.plan) <= s.rules.roundTicks);
+      h.plan.forEach((a) => { assert.ok(E.moveSet(s.rules, h.id).includes(a.type)); if (a.target) assert.equal(E.byId(s, a.target).side, 'enemy'); });
+    });
+  }
+});
+
+test('hero AI: a Fighter beside its foe strikes; a Ranger in sight of its foe shoots from where it stands', () => {
+  const lone = (seed, build, at, foeAt) => {
+    const s = E.newRandomGame(BASE, seed, { heroes: 1, monsters: 1 }), h = E.heroes(s)[0], m = E.enemies(s)[0];
+    E.applyBuild(s.rules, build, 'hero'); h.build = build; h.hp = h.maxHp = s.rules.hero.hp;
+    [h.q, h.r] = at; [m.q, m.r] = foeAt; E.planSide(s, 'hero');
+    return h.plan;
+  };
+  for (let seed = 1; seed <= 10; seed++) {
+    assert.ok(lone(seed, 'fighter', [0, 2], [0, 1]).some((a) => ['strike', 'cleave', 'thrust'].includes(a.type)));
+    assert.ok(lone(seed, 'ranger', [0, 3], [0, -1]).some((a) => ['quickShot', 'aimedShot'].includes(a.type)));
+  }
+});
+
+test('hero AI: moves out of the way of an ally standing in its line of fire', () => {
+  const s = E.newRandomGame(BASE, 11, { heroes: 2, monsters: 1 });
+  const [a, b] = E.heroes(s), m = E.enemies(s)[0];
+  E.applyBuild(s.rules, 'ranger', 'hero'); a.build = 'ranger'; s.rules.hero2.dex = 14;
+  a.q = 0; a.r = 3; b.q = 0; b.r = 2; m.q = 0; m.r = -2;
+  assert.equal(E.lineClear(s, a, a, m), false);                     // b is in the way
+  E.planSide(s, 'hero');
+  const moves = a.plan.filter((x) => E.isMove(s.rules, x.type));
+  assert.ok(moves.length, 'sidestepped: ' + JSON.stringify(a.plan));
+  const end = moves.reduce((p, x) => ({ q: p.q + x.by.q, r: p.r + x.by.r }), { q: a.q, r: a.r });
+  assert.equal(E.lineClear(s, a, end, m), true);
+});
+
+test('balance: the computer-played heroes win about half of random battles (45-65%), and no hero-count against monster-count is hopeless or a walkover', () => {
+  const n = 400, cells = {}; let wins = 0;
+  for (let seed = 1; seed <= n; seed++) {
+    const s0 = E.newRandomGame(BASE, seed), k = s0.random.heroes + 'v' + s0.random.monsters, s = playAi(s0);
+    (cells[k] = cells[k] || { n: 0, w: 0 }).n++; if (s.phase === 'won') { wins++; cells[k].w++; }
+  }
+  console.log(`random battles: heroes win ${(100 * wins / n).toFixed(1)}% of ${n} (npm run random for 1000)`);
+  assert.ok(wins / n >= 0.45 && wins / n <= 0.65, 'overall ' + wins / n);
+  for (const [k, c] of Object.entries(cells)) if (c.n >= 40) assert.ok(c.w / c.n >= 0.3 && c.w / c.n <= 0.8, `${k} ${c.w}/${c.n}`);
+});
+
+test('damageMult scales a unit\'s hits', () => {
+  const s = setup({ hero: [0, 3], enemy: [0, 1], accuracy: 0 });
+  s.rules.hero.damageMult = 2; s.rules.enemy.damageMult = 1;
+  plan(s, SHOT);
+  const before = s.enemy.hp, res = E.resolveRound(s);
+  assert.equal(before - E.byId(res.state, 'enemy').hp, 2 * BASE.moves.quickShot.damage);
+});

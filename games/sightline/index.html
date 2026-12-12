@@ -11,18 +11,31 @@
   <header>
     <div class="title">Sightline</div>
     <div id="round" class="round"></div>
+    <button id="to-menu" class="ghost" type="button">Menu</button>
     <button id="restart" class="ghost" type="button">Restart</button>
   </header>
+  <section id="menu" class="menu">
+    <div class="menu-title">Sightline</div>
+    <p class="menu-sub">Hex squad tactics. Plan a round, then watch it play.</p>
+    <button type="button" class="mode" data-mode="default"><b>Default</b><small>Pick your squad, place it, fight the two enemies.</small></button>
+    <button type="button" class="mode" data-mode="random"><b>Random Play</b><small>A random squad and pack in a room of random size. You plan the heroes.</small></button>
+    <button type="button" class="mode" data-mode="watch"><b>Random Watch</b><small>Same random battle, but the computer plays both sides, one step a second.</small></button>
+  </section>
   <section id="bars" class="bars"></section>
   <svg id="board" xmlns="http://www.w3.org/2000/svg" viewBox="-6.3 -5.7 12.6 11.4" preserveAspectRatio="xMidYMid meet"></svg>
   <section id="slots" class="slots"></section>
   <div id="msg" class="msg"></div>
   <section id="moves" class="moves"></section>
+  <section id="watchbar" class="watchbar">
+    <button id="w-pause" type="button">Pause</button>
+    <button id="w-speed" type="button">Speed 1×</button>
+  </section>
   <section class="edit">
     <button id="a-undo" type="button">Undo</button>
     <button id="a-clear" type="button">Clear</button>
   </section>
   <button id="go" class="primary" type="button">Go</button>
+  <button id="to-menu2" class="secondary" type="button">Menu</button>
 </main>
 <script src="src/rules.js"></script>
 <script src="src/engine.js"></script>

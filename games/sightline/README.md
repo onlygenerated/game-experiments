@@ -5,6 +5,21 @@ A hex-grid tactics proof of concept for phones (portrait, touch). Plain HTML/CSS
 movement and targeting only. It is now a **squad** game: up to 3 heroes against 2 enemies. Earlier versions (three heroes, mirror, elements,
 crossings, steam, turn budgets) are in git history.
 
+## Start menu and random battles
+The game opens on a menu with three buttons:
+- **Default:** the game as it was (pick a squad, place it, fight the Stalker and the Gunner).
+- **Random Play:** `newRandomGame` builds a battle from a seed: 1 to 3 heroes (random Ranger, Mage or Fighter) against 1 to 3 monsters (random
+  Stalker or Gunner) in a room 5, 7 or 9 hexes across. Each unit's hp, Dexterity and Intelligence start within a range around its type's defaults,
+  and has a damage multiplier. Everyone is placed at random on their own half, and you plan the heroes as usual.
+- **Random Watch:** the same battle, but the computer plans every hero and monster. Each action is revealed one at a time, 1 second apart,
+  with its button lit (and the unit's lane and ring), then the round replays and the next begins. **Pause** and **Speed** (1x, 2x, 4x) are under the timeline.
+A **Menu** button is always in the header, and after a game ends.
+
+**Balance:** the pack is never bigger than the squad except now and then (`random.monsterMoreChance`). The monsters' hp and damage are scaled by squad
+size against pack size (`random.scale`, tuned so the computer-played heroes win about 55% in every cell). `npm run random` prints win rates over 1000 seeds,
+overall and by heroes v monsters. The hero AI is the enemy planner generalised (`ai` on each build in `rules.builds`: preferred attacks, standing distance,
+sidestepping when an ally blocks the line, Guard to fill spare time).
+
 ## How a round works
 - **Squad and placement:** before round 1 you pick 1 to 3 heroes from Ranger, Mage and Fighter (the same build may be picked
   more than once), then tap a lit hex in the back half to place the selected hero, then **Start**. The enemies' starts are fixed.

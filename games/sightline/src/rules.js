@@ -64,15 +64,42 @@
     maxSquad: 3,               // heroes in a squad (1 to this many; the same build may be picked more than once)
     maxRounds: 10,             // the squad loses if the enemies still stand after this many rounds (null = no limit)
     builds: {
-      ranger: { name: 'Ranger', blurb: 'Quick on her feet, a poor caster.', hp: 16, dex: 16, int: 6,  set: ['step', 'dash', 'quickShot', 'aimedShot'] },
-      mage:   { name: 'Mage',   blurb: 'Slow on his feet, a quick caster.', hp: 12, dex: 6,  int: 16, set: ['step', 'beam', 'blink', 'fireBolt'] },
-      fighter:{ name: 'Fighter', blurb: 'Tough and close in. Cannot jump.', hp: 32, dex: 12, int: 6, set: ['step', 'strike', 'cleave', 'thrust', 'guard'] },
+      // `ai` is only used when the computer plays this build (Random Watch, tools/random.mjs): see the notes on `enemy.ai` below.
+      //   stand = hexes it likes to fight from, pref = attacks in order of preference (the first that is in range, fits the time and
+      //   has a clear line is used, then the next fills what is left), reserve = ticks kept back for attacking when it moves,
+      //   filler = what it does with time too short for an attack.
+      ranger: { name: 'Ranger', blurb: 'Quick on her feet, a poor caster.', hp: 16, dex: 16, int: 6,  set: ['step', 'dash', 'quickShot', 'aimedShot'],
+                ai: { farFrom: 4, maxMoves: 2, stand: 4, reserve: 8, pref: ['aimedShot', 'quickShot'], spread: 0.15, far: { close: 8, flank: 0, beam: 0 }, near: { close: 1, flank: 1, beam: 8 } } },
+      mage:   { name: 'Mage',   blurb: 'Slow on his feet, a quick caster.', hp: 12, dex: 6,  int: 16, set: ['step', 'beam', 'blink', 'fireBolt'],
+                ai: { farFrom: 4, maxMoves: 2, stand: 4, reserve: 14, pref: ['fireBolt', 'beam'], spread: 0.15, far: { close: 8, flank: 0, beam: 0 }, near: { close: 1, flank: 1, beam: 8 } } },
+      fighter:{ name: 'Fighter', blurb: 'Tough and close in. Cannot jump.', hp: 32, dex: 12, int: 6, set: ['step', 'strike', 'cleave', 'thrust', 'guard'],
+                ai: { farFrom: 2, maxMoves: 3, stand: 1, reserve: 10, pref: ['cleave', 'strike', 'thrust'], filler: 'guard', spread: 0.15, far: { close: 8, flank: 2, beam: 0 }, near: { close: 3, flank: 2, beam: 5 } } },
     },
     // Squad fights: these enemies (ids 'enemy', 'enemy2') face the squad; a one-hero game (newGame with a single build name) has only 'enemy'.
     roster: ['enemy', 'enemy2'],
     enemyHpPerHero: 25,        // when fighting a squad each enemy has this much hp for every hero in the squad (3 heroes: 75 each; tuned with tools/squad.mjs)
     heroStarts: [[0, 3], [-2, 3], [-1, 2]],                     // default start hexes for heroes 1, 2, 3 (all in the back half)
     enemyStarts: { enemy: [0, -3], enemy2: [2, -3] },
+    // Random battles (Random Play and Random Watch; newRandomGame): a random squad against a random pack, in a room of random width.
+    random: {
+      heroes: [1, 3],           // how many heroes (from the `builds` below), and monsters
+      monsters: [1, 3],
+      widthSpread: 2,           // the room is `radius` +- widthSpread / 2 hexes (so 2 => the middle row is 5, 7 or 9 hexes wide); never under minRadius
+      minRadius: 2,
+      monsterMoreChance: 0.3,   // chance that the pack may be bigger than the squad; otherwise it is never bigger
+      hpSpread: 0.25,           // start hp is the type's default +- this fraction
+      statSpread: 3,            // Dexterity and Intelligence are the type's defaults +- this many points
+      damageSpread: 0.2,        // every attack of a unit is multiplied by 1 +- this
+      monsterHp: 36,            // a monster's default hp (before the scaling below)
+      monsterTypes: { stalker: { from: 'enemy', name: 'Stalker' }, gunner: { from: 'enemy2', name: 'Gunner' } },
+      // Balance by the size of the squad against the size of the pack (key 'heroes v monsters'): the monsters' hp and damage are multiplied
+      // by these, so a lone hero faces a weaker pack, and a pack bigger than the squad is made weaker still. Tuned with tools/random.mjs.
+      scale: {
+        '1v1': { hp: 0.77, damage: 0.88 }, '1v2': { hp: 0.44, damage: 0.67 }, '1v3': { hp: 0.31, damage: 0.55 },
+        '2v1': { hp: 1.73, damage: 1.32 }, '2v2': { hp: 0.89, damage: 0.95 }, '2v3': { hp: 0.67, damage: 0.82 },
+        '3v1': { hp: 2.74, damage: 1.66 }, '3v2': { hp: 1.42, damage: 1.19 }, '3v3': { hp: 0.96, damage: 0.98 },
+      },
+    },
     enemy: {
       name: 'Enemy', q: 0, r: -3, hp: 38, dex: 10, int: 10,   // tuned with tools/balance.mjs
       set: ['step', 'lunge', 'claw', 'foeBeam'],
