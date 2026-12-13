@@ -2,10 +2,11 @@
 
 A repo of small, separate game prototypes. One folder per game under `games/`.
 
-These are guidelines, not a framework. They exist to stop two specific failures:
+Follow the [working rules](AGENTS.md) for all games. The remaining sections
+are guidelines, not a framework. They exist to stop two specific failures:
 games bleeding into each other, and design documents growing faster than the
 game does. Where a guideline gets in the way of a good prototype, the prototype
-wins — say so in the game's README and move on.
+wins. Say so in the game's README and move on.
 
 ## Each game is its own game
 
@@ -14,7 +15,7 @@ own README, its own docs. It runs without any other folder in the repo existing.
 
 **Never import across game folders.** If a sibling has something you want, copy
 it in and let the two copies diverge. Coupling two prototypes to save fifty
-lines costs more than the fifty lines, every time — the moment one game needs
+lines costs more than the fifty lines, every time. The moment one game needs
 the shared thing to behave differently, both games are stuck.
 
 **Read siblings for technique, not for design.** How another game handles touch
@@ -24,14 +25,14 @@ mechanics, its architecture, its scoring vocabulary and its measured results are
 a new name. A new game starts from what it is trying to be, not from what is
 already in the repo.
 
-`tools/` at the root is build and environment infrastructure only — signing,
+`tools/` at the root is build and environment infrastructure only, including signing,
 browser launch, anything about this container. Never game logic.
 
 ## Ship something playable first
 
 The bar for a first session on a new game is: **a human can play it in a
-browser.** Ugly, unbalanced, one mode, placeholder art, half the rules missing —
-playable beats complete.
+browser.** Ugly, unbalanced, one mode, placeholder art, half the rules missing.
+Playable beats complete.
 
 Everything else is easier after that. You find out what the game feels like,
 which of your design questions were real, and which were invented. Prototypes
@@ -46,11 +47,11 @@ still open and play.
 A game folder's README says what the game is, how to run it, and what you are
 currently unsure about. That is usually enough to start.
 
-Write more only when you actually need it — rules genuinely too fiddly to hold
+Write more only when you actually need it for rules genuinely too fiddly to hold
 in your head, or a decision worth recording because you will otherwise re-argue
-it. A spec is a starting point, not a contract: when the built game disagrees
-with the document, the document is wrong. Delete the parts that reality has
-overtaken rather than maintaining them.
+it. Planning docs in `games/<game>/docs/` are the source of truth.
+Read them before starting work. If playtesting changes a decision, update the
+docs in the same PR as the implementation.
 
 Long design documents are a symptom worth noticing. If one is getting long
 before anything is playable, stop writing and go build.
@@ -58,7 +59,7 @@ before anything is playable, stop writing and go build.
 ## Measure only to break a tie
 
 Instrumentation, agents, sweeps, and metrics are a tool for answering a specific
-question that playing the game could not answer — "is this choice actually a
+question that playing the game could not answer, such as "Is this choice actually a
 choice, or does one option always win?" They are not a deliverable and not a
 prerequisite.
 
@@ -72,7 +73,7 @@ you already formed by playing.
 
 ## Test what silently breaks
 
-Rules and scoring get tests — a wrong scorer invalidates every playtest done
+Rules and scoring get tests. A wrong scorer invalidates every playtest done
 against it, and it fails quietly. Layout, animation and styling do not; you can
 see those.
 
@@ -82,7 +83,7 @@ browser. That is the only architectural constraint here, and it is worth it.
 ## Practical defaults
 
 Vite + TypeScript + React, because it is what the existing games use and it
-builds to a single static bundle with no backend. Not a rule — if a game wants
+builds to a single static bundle with no backend. This is optional. If a game wants
 canvas, plain TS, or something else entirely, take it.
 
 - Seeded RNG, so a run can be replayed and a bug reproduced.
