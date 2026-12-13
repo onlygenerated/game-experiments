@@ -20,8 +20,8 @@
     //               One formula for both: cost = round(base x (1 - perPoint x (stat - baseStat))), never below floor x base, never below 1 tick.
     //   effect      'move' (reach in hexes; straight = along one of the six directions; exact = must go the full reach;
     //               jump = ignores units in between), 'shot' (instant ray, fires on its first tick), 'beam' (a ray on for its
-    //               whole span, damage split over it), 'bolt' (thrown at where the target stands, lands in a hex and also hits the
-    //               hex behind it).
+    //               whole span, damage split over it; `pierce` = it passes through every enemy on the line, out to the room's edge),
+    //               'bolt' (thrown at where the target stands, lands in a hex; enemies in the six hexes round it take `splash`).
     //   windup      (beams) ticks at the start of the move spent winding up: the line is shown and the aim locked, nothing is hit;
     //               the damage is spread over the ticks after it
     //   damage, cone (full width in degrees the real angle is drawn from, once per action; smaller = more accurate),
@@ -31,9 +31,9 @@
       dash:      { name: 'Dash',        short: 'Dash',  base: 30, kind: 'physical', effect: 'move', reach: 2, straight: true, exact: true,  jump: false },  // dearer than a Step, cheaper than two
       quickShot: { name: 'Quick Shot',  short: 'Quick', base: 10, kind: 'physical', effect: 'shot', damage: 2, cone: 12, range: null },
       aimedShot: { name: 'Aimed Shot',  short: 'Aimed', base: 25, kind: 'physical', effect: 'shot', damage: 6, cone: 2, range: null },
-      beam:      { name: 'Beam',        short: 'Beam',  base: 30, kind: 'spell',    effect: 'beam', damage: 6, cone: 3, range: null },
+      beam:      { name: 'Beam',        short: 'Beam',  base: 30, kind: 'spell',    effect: 'beam', damage: 6, cone: 3, range: null, pierce: true },
       blink:     { name: 'Blink',       short: 'Blink', base: 30, kind: 'spell',    effect: 'move', reach: 2, straight: false, exact: false, jump: true },
-      fireBolt:  { name: 'Fire Bolt',   short: 'Bolt',  base: 30, kind: 'spell',    effect: 'bolt', damage: 7, cone: 4, range: 4 },
+      fireBolt:  { name: 'Fire Bolt',   short: 'Bolt',  base: 30, kind: 'spell',    effect: 'bolt', damage: 6, cone: 4, range: 4, splash: 2 },
       lunge:     { name: 'Lunge',       short: 'Lunge', base: 30, kind: 'physical', effect: 'move', reach: 2, straight: true, exact: true,  jump: false },
       claw:      { name: 'Claw',        short: 'Claw',  base: 10, kind: 'physical', effect: 'shot', damage: 3, cone: 10, range: 1 },   // only hits an adjacent hex
       // The Fighter's close-range set. A 'sweep' hits every unit (allies too) standing in the three hexes in front of the attacker
@@ -78,7 +78,7 @@
     },
     // Squad fights: these enemies (ids 'enemy', 'enemy2') face the squad; a one-hero game (newGame with a single build name) has only 'enemy'.
     roster: ['enemy', 'enemy2'],
-    enemyHpPerHero: 18.5,      // when fighting a squad each enemy has this much hp for every hero in the squad (3 heroes: 55.5 each; tuned with tools/classic.mjs)
+    enemyHpPerHero: 18.1,      // when fighting a squad each enemy has this much hp for every hero in the squad (3 heroes: 54.3 each; tuned with tools/classic.mjs)
     heroStarts: [[0, 3], [-2, 3], [-1, 2]],                     // default start hexes for heroes 1, 2, 3 (all in the back half)
     enemyStarts: { enemy: [0, -3], enemy2: [2, -3] },
     // Random battles (Random Play and Random Watch; newRandomGame): a random squad against a random pack, in a room of random width.
@@ -107,7 +107,7 @@
     // ticks with the line locked, fires at once when that unit's clock comes up again, and then takes the rest of the beam's cost as recovery.
     // `enemyHpPerHero`, `monsterHp` and `scale` replace the classic values of the same names (the two systems balance differently); tuned with tools/tick.mjs.
     tick: {
-      cap: 600, waitCost: 10, enemyHpPerHero: 20, monsterHp: 36,
+      cap: 600, waitCost: 10, enemyHpPerHero: 19, monsterHp: 34,
       scale: {
         '1v1': { hp: 0.7, damage: 0.88 }, '1v2': { hp: 0.36, damage: 0.67 }, '1v3': { hp: 0.23, damage: 0.55 },
         '2v1': { hp: 1.55, damage: 1.32 }, '2v2': { hp: 0.83, damage: 0.95 }, '2v3': { hp: 0.55, damage: 0.82 },

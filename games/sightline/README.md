@@ -51,7 +51,7 @@ A toggle at the top of the menu picks **Classic rounds** (the default, everythin
   round. The enemy plans from its own set under the same rules.
   - **Ranger:** Step (1 hex), Dash (2 hexes in a line, dearer than a Step, cheaper than two), Quick Shot (cheap, light), Aimed Shot (dear, narrow cone, hits hard).
   - **Mage:** Step, Beam, Blink (teleport up to 2 hexes, over the enemy if need be), Fire Bolt (thrown spell, range 4, lands where the
-    target stood and also hits the hex behind it).
+    target stood for 6, and enemies in the six hexes round the impact take 2 splash; allies are never hit). The Mage's **Beam pierces**: its line is locked at the start and runs to the room's edge, and every enemy on it takes the beam's damage (6 each over the span; allies are passed through).
   - **Enemy:** Step, Lunge (2 hexes), Claw (adjacent hex only) and a **Beam with a wind-up**: 10 ticks with its line drawn and
     its aim locked (no damage), then 15 firing ticks along that line, 5 damage in all. Step off the line before it fires and it
     does nothing. Lane blocks before the round show only who it is aiming at.
@@ -62,7 +62,8 @@ A toggle at the top of the menu picks **Classic rounds** (the default, everythin
 - An attack is aimed where its target stands when its **action starts** (the next action re-aims) and then hits whatever is on
   the line. A beam keeps its line for its whole span, so stepping out of it mid-beam dodges the rest. A shot fires on its
   first tick, so only a step on that same tick beats it.
-- A beam's damage is split across its firing ticks (so hp can be fractional).
+- A beam's damage is split across its firing ticks (so hp can be fractional). The hero Beam pierces every enemy on its line; the enemy's wind-up beam still stops at the first unit.
+- The computer's Mage picks Fire Bolt unless a Beam would catch more enemies on its line (or a bolt more in its splash).
 - Every attack has an accuracy **cone** (`cone`): the real angle is drawn at random inside it, once per action. Lines and cones
   run across the board, and a shot or beam hits the first unit it passes through. `range` (hexes, null = unlimited) limits what can be planned
   and what can land.
