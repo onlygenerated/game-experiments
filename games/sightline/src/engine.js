@@ -167,6 +167,44 @@
   }
   // Hexes of every living unit except `u` (what a movement of `u` cannot enter or pass through).
   function blocksFor(s, u) { return s.units.filter(function (v) { return v.alive && v !== u; }).map(function (v) { return { q: v.q, r: v.r }; }); }
+  // Where a hero's plan ends if every move lands (plans are checked when they are made), and the tick its first move off its hex starts
+  // (Infinity if it never leaves).
+  function plannedEnd(s, v) {
+    var R = s.rules, p = { q: v.q, r: v.r };
+    (v.plan || []).forEach(function (a) { if (isMove(R, a.type) && a.by) { var n = { q: p.q + a.by.q, r: p.r + a.by.r }; if (inBoard(R, n.q, n.r)) p = n; } });
+    return p;
+  }
+  function leaveTick(s, v) {
+    var R = s.rules, at = 0, t = Infinity;
+    (v.plan || []).forEach(function (a) {
+      if (t === Infinity && isMove(R, a.type) && a.by && (a.by.q || a.by.r)) t = at;
+      at += cost(R, v.id, a.type);
+    });
+    return t;
+  }
+  // What a hero planning a move that starts at tick `at` cannot enter: foes where they stand, allies where they will end up (their ghost),
+  // and an ally's current hex unless that ally has left it by then. So a hex an ally is vacating is open, one an ally has claimed is not.
+  // Straight moves of more than one hex may not run through an ally that has no plan yet (it may stay; only the destination is open).
+  function planDest(s, u, from, d, at) {
+    var bl = planBlocks(s, u, at), idle = s.units.filter(function (v) { return v.alive && v !== u && v.side === u.side && u.side === 'hero' && !(v.plan && v.plan.length); });
+    return destinations(s.rules, from, d, bl).filter(function (m) {
+      if (!d.straight || d.jump || !idle.length) return true;
+      var k = Math.max(Math.abs(m.by.q), Math.abs(m.by.r), Math.abs(m.by.q + m.by.r));
+      for (var j = 1; j < k; j++) { var px = from.q + m.by.q / k * j, py = from.r + m.by.r / k * j; if (idle.some(function (v) { return v.q === px && v.r === py; })) return false; }
+      return true;
+    });
+  }
+  function planBlocks(s, u, at) {
+    var out = [];
+    s.units.forEach(function (v) {
+      if (!v.alive || v === u) return;
+      if (v.side !== u.side || u.side !== 'hero') { out.push({ q: v.q, r: v.r }); return; }
+      if (!v.plan || !v.plan.length) return;                     // an ally with no plan yet is open ground: that is how a swap or a chain is started
+      out.push(plannedEnd(s, v));
+      if (!(leaveTick(s, v) <= at)) out.push({ q: v.q, r: v.r });
+    });
+    return out;
+  }
 
   // Apply a hero build (stats, move set and hp from rules.builds) to the definition of unit `id` (default the first hero).
   function applyBuild(rules, key, id) {
@@ -322,10 +360,12 @@
   /* ---- a hero's plan (the active hero unless an id is given) ---- */
   // Where the hero expects to stand after each action of its plan (blocked moves are only found out in the round).
   function projection(s, plan, id) {
-    var u = id ? byId(s, id) : active(s), p = { q: u.q, r: u.r }, out = [], R = s.rules, bl = blocksFor(s, u);
+    var u = id ? byId(s, id) : active(s), p = { q: u.q, r: u.r }, out = [], R = s.rules, at = 0;
     (plan || u.plan).forEach(function (a) {
+      var t0 = at;
+      at += cost(R, u.id, a.type);
       if (isMove(R, a.type)) {
-        var by = a.by, hit = destinations(R, p, R.moves[a.type], bl).filter(function (m) { return m.by.q === by.q && m.by.r === by.r; })[0];
+        var by = a.by, hit = planDest(s, u, p, R.moves[a.type], t0).filter(function (m) { return m.by.q === by.q && m.by.r === by.r; })[0];
         if (hit) p = { q: hit.q, r: hit.r };
       }
       out.push({ q: p.q, r: p.r });
@@ -339,7 +379,7 @@
     type = type || 'step';
     var u = id ? byId(s, id) : active(s);
     if (!isMove(s.rules, type)) return [];
-    return destinations(s.rules, posBefore(s, u.plan.length, u.id), s.rules.moves[type], blocksFor(s, u));
+    return planDest(s, u, posBefore(s, u.plan.length, u.id), s.rules.moves[type], used(s.rules, u.id, u.plan));
   }
   // The foe an attack of this type would aim at from where the hero will stand: the chosen target if it is alive and in range,
   // else the nearest living foe in range, else the nearest.
@@ -380,7 +420,13 @@
     if (aims(R, action.type) && action.target !== undefined) { var t = byId(s, action.target); return !!t && t.alive && t.side !== active(s).side; }
     return true;
   }
+  var settling = false;
   function addAction(s, action) {
+    if (!addOne(s, action)) return false;
+    if (!settling) revalidateAllies(s);
+    return true;
+  }
+  function addOne(s, action) {
     if (!canAdd(s, action)) return false;
     var R = s.rules, u = active(s);
     if (isMove(R, action.type)) u.plan.push({ type: action.type, by: offsetOf(R, action) });
@@ -394,11 +440,30 @@
     if (s.phase !== 'plan' || !(i >= 0 && i < u.plan.length)) return false;
     var rest = u.plan.slice(i + 1);
     u.plan.length = i;
-    rest.forEach(function (a) { addAction(s, a); });
+    rest.forEach(function (a) { addOne(s, a); });
+    revalidateAllies(s);
     return true;
   }
+  // After a plan shrinks or changes, another hero's plan may lean on a hex that is no longer free (it was vacated or claimed by the plan
+  // that changed). Each such plan is cut back to the last action that still fits.
+  function revalidateAllies(s) {
+    var keep = s.active, n = heroes(s).length + 1, changed = true;
+    if (settling) return;
+    settling = true;
+    while (changed && n-- > 0) {
+      changed = false;
+      heroes(s).forEach(function (v) {
+        if (!v.alive || v.id === keep || !v.plan.length) return;
+        var old = v.plan.slice(); v.plan = []; s.active = v.id;
+        for (var i = 0; i < old.length; i++) if (!addOne(s, old[i])) break;
+        if (v.plan.length !== old.length) changed = true;
+      });
+      s.active = keep;
+    }
+    settling = false;
+  }
   function undo(s) { return removeAction(s, active(s).plan.length - 1); }
-  function clearPlan(s) { if (s.phase !== 'plan') return false; active(s).plan = []; return true; }
+  function clearPlan(s) { if (s.phase !== 'plan') return false; active(s).plan = []; revalidateAllies(s); return true; }
   // The cone the hero's attack number `i` is drawn from, aimed at its target where it stands now.
   function previewCone(s, i, id) {
     var u = id ? byId(s, id) : active(s), a = u.plan[i];
@@ -607,27 +672,62 @@
       tent[u.id] = { to: to, ok: okAll, move: a.type };
       u.facing = angleToward(u, to);
     });
-    for (var pass = 0; pass < units(s).length + 2; pass++) {              // each pass judges everyone from the same snapshot
-      var fail = [];
+    // Each pass judges everyone from the same snapshot. Two movers of the same side aiming at one hex are both blocked; a hero and an enemy
+    // aiming at one hex both stop one hex short on their own path (they end facing each other). Allies may swap or follow each other
+    // into a vacated hex, since the end positions are judged together.
+    var fought = {};
+    function shortOf(u, t) {
+      var a = acts[u.id], d = R.moves[a.type], k = Math.max(Math.abs(a.by.q), Math.abs(a.by.r), Math.abs(a.by.q + a.by.r));
+      if (!d.straight || k < 2) return { q: u.q, r: u.r };
+      return { q: u.q + a.by.q / k * (k - 1), r: u.r + a.by.r / k * (k - 1) };
+    }
+    for (var pass = 0; pass < units(s).length * 2 + 2; pass++) {
+      var fail = [], head = [];
       units(s).forEach(function (u) {
         var t = tent[u.id];
         if (!t || !t.ok) return;
-        var clash = units(s).some(function (o) {
-          if (o === u || !o.alive) return false;
-          var ot = tent[o.id], oEnd = (ot && ot.ok) ? ot.to : o;
-          return same(t.to, oEnd) || (same(t.to, o) && ot && ot.ok && same(ot.to, u));
+        var verdict = null;
+        units(s).forEach(function (o) {
+          if (o === u || !o.alive || verdict === 'fail') return;
+          var ot = tent[o.id], moving = !!(ot && ot.ok), oEnd = moving ? ot.to : o, foes = o.side !== u.side;
+          if (same(t.to, oEnd)) verdict = foes && moving && !fought[u.id] ? (verdict || 'head') : 'fail';
+          else if (same(t.to, o) && moving && same(ot.to, u) && foes) verdict = 'fail';     // a hero and an enemy cannot trade places
         });
-        if (clash) fail.push(u.id);
+        if (verdict === 'fail') fail.push(u.id); else if (verdict === 'head') head.push(u.id);
       });
-      if (!fail.length) break;
+      if (!fail.length && !head.length) break;
       fail.forEach(function (id) { tent[id].ok = false; });
+      head.forEach(function (id) {
+        var u = byId(s, id), t = tent[id], sh = shortOf(u, t);
+        fought[id] = true;
+        if (same(sh, u)) t.ok = false; else t.to = sh;
+        t.clash = true;
+      });
+    }
+    // Final guard: whatever is left, no two units end on one hex. The later mover is stopped where it started.
+    for (var g = 0; g < units(s).length + 1; g++) {
+      var seen = {}, bad = null;
+      units(s).forEach(function (u) {
+        if (!u.alive || bad) return;
+        var t = tent[u.id], p = t && t.ok ? t.to : u, key = p.q + ',' + p.r;
+        if (seen[key]) { bad = (t && t.ok) ? u : seen[key]; if (!(tent[bad.id] && tent[bad.id].ok)) bad = null; }
+        else seen[key] = u;
+      });
+      if (!bad) break;
+      tent[bad.id].ok = false; tent[bad.id].clash = true;
     }
     units(s).forEach(function (u) {
       var t = tent[u.id];
       if (!t) return;
       var from = { q: u.q, r: u.r };
       if (t.ok) { u.q = t.to.q; u.r = t.to.r; }
-      moves.push({ id: u.id, move: t.move, from: from, to: { q: u.q, r: u.r }, blocked: !t.ok });
+      moves.push({ id: u.id, move: t.move, from: from, to: { q: u.q, r: u.r }, blocked: !t.ok, clash: !!t.clash });
+    });
+    units(s).forEach(function (u) {                    // units that met head on end facing each other
+      var t = tent[u.id];
+      if (!t || !t.clash || !u.alive) return;
+      var foe = nearestFoe(s, u);
+      if (foe && dist(u, foe) === 1) u.facing = angleToward(u, foe);
     });
   }
 
