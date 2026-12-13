@@ -147,3 +147,133 @@ small { margin-top: 14px; }
   .center span { position: absolute; clip-path: inset(50%); }
   .details { grid-template-columns: auto 1fr; }
 }
+
+.mode:not([hidden]) { display: contents; }
+.fight { --danger: #a43022; --hero: #15526a; }
+.arena {
+  display: grid;
+  place-items: safe center;
+  container-type: size;
+  overflow: auto;
+  background: linear-gradient(#18352045, #18352045), url('./art/forest-edge.webp') center / cover;
+}
+.grid {
+  width: clamp(311px, min(96cqw, 102cqh), 780px);
+  display: block;
+  user-select: none;
+  touch-action: manipulation;
+}
+.tile { cursor: pointer; }
+.tile polygon { fill: #fff8ceb8; stroke: var(--pine); stroke-width: 1.5; }
+.tile.fog polygon { fill: #263f34eb; }
+.tile.legal polygon { fill: #ccf4faed; stroke: var(--hero); stroke-width: 2; }
+.tile.danger polygon { fill: #ffac87; stroke: var(--danger); stroke-width: 4; }
+.tile:focus-visible polygon { stroke-width: 5; stroke: var(--pine); }
+.tile > :not(polygon) { pointer-events: none; }
+.tile text {
+  text-anchor: middle;
+  fill: white;
+  font-size: 19px;
+  font-weight: 600;
+}
+.tile .coord { fill: var(--pine); font-size: 14px; }
+.rock { fill: #7d806e; stroke: #373c31; stroke-width: 2; }
+.friend { fill: var(--hero); }
+.enemy, .warning { fill: var(--danger); }
+.tile .hp { font-size: 13px; }
+.active-ring { stroke: var(--pine); fill: var(--gold); stroke-width: 2; }
+.ghost circle { fill: var(--paper); stroke: var(--hero); stroke-width: 3; stroke-dasharray: 6 3; }
+.ghost text { fill: var(--hero); }
+.reticle { fill: none; stroke: var(--danger); stroke-width: 3; stroke-dasharray: 12 5; }
+.fight aside { width: clamp(370px, 34vw, 490px); padding: 24px; gap: 14px; text-align: left; }
+.round, .budget, .moves, .actions { display: flex; align-items: center; gap: 8px; }
+.round, .budget { justify-content: space-between; }
+.round button, .hint, .alert, .budget { font-size: 14px; }
+.alert { color: var(--danger); font-weight: 600; }
+.fight small { display: block; margin: 0; font-size: 12px; color: inherit; font-weight: 400; }
+.fight button { font-size: 14px; gap: 4px; }
+.fight .lane, .moves button, .actions button {
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+}
+.fight .lane {
+  display: grid;
+  grid-template-columns: 70px 1fr;
+  min-height: 54px;
+  padding: 4px;
+  text-align: center;
+}
+.lane[aria-pressed=true], .moves button[aria-pressed=true] {
+  color: var(--paper);
+  background: var(--hero);
+  border-color: var(--hero);
+}
+.lane:disabled { opacity: .85; }
+.track {
+  position: relative;
+  display: flex;
+  background: var(--paper);
+  border-radius: 4px;
+  overflow: hidden;
+  height: 42px;
+  font-size: 13px;
+  color: var(--paper);
+}
+.track > span { flex-basis: 0; min-width: 0; display: grid; align-content: center; border-right: 1px solid var(--paper); }
+.track .travel { background: #347461; }
+.track .attack { background: #974728; }
+.track .wait { color: var(--muted); background: repeating-linear-gradient(90deg,#e9e6d5 0 12px,#dedcc9 12px 13px); font-weight: 400; }
+.track i { position: absolute; height: 100%; width: 3px; background: var(--gold); box-shadow: 0 0 3px var(--pine); }
+.moves button, .actions button { flex: 1; padding: 0; }
+.moves button { flex-direction: column; gap: 1px; min-height: 55px; }
+.actions .center { flex: 1.45; margin: 0; }
+.hint { min-height: 40px; }
+dialog {
+  width: min(94vw, 460px);
+  background: var(--paper);
+  color: var(--pine);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+}
+dialog::backdrop { background: #10271dc9; }
+.close { float: right; }
+.fight p { max-width: none; display: block; margin: 10px 0; }
+@media (max-width: 800px), (max-height: 560px) {
+  .fight aside {
+    width: 100%;
+    align-items: stretch;
+    flex-direction: column;
+    padding: 4px 12px max(8px, env(safe-area-inset-bottom));
+    gap: 5px;
+  }
+  .fight .lane { min-height: 44px; padding: 1px; grid-template-columns: 60px 1fr; }
+  .track { height: 40px; }
+  .round h2 { font-size: 19px; }
+  .fight .hint, .alert { font-size: 13px; min-height: 18px; }
+  .moves button { min-height: 44px; }
+  .fight .budget { font-size: 13px; }
+}
+@media (max-height: 560px) and (min-width: 640px) {
+  .fight { flex-direction: row; }
+  .fight aside { width: 320px; }
+}
+@media (max-width: 800px) and (max-height: 710px), (max-height: 560px) {
+  .fight aside { gap: 1px; padding: 2px 8px; }
+  #root:has(.mode:not([hidden])) header h1 { visibility: hidden; }
+  .fight .round { position: absolute; top: 2px; right: 90px; left: 44px; color: var(--paper); }
+  .fight .round h2, .fight .round button { background: transparent; }
+  .fight .round h2 { font-size: 16px; }
+  .fight .round button { font-size: 13px; }
+  .fight .moves button { font-size: 12px; }
+  .fight .hint { max-height: 34px; overflow-y: auto; }
+  .fight .alert { font-size: 12px; }
+  .round button { padding: 4px; }
+  .round button svg { display: none; }
+  .fight .hint { font-size: 12px; }
+}
+@media (max-height: 590px) and (max-width: 639px) {
+  .fight .budget { font-size: 12px; }
+  .fight .hint, .fight .alert { line-height: 15px; min-height: 15px; }
+  .actions button { min-height: 44px; }
+  .fight .alert { font-size: 11px; }
+}
