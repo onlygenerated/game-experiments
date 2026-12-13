@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { BookOpen, Footprints, Crosshair, Undo2, RotateCcw, ArrowRight } from 'lucide-react'
-import { arena, squad, enemyPlans, needsMove, resolve, targets, visible } from './combat'
-import type { Action, Hex, Plans, Unit } from './combat'
+import { BookOpen, Undo2, RotateCcw, Play } from "lucide-react"
+import { arena, squad, visible } from "./combat"
+import type { Hex, Unit } from "./combat"
+import { budget, costs, conflict, destinations, forecast, opponents, playRound, position, used } from "./round"
+import type { Lanes, Move, Order, Travel } from "./round"
 
 const pitch = 64
 const radius = pitch / Math.sqrt(3)
@@ -12,9 +14,6 @@ const shape = Array.from({ length: 6 }, (_, i) => {
   return `${radius * Math.sin(angle)},${radius * Math.cos(angle)}`
 }).join(' ')
 
-function describe(action?: Action) {
-  return action ? `${action.kind} ${action.to.id}` : 'Wait'
-}
 
 function Token({ unit, selected }: { unit: Unit; selected: boolean }) {
   return <g className={unit.hero ? 'friend' : 'enemy'}>
@@ -27,138 +26,184 @@ function Token({ unit, selected }: { unit: Unit; selected: boolean }) {
 
 function start() {
   const units = squad()
-  return { units, turn: 1, orders: enemyPlans(units), outcome: null as string | null, history: [] as string[] }
+  return { units, round: 1, enemies: forecast(units), outcome: null as string | null, history: [] as string[] }
+}
+
+function Timeline({ lane, tick }: { lane: Order[]; tick: number | null }) {
+  const left = budget - used(lane)
+  return <span className="track">
+    {lane.map((order, i) => {
+      const target = 'to' in order ? order.to.id : order.target
+      return <span key={i} style={{ flexGrow: costs[order.move] }}
+        className={'to' in order ? 'travel' : 'attack'}>
+        {order.move}<small>{target}</small>
+      </span>
+    })}
+    {left > 0 && <span className="wait" style={{ flexGrow: left }}>
+      {!lane.length ? 'Add actions' : left >= 15 ? 'Wait ' + left : left}
+    </span>}
+    {tick !== null && <i style={{ left: tick / budget * 100 + '%' }} />}
+  </span>
 }
 
 export default function Fight({ paused }: { paused: boolean }) {
   const [game, setGame] = useState(start)
-  const { units, turn, outcome, history, orders } = game
-  const [plans, setPlans] = useState<Plans>({})
+  const [lanes, setLanes] = useState<Lanes>({})
   const [active, setActive] = useState('Hunter')
-  const [kind, setKind] = useState<Action['kind']>('Move')
-  const [message, setMessage] = useState('')
+  const [travel, setTravel] = useState<Travel | null>(null)
+  const [mark, setMark] = useState<string>()
+  const [frames, setFrames] = useState<ReturnType<typeof playRound>>([])
+  const [tick, setTick] = useState(0)
   const journal = useRef<HTMLDialogElement>(null)
+  const { round, history, outcome, enemies } = game
+  const playing = frames.length > 0
+  const frame = frames.filter(f => f.tick <= tick).at(-1)
+  const units = frame?.units ?? game.units
   const heroes = units.filter(u => u.hero)
   const actor = heroes.find(u => u.name === active)!
-  const choices = outcome ? [] : targets(units, plans, actor, kind)
-  const required = needsMove(units, plans)
-  const danger = Object.values(orders).flatMap(a => a?.kind === 'Shoot' ? [a.to] : [])
-  const warnings = [...new Set(danger)].map(cell =>
-    cell.id + ' × ' + danger.filter(target => target === cell).length).join(', ')
+  const lane = lanes[active] ?? []
+  const left = budget - used(lane)
+  const options = opponents(units, actor, lane)
+  const target = options.find(u => u.name === mark) ?? options[0]
+  const steps = destinations(units, lanes, actor, 'Step')
+  const dashes = destinations(units, lanes, actor, 'Dash')
+  const choices = travel === 'Step' ? steps : travel === 'Dash' ? dashes : []
+  const issue = conflict(units, lanes)
+  const danger = [...enemies].flatMap(([at, plans]) =>
+    Object.values(plans).flatMap(a => a?.kind === 'Shoot' ? [{ at, to: a.to }] : []))
 
   function choose(hero: Unit) {
-    if (!hero.hp || outcome) return
+    if (!hero.hp || playing || outcome) return
     setActive(hero.name)
-    setKind('Move')
-    setMessage('')
+    setTravel(null)
+    setMark(undefined)
   }
 
-  function cancel() {
-    const next = { ...plans }
-    delete next[active]
-    setPlans(next)
-    setMessage('')
+  function edit(next: Order[]) {
+    setTravel(null)
+    if (used(next) <= budget) setLanes({ ...lanes, [active]: next })
   }
 
-  function plan(cell: Hex) {
-    if (outcome) return
-    const ally = heroes.find(u => u.hp && u.at === cell)
-    if (!choices.includes(cell)) {
-      if (ally) return choose(ally)
-      if (cell.cover) return setMessage('Rock blocks movement and shots.')
-      if (units.some(u => !u.hero && u.hp && u.at === cell && visible(units, cell))) {
-        if (targets(units, plans, actor, 'Shoot').includes(cell)) {
-          setKind('Shoot')
-          return setMessage('Tap again to aim here.')
-        }
-        return setMessage('Out of range or behind cover.')
-      }
-      return setMessage('Pick a highlighted hex.')
+  function pick(cell: Hex) {
+    if (playing || outcome) return
+    if (travel && choices.includes(cell)) {
+      edit([...lane, { move: travel, to: cell }])
+      return
     }
-    const next = { ...plans, [active]: { kind, to: cell } }
-    setPlans(next)
-    setMessage('')
-    const other = heroes.find(u => u.hp && u !== actor && !next[u.name])
-    if (other) choose(other)
+    const unit = units.find(u => u.at === cell && u.hp)
+    if (unit?.hero) choose(unit)
+    else if (unit && options.includes(unit)) {
+      setTravel(null)
+      setMark(unit.name)
+    }
   }
 
-  function finishTurn() {
-    if (outcome || required) return
-    const result = resolve(units, { ...orders, ...plans })
-    setGame({
-      units: result.units, turn: result.outcome ? turn : turn + 1,
-      orders: result.outcome ? {} : enemyPlans(result.units), outcome: result.outcome,
-      history: [`Turn ${turn} · ${result.log.join(' ') || 'All units wait.'}`, ...history],
-    })
-    setPlans({})
-    setMessage('')
-    const first = result.units.find(u => u.hero && u.hp)
-    if (first) choose(first)
+  function add(move: Move) {
+    if (move === 'Step' || move === 'Dash') setTravel(travel === move ? null : move)
+    else if (target) edit([...lane, { move, target: target.name }])
   }
 
   function restart() {
-    setGame(start())
-    setActive('Hunter')
-    setKind('Move')
-    setPlans({})
-    setMessage('')
+    const initial = start()
+    setGame(initial)
+    resetPlanner(initial.units)
+  }
+
+  function go() {
+    if (issue || outcome || playing) return
+    setTravel(null)
+    setFrames(playRound(units, lanes, enemies))
+  }
+
+  function resetPlanner(next: Unit[]) {
+    setActive(next.find(u => u.hero && u.hp)?.name ?? 'Hunter')
+    setMark(undefined)
+    setTravel(null)
+    setLanes({})
+    setFrames([])
+    setTick(0)
   }
 
   useEffect(() => {
+    if (!playing || paused) return
+    const timer = window.setInterval(() => setTick(t => t + 1), 50)
+    return () => window.clearInterval(timer)
+  }, [playing, paused])
+
+  useEffect(() => {
+    if (!playing || tick < budget) return
+    const last = frames[frames.length - 1]
+    const lines = frames.map(f => `[${f.tick}] ${f.log.join(' ')}`)
+    setGame({
+      units: last.units, round: last.outcome ? round : round + 1,
+      enemies: forecast(last.units), outcome: last.outcome,
+      history: [`Round ${round} · ${lines.join(' ')}`, ...history],
+    })
+    resetPlanner(last.units)
+  }, [tick, frames, playing, round, history])
+
+  useEffect(() => {
     function key(event: KeyboardEvent) {
-      if (paused || event.repeat || journal.current?.open || outcome || event.altKey || event.ctrlKey || event.metaKey) return
+      if (paused || playing || event.repeat || journal.current?.open || outcome || event.altKey || event.ctrlKey || event.metaKey) return
       if (event.key === '1' || event.key === '2') choose(heroes[Number(event.key) - 1])
-      if (event.key === 'Escape') cancel()
-      if (event.key === 'Enter' && !(event.target as Element).closest('button, [role="button"]')) finishTurn()
+      if (event.key === 'Escape') {
+        if (travel) setTravel(null)
+        else edit(lane.slice(0, -1))
+      }
+      if (event.key === 'Enter' && !(event.target as Element).closest('button, [role="button"]')) go()
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   })
 
-  const hint = required ? `${required.name} must move to free ${required.at.id}.` :
-    kind === 'Move' ? 'Step one hex. Pick an ally to swap.' :
-    `Aim at a hex · Range ${actor.range} · ${actor.power} damage`
+  const warnings = [...new Set(danger.map(d => d.to))].map(cell => {
+    const shots = danger.filter(d => d.to === cell)
+    const times = [...new Set(shots.map(d => d.at))]
+    return cell.id + ' at ' + times.map(t => {
+      const count = shots.filter(d => d.at === t).length
+      return count > 1 ? t + '×' + count : t
+    }).join(', ')
+  })
+  const hint = travel ? `Tap a blue hex to ${travel.toLowerCase()} ${travel === 'Step' ? 'one hex' : 'two hexes'}.`
+    : issue || (left < costs.Step ? 'Choose another hero or press Go.'
+    : !target ? 'Move into range to unlock shots.'
+    : `Aim: ${target.name}.${options.length > 1 ? ' Tap a foe to switch.' : ''}`)
 
   return <main className="fight" onClick={event => {
-    // Pointer input returns Enter to the turn shortcut. Keep Tab navigation intact.
     const focused = document.activeElement
     if (event.detail && !journal.current?.open &&
       (focused instanceof HTMLElement || focused instanceof SVGElement)) focused.blur()
   }}>
     <section className="arena" aria-label="Combat board">
-      {history.length > 0 && !outcome && <div className="summary" aria-live="polite">{history[0]}</div>}
       <svg viewBox="-226 -207 452 414" className="grid">
         {arena.map(cell => {
           const seen = visible(units, cell)
           const unit = units.find(u => u.hp && u.at === cell && seen)
-          const ghost = heroes.find(u => plans[u.name]?.kind === 'Move' && plans[u.name]?.to === cell)
-          const aimed = heroes.filter(u => plans[u.name]?.kind === 'Shoot' && plans[u.name]?.to === cell)
-          const threatened = danger.includes(cell)
+          const ghost = !playing && heroes.find(u => u.hp && u.at !== cell && position(u, lanes[u.name] ?? []) === cell)
+          const aimed = !playing && !outcome && target && target === unit
+          const threatened = !outcome && danger.some(d => d.to === cell && d.at >= tick)
           const legal = choices.includes(cell)
           const label = [cell.id, seen ? unit?.name : 'Fog', cell.cover && seen && 'Rock',
-            legal && kind, threatened && 'Danger'].filter(Boolean).join(' ')
+            legal && travel, threatened && 'Danger'].filter(Boolean).join(' ')
           return <g key={cell.id} transform={`translate(${x(cell)} ${y(cell)})`}
             className={`tile ${seen ? '' : 'fog'} ${legal ? 'legal' : ''} ${threatened ? 'danger' : ''}`}
-            role="button" aria-label={label} tabIndex={outcome ? -1 : 0}
-            onClick={() => plan(cell)}
+            role="button" aria-label={label} tabIndex={outcome || playing ? -1 : 0}
+            onClick={() => pick(cell)}
             onKeyDown={event => {
               if (event.repeat) return
               if (event.key === ' ' || event.key === 'Enter') {
                 event.preventDefault()
-                plan(cell)
+                pick(cell)
               }
             }}>
             <polygon points={shape} />
             {cell.cover && seen && <path className="rock" d="M-21 12L-14 -8L-4 -15L9 -13L21 6L15 13Z M-14 -8L4 -2L9 -13 M4 -2L0 12" />}
             {!unit && !cell.cover && seen && <text className="coord" y="5">{cell.id}</text>}
-            {unit && <Token unit={unit} selected={!outcome && unit === actor} />}
+            {unit && <Token unit={unit} selected={!playing && !outcome && unit === actor} />}
             {ghost && <g className="ghost" transform={unit ? 'translate(17 -15)' : ''}>
               <circle r="16"/><text y="6">{ghost.name[0]}</text>
             </g>}
-            {aimed.length > 0 && <g className="aim" transform="translate(0 -21)">
-              <rect x="-19" y="-9" width="38" height="18" rx="6"/>
-              <text y="5">{aimed.map(u => u.name[0]).join('+')}</text>
-            </g>}
+            {aimed && <rect className="reticle" x="-25" y="-25" width="50" height="50" rx="9" />}
             {threatened && <g className="warning" transform="translate(-18 -17)">
               <circle r="12"/><text y="6">!</text>
             </g>}
@@ -168,41 +213,51 @@ export default function Fight({ paused }: { paused: boolean }) {
     </section>
     <aside>
       <div className="round">
-        <h2>{outcome || `Turn ${turn}`}</h2>
-        <button onClick={() => journal.current?.showModal()}><BookOpen /> Log & rules</button>
+        <h2>{outcome || `Round ${round}`}</h2>
+        <button disabled={playing} onClick={() => journal.current?.showModal()}><BookOpen /> Log & rules</button>
       </div>
       {outcome ? <>
         <p>{history[0]}</p>
         <button className="center" onClick={restart}><RotateCcw /> Fight again</button>
       </> : <>
-        <div className={warnings ? 'alert' : 'safe'} aria-live="polite">
-          {warnings ? `Shots: ${warnings}` : 'No incoming shots'}
+        <div className="budget">
+          <strong>{playing ? 'Playing' : active} · {playing ? tick : used(lane)} / {budget} ticks</strong>
+          {!playing && <span>{left ? `${left} left` : 'Full'}</span>}
         </div>
-        <div className="heroes">
-          {heroes.map(u => <button key={u.name} aria-pressed={actor === u} disabled={!u.hp}
-            onClick={() => choose(u)}>
-            <strong>{u.name} · {u.hp}/{u.maxHp}</strong>
-            {u.hp ? describe(plans[u.name]) : 'Fallen'}
-          </button>)}
+        {heroes.map(u => <button key={u.name} className="lane" aria-pressed={actor === u}
+          disabled={playing || !u.hp} onClick={() => choose(u)}>
+          <span>{u.name}<small>{u.hp} HP</small></span>
+          {u.hp || playing ? <Timeline lane={lanes[u.name] ?? []} tick={playing ? tick : null} /> : 'Fallen'}
+        </button>)}
+        <div className="moves">
+          {(Object.keys(costs) as Move[]).map(move => {
+            const available = move === 'Step' ? steps.length : move === 'Dash' ? dashes.length : target
+            return <button key={move} aria-pressed={travel === move}
+              disabled={playing || !available || costs[move] > left} onClick={() => add(move)}>
+              {move === 'Quick' || move === 'Aimed' ? move + ' shot' : move}
+              <small>{costs[move]} ticks</small>
+            </button>
+          })}
         </div>
+        <div className="hint" role="status">{frame ? frame.log.join(' ') : hint}</div>
         <div className="actions">
-          <button aria-pressed={kind === 'Move'} onClick={() => { setKind('Move'); setMessage('') }}><Footprints />Move</button>
-          <button aria-pressed={kind === 'Shoot'} onClick={() => { setKind('Shoot'); setMessage('') }}><Crosshair />Shoot</button>
-          <button aria-label="Clear selected plan" disabled={!plans[active]} onClick={cancel}><Undo2 /></button>
+          <button disabled={playing || !lane.length} onClick={() => edit(lane.slice(0, -1))}><Undo2 />Undo</button>
+          <button disabled={playing || !lane.length} onClick={() => edit([])}>Clear</button>
+          <button className="center" disabled={playing || !!issue} onClick={go}><Play />Go</button>
         </div>
-        <div className="hint" role="status">{message || hint}</div>
-        <button className="center" disabled={!!required} onClick={finishTurn}>End turn <ArrowRight /></button>
-        {history.length > 0 && <div className="latest">{history[0]}</div>}
+        {!playing && danger.length > 0 && <div className="alert">
+          Incoming shots · {warnings.join(' · ')}
+        </div>}
       </>}
     </aside>
     <dialog ref={journal}>
       <button className="close" onClick={() => journal.current?.close()}>Close</button>
-      <h2>Field rules</h2>
-      <p>Choose Hunter (H) or Brewer (B), then Move or Shoot. Tap a highlighted hex. Each hero gets one action. A hero without a plan waits.</p>
-      <p>Dashed letters mark moves. Move onto an idle ally, then move them away to swap or follow. Rivals heading for the same hex stop short.</p>
-      <p>Wolf (W) and Lynx (L) shoot marked hexes for 2 damage. Everyone moves before shots land. Aim where foes will be. Allies are safe.</p>
-      <p>Rocks block steps and sight. Dark hexes are beyond squad vision. Hunter sees 4 hexes, Brewer sees 3.</p>
-      <p>1 or 2 selects a hero. Escape clears their plan. Enter ends the turn when the board has no focused control.</p>
+      <h2>Plan 60 ticks</h2>
+      <p>Tap a hero’s lane. Queue actions from left to right, then switch heroes. Go plays both lanes together. Unused time is Wait.</p>
+      <p>Step one hex or Dash two in a straight line. Dashed circles show destinations. To swap, Step onto your ally, then plan their Step away at the same time.</p>
+      <p>Tap a red foe to choose a target. Quick and Aimed add shots immediately. Hunter deals 2 or 5 damage at range 4. Brewer deals 3 or 7 at range 3.</p>
+      <p>Each action starts at its left edge. Shots lock on before movement and land after it. Dodge marked hexes by the indicated tick. Rocks block sight and movement.</p>
+      <p>1 or 2 selects a hero. Escape cancels targeting or undoes an action. Enter plays the round.</p>
       <h2>Combat log</h2>
       {history.map(line => <p key={line}>{line}</p>)}
       <button onClick={() => { journal.current?.close(); restart() }}><RotateCcw /> Restart fight</button>

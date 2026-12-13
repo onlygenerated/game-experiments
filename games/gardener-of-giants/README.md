@@ -14,13 +14,19 @@ Use `npm run build` for a static build in `dist/`.
 
 Run `npm test` here with Node 22.6 or newer for the combat rules.
 
-Pick a hero, choose Move or Shoot, and tap a highlighted hex. The next
-unplanned hero is selected automatically. End turn resolves both sides.
-Shots land on the chosen hex after movement, so you can dodge a warning
-or aim ahead of a moving foe. Open Log & rules for details and restart.
+Pick a hero's lane and fill up to 60 ticks. Step (15) and Dash (25)
+ask for a highlighted hex. Quick shot (20) and Aimed shot (40) queue
+immediately against the selected foe. Tap an eligible foe to change aim.
+For example, Step, Dash and Quick shot fill one lane. Select the other
+hero to plan independently. Undo removes the last action and Clear resets
+the selected lane. Go plays both lanes together over three seconds.
 
-The playtest question is whether a warned hero has a meaningful choice
-between dodging and staying to fire. Hero and enemy stats are temporary.
+Orders start at the left edge of their block. Shots aim at a foe's position
+at that moment and land after simultaneous movement. Incoming warnings
+list the targeted hex and tick. Unused time is spent waiting.
+
+The playtest question is whether you can tell when to move to dodge a
+shot and how much time remains for a counterattack. Costs are provisional.
 
 Map opens the original exploration board. Tap a hex to inspect it, drag
 to pan, and use the crosshair to return to the selection. Fight resumes

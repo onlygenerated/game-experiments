@@ -83,7 +83,7 @@ The Mossback is one top-down hex map of about 10 chambers, grouped into five zon
 
 ### Fights
 
-Fights reuse Sightline's classic simultaneous-turn mode, not its tick clock.
+Fights use Sightline's classic simultaneous rounds. Each hero queues actions in an independent 60-tick lane. The Go button plays all lanes together. Unused time counts as waiting.
 
 - [ ] Everyone plans, then all moves resolve at once.
 - [ ] Each planned move shows a ghost where the hero will end up. Later heroes plan around ghosts: a hex being left is open, a claimed hex is blocked, and allies can swap or step forward in a line.
@@ -154,7 +154,7 @@ One mobile-first web build that also plays in a desktop browser from the same li
 - [ ] Phone: portrait layout, hex board on top, controls in a bar at the bottom within thumb reach. Tap targets are at least 44 pixels.
 - [ ] Desktop: wider layout with a side panel for squad, plan and log.
 - [ ] Phone input is taps only: tap a hero, tap a hex to plan, tap a button to end the turn. Long-press shows details.
-- [ ] Desktop input is mouse plus a few keys: Enter ends a turn, Escape cancels a plan, number keys pick heroes.
+- [ ] Desktop input is mouse plus a few keys: Enter ends a turn, Escape cancels targeting or undoes the last action, number keys pick heroes.
 - [ ] A first load on a mid-range phone takes under 5 seconds (**Default**).
 - [ ] The game survives the phone locking or the tab closing at any point, as Saving describes.
 
@@ -233,4 +233,4 @@ These are the calls this PRD made where the concept doc was silent or pulled two
 12. **Resources:** amber resin, spore sacs, sinew, bone and moss. Milestone 6.
 13. **Hosting and saves:** a static page on GitHub Pages, saved in the browser on one device. Milestone 1.
 14. **Where the code lives:** the self-contained `games/gardener-of-giants/` workspace in game-experiments, beside Sightline. Milestone 1.
-15. **What Sightline code carries over:** Milestone 2 adapts the classic hex math, ghost reservations from PR 169 and simultaneous movement in a standalone TypeScript arena. Each test unit takes one step, aims a shot at a hex or waits. Shots land after movement. The two heroes and two foes use placeholder stats until Milestone 3.
+15. **What Sightline code carries over:** Milestone 2 adapts the classic hex math, ghost reservations from PR 169 and simultaneous movement in a standalone TypeScript arena. Prototype hero costs are Step 15, Dash 25, Quick shot 20 and Aimed shot 40 ticks. At each action start, shots lock aim before simultaneous movement and land afterward. The two heroes and two foes use placeholder stats until Milestone 3.

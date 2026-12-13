@@ -1,5 +1,5 @@
 // Axial hexes, ghost reservations and simultaneous movement adapted from
-// Sightline classic. This arena has one step or one aimed shot per turn.
+// Sightline classic. Each call to resolve handles one simultaneous event in the round.
 interface Point { q: number; r: number }
 export interface Hex extends Point { id: string; cover: boolean }
 
@@ -56,7 +56,7 @@ export interface Unit {
   sight: number
   power: number
 }
-export interface Action { kind: 'Move' | 'Shoot'; to: Hex }
+export interface Action { kind: 'Move' | 'Shoot'; to: Hex; damage?: number; via?: Hex }
 export type Plans = Partial<Record<string, Action>>
 
 export function squad(): Unit[] {
@@ -64,10 +64,10 @@ export function squad(): Unit[] {
     return { name, hero, at: hex(id), hp, maxHp: hp, range, sight, power }
   }
   return [
-    unit('Hunter', true, 'D2', 6, 3, 4, 2),
-    unit('Brewer', true, 'E2', 6, 2, 3, 3),
-    unit('Wolf', false, 'D6', 5, 2, 4, 2),
-    unit('Lynx', false, 'C5', 5, 2, 4, 2),
+    unit('Hunter', true, 'D2', 10, 4, 4, 2),
+    unit('Brewer', true, 'E2', 10, 3, 3, 3),
+    unit('Wolf', false, 'D6', 10, 2, 4, 2),
+    unit('Lynx', false, 'C5', 10, 2, 4, 2),
   ]
 }
 
@@ -93,11 +93,6 @@ export function targets(units: Unit[], plans: Plans, actor: Unit, kind: Action['
       return (plan.kind === 'Move' ? plan.to : other.at) === cell
     })
   })
-}
-
-export function needsMove(units: Unit[], plans: Plans) {
-  return units.find(u => u.hero && u.hp > 0 && plans[u.name]?.kind !== 'Move' &&
-    Object.values(plans).some(plan => plan?.kind === 'Move' && plan.to === u.at))
 }
 
 // Lock enemy orders before the player plans. Search around cover for the
@@ -144,6 +139,7 @@ export function resolve(units: Unit[], orders: Plans) {
 
   // Decide blocks from a snapshot. A stopped mover may in turn block
   // another unit following it. Every pass either stops a move or finishes.
+  const clashed = new Set<Unit>()
   while (true) {
     const stopped = new Set<Unit>()
     for (const [i, a] of alive.entries()) {
@@ -151,7 +147,9 @@ export function resolve(units: Unit[], orders: Plans) {
         if (end.get(a) !== end.get(b)) continue
         if (end.get(a) !== a.at) stopped.add(a)
         if (end.get(b) !== b.at) stopped.add(b)
-        if (a.hero !== b.hero) {
+        if (a.hero !== b.hero && end.get(a) !== a.at && end.get(b) !== b.at) {
+          clashed.add(a)
+          clashed.add(b)
           a.facing = b.at
           b.facing = a.at
           log.push(`${a.name} and ${b.name} clash.`)
@@ -159,7 +157,10 @@ export function resolve(units: Unit[], orders: Plans) {
       }
     }
     if (!stopped.size) break
-    for (const u of stopped) end.set(u, u.at)
+    for (const u of stopped) {
+      const via = orders[u.name]?.via
+      end.set(u, clashed.has(u) && via && end.get(u) !== via ? via : u.at)
+    }
   }
   for (const u of alive) {
     const to = end.get(u)!
@@ -175,8 +176,9 @@ export function resolve(units: Unit[], orders: Plans) {
     if (action?.kind !== 'Shoot') continue
     const hit = alive.find(target => target.hero !== u.hero && target.at === action.to)
     if (hit && inRange(u.at, action.to, u.range)) {
-      hit.hp = Math.max(0, hit.hp - u.power)
-      log.push(`${u.name} hits ${hit.name} for ${u.power}.`)
+      const damage = action.damage ?? u.power
+      hit.hp = Math.max(0, hit.hp - damage)
+      log.push(`${u.name} hits ${hit.name} for ${damage}.`)
     } else {
       log.push(`${u.name} misses at ${action.to.id}.`)
     }
