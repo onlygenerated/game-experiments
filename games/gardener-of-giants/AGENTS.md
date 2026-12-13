@@ -38,6 +38,9 @@ The user is the game director and playtester.
 
 ## Scope
 
+- Work only on Gardener of Giants. Keep the experiment self-contained in this folder until the user requests a separate repository.
+- Run only the checks relevant to this game's changes, from this folder. This overrides the root instruction to run repository-wide tests before a PR. Leave other games out of builds, testing and debugging.
+- Conserve tokens by limiting reads, tool output and updates to what the task requires.
 - Prioritize playable mechanics and playtesting. Use simple shapes, labels, flat colors or existing assets as placeholders. Keep pieces and game states easy to distinguish on a phone.
 - Save detailed illustrations, new art generation and visual polish passes for when the user explicitly requests them.
 - Avoid premature optimization and overengineering.
