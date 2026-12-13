@@ -38,7 +38,8 @@ The user is the game director and playtester.
 
 ## Scope
 
-- Prioritize the core gameplay experience.
+- Prioritize playable mechanics and playtesting. Use simple shapes, labels, flat colors or existing assets as placeholders. Keep pieces and game states easy to distinguish on a phone.
+- Save detailed illustrations, new art generation and visual polish passes for when the user explicitly requests them.
 - Avoid premature optimization and overengineering.
 - Avoid expanding scope without user agreement.
 - Preserve the game's creative direction.

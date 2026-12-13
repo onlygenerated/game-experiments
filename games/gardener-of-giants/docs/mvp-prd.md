@@ -232,5 +232,5 @@ These are the calls this PRD made where the concept doc was silent or pulled two
 11. **The craftable weapon:** an Ember spear for the Hunter, fire against fungus and moss. Milestone 12.
 12. **Resources:** amber resin, spore sacs, sinew, bone and moss. Milestone 6.
 13. **Hosting and saves:** a static page on GitHub Pages, saved in the browser on one device. Milestone 1.
-14. **Where the code lives:** a new folder in the game-experiments repository beside Sightline, or a repository of its own. Not decided. Milestone 1.
+14. **Where the code lives:** the self-contained `games/gardener-of-giants/` workspace in game-experiments, beside Sightline. Milestone 1.
 15. **What Sightline code carries over:** this PRD assumes the classic-mode engine, including the ghost planning fix in PR 169, is copied in, not shared. Milestone 2.
