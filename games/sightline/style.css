@@ -120,6 +120,19 @@ button:disabled { opacity: .35; }
 #app.ended .secondary { display: block; }
 #app.ended .moves, #app.ended .edit { display: none; }
 
+/* Turn system toggle (menu) and the tick clock's turn order */
+.turns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.turns button { height: 42px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); font-weight: 700; }
+.turns button.on { border-color: var(--gold); color: var(--gold); }
+.turns-note { margin: 0 0 4px; text-align: center; color: var(--dim); font-size: 12px; min-height: 2.6em; }
+.order { display: flex; gap: 4px; }
+.chip { flex: 1; min-width: 0; padding: 4px 1px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); text-align: center; line-height: 1.15; }
+.chip b { display: block; font-size: 13px; } .chip small { display: block; font-size: 10px; color: var(--dim); }
+.chip.hero b { color: var(--hero); } .chip.foe b { color: var(--foe); }
+.chip.now { border-color: var(--gold); background: #2a2f44; }
+.chip.fire small:last-child { color: var(--foe); font-weight: 700; }
+#app.tickplay .edit, #app.tickplay #go { display: none; }
+
 @media (max-height: 720px) {
   .lane { height: 26px; } .lane.enemy { height: 20px; }
   .msg { min-height: 0; font-size: 12px; line-height: 1.2; }

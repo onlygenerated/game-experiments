@@ -100,6 +100,19 @@
         '3v1': { hp: 2.74, damage: 1.66 }, '3v2': { hp: 1.42, damage: 1.19 }, '3v3': { hp: 0.96, damage: 0.98 },
       },
     },
+    // The tick clock (the alternative turn system, chosen on the menu; src/tick.js). Every unit has its own clock starting at 0; the lowest clock acts next
+    // (ties: higher Dex, then heroes before enemies) and its action's tick cost is added to its clock. No rounds: the battle is lost when the next unit to act
+    // is already at `cap` ticks. `waitCost`: the cost of a Wait (a unit that has nothing useful to do). A beam with a wind-up (foeBeam) takes its wind-up
+    // ticks with the line locked, fires at once when that unit's clock comes up again, and then takes the rest of the beam's cost as recovery.
+    // `enemyHpPerHero` and `scale` replace the classic values of the same names (the two systems balance differently); tuned with tools/tick.mjs.
+    tick: {
+      cap: 600, waitCost: 10, enemyHpPerHero: 20,
+      scale: {
+        '1v1': { hp: 0.7, damage: 0.88 }, '1v2': { hp: 0.36, damage: 0.67 }, '1v3': { hp: 0.23, damage: 0.55 },
+        '2v1': { hp: 1.55, damage: 1.32 }, '2v2': { hp: 0.83, damage: 0.95 }, '2v3': { hp: 0.55, damage: 0.82 },
+        '3v1': { hp: 2.88, damage: 1.66 }, '3v2': { hp: 1.34, damage: 1.19 }, '3v3': { hp: 0.9, damage: 0.98 },
+      },
+    },
     enemy: {
       name: 'Enemy', q: 0, r: -3, hp: 38, dex: 10, int: 10,   // tuned with tools/balance.mjs
       set: ['step', 'lunge', 'claw', 'foeBeam'],

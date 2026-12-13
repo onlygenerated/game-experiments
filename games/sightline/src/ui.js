@@ -13,7 +13,11 @@
   // Random Watch: the computer's plans are revealed one action at a time (STEP ms apart, shorter at higher speed).
   var STEP = 1000, watch = { paused: false, speed: 1, timer: null, next: null, steps: [], i: 0, rev: {}, actor: null, pick: null };
   var isWatch = function () { return mode === 'watch'; };
-
+  // Turn system: 'classic' (everyone plans a 60-tick round, played together) or 'tick' (the tick clock: one unit acts at a time, lowest clock first).
+  // The menu toggle sets tickSys; a game keeps the system it began with (tick).
+  var tickSys = false, tc = false, turnWait = false;   // turnWait: it is a hero's turn and the player must choose
+  try { tickSys = localStorage.getItem('sightline.turns') === 'tick'; } catch (e) {}
+  
   function seed() { return (Math.random() * 4294967296) >>> 0; }
   // The board's viewBox grows and shrinks with the room (radius 3 gives the original -6.3 -5.7 12.6 11.4).
   function fitBoard() {
@@ -21,19 +25,22 @@
     svg.setAttribute('viewBox', (-hw).toFixed(2) + ' ' + (-hh).toFixed(2) + ' ' + (2 * hw).toFixed(2) + ' ' + (2 * hh).toFixed(2));
   }
   function begin(m) {
-    stopWatch(); mode = m; moveMode = null; anim = null;
+    stopWatch(); mode = m; moveMode = null; anim = null; tc = tickSys; turnWait = false;
+    var rules = tc ? S.tickRules() : null;
     if (m === 'default') {
       squad = squad || ['fighter', 'ranger', 'mage'];
-      G = S.newGame(null, seed(), squad);
+      G = S.newGame(rules, seed(), squad);
       say('Pick your squad, tap a lit hex to place each hero, then <b>Start</b>.');
     } else {
-      G = S.newRandomGame(null, seed());
+      G = S.newRandomGame(rules, seed());
+      if (tc) S.startTick(G);
       var rd = G.random;
       say('<b>' + rd.heroes + ' hero' + (rd.heroes > 1 ? 'es' : '') + ' v ' + rd.monsters + ' monster' + (rd.monsters > 1 ? 's' : '') + '</b>, room ' + (2 * rd.radius + 1) + ' wide. ' +
-        (m === 'watch' ? 'The computer plays both sides.' : 'Plan each hero, then <b>Go</b>.'));
+        (m === 'watch' ? 'The computer plays both sides.' : tc ? 'Tick clock: the lowest clock acts next.' : 'Plan each hero, then <b>Go</b>.'));
     }
     fitBoard(); app.classList.remove('in-menu'); app.dataset.mode = m;
-    if (m === 'watch') watchRound(); else if (m === 'random') planSay();
+    if (tc) { if (m !== 'default') tickNext(); }
+    else if (m === 'watch') watchRound(); else if (m === 'random') planSay();
     render();
   }
   function showMenu() { stopWatch(); anim = null; mode = null; app.classList.add('in-menu'); app.dataset.mode = ''; }
@@ -82,9 +89,9 @@
     var v = { u: {}, attacks: [], floats: [], blasts: [], shields: [], tick: null, p: 0 };
     G.units.forEach(function (u) { v.u[u.id] = unit(u); v.u[u.id].hp = u.hp; });
     if (!anim) return v;
-    var res = anim.res, F = res.frames, tm = G.rules.roundMs / res.ticks, e = anim.e;
+    var res = anim.res, F = res.frames, ms = anim.ms || G.rules.roundMs, tm = ms / res.ticks, e = anim.e;
     var i = Math.min(F.length - 1, Math.floor(e / tm)), f = F[i], u = Math.min(1, (e - i * tm) / tm);
-    v.tick = i; v.act = f.act; v.p = Math.min(e, F.length * tm) / G.rules.roundMs;
+    v.tick = i; v.act = f.act; v.p = Math.min(e, F.length * tm) / ms;
     G.units.forEach(function (un) {
       var id = un.id, a = S.toPixel(f.end[id].q, f.end[id].r);                 // a step lands on its first tick; draw it gliding in
       for (var j = i; j >= 0 && j > i - SLIDE; j--) {
@@ -140,7 +147,7 @@
     var v = view(), out = '', R = G.rules, planning = G.phase === 'plan' && !anim, placing = G.phase === 'place';
     var me = S.active(G), legal = {};
     if (placing) S.allHexes(R).forEach(function (h) { if (S.canPlace(G, h.q, h.r)) legal[h.q + ',' + h.r] = true; });
-    else if (planning && moveMode && S.remaining(G) >= S.cost(R, me.id, moveMode)) S.legalMoves(G, moveMode).forEach(function (m) { legal[m.q + ',' + m.r] = true; });
+    else if (planning && moveMode && (tc ? turnWait : S.remaining(G) >= S.cost(R, me.id, moveMode))) S.legalMoves(G, moveMode).forEach(function (m) { legal[m.q + ',' + m.r] = true; });
     S.allHexes(R).forEach(function (h) {
       var c = S.toPixel(h.q, h.r), k = h.q + ',' + h.r;
       out += '<polygon class="cell' + (legal[k] ? ' legal' + (moveMode || placing ? ' hot' : '') : '') + '" points="' + hexPoints(c, .98) + '"/>';
@@ -163,7 +170,9 @@
       });
       return g;
     }
-    if (planning && isWatch()) {
+    if (tc) {
+      if (v.cones) v.cones.forEach(function (c) { out += coneSvg(c.o, c.aim, c.width, c.col, .12); });
+    } else if (planning && isWatch()) {
       var au = watch.actor && S.byId(G, watch.actor);          // Random Watch: what the unit being planned has chosen so far
       if (au) out += ghosts(au, watch.rev[au.id], au.side === 'hero' ? HERO : FOE, au.side === 'hero' ? '' : 'foe');
     } else if (planning) {
@@ -181,7 +190,13 @@
     } else if (v.cones) {
       v.cones.forEach(function (c) { out += coneSvg(c.o, c.aim, c.width, c.col, .12); });
     }
-    var tf = planning && !isWatch() && S.pickTarget(G, 'strike'), ringU = isWatch() ? (watch.actor && S.byId(G, watch.actor)) : me;          // the foe the next attack will aim at
+    var tf = (tc ? turnWait : planning && !isWatch()) && S.pickTarget(G, 'strike', tc ? me.id : undefined), ringU = (isWatch() || tc) ? (watch.actor && S.byId(G, watch.actor)) : me;          // the foe the next attack will aim at
+    if (tc && G.phase === 'plan') G.units.forEach(function (u) {      // a beam wound up: its locked line, shown until it fires
+      if (!u.alive || !u.wind || !v.u[u.id]) return;
+      var hit = S.castRay(G, u, u.wind.angle, null), a0 = v.u[u.id], e0 = polar(a0, u.wind.angle, hit ? hit.t : LEN);
+      out += '<line class="windup" x1="' + a0.x.toFixed(3) + '" y1="' + a0.y.toFixed(3) + '" x2="' + e0.x.toFixed(3) + '" y2="' + e0.y.toFixed(3) + '" stroke="' + FOE + '"/>';
+    });
+    if (tc && G.phase === 'plan') G.units.forEach(function (u) { if (u.alive && u.guardUntil > S.tickNow(G) && v.shields.indexOf(u.id) < 0) v.shields.push(u.id); });
     G.units.forEach(function (u) {
       if (!v.u[u.id]) return;
       out += unitSvg(v.u[u.id], u.side === 'hero' ? HERO : FOE, letter(u));
@@ -203,12 +218,12 @@
     });
     svg.innerHTML = out;
 
-    $('round').textContent = placing ? 'Build your squad' : G.phase === 'plan' ? 'Round ' + G.round + ' / ' + (R.maxRounds || '∞') : G.phase === 'won' ? 'Victory' : 'Defeat';
+    $('round').textContent = placing ? 'Build your squad' : G.phase === 'plan' && tc ? 'Tick ' + S.tickNow(G) + ' / ' + S.tickCap(G) : G.phase === 'plan' ? 'Round ' + G.round + ' / ' + (R.maxRounds || '∞') : G.phase === 'won' ? 'Victory' : 'Defeat';
     // Random battles show each unit's start stats on its bar: Dexterity, Intelligence and the damage multiplier.
     var label = function (u) { var r = R[u.id]; return mode === 'default' ? tag(u) + (u.side === 'enemy' ? ' ' + u.name : '') : tag(u) + ' D' + r.dex + ' I' + r.int + ' ×' + (r.damageMult || 1).toFixed(1); };
     var hb = '', fb = '';
-    heroes().forEach(function (u) { hb += bar('me', v.u[u.id] ? v.u[u.id].hp : u.hp, u.maxHp, label(u), isWatch() ? u === ringU : u === me && (planning || placing), v.u[u.id] && v.u[u.id].alive === false); });
-    S.enemies(G).forEach(function (u) { fb += bar('foe', v.u[u.id] ? v.u[u.id].hp : u.hp, u.maxHp, label(u), isWatch() ? u === ringU : u === tf, v.u[u.id] && v.u[u.id].alive === false); });
+    heroes().forEach(function (u) { hb += bar('me', v.u[u.id] ? v.u[u.id].hp : u.hp, u.maxHp, label(u), (isWatch() || tc) ? u === ringU : u === me && (planning || placing), v.u[u.id] && v.u[u.id].alive === false); });
+    S.enemies(G).forEach(function (u) { fb += bar('foe', v.u[u.id] ? v.u[u.id].hp : u.hp, u.maxHp, label(u), (isWatch() || tc) ? (u === ringU || u === tf) : u === tf, v.u[u.id] && v.u[u.id].alive === false); });
     $('bars').innerHTML = '<div class="col">' + fb + '</div><div class="col">' + hb + '</div>';
     var tl = '', T = S.ticksPerRound(R);
     if (placing) {
@@ -225,6 +240,15 @@
           b.set.map(function (t) { return R.moves[t].short + ' ' + S.cost(Object.assign({}, R, { _p: 1, hero: Object.assign({}, R.hero, { dex: b.dex, int: b.int, set: b.set }) }), 'hero', t); }).join(' · ') + '</small></button>';
       });
       tl += '</div>' + (heroes().length > 1 ? '<button type="button" class="build sm rm" data-remove="1"><b>Remove ' + tag(me) + '</b></button>' : '');
+    }
+    else if (tc) {
+      var ord = G.phase === 'plan' ? S.tickOrder(G, 6) : [], t0 = ord.length ? ord[0].at : 0;
+      tl = '<div class="budget"><span>Turn order, lowest clock first</span><span>Tick <b>' + t0 + '</b> / ' + S.tickCap(G) + '</span></div><div class="order">';
+      ord.forEach(function (o, i) {
+        var u = S.byId(G, o.id);
+        tl += '<div class="chip ' + (u.side === 'hero' ? 'hero' : 'foe') + (i === 0 ? ' now' : '') + (o.fire ? ' fire' : '') + '"><b>' + tag(u) + '</b><small>' + (i === 0 ? 'now' : '+' + (o.at - t0) + '~') + '</small><small>' + (o.fire ? 'fires' : '@' + o.at) + '</small></div>';
+      });
+      tl += '</div>';
     }
     else {
       var pct = function (x) { return (100 * x / T).toFixed(3) + '%'; };
@@ -256,17 +280,21 @@
     }
     $('slots').innerHTML = tl;
     var mv = '';
-    var shown = isWatch() ? (ringU || me) : me;                // Random Watch: the buttons of whoever is being planned, the chosen one lit
+    var shown = (isWatch() || tc) ? (ringU || me) : me;                // Random Watch: the buttons of whoever is being planned, the chosen one lit
     S.moveSet(R, shown.id).forEach(function (k) {
-      var d = R.moves[k], why = planning && !isWatch() ? S.whyNot(G, k) : null, lit = isWatch() && !anim && watch.pick === k;
-      mv += '<button type="button" data-move="' + k + '" class="' + d.kind + (moveMode === k ? ' on' : '') + (lit ? ' pick' : '') + '"' + (!planning || why || isWatch() ? ' disabled' : '') + '>' + d.name +
+      var d = R.moves[k], why = tc ? (turnWait ? S.tickWhyNot(G, k) : null) : planning && !isWatch() ? S.whyNot(G, k) : null, lit = (isWatch() || tc) && !anim && !turnWait && watch.pick === k;
+      mv += '<button type="button" data-move="' + k + '" class="' + d.kind + (moveMode === k ? ' on' : '') + (lit ? ' pick' : '') + '"' + (tc ? (!turnWait || why ? ' disabled' : '') : (!planning || why || isWatch() ? ' disabled' : '')) + '>' + d.name +
         '<small>' + (why ? why : S.cost(R, shown.id, k) + ' ticks') + '</small></button>';
     });
+    if (tc && G.phase === 'plan' && shown) {
+      var wl = (isWatch() || tc) && !anim && !turnWait && watch.pick === 'wait';
+      mv += '<button type="button" data-move="wait" class="' + (wl ? 'pick' : '') + '"' + (turnWait ? '' : ' disabled') + '>Wait<small>' + S.tickWaitCost(G) + ' ticks</small></button>';
+    }
     $('moves').innerHTML = mv; $('moves').classList.toggle('placing', placing);
     $('a-undo').disabled = !planning || !me.plan.length; $('a-clear').disabled = !planning || !me.plan.length;
     $('slots').classList.toggle('placing', placing);
     var ended = G.phase === 'won' || G.phase === 'lost';
-    app.classList.toggle('ended', ended); app.classList.toggle('watching', isWatch() && !ended);
+    app.classList.toggle('tickplay', tc && G.phase === 'plan'); app.classList.toggle('ended', ended); app.classList.toggle('watching', isWatch() && !ended);
     $('go').disabled = !!anim;
     $('go').textContent = placing ? 'Start' : G.phase === 'plan' ? 'Go' : mode === 'default' ? 'New game' : 'Play again';
     $('w-pause').textContent = watch.paused ? 'Resume' : 'Pause'; $('w-speed').textContent = 'Speed ' + watch.speed + '×';
@@ -289,8 +317,12 @@
   }
   $('moves').addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-move]');
-    if (!b || anim || isWatch() || G.phase !== 'plan') return;
+    if (!b || anim || isWatch() || G.phase !== 'plan' || (tc && !turnWait)) return;
     var k = b.getAttribute('data-move'), d = G.rules.moves[k], me = S.active(G);
+    if (tc) {
+      if (!turnWait) return;
+      if (k === 'wait' || d.effect !== 'move') { tickDo({ type: k }); return; }
+    }
     if (d.effect === 'move') {
       moveMode = moveMode === k ? null : k;
       if (moveMode) say('Tap a lit hex for ' + d.name + ' (' + S.cost(G.rules, me.id, k) + ' ticks).'); else planSay();
@@ -304,7 +336,7 @@
     moveMode = null; if (G.phase === 'plan') planSay(); render(); return true;
   }
   svg.addEventListener('pointerup', function (e) {
-    if (anim || isWatch() || (G.phase !== 'plan' && G.phase !== 'place')) return;
+    if (anim || isWatch() || (G.phase !== 'plan' && G.phase !== 'place') || (tc && G.phase === 'plan' && !turnWait)) return;
     var p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
     var l = p.matrixTransform(svg.getScreenCTM().inverse()), h = S.hexFromPixel(l.x, l.y);
     var there = G.units.filter(function (u) { return u.alive && u.q === h.q && u.r === h.r; })[0];
@@ -313,8 +345,8 @@
       if (S.placeHero(G, h.q, h.r)) { say('Placed. Tap a hero to select it, a lit hex to move it, or <b>Start</b>.'); render(); } return;
     }
     var m = moveMode && S.legalMoves(G, moveMode).filter(function (x) { return x.q === h.q && x.r === h.r; })[0];
-    if (m) { addAction({ type: moveMode, by: m.by }); return; }
-    if (there && there.side === 'hero') { selectHero(there.id); return; }
+    if (m) { if (tc) tickDo({ type: moveMode, by: m.by }); else addAction({ type: moveMode, by: m.by }); return; }
+    if (there && there.side === 'hero') { if (!tc) selectHero(there.id); return; }
     if (there && there.side === 'enemy') { G.target = there.id; say('Next attack aims at <b>' + tag(there) + '</b> (when it is in range).'); render(); }
   });
   $('slots').addEventListener('click', function (e) {
@@ -339,13 +371,27 @@
   $('restart').addEventListener('click', newRun);
   $('to-menu').addEventListener('click', showMenu);
   $('to-menu2').addEventListener('click', showMenu);
-  $('menu').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-mode]'); if (b) begin(b.getAttribute('data-mode')); });
+  function syncTurns() {
+    [].forEach.call(document.querySelectorAll('[data-turns]'), function (b) { b.classList.toggle('on', (b.getAttribute('data-turns') === 'tick') === tickSys); });
+    $('turns-note').textContent = tickSys ? 'Tick clock: every unit has its own clock, the lowest acts next, one action at a time. Costs go on the clock.' : 'Classic rounds: everyone plans a 60-tick round, then it plays out together.';
+  }
+  $('turns').addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-turns]');
+    if (!b) return;
+    tickSys = b.getAttribute('data-turns') === 'tick';
+    try { localStorage.setItem('sightline.turns', tickSys ? 'tick' : 'classic'); } catch (x) {}
+    syncTurns();
+  });
+  syncTurns();
+  $('menu').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.mode[data-mode]'); if (b) begin(b.getAttribute('data-mode')); });
 
   /* ---------- the round ---------- */
   $('go').addEventListener('click', function () {
     if (anim) return;
     if (G.phase === 'place') {
-      S.startPlanning(G); moveMode = null; S.setActive(G, 'hero');
+      S.startPlanning(G); moveMode = null;
+      if (tc) { S.startTick(G); tickNext(); return; }
+      S.setActive(G, 'hero');
       say('The enemies have you in their sights. Fill each hero\'s round (' + G.rules.roundTicks + ' ticks): tap a lane to switch hero, then <b>Go</b>.');
       render(); return;
     }
@@ -365,6 +411,7 @@
     if (!(isWatch() && watch.paused)) anim.e += dt * (isWatch() ? watch.speed : 1);
     if (anim.e >= anim.total) {
       G = anim.res.state; anim = null; moveMode = null;
+      if (tc && G.phase === 'plan') { render(); tickNext(); return; }
       if (G.phase === 'won') say('<b>Victory.</b> ' + G.result + (mode === 'default' ? ' Tap New game to go again.' : ''));
       else if (G.phase === 'lost') say('<b>Defeat.</b> ' + G.result + (mode === 'default' ? ' Tap New game to go again.' : ''));
       else if (isWatch()) { render(); after(STEP, watchRound); return; }
@@ -402,12 +449,39 @@
   }
   // "R1 Ranger picks Dash ↘ (21 ticks)", "S1 Stalker picks Claw → R1 (10 ticks)".
   function describe(u, a) {
-    var R = G.rules, d = R.moves[a.type], txt = '<b>' + d.name + '</b>';
+    var R = G.rules, who = '<b>' + tag(u) + ' ' + u.name + '</b>';
+    if (a.type === 'fire') return who + ' <b>fires</b> its locked beam <span class="dim">(' + u.wind.recover + ' ticks to recover)</span>';
+    if (a.type === 'wait') return who + ' <b>waits</b> <span class="dim">(' + S.tickWaitCost(G) + ' ticks)</span>';
+    var d = R.moves[a.type], txt = '<b>' + d.name + '</b>';
     if (d.effect === 'move') {
       for (var k = 0; k < 6; k++) if (d.straight && S.DIRS[k][0] * d.reach === a.by.q && S.DIRS[k][1] * d.reach === a.by.r) txt += ' ' + ARROW[k];
       if (!d.straight) txt += ' ' + (Math.max(Math.abs(a.by.q), Math.abs(a.by.r), Math.abs(a.by.q + a.by.r))) + ' hex' + (S.dist({ q: 0, r: 0 }, a.by) > 1 ? 'es' : '');
     } else if (a.target) { var t = S.byId(G, a.target); txt += ' → <b>' + (t ? tag(t) : '?') + '</b>'; }
-    return '<b>' + tag(u) + ' ' + u.name + '</b> picks ' + txt + ' <span class="dim">(' + S.cost(R, u.id, a.type) + ' ticks)</span>';
+    return who + ' picks ' + txt + ' <span class="dim">(' + (tc && d.windup ? S.windupTicks(R, u.id, a.type) + ' ticks of wind-up, then it fires' : S.cost(R, u.id, a.type) + ' ticks') + ')</span>';
+  }
+  /* ---------- the tick clock: one unit acts at a time ---------- */
+  function tickNext() {
+    if (!tc || anim || G.phase !== 'plan') return;
+    var u = S.tickActor(G); watch.actor = u.id; watch.pick = null; moveMode = null;
+    if (u.side === 'hero') S.setActive(G, u.id);
+    if (u.side === 'hero' && !isWatch()) {
+      turnWait = true;
+      say('<b>' + tag(u) + ' ' + u.name + '</b>, tick ' + u.clock + ': pick an action. Its ticks go on this hero\'s clock; tap an enemy to aim at it.');
+      render(); return;
+    }
+    turnWait = false;
+    var a = S.tickChoose(G, u);
+    watch.pick = a.type === 'fire' ? u.wind.type : a.type;
+    say(describe(u, a)); render();
+    after(isWatch() ? STEP : 700, function () { tickDo(a); });
+  }
+  function tickDo(a) {
+    var who = S.tickActor(G), r = S.tickAct(G, a);
+    if (!r.ok) { say('<b>' + r.why + '</b>'); render(); return; }
+    turnWait = false; moveMode = null;
+    if (who.side === 'hero' && !isWatch()) watch.pick = null;
+    anim = { res: r, e: 0, last: performance.now(), ms: 600, total: 1100 };
+    tick();
   }
   $('w-pause').addEventListener('click', function () {
     watch.paused = !watch.paused;

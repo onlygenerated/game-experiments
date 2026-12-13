@@ -20,7 +20,23 @@ size against pack size (`random.scale`, tuned so the computer-played heroes win 
 overall and by heroes v monsters. The hero AI is the enemy planner generalised (`ai` on each build in `rules.builds`: preferred attacks, standing distance,
 sidestepping when an ally blocks the line, Guard to fill spare time).
 
-## How a round works
+## Tick clock (alternative turn system)
+A toggle at the top of the menu picks **Classic rounds** (the default, everything below) or **Tick clock**; it applies to Default, Random Play and Random Watch
+(the choice is remembered). Rules live in `src/tick.js`, numbers in `rules.tick`.
+- Every unit, hero or enemy, has its own **clock** starting at 0. The **lowest clock acts next**; ties go to higher Dex, then heroes before enemies.
+- The acting unit picks **one action** from its normal move set. It happens at once, and its usual tick cost (Dex/Int reductions included) is added to its clock.
+  So a quick Step can let a hero act again before an enemy that just used something heavy. One unit moves at a time, so there are no collisions.
+  Heroes pick on their turn (tap an enemy first to choose what an attack aims at); the computer picks for enemies. A **turn-order timeline** shows the next 6 units
+  (the first is exact, the rest guess each unit's next action costs what its actions have averaged). The header shows the tick, out of the cap.
+- **Enemy beam:** the 10-tick wind-up goes on the unit's clock with its line locked and drawn. When its clock comes up again it fires at once (all 5 damage together, no
+  more than half a hero's hp before the back-hit bonus) and the other 15 ticks of the beam are recovery. In between, the others act and can step off the line.
+- **Guard** lasts until the guarding unit's clock comes up again. **Wait** (10 ticks, `rules.tick.waitCost`) is for a unit with nothing useful to do.
+- There is no 60-tick round and no round limit. The squad loses when the next unit to act is at **600 ticks** (`rules.tick.cap`) with an enemy still standing.
+- In Random Watch each acting unit's choice is announced with its button lit, one second before it happens.
+- Balance: `rules.tick.enemyHpPerHero` (20 a hero for the default fight) and `rules.tick.scale` replace the classic numbers. `npm run tick` prints the computer-played win rates
+  (default mixed squad about 61%, random battles about 60%, with every heroes v monsters cell near 60%).
+
+## How a round works (classic)
 - **Squad and placement:** before round 1 you pick 1 to 3 heroes from Ranger, Mage and Fighter (the same build may be picked
   more than once), then tap a lit hex in the back half to place the selected hero, then **Start**. The enemies' starts are fixed.
   Each enemy has 25 hp per hero in your squad (75 each against three).

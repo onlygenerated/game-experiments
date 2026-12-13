@@ -17,6 +17,11 @@
   <section id="menu" class="menu">
     <div class="menu-title">Sightline</div>
     <p class="menu-sub">Hex squad tactics. Plan a round, then watch it play.</p>
+    <div id="turns" class="turns" role="group" aria-label="Turn system">
+      <button type="button" data-turns="classic">Classic rounds</button>
+      <button type="button" data-turns="tick">Tick clock</button>
+    </div>
+    <p id="turns-note" class="turns-note"></p>
     <button type="button" class="mode" data-mode="default"><b>Default</b><small>Pick your squad, place it, fight the two enemies.</small></button>
     <button type="button" class="mode" data-mode="random"><b>Random Play</b><small>A random squad and pack in a room of random size. You plan the heroes.</small></button>
     <button type="button" class="mode" data-mode="watch"><b>Random Watch</b><small>Same random battle, but the computer plays both sides, one step a second.</small></button>
@@ -39,6 +44,7 @@
 </main>
 <script src="src/rules.js"></script>
 <script src="src/engine.js"></script>
+<script src="src/tick.js"></script>
 <script src="src/ui.js"></script>
 </body>
 </html>
