@@ -78,6 +78,7 @@ button:disabled { opacity: .35; }
 .build b { font-size: 14px; }
 .build small { color: var(--dim); }
 .blast { opacity: .3; pointer-events: none; }
+.blast.splash { opacity: .16; }
 .windup { stroke-width: .1; stroke-dasharray: .22 .18; opacity: .85; stroke-linecap: round; }
 
 .squad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }

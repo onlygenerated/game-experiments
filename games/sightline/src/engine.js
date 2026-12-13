@@ -483,13 +483,9 @@
     // then fill what is left with attacks from its set (unused time is Wait)
     if (ai.pref) {
       for (var guard = 0; guard < 60; guard++) {
-        var pick = null;
-        for (var k = 0; k < ai.pref.length && !pick; k++) {
-          var t = ai.pref[k];
-          if (set.indexOf(t) >= 0 && cost(R, u.id, t) <= left && attackFits(s, u, t, e, h) && lineClear(s, u, e, h)) pick = t;
-        }
+        var pick = pickAttack(s, u, ai.pref, e, h, function (t) { return set.indexOf(t) >= 0 && cost(R, u.id, t) <= left && attackFits(s, u, t, e, h) && lineClear(s, u, e, h); });
         if (!pick) break;
-        plan.push({ type: pick, target: h.id }); left -= cost(R, u.id, pick);
+        plan.push(pick); left -= cost(R, u.id, pick.type);
       }
       if (ai.filler && set.indexOf(ai.filler) >= 0 && left >= cost(R, u.id, ai.filler) && plan.some(function (a) { return a.target; })) plan.push({ type: ai.filler });
     } else {
@@ -533,6 +529,64 @@
       if (!best || t < best.t) best = { unit: u, t: t };
     });
     return best;
+  }
+
+  // Every living unit a ray passes through (units of side `pass` are skipped), nearest first: [{ unit, t }].
+  function castAll(s, from, ang, range, skip, pass) {
+    var o = toPixel(from.q, from.r), rad = ang * Math.PI / 180, dx = Math.cos(rad), dy = Math.sin(rad), out = [];
+    units(s).forEach(function (u) {
+      if (u === from || u === skip || !u.alive || (pass && u.side === pass)) return;
+      var c = toPixel(u.q, u.r), vx = c.x - o.x, vy = c.y - o.y, t = vx * dx + vy * dy;
+      if (t <= 0 || Math.abs(vx * dy - vy * dx) > s.rules.unitRadius) return;
+      if (range !== null && range !== undefined && (t / SQ3 > range + 1e-9 || dist(from, u) > range)) return;
+      out.push({ unit: u, t: t });
+    });
+    return out.sort(function (a, b) { return a.t - b.t; });
+  }
+  // The six hexes round `h` that are on the board.
+  function ring(R, h) { var out = []; for (var d = 0; d < 6; d++) { var n = neighbor(h, d); if (inBoard(R, n.q, n.r)) out.push(n); } return out; }
+  // How good attack `type` from hex `from` aimed at foe `t` is, as damage-weighted foes caught: a piercing beam counts every foe on the line,
+  // a splashing bolt counts the foe at the impact hex fully and each foe next to it for its splash share. Used by the computer's choice of target.
+  function aimValue(s, u, type, from, t) {
+    var R = s.rules, d = R.moves[type], foes = livingFoes(s, u);
+    if (d.effect === 'beam' && d.pierce) {
+      var o = toPixel(from.q, from.r), p = toPixel(t.q, t.r), len = Math.sqrt(Math.pow(p.x - o.x, 2) + Math.pow(p.y - o.y, 2)) || 1, dx = (p.x - o.x) / len, dy = (p.y - o.y) / len, n = 0;
+      foes.forEach(function (v) { var c = toPixel(v.q, v.r), vx = c.x - o.x, vy = c.y - o.y; if (vx * dx + vy * dy > 0 && Math.abs(vx * dy - vy * dx) <= R.unitRadius) n++; });
+      return n;
+    }
+    if (d.effect === 'bolt' && d.splash) {
+      var v = 0;
+      foes.forEach(function (f) { if (same(f, t)) v += 1; else if (dist(f, t) === 1) v += d.splash / d.damage; });
+      return v;
+    }
+    return 1;
+  }
+  // The foe to aim `type` at from `from`: `h` unless another foe in range gives a clearly better line-up (more foes on a beam's line,
+  // more caught in a bolt's splash).
+  function aimAt(s, u, type, from, h) {
+    var R = s.rules, d = R.moves[type];
+    if (!(d.pierce || d.splash)) return h;
+    var best = h, bv = aimValue(s, u, type, from, h);
+    livingFoes(s, u).forEach(function (f) {
+      if (f === h || !attackFits(s, u, type, from, f)) return;
+      var v = aimValue(s, u, type, from, f);
+      if (v > bv + 1e-9) { best = f; bv = v; }
+    });
+    return best;
+  }
+
+  // From the attacks `cands` (in order of preference) that `ok` allows, the one the computer uses on `h` from `from`: the first, unless it is
+  // a piercing or splashing attack and another of those would do clearly more damage (a beam with several foes on its line, a bolt that
+  // catches several in its splash). Returns { type, target } or null.
+  function pickAttack(s, u, cands, from, h, ok) {
+    var R = s.rules, fit = cands.filter(function (c) { return ok(c); });
+    if (!fit.length) return null;
+    var best = null;
+    fit.forEach(function (c, i) {
+      var d = R.moves[c], t = aimAt(s, u, c, from, h), v = (d.pierce || d.splash) ? d.damage * aimValue(s, u, c, from, t) : 0;
+      if (i === 0 || (v > 0 && v > best.v + 1e-9 && best.v > 0)) best = { type: c, target: t, v: v };
+    });
+    return { type: best.type, target: best.target.id };
   }
 
   /* ---- a round ---- */
@@ -636,18 +690,26 @@
             if (!rec.hit || v.id === foe.id) { rec.hit = v.id; rec.behind = r2.behind; rec.damage = r2.damage; }
           });
         } else if (md.effect === 'bolt') {
-          // Thrown at where the target stood when the action started (no further than its range), then through the cone.
+          // Thrown at where the target stood when the action started (no further than its range), then through the cone. The impact hex takes
+          // the full damage; enemies in the six hexes round it take the splash.
           var reach = md.range === null ? baseD[u.id] : Math.min(baseD[u.id], md.range * SQ3), rad = ang * Math.PI / 180;
           var cx = Math.cos(rad), cy = Math.sin(rad), P = { x: o.x + cx * reach, y: o.y + cy * reach };
-          var h1 = hexFromPixel(P.x, P.y), h2 = hexFromPixel(P.x + cx * SQ3, P.y + cy * SQ3);
-          rec.len = reach; rec.impact = h1; rec.blast = [h1, h2];
-          [h1, h2].forEach(function (hx, k) {
-            if (k === 1 && same(h1, h2)) return;
-            units(next).forEach(function (v) {
-              if (v === u || !v.alive || v.side === u.side || !same(v, hx)) return;
-              var r2 = strike(v, ang);
-              if (!rec.hit || v.id === foe.id) { rec.hit = v.id; rec.behind = r2.behind; rec.damage = r2.damage; }
-            });
+          var h1 = hexFromPixel(P.x, P.y), around = ring(R, h1);
+          rec.len = reach; rec.impact = h1; rec.blast = [h1].concat(around); rec.splash = around;
+          units(next).forEach(function (v) {
+            if (v === u || !v.alive || v.side === u.side) return;
+            if (same(v, h1)) { var r2 = strike(v, ang); if (!rec.hit || v.id === foe.id) { rec.hit = v.id; rec.behind = r2.behind; rec.damage = r2.damage; } }
+            else if (md.splash && around.some(function (hx) { return same(hx, v); })) {
+              var sd = md.splash * (R[u.id].damageMult || 1) * (ent[v.id] && R.moves[ent[v.id].act.type].effect === 'guard' ? 1 - R.moves[ent[v.id].act.type].reduce : 1);
+              dealt.push({ unit: v, damage: sd }); rec.hits.push(v.id);
+            }
+          });
+        } else if (md.effect === 'beam' && md.pierce) {
+          // Passes through every enemy on the line, out to the room's edge (allies are skipped).
+          var all = castAll(next, u, ang, md.range, null, u.side); rec.dmg = {}; rec.pierce = true; rec.len = null;
+          all.forEach(function (x) {
+            var r2 = strike(x.unit, ang); rec.dmg[x.unit.id] = r2.damage;
+            if (!rec.hit || x.unit.id === foe.id) { rec.hit = x.unit.id; rec.behind = r2.behind; rec.damage = r2.damage; }
           });
         } else {
           var hit = castRay(next, u, ang, md.range, null, u.side);
@@ -686,7 +748,7 @@
     DIRS: DIRS, clone: clone, normDeg: normDeg, angDiff: angDiff, hexFromPixel: hexFromPixel, nextRand: nextRand,
     dist: dist, inBoard: inBoard, toPixel: toPixel, angleToward: angleToward, neighbor: neighbor, dirBetween: dirBetween,
     allHexes: allHexes, baseCost: baseCost, moveSet: moveSet, windupTicks: windupTicks, isMove: isMove, destinations: destinations, whyNot: whyNot, applyBuild: applyBuild, setBuild: setBuild, setSquad: setSquad, setActive: setActive, byId: byId, heroes: heroes, enemies: enemies, active: active, link: link, aims: aims, pickTarget: pickTarget, nearestFoe: nearestFoe, sideAlive: sideAlive, ticksPerRound: ticksPerRound, costScale: costScale, cost: cost, schedule: schedule, used: used, remaining: remaining,
-    canPlace: canPlace, newRandomGame: newRandomGame, planSide: planSide, lineClear: lineClear, placeHero: placeHero, startPlanning: startPlanning, newGame: newGame, projection: projection,
+    canPlace: canPlace, newRandomGame: newRandomGame, planSide: planSide, lineClear: lineClear, pickAttack: pickAttack, castAll: castAll, ring: ring, aimAt: aimAt, placeHero: placeHero, startPlanning: startPlanning, newGame: newGame, projection: projection,
     posBefore: posBefore, legalMoves: legalMoves, canAdd: canAdd, addAction: addAction, removeAction: removeAction,
     undo: undo, clearPlan: clearPlan, previewCone: previewCone, planEnemy: planEnemy, castRay: castRay,
     resolveRound: resolveRound,

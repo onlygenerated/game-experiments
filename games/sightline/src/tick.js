@@ -127,10 +127,7 @@
     w = w || { close: 1, flank: 0, beam: 1 };
     var roll = E.nextRand(s) * (w.close + w.flank + w.beam), mode = roll < w.close ? 'close' : roll < w.close + w.flank ? 'flank' : 'beam';
     var cands = (ai.pref || (d <= 1 ? [ai.melee, ai.ranged] : [ai.ranged, ai.melee])).filter(function (t) { return t && set.indexOf(t) >= 0 && E.aims(R, t); });
-    function attack() {
-      for (var k = 0; k < cands.length; k++) if (usable(s, u, cands[k], u, h)) return { type: cands[k], target: h.id };
-      return null;
-    }
+    function attack() { return E.pickAttack(s, u, cands, u, h, function (c) { return usable(s, u, c, u, h); }); }
     function flank() {                                 // the hex beside the foe furthest round from where it faces
       var goal = null, bestA = -1;
       for (var k = 0; k < 6; k++) {
@@ -189,12 +186,18 @@
     } else if (md.effect === 'bolt') {
       var reach = md.range === null ? baseD : Math.min(baseD, md.range * SQ3), rad = ang * Math.PI / 180;
       var cx = Math.cos(rad), cy = Math.sin(rad), P = { x: o.x + cx * reach, y: o.y + cy * reach };
-      var h1 = E.hexFromPixel(P.x, P.y), h2 = E.hexFromPixel(P.x + cx * SQ3, P.y + cy * SQ3);
-      rec.len = reach; rec.impact = h1; rec.blast = [h1, h2];
-      [h1, h2].forEach(function (hx, k) {
-        if (k === 1 && h1.q === h2.q && h1.r === h2.r) return;
-        s.units.slice().forEach(function (v) { if (v !== u && v.alive && v.side !== u.side && v.q === hx.q && v.r === hx.r) note(v, strike(v, ang)); });
+      var h1 = E.hexFromPixel(P.x, P.y), around = E.ring(R, h1);
+      rec.len = reach; rec.impact = h1; rec.blast = [h1].concat(around); rec.splash = around;
+      s.units.slice().forEach(function (v) {
+        if (v === u || !v.alive || v.side === u.side) return;
+        if (v.q === h1.q && v.r === h1.r) note(v, strike(v, ang));
+        else if (md.splash && around.some(function (hx) { return hx.q === v.q && hx.r === v.r; })) {
+          hurt(v, md.splash * (R[u.id].damageMult || 1) * (v.guardUntil > t0 ? 1 - guard.reduce : 1)); rec.hits.push(v.id);
+        }
       });
+    } else if (md.effect === 'beam' && md.pierce) {
+      rec.dmg = {}; rec.pierce = true; rec.len = null;
+      E.castAll(s, u, ang, md.range, null, u.side).forEach(function (x) { var r2 = strike(x.unit, ang); rec.dmg[x.unit.id] = r2.damage; note(x.unit, r2); });
     } else {
       var hit = E.castRay(s, u, ang, md.range, null, u.side);
       if (hit) { var r1 = strike(hit.unit, ang); rec.hit = hit.unit.id; rec.behind = r1.behind; rec.len = hit.t; rec.damage = r1.damage; }
@@ -243,7 +246,7 @@
       var f = { tick: i, act: {}, start: i === 0 ? before0 : after, end: after, moves: i === 0 ? moves : [], attacks: [], guard: guard };
       attacks.forEach(function (r) {
         if (r.type !== 'beam') { if (i === 0) f.attacks.push(r); return; }
-        if (i < 4) f.attacks.push(Object.assign({}, r, { damage: i === 0 ? r.damage : 0, last: i === 3 }));   // a beam stays on for a few frames; its number shows at the end
+        if (i < 4) f.attacks.push(Object.assign({}, r, { damage: i === 0 ? r.damage : 0, dmg: i === 0 ? r.dmg : undefined, last: i === 3 }));   // a beam stays on for a few frames; its number shows at the end
       });
       frames.push(f);
     }

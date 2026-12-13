@@ -109,7 +109,7 @@
     f.attacks.forEach(function (a) {
       var col = a.by.indexOf('hero') === 0 ? HERO : FOE;
       v.cones.push({ o: { x: a.ox, y: a.oy }, aim: a.aim, width: a.width, col: col });
-      if (a.type === 'beam') v.attacks.push({ o: { x: a.ox, y: a.oy }, angle: a.angle, len: a.hit ? a.len : LEN, col: col, type: a.windup ? 'windup' : a.type });
+      if (a.type === 'beam') v.attacks.push({ o: { x: a.ox, y: a.oy }, angle: a.angle, len: a.hit && !a.pierce ? a.len : LEN, col: col, type: a.windup ? 'windup' : a.type });
     });
     // Shots flash briefly. A shot's number rises after its tick; a beam shows its total once, on its last tick.
     var back = Math.ceil(900 / tm);
@@ -118,7 +118,7 @@
       if (age < 0) continue;
       F[j2].attacks.forEach(function (a) {
         var col = a.by.indexOf('hero') === 0 ? HERO : FOE, flash = a.type === 'shot' || a.type === 'bolt' || a.type === 'sweep';
-        if ((a.type === 'bolt' || a.type === 'sweep') && age < 420) v.blasts.push({ hexes: a.blast, col: col });
+        if ((a.type === 'bolt' || a.type === 'sweep') && age < 420) v.blasts.push({ hexes: a.blast, col: col, ring: a.splash });
         if ((a.type === 'shot' || a.type === 'bolt') && age < 260 + tm / 2) v.attacks.push({ o: { x: a.ox, y: a.oy }, angle: a.angle, len: a.type === 'bolt' ? a.len : a.hit ? a.len : LEN, col: col, type: 'shot' });
         if (flash && age < 260 && j2 !== i && a.type !== 'sweep') v.cones.push({ o: { x: a.ox, y: a.oy }, aim: a.aim, width: a.width, col: col });
         if (age > 900 || (a.type === 'beam' && !a.last) || a.windup) return;
@@ -129,7 +129,8 @@
           if (a.type === 'beam') {                                   // sum the whole beam
             dmg = 0; hit = false; behind = false;
             for (var k2 = 0; k2 <= j2; k2++) F[k2].attacks.forEach(function (b) {
-              if (b.by === a.by && b.act === a.act && b.hit === tid && !b.windup) { dmg += b.damage; hit = true; behind = behind || b.behind; }
+              if (b.by !== a.by || b.act !== a.act || b.windup) return;
+              if (b.dmg) { if (b.dmg[tid]) { dmg += b.dmg[tid]; hit = true; } } else if (b.hit === tid) { dmg += b.damage; hit = true; behind = behind || b.behind; }
             });
           } else if (a.hits && a.hits.length > 1) dmg = null;          // several hit: each shows its own tick's number below
           if (hit && dmg === null) dmg = ((F[j2].end[tid] && F[j2].start[tid]) ? F[j2].start[tid].hp - F[j2].end[tid].hp : 0);
@@ -205,7 +206,7 @@
     });
     v.shields.forEach(function (id) { var p = v.u[id]; out += '<circle class="shield" cx="' + p.x.toFixed(3) + '" cy="' + p.y.toFixed(3) + '" r=".78"/>'; });
     v.blasts.forEach(function (b) {
-      (b.hexes || []).forEach(function (h) { if (S.inBoard(R, h.q, h.r)) out += '<polygon class="blast" points="' + hexPoints(S.toPixel(h.q, h.r), .85) + '" fill="' + b.col + '"/>'; });
+      (b.hexes || []).forEach(function (h) { if (S.inBoard(R, h.q, h.r)) out += '<polygon class="blast' + (b.ring && b.ring.indexOf(h) >= 0 ? ' splash' : '') + '" points="' + hexPoints(S.toPixel(h.q, h.r), .85) + '" fill="' + b.col + '"/>'; });
     });
     v.attacks.forEach(function (a) {
       var e = polar(a.o, a.angle, a.len);

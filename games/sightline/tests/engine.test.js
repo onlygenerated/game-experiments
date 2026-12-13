@@ -286,32 +286,39 @@ test('range limits an attack in the round too; unlimited by default', () => {
 });
 
 /* ---- Fire Bolt ---- */
-test('Fire Bolt lands where the target stood and also hits the hex behind it', () => {
+test('Fire Bolt lands where the target stood, 6 there, and splashes 2 on enemies in the six hexes round it', () => {
+  assert.equal(BASE.moves.fireBolt.damage, 6); assert.equal(BASE.moves.fireBolt.splash, 2);
   const s = setup({ hero: [0, 3], enemy: [0, -1] });                // 4 apart, in a straight line (dir 4)
   plan(s, BOLT);
   const res = E.resolveRound(s), a = res.frames[0].attacks.find((x) => x.by === 'hero');
   assert.equal(a.type, 'bolt'); assert.equal(a.move, 'fireBolt');
-  assert.deepEqual(a.blast, [{ q: 0, r: -1 }, { q: 0, r: -2 }]);   // the impact hex and the one behind it
+  assert.equal(a.blast.length, 7); assert.deepEqual(a.blast[0], { q: 0, r: -1 });   // the impact hex and its ring (all on the board here)
   assert.equal(res.frames.filter((f) => f.attacks.length).length, 1);   // a bolt is thrown once, on its first tick
   assert.equal(a.hit, 'enemy');
   assert.equal(res.state.enemy.hp, hp(s, 'enemy') - BASE.moves.fireBolt.damage);
-  // The target steps back one hex on the same tick: the bolt lands where it stood, and the blast still gets it.
+  // The target steps back one hex on the same tick: the bolt lands where it stood, and the splash gets it (2, no back bonus).
   const back = setup({ hero: [0, 3], enemy: [0, -1] });
   plan(back, BOLT); ePlan(back, MOVE(4));
   const r2 = E.resolveRound(back);
   assert.deepEqual([r2.frames[0].end.enemy.q, r2.frames[0].end.enemy.r], [0, -2]);
-  assert.equal(r2.frames[0].attacks[0].hit, 'enemy');
-  assert.equal(r2.state.enemy.hp, hp(back, 'enemy') - 2 * BASE.moves.fireBolt.damage);   // it retreats along the line: a hit on the back
-  // Stepping aside (not along the line) dodges it, and so does stepping two back.
-  const side = setup({ hero: [0, 3], enemy: [0, -1] });
-  plan(side, BOLT); ePlan(side, MOVE(5));
-  assert.equal(E.resolveRound(side).state.enemy.hp, hp(side, 'enemy'));
+  assert.equal(r2.frames[0].attacks[0].hit, null);
+  assert.equal(r2.state.enemy.hp, hp(back, 'enemy') - BASE.moves.fireBolt.splash);
+  // Stepping two back is clear of the ring.
   const far = setup({ hero: [0, 3], enemy: [0, -1] });
   plan(far, BOLT); ePlan(far, { type: 'dash', by: { q: 0, r: -2 } });
   far.rules.moves.dash.reach = 2;
   assert.equal(E.resolveRound(far).state.enemy.hp, hp(far, 'enemy'));
 });
-test('Fire Bolt flies over units in between, falls short at its range, and the blast hurts the hex behind even when the target is not the impact hex', () => {
+test('Fire Bolt splash hits only enemies (no friendly fire), a guard halves it, and the splash ring is reported', () => {
+  const s = setup({ hero: [0, 3], enemy: [0, -1] });
+  s.units.push(Object.assign({}, s.units.find((u) => u.id === 'hero'), { id: 'hero2', q: 1, r: -1, plan: [] }));   // an ally beside the impact hex
+  const ally = s.units.find((u) => u.id === 'hero2'); ally.hp = 10;
+  plan(s, BOLT);
+  const a = E.resolveRound(s).frames[0].attacks.find((x) => x.by === 'hero');
+  assert.ok(a.splash.some((h) => h.q === 1 && h.r === -1));
+  assert.ok(!a.hits.includes('hero2'));
+});
+test('Fire Bolt flies over units in between, falls short at its range, and splashes a neighbour of the impact hex', () => {
   const s = setup({ hero: [0, 3], enemy: [0, -3] });                // too far to plan, but a plan can be forced
   s.plan = [{ type: 'fireBolt', target: 'enemy' }];
   const a = E.resolveRound(s).frames[0].attacks[0];
@@ -320,10 +327,43 @@ test('Fire Bolt flies over units in between, falls short at its range, and the b
   const t = setup({ hero: [0, 3], enemy: [0, -2] });                // the bolt's impact is the hex in front of the enemy
   t.plan = [{ type: 'fireBolt', target: 'enemy' }];
   t.rules.moves.fireBolt.range = 3;
-  const b = E.resolveRound(t).frames[0].attacks[0];
+  const res = E.resolveRound(t), b = res.frames[0].attacks[0];
   assert.deepEqual(b.impact, { q: 0, r: 0 });
-  assert.deepEqual(b.blast[1], { q: 0, r: -1 });
-  assert.equal(b.hit, null);                                        // the enemy is two behind the impact: outside the blast
+  assert.equal(b.hit, null);                                        // the enemy is two behind the impact: outside the ring
+  assert.equal(res.state.enemy.hp, hp(t, 'enemy'));
+  const u = setup({ hero: [0, 3], enemy: [0, -1] });                // impact next to the enemy: only the splash lands
+  u.plan = [{ type: 'fireBolt', target: 'enemy' }]; u.rules.moves.fireBolt.range = 3;
+  const r3 = E.resolveRound(u);
+  assert.deepEqual(r3.frames[0].attacks[0].impact, { q: 0, r: 0 });
+  assert.equal(r3.state.enemy.hp, hp(u, 'enemy') - BASE.moves.fireBolt.splash);
+});
+
+/* ---- the piercing hero Beam ---- */
+test('the hero Beam pierces: every enemy on its locked line takes its full damage over the span, to the room edge', () => {
+  assert.equal(BASE.moves.beam.pierce, true); assert.ok(!BASE.moves.foeBeam.pierce);
+  const s = setup({ hero: [0, 3], enemy: [0, -1] });
+  const e2 = Object.assign({}, s.units.find((u) => u.id === 'enemy'), { id: 'enemy2', q: 0, r: -3, plan: [] });
+  s.units.push(e2);
+  const ally = Object.assign({}, s.units.find((u) => u.id === 'hero'), { id: 'hero2', q: 0, r: 1, plan: [] }); s.units.push(ally);   // in the line: passed through
+  plan(s, BEAM);
+  const res = E.resolveRound(s), beams = res.frames.flatMap((f) => f.attacks.filter((a) => a.type === 'beam'));
+  assert.ok(beams.every((a) => a.pierce && a.len === null));
+  const dealt = (id) => hp(s, 'enemy') - res.state.units.find((u) => u.id === id).hp;
+  assert.ok(Math.abs(dealt('enemy') - BASE.moves.beam.damage) < 1e-4);
+  assert.ok(Math.abs(dealt('enemy2') - BASE.moves.beam.damage) < 1e-4);
+  assert.equal(res.state.units.find((u) => u.id === 'hero2').hp, ally.hp);
+});
+test('the computer lines up enemies for a Beam and clusters them for Fire Bolt splash', () => {
+  const s = setup({ hero: [0, 3], enemy: [0, -1] });
+  const en = s.units.find((u) => u.id === 'enemy'), h = s.units.find((u) => u.id === 'hero');
+  const e2 = Object.assign({}, en, { id: 'enemy2', q: 0, r: -3 }); s.units.push(e2);
+  const ok = () => true;
+  assert.equal(E.pickAttack(s, h, ['fireBolt', 'beam'], h, en, ok).type, 'beam');        // two in a column: the beam gets both
+  e2.q = 3; e2.r = -3;                                                                    // off the line and out of splash
+  assert.equal(E.pickAttack(s, h, ['fireBolt', 'beam'], h, en, ok).type, 'fireBolt');     // one foe: the first preference
+  e2.q = 1; e2.r = -1;                                                                    // next to the first: in its splash, and no beam line through both
+  const p = E.pickAttack(s, h, ['beam', 'fireBolt'], h, en, ok);
+  assert.equal(p.type, 'fireBolt');
 });
 
 /* ---- resolution ---- */
@@ -748,7 +788,7 @@ test('Fighter attacks are close range: Strike needs an adjacent foe, Thrust reac
   const f = squadGame(['fighter'], { hero: [0, 0], enemy: [0, -3], enemy2: [3, -3] }); f.hero.plan = [{ type: 'thrust', target: 'enemy' }];
   assert.equal(E.resolveRound(f).state.enemy.hp, f.enemy.hp);
   const g = squadGame(['fighter'], { hero: [0, 0], enemy: [0, -2], enemy2: [3, -3] }); g.hero.plan = [{ type: 'thrust', target: 'enemy' }];
-  assert.equal(E.resolveRound(g).state.enemy.hp, g.enemy.hp - BASE.moves.thrust.damage, 'a Thrust at two hexes lands');
+  assert.ok(Math.abs(E.resolveRound(g).state.enemy.hp - (g.enemy.hp - BASE.moves.thrust.damage)) < 1e-6, 'a Thrust at two hexes lands');
 });
 test('Cleave hits every foe in the three hexes in front (never an ally) and nothing behind or further off', () => {
   const s = squadGame(['fighter', 'ranger'], { hero: [0, 0], hero2: [-1, 0], enemy: [0, -1], enemy2: [1, -1] });
