@@ -193,7 +193,7 @@
     var tf = (tc ? turnWait : planning && !isWatch()) && S.pickTarget(G, 'strike', tc ? me.id : undefined), ringU = (isWatch() || tc) ? (watch.actor && S.byId(G, watch.actor)) : me;          // the foe the next attack will aim at
     if (tc && G.phase === 'plan') G.units.forEach(function (u) {      // a beam wound up: its locked line, shown until it fires
       if (!u.alive || !u.wind || !v.u[u.id]) return;
-      var hit = S.castRay(G, u, u.wind.angle, null), a0 = v.u[u.id], e0 = polar(a0, u.wind.angle, hit ? hit.t : LEN);
+      var hit = S.castRay(G, u, u.wind.angle, null, null, u.side), a0 = v.u[u.id], e0 = polar(a0, u.wind.angle, hit ? hit.t : LEN);
       out += '<line class="windup" x1="' + a0.x.toFixed(3) + '" y1="' + a0.y.toFixed(3) + '" x2="' + e0.x.toFixed(3) + '" y2="' + e0.y.toFixed(3) + '" stroke="' + FOE + '"/>';
     });
     if (tc && G.phase === 'plan') G.units.forEach(function (u) { if (u.alive && u.guardUntil > S.tickNow(G) && v.shields.indexOf(u.id) < 0) v.shields.push(u.id); });

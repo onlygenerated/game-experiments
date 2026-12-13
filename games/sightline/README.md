@@ -18,7 +18,7 @@ A **Menu** button is always in the header, and after a game ends.
 **Balance:** the pack is never bigger than the squad except now and then (`random.monsterMoreChance`). The monsters' hp and damage are scaled by squad
 size against pack size (`random.scale`, tuned so the computer-played heroes win about 55% in every cell). `npm run random` prints win rates over 1000 seeds,
 overall and by heroes v monsters. The hero AI is the enemy planner generalised (`ai` on each build in `rules.builds`: preferred attacks, standing distance,
-sidestepping when an ally blocks the line, Guard to fill spare time).
+Guard to fill spare time). `npm run classic` prints the same for fixed squads and random battles in classic rounds.
 
 ## Tick clock (alternative turn system)
 A toggle at the top of the menu picks **Classic rounds** (the default, everything below) or **Tick clock**; it applies to Default, Random Play and Random Watch
@@ -39,10 +39,11 @@ A toggle at the top of the menu picks **Classic rounds** (the default, everythin
 ## How a round works (classic)
 - **Squad and placement:** before round 1 you pick 1 to 3 heroes from Ranger, Mage and Fighter (the same build may be picked
   more than once), then tap a lit hex in the back half to place the selected hero, then **Start**. The enemies' starts are fixed.
-  Each enemy has 25 hp per hero in your squad (75 each against three).
+  Each enemy has 18.5 hp per hero in your squad (55.5 each against three).
   - **Fighter:** 32 hp (Ranger 16, Mage 12), physical stats, close range only, no Dash, Blink or other jump: Step, Strike
-    (adjacent hex), Cleave (slow; hits every unit, allies too, in the three hexes in front), Thrust (range 2) and Guard
+    (adjacent hex), Cleave (slow; hits every foe in the three hexes in front, never an ally), Thrust (range 2) and Guard
     (takes half damage while it runs).
+- **Slow moves:** every move costs twice its base number (`rules.costScale` 2; a beam's wind-up too), so a round holds about half as many actions. The tick clock keeps the base costs. The costs quoted below are the base numbers.
 - Before each round you fill a **time budget**: a round is **60 ticks** (3 seconds of replay, 50 ms a tick). Each hero has its
   own **move set** (data in `rules.moves`, the set per build in `rules.builds`), and every move has a tick cost that Dexterity
   (physical) or Intelligence (spell) shortens. You add moves in order; one that would overflow the round, or whose target is out
@@ -71,11 +72,11 @@ A toggle at the top of the menu picks **Classic rounds** (the default, everythin
 - **Squads:** every hero has its own plan and its own 60-tick budget on the same clock as the enemies. Planning works on one hero
   at a time: tap its lane (or the hero on the board) to switch. Tap an enemy on the board to choose what the next attack aims at
   (if it is out of range the nearest foe in range is used). Enemy lanes only show who each enemy is aiming at until the replay.
-- **Friendly fire:** shots, beams and Cleave stop at or hit the first unit in the way, allies included, so lining up matters.
-  Straight moves cannot pass through anyone.
+- **No friendly fire:** shots, beams, bolts and Cleave never hurt your own side. Shots and beams pass through allies and stop at the first foe;
+  Cleave and Fire Bolt skip allies. Straight moves still cannot pass through anyone.
 - **Enemies:** the Stalker (as before: Step, Lunge, Claw, wind-up Beam) and the Gunner (Step, Claw, wind-up Beam; mostly stands off and
   beams). Each picks its own hero each round: the nearest (weakest on a tie), 30% of the time a random one.
-- Win when both enemies die; lose when every hero dies or when round 10 ends with an enemy still standing (`maxRounds`).
+- Win when both enemies die; lose when every hero dies or when round 15 ends with an enemy still standing (`maxRounds`).
   Positions carry over between rounds.
 
 **Tweak rules:** everything is in `src/rules.js`. **Tests:** `npm test` covers the engine (`src/engine.js`, pure, no DOM).

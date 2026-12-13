@@ -101,7 +101,7 @@
     var d = R.moves[type], w = d.windup || 0;
     if (!w) return 0;
     var c = cost(R, id, type);
-    return Math.min(c - 1, Math.round(w * c / baseCost(R, id, type)));
+    return Math.min(c - 1, Math.round(w * costScale(R) * c / baseCost(R, id, type)));
   }
   function def(R, type) { return R.moves[type]; }
   // The moves a unit has, in the order its set lists them.
@@ -111,10 +111,12 @@
   function aims(R, type) { var e = R.moves[type] && R.moves[type].effect; return e === 'shot' || e === 'beam' || e === 'bolt' || e === 'sweep'; }
   // Tick cost of a move for a unit (a unit's own `costs` override a move's base), then shortened by the stat that goes
   // with the move's kind (see rules.statCost).
+  // rules.costScale (classic rounds: 2) multiplies every move's base cost (and a beam's wind-up); the tick clock sets it to 1.
+  function costScale(R) { return R.costScale || 1; }
   function baseCost(R, id, type) {
     var d = R.moves[type];
     if (!d) return undefined;
-    return (R[id].costs && R[id].costs[type] !== undefined) ? R[id].costs[type] : d.base;
+    return ((R[id].costs && R[id].costs[type] !== undefined) ? R[id].costs[type] : d.base) * costScale(R);
   }
   function cost(R, id, type) {
     var b = baseCost(R, id, type);
@@ -429,16 +431,16 @@
     if (ai.spread && nextRand(s) < ai.spread) return fs[Math.floor(nextRand(s) * fs.length)];
     return nearestFoe(s, u);
   }
-  // Is the first unit on the straight line from `pos` to `t` (not counting `u`) a foe? (An ally in the way takes the shot.)
+  // Is the line from `pos` to `t` free to shoot along? Shots and beams pass through the unit's own side, so this is always true unless
+  // something is odd (kept so the AI's sidestep logic stays; it never triggers now).
   function lineClear(s, u, pos, t) {
-    var hit = castRay(s, { q: pos.q, r: pos.r }, angleToward(pos, t), null, u);
+    var hit = castRay(s, { q: pos.q, r: pos.r }, angleToward(pos, t), null, u, u.side);
     return !hit || hit.unit === t || hit.unit.side !== u.side;
   }
-  // Can attack `type` be used from `at` on `t`: in range, and (a sweep hits allies) no ally beside it?
+  // Can attack `type` be used from `at` on `t`: in range? (No friendly fire: allies are never hit.)
   function attackFits(s, u, type, at, t) {
     var R = s.rules, d = R.moves[type];
     if (d.range !== null && d.range !== undefined && dist(at, t) > d.range) return false;
-    if (d.effect === 'sweep' && s.units.some(function (v) { return v !== u && v.alive && v.side === u.side && dist(at, v) <= 1; })) return false;
     return true;
   }
   // One unit's plan toward foe `h` in `mode` ('close' in, 'flank' round the side, or 'beam' = attack from where it stands).
@@ -519,11 +521,12 @@
   }
 
   /* ---- rays ---- */
-  // First living unit (other than `from`) that a ray from `from` along `ang` passes through, or null. Allies count: shots stop at them.
-  function castRay(s, from, ang, range, skip) {
+  // First living unit (other than `from`) that a ray from `from` along `ang` passes through, or null. Units of side `pass` (the
+  // shooter's own, so no friendly fire) are passed through; with no `pass` every unit stops the ray.
+  function castRay(s, from, ang, range, skip, pass) {
     var o = toPixel(from.q, from.r), rad = ang * Math.PI / 180, dx = Math.cos(rad), dy = Math.sin(rad), best = null;
     units(s).forEach(function (u) {
-      if (u === from || u === skip || !u.alive) return;
+      if (u === from || u === skip || !u.alive || (pass && u.side === pass)) return;
       var c = toPixel(u.q, u.r), vx = c.x - o.x, vy = c.y - o.y, t = vx * dx + vy * dy;
       if (t <= 0 || Math.abs(vx * dy - vy * dx) > s.rules.unitRadius) return;
       if (range !== null && range !== undefined && (t / SQ3 > range + 1e-9 || dist(from, u) > range)) return;
@@ -622,13 +625,13 @@
           return { behind: behind, damage: dmg, guarded: !!guarded };
         }
         if (winding) {
-          var pre = castRay(next, u, ang, md.range); rec.len = pre ? pre.t : null;   // the warning line only; nothing is hit
+          var pre = castRay(next, u, ang, md.range, null, u.side); rec.len = pre ? pre.t : null;   // the warning line only; nothing is hit
         } else if (md.effect === 'sweep') {
           // Every unit in the three hexes in front of the attacker: the one in line with the (cone-drawn) aim and its two neighbours.
           var d0 = (Math.round(ang / 60) % 6 + 6) % 6, hexes = [(d0 + 5) % 6, d0, (d0 + 1) % 6].map(function (d) { return neighbor(u, d); });
           rec.blast = hexes; rec.len = SQ3;
           units(next).forEach(function (v) {
-            if (v === u || !v.alive || !hexes.some(function (hx) { return same(hx, v); })) return;
+            if (v === u || !v.alive || v.side === u.side || !hexes.some(function (hx) { return same(hx, v); })) return;
             var r2 = strike(v, angleToward(u, v));
             if (!rec.hit || v.id === foe.id) { rec.hit = v.id; rec.behind = r2.behind; rec.damage = r2.damage; }
           });
@@ -641,13 +644,13 @@
           [h1, h2].forEach(function (hx, k) {
             if (k === 1 && same(h1, h2)) return;
             units(next).forEach(function (v) {
-              if (v === u || !v.alive || !same(v, hx)) return;
+              if (v === u || !v.alive || v.side === u.side || !same(v, hx)) return;
               var r2 = strike(v, ang);
               if (!rec.hit || v.id === foe.id) { rec.hit = v.id; rec.behind = r2.behind; rec.damage = r2.damage; }
             });
           });
         } else {
-          var hit = castRay(next, u, ang, md.range);
+          var hit = castRay(next, u, ang, md.range, null, u.side);
           if (hit) { var r1 = strike(hit.unit, ang); rec.hit = hit.unit.id; rec.behind = r1.behind; rec.len = hit.t; rec.damage = r1.damage; }
         }
         f.attacks.push(rec);
@@ -682,7 +685,7 @@
   var api = {
     DIRS: DIRS, clone: clone, normDeg: normDeg, angDiff: angDiff, hexFromPixel: hexFromPixel, nextRand: nextRand,
     dist: dist, inBoard: inBoard, toPixel: toPixel, angleToward: angleToward, neighbor: neighbor, dirBetween: dirBetween,
-    allHexes: allHexes, baseCost: baseCost, moveSet: moveSet, windupTicks: windupTicks, isMove: isMove, destinations: destinations, whyNot: whyNot, applyBuild: applyBuild, setBuild: setBuild, setSquad: setSquad, setActive: setActive, byId: byId, heroes: heroes, enemies: enemies, active: active, link: link, aims: aims, pickTarget: pickTarget, nearestFoe: nearestFoe, sideAlive: sideAlive, ticksPerRound: ticksPerRound, cost: cost, schedule: schedule, used: used, remaining: remaining,
+    allHexes: allHexes, baseCost: baseCost, moveSet: moveSet, windupTicks: windupTicks, isMove: isMove, destinations: destinations, whyNot: whyNot, applyBuild: applyBuild, setBuild: setBuild, setSquad: setSquad, setActive: setActive, byId: byId, heroes: heroes, enemies: enemies, active: active, link: link, aims: aims, pickTarget: pickTarget, nearestFoe: nearestFoe, sideAlive: sideAlive, ticksPerRound: ticksPerRound, costScale: costScale, cost: cost, schedule: schedule, used: used, remaining: remaining,
     canPlace: canPlace, newRandomGame: newRandomGame, planSide: planSide, lineClear: lineClear, placeHero: placeHero, startPlanning: startPlanning, newGame: newGame, projection: projection,
     posBefore: posBefore, legalMoves: legalMoves, canAdd: canAdd, addAction: addAction, removeAction: removeAction,
     undo: undo, clearPlan: clearPlan, previewCone: previewCone, planEnemy: planEnemy, castRay: castRay,

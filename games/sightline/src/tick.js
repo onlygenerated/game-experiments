@@ -25,8 +25,10 @@
   // The rules for a tick-clock game: the classic rules with the tick-specific balance numbers in place.
   function tickRules(rules) {
     var r = E.clone(rules || DEFAULT_RULES), t = r.tick || {};
+    r.costScale = 1;                                 // the tick clock keeps the base costs (classic rounds double them)
     if (t.scale) r.random.scale = E.clone(t.scale);
     if (t.enemyHpPerHero) r.enemyHpPerHero = t.enemyHpPerHero;
+    if (t.monsterHp) r.random.monsterHp = t.monsterHp;
     return r;
   }
   // Switch a game (already in the 'plan' phase) to the tick clock: clocks at 0, no planned rounds.
@@ -95,9 +97,7 @@
   }
   function attackFits(s, u, type, at, t) {
     var d = s.rules.moves[type];
-    if (d.range !== null && d.range !== undefined && E.dist(at, t) > d.range) return false;
-    if (d.effect === 'sweep' && s.units.some(function (v) { return v !== u && v.alive && v.side === u.side && E.dist(at, v) <= 1; })) return false;
-    return true;
+    return !(d.range !== null && d.range !== undefined && E.dist(at, t) > d.range);
   }
   function usable(s, u, type, at, t) {                // in range, no ally in a sweep, and (shots and beams) no ally in the line
     var e = s.rules.moves[type].effect;
@@ -183,7 +183,7 @@
       var d0 = (Math.round(ang / 60) % 6 + 6) % 6, hexes = [(d0 + 5) % 6, d0, (d0 + 1) % 6].map(function (d) { return E.neighbor(u, d); });
       rec.blast = hexes; rec.len = SQ3;
       s.units.slice().forEach(function (v) {
-        if (v === u || !v.alive || !hexes.some(function (hx) { return hx.q === v.q && hx.r === v.r; })) return;
+        if (v === u || !v.alive || v.side === u.side || !hexes.some(function (hx) { return hx.q === v.q && hx.r === v.r; })) return;
         note(v, strike(v, E.angleToward(u, v)));
       });
     } else if (md.effect === 'bolt') {
@@ -193,10 +193,10 @@
       rec.len = reach; rec.impact = h1; rec.blast = [h1, h2];
       [h1, h2].forEach(function (hx, k) {
         if (k === 1 && h1.q === h2.q && h1.r === h2.r) return;
-        s.units.slice().forEach(function (v) { if (v !== u && v.alive && v.q === hx.q && v.r === hx.r) note(v, strike(v, ang)); });
+        s.units.slice().forEach(function (v) { if (v !== u && v.alive && v.side !== u.side && v.q === hx.q && v.r === hx.r) note(v, strike(v, ang)); });
       });
     } else {
-      var hit = E.castRay(s, u, ang, md.range);
+      var hit = E.castRay(s, u, ang, md.range, null, u.side);
       if (hit) { var r1 = strike(hit.unit, ang); rec.hit = hit.unit.id; rec.behind = r1.behind; rec.len = hit.t; rec.damage = r1.damage; }
     }
     return rec;
