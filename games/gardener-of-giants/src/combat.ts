@@ -55,20 +55,32 @@ export interface Unit {
   range: number
   sight: number
   power: number
+  marked?: boolean
+  supplies?: { Bomb: number; Salve: number }
 }
-export interface Action { kind: 'Move' | 'Shoot'; to: Hex; damage?: number; via?: Hex }
+export interface Action { kind: 'Move' | 'Shoot' | 'Salve' | 'Mark' | 'Bomb'; to: Hex; damage?: number; via?: Hex }
 export type Plans = Partial<Record<string, Action>>
 
-export function squad(): Unit[] {
+export type Matchup = {
+  team: 'Both' | 'Hunter' | 'Brewer'
+  foes: 'Both' | 'Boar' | 'Deer'
+}
+
+export const defaultMatch: Matchup = { team: 'Both', foes: 'Both' }
+
+export function squad(match: Matchup = defaultMatch): Unit[] {
   function unit(name: string, hero: boolean, id: string, hp: number, range: number, sight: number, power: number) {
     return { name, hero, at: hex(id), hp, maxHp: hp, range, sight, power }
   }
   return [
     unit('Hunter', true, 'D2', 10, 4, 4, 2),
-    unit('Brewer', true, 'E2', 10, 3, 3, 3),
-    unit('Wolf', false, 'D6', 10, 2, 4, 2),
-    unit('Lynx', false, 'C5', 10, 2, 4, 2),
-  ]
+    { ...unit('Brewer', true, match.team === 'Brewer' ? 'D3' : 'E2', 10, 3, 3, 3), supplies: { Bomb: 2, Salve: 2 } },
+    unit('Boar', false, 'D6', 12, 1, 4, 3),
+    unit('Deer', false, 'C5', 10, 3, 4, 2),
+  ].filter(u => {
+    const selection = u.hero ? match.team : match.foes
+    return selection === 'Both' || selection === u.name
+  })
 }
 
 export function visible(units: Unit[], cell: Hex) {
@@ -79,36 +91,40 @@ function inRange(from: Hex, to: Hex, range: number) {
   return distance(from, to) <= range && clearLine(from, to)
 }
 
-export function targets(units: Unit[], plans: Plans, actor: Unit, kind: Action['kind']) {
-  return arena.filter(cell => {
-    if (cell.cover || cell === actor.at || actor.hp <= 0) return false
-    if (kind === 'Shoot') return inRange(actor.at, cell, actor.range)
-    if (distance(actor.at, cell) !== 1) return false
-    return !units.some(other => {
-      if (other === actor || other.hp <= 0) return false
-      if (other.hero !== actor.hero) return other.at === cell
-      const plan = plans[other.name]
-      // An unplanned ally can still move away, including a swap.
-      if (!plan) return false
-      return (plan.kind === 'Move' ? plan.to : other.at) === cell
-    })
-  })
-}
-
-// Lock enemy orders before the player plans. Search around cover for the
-// nearest firing position, reserving the first step for each foe in turn.
+// The boar closes to tusk range, charging along an open straight line.
+// The deer keeps its distance and sends insects after the weakest hero.
 export function enemyPlans(units: Unit[]): Plans {
   const orders: Plans = {}
   const heroes = units.filter(u => u.hero && u.hp > 0)
+  if (!heroes.length) return orders
   for (const foe of units.filter(u => !u.hero && u.hp > 0)) {
-    const victim = heroes.find(u => inRange(foe.at, u.at, foe.range))
+    const free = (cell: Hex) => !cell.cover && !units.some(u => u.hp && u.at === cell) &&
+      !Object.values(orders).some(a => a?.kind === 'Move' && (a.to === cell || a.via === cell))
+    const steps = arena.filter(cell => distance(cell, foe.at) === 1 && free(cell))
+    const nearest = (cell: Hex) => Math.min(...heroes.map(u => distance(cell, u.at)))
+    if (foe.name === 'Deer' && nearest(foe.at) === 1) {
+      const escape = steps.find(cell => nearest(cell) > 1 && heroes.some(u => inRange(cell, u.at, foe.range)))
+      if (escape) {
+        orders[foe.name] = { kind: 'Move', to: escape }
+        continue
+      }
+    }
+    const victim = heroes.filter(u => inRange(foe.at, u.at, foe.range)).sort((a, b) => a.hp - b.hp)[0]
     if (victim) {
       orders[foe.name] = { kind: 'Shoot', to: victim.at }
       continue
     }
-    const queue = targets(units, orders, foe, 'Move')
-      .filter(cell => !units.some(u => u.hp > 0 && u.at === cell))
-      .map(cell => ({ cell, first: cell }))
+    if (foe.name === 'Boar') {
+      for (const via of steps) {
+        const to = arena.find(cell => cell.q === 2 * via.q - foe.at.q && cell.r === 2 * via.r - foe.at.r)
+        if (to && free(to) && nearest(to) === nearest(foe.at) - 2) {
+          orders[foe.name] = { kind: 'Move', to, via }
+          break
+        }
+      }
+      if (orders[foe.name]) continue
+    }
+    const queue = steps.map(cell => ({ cell, first: cell }))
     const visited = new Set([foe.at, ...queue.map(step => step.cell)])
     for (const { cell, first } of queue) {
       if (heroes.some(u => inRange(cell, u.at, foe.range))) {
@@ -135,6 +151,29 @@ export function resolve(units: Unit[], orders: Plans) {
     const action = orders[u.name]
     if (action) u.facing = action.to
     end.set(u, action?.kind === 'Move' ? action.to : u.at)
+  }
+
+  // Apply support before movement and damage, independent of squad order.
+  for (const u of alive) {
+    const action = orders[u.name]
+    if (!action) continue
+
+    if (action.kind === 'Mark' && inRange(u.at, action.to, u.range)) {
+      const foe = alive.find(v => !v.hero && v.at === action.to)
+      if (foe) {
+        foe.marked = true
+        log.push(`${foe.name} marked (+2).`)
+      }
+    }
+    if (action.kind === 'Salve' && u.supplies?.Salve) {
+      const ally = alive.find(v => v.hero && v.at === action.to)
+      if (ally) {
+        u.supplies = { ...u.supplies, Salve: u.supplies.Salve - 1 }
+        const amount = Math.min(4, ally.maxHp - ally.hp)
+        ally.hp += amount
+        log.push(`${ally.name} heals ${amount}.`)
+      }
+    }
   }
 
   // Decide blocks from a snapshot. A stopped mover may in turn block
@@ -165,7 +204,7 @@ export function resolve(units: Unit[], orders: Plans) {
   for (const u of alive) {
     const to = end.get(u)!
     if (to !== u.at && (u.hero || visible(units, u.at) || visible(units, to))) {
-      log.push(`${u.name} moves to ${to.id}.`)
+      log.push(`${u.name} ${orders[u.name]?.via ? "rushes" : "moves"} to ${to.id}.`)
     }
     u.at = to
   }
@@ -173,14 +212,21 @@ export function resolve(units: Unit[], orders: Plans) {
   // The snapshot includes everyone alive at turn start, even on lethal trades.
   for (const u of alive) {
     const action = orders[u.name]
-    if (action?.kind !== 'Shoot') continue
-    const hit = alive.find(target => target.hero !== u.hero && target.at === action.to)
-    if (hit && inRange(u.at, action.to, u.range)) {
-      const damage = action.damage ?? u.power
-      hit.hp = Math.max(0, hit.hp - damage)
-      log.push(`${u.name} hits ${hit.name} for ${damage}.`)
-    } else {
+    if (action?.kind !== 'Shoot' && action?.kind !== 'Bomb') continue
+    const bomb = action.kind === 'Bomb'
+    if (bomb) {
+      if (!u.supplies?.Bomb) continue
+      u.supplies = { ...u.supplies, Bomb: u.supplies.Bomb - 1 }
+    }
+    const hits = alive.filter(v => v.hero !== u.hero && distance(v.at, action.to) <= (bomb ? 1 : 0))
+    if (!hits.length || !inRange(u.at, action.to, u.range)) {
       log.push(`${u.name} misses at ${action.to.id}.`)
+      continue
+    }
+    for (const hit of hits) {
+      const damage = (bomb ? 4 : action.damage ?? u.power) + (hit.marked ? 2 : 0)
+      hit.hp = Math.max(0, hit.hp - damage)
+      log.push(`${bomb ? 'Bomb' : u.name} hits ${hit.name} for ${damage}.`)
     }
   }
   for (const u of alive) if (!u.hp) log.push(`${u.name} falls.`)

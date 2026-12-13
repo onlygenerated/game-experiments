@@ -277,3 +277,12 @@ dialog::backdrop { background: #10271dc9; }
   .actions button { min-height: 44px; }
   .fight .alert { font-size: 11px; }
 }
+.tile .marked { fill: var(--gold); stroke: var(--pine); stroke-width: 3; paint-order: stroke; font-size: 16px; }
+.fight form label { display: grid; gap: 5px; margin: 15px 0; }
+.fight select { min-height: 44px; font: inherit; color: inherit; background: var(--paper); }
+.fight form .center { width: 100%; }
+@media (max-width: 410px), (max-height: 560px) {
+  .fight .moves, .fight .round { gap: 3px; }
+  .fight .round button { padding: 0; font-size: 12px; }
+  .fight .round h2 { font-size: 14px; }
+}

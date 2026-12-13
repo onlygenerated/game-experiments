@@ -2,12 +2,18 @@ import { arena, clearLine, distance, enemyPlans, resolve, visible } from './comb
 import type { Hex, Plans, Unit } from './combat.ts'
 
 export const budget = 60
-export const costs = { Step: 15, Dash: 25, Quick: 20, Aimed: 40 }
+export const costs = { Step: 15, Dash: 25, Quick: 20, Aimed: 40, Mark: 20, Bomb: 30, Salve: 20 }
 export type Move = keyof typeof costs
 export type Travel = 'Step' | 'Dash'
 export type Order =
   | { move: Travel; to: Hex }
-  | { move: 'Quick' | 'Aimed'; target: string }
+  | { move: 'Bomb'; to: Hex }
+  | { move: 'Quick' | 'Aimed' | 'Mark' | 'Salve'; target: string }
+
+export const moves: Record<string, Move[]> = {
+  Hunter: ['Step', 'Dash', 'Quick', 'Aimed', 'Mark'],
+  Brewer: ['Step', 'Dash', 'Quick', 'Bomb', 'Salve'],
+}
 export type Lanes = Partial<Record<string, Order[]>>
 
 export function used(lane: Order[]) {
@@ -19,10 +25,15 @@ export function position(unit: Unit, lane: Order[], tick = budget) {
   let start = 0
   for (const order of lane) {
     if (start > tick) break
-    if ('to' in order) at = order.to
+    if (order.move === 'Step' || order.move === 'Dash') at = order.to
     start += costs[order.move]
   }
   return at
+}
+
+export function bombTargets(actor: Unit, lane: Order[]) {
+  const from = position(actor, lane)
+  return arena.filter(cell => !cell.cover && distance(from, cell) <= actor.range && clearLine(from, cell))
 }
 
 function midpoint(a: Hex, b: Hex) {
@@ -89,7 +100,14 @@ export function playRound(units: Unit[], lanes: Lanes, enemies: Map<number, Plan
   const schedule = new Map<number, Map<string, Order>>()
   for (const hero of units.filter(u => u.hero)) {
     let tick = 0
+    const remaining = { ...hero.supplies }
     for (const order of lanes[hero.name] ?? []) {
+      if (!moves[hero.name].includes(order.move)) throw new Error('Unavailable ability')
+      if (order.move === 'Bomb' || order.move === 'Salve') {
+        const count = remaining[order.move] ?? 0
+        if (!count) throw new Error('No supplies left')
+        remaining[order.move] = count - 1
+      }
       if (!schedule.has(tick)) schedule.set(tick, new Map())
       schedule.get(tick)!.set(hero.name, order)
       tick += costs[order.move]
@@ -98,7 +116,7 @@ export function playRound(units: Unit[], lanes: Lanes, enemies: Map<number, Plan
   }
 
   const frames = []
-  let current = units
+  let current: Unit[] = units.map(u => ({ ...u, marked: false }))
   for (let tick = 0; tick < budget; tick++) {
     if (!schedule.has(tick) && !enemies.has(tick)) continue
     const plans: Plans = { ...enemies.get(tick) }
@@ -109,18 +127,24 @@ export function playRound(units: Unit[], lanes: Lanes, enemies: Map<number, Plan
       if (order && 'target' in order) {
         // Lock aim now, before simultaneous movement. A fallen target is lost.
         const target = current.find(v => v.name === order.target && v.hp)
-        if (target) {
+        if (!target || target.hero !== (order.move === 'Salve')) {
+          notes.push(`${u.name} has no target.`)
+        } else if (order.move === 'Salve' || order.move === 'Mark') {
+          plans[u.name] = { kind: order.move, to: target.at }
+        } else {
           plans[u.name] = { kind: 'Shoot', to: target.at, damage: order.move === 'Quick' ? u.power : u.power * 2 + 1 }
-        } else notes.push(`${u.name} has no target.`)
+        }
       }
-      if (order && 'to' in order) {
+      if (order?.move === 'Bomb') {
+        plans[u.name] = { kind: 'Bomb', to: order.to }
+      } else if (order && 'to' in order) {
         const via = order.move === 'Dash' ? midpoint(u.at, order.to) : undefined
         plans[u.name] = { kind: 'Move', to: order.to, via }
       }
       // A previous clash can invalidate a later step. Never jump to catch up.
       const action = plans[u.name]
       if (action?.kind !== 'Move') continue
-      const steps = order?.move === 'Dash' ? 2 : 1
+      const steps = action.via || order?.move === 'Dash' ? 2 : 1
       const blocked = current.some(v => v.hp && (v.at === action.via ||
         (u.hero !== v.hero && v.at === action.to)))
       if (distance(u.at, action.to) !== steps || blocked ||
