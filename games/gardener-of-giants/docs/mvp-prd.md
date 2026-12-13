@@ -233,4 +233,4 @@ These are the calls this PRD made where the concept doc was silent or pulled two
 12. **Resources:** amber resin, spore sacs, sinew, bone and moss. Milestone 6.
 13. **Hosting and saves:** a static page on GitHub Pages, saved in the browser on one device. Milestone 1.
 14. **Where the code lives:** the self-contained `games/gardener-of-giants/` workspace in game-experiments, beside Sightline. Milestone 1.
-15. **What Sightline code carries over:** this PRD assumes the classic-mode engine, including the ghost planning fix in PR 169, is copied in, not shared. Milestone 2.
+15. **What Sightline code carries over:** Milestone 2 adapts the classic hex math, ghost reservations from PR 169 and simultaneous movement in a standalone TypeScript arena. Each test unit takes one step, aims a shot at a hex or waits. Shots land after movement. The two heroes and two foes use placeholder stats until Milestone 3.

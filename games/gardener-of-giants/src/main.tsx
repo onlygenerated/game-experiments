@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Crosshair, Hexagon, Map, Minus, Plus, Sprout, Trees } from 'lucide-react'
+import { Crosshair, Hexagon, Map, Swords, Minus, Plus, Sprout, Trees } from 'lucide-react'
 import { cells, height, origin, radius, spacing, width, type Cell } from './board'
+import Fight from './Fight'
 import './theme.css'
 
 const half = spacing / 2
@@ -13,7 +14,7 @@ function center(view: HTMLDivElement, cell: Cell) {
   view.scrollTo(cell.x * scale - view.clientWidth / 2, cell.y * scale - view.clientHeight / 2)
 }
 
-function App() {
+function MapBoard() {
   const [selected, select] = useState(origin)
   const [zoom, setZoom] = useState(1)
   const viewport = useRef<HTMLDivElement>(null)
@@ -33,12 +34,7 @@ function App() {
   }, [zoom])
 
   const { field } = selected
-  return <>
-    <header>
-      <Sprout size={30} />
-      <h1>Gardener of Giants</h1>
-      <Map size={19} /> Forest Edge
-    </header>
+  return (
     <main>
       <section aria-label="Forest Edge map">
         <div className="viewport" ref={viewport}
@@ -106,6 +102,21 @@ function App() {
         <small>Tap a hex to inspect it. Drag to pan.</small>
       </aside>
     </main>
+  )
+}
+
+function App() {
+  const [showMap, setShowMap] = useState(false)
+  return <>
+    <header>
+      <Sprout size={30} />
+      <h1>Gardener of Giants</h1>
+      <button onClick={() => setShowMap(!showMap)}>
+        {showMap ? <><Swords /> Fight</> : <><Map /> Map</>}
+      </button>
+    </header>
+    <div className="mode" hidden={showMap}><Fight paused={showMap} /></div>
+    {showMap && <MapBoard />}
   </>
 }
 

@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "test": "node --experimental-strip-types --test tests/combat.test.mjs",
     "build": "tsc --noEmit && vite build --base=./",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview"
