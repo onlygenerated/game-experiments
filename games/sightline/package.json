@@ -8,6 +8,7 @@
     "balance": "node tools/balance.mjs",
     "squad": "node tools/squad.mjs",
     "random": "node tools/random.mjs",
-    "tick": "node tools/tick.mjs"
+    "tick": "node tools/tick.mjs",
+    "classic": "node tools/classic.mjs"
   }
 }

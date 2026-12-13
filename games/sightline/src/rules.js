@@ -11,6 +11,7 @@
 (function (root) {
   var RULES = {
     radius: 3,                 // 3 => 7 hexes across the middle row
+    costScale: 2,              // classic rounds: every move's tick cost (and a beam's wind-up) is this many times its base (the tick clock uses 1)
     roundTicks: 60,            // a round is this many ticks for both sides (60 so thirds, sixths and halves are whole ticks)
     roundMs: 3000,             // the replay of a round lasts this long (3 s => 50 ms a tick)
     // Every kind of move, as data. A unit's move set (`set` on the hero build and the enemy) names which ones it has.
@@ -62,7 +63,7 @@
     // The two hero builds the player picks from before placing: stats (so every cost) and move set.
     defaultBuild: 'ranger',
     maxSquad: 3,               // heroes in a squad (1 to this many; the same build may be picked more than once)
-    maxRounds: 10,             // the squad loses if the enemies still stand after this many rounds (null = no limit)
+    maxRounds: 15,             // the squad loses if the enemies still stand after this many rounds (null = no limit; 15 now that costs are doubled: a battle takes about 9 rounds)
     builds: {
       // `ai` is only used when the computer plays this build (Random Watch, tools/random.mjs): see the notes on `enemy.ai` below.
       //   stand = hexes it likes to fight from, pref = attacks in order of preference (the first that is in range, fits the time and
@@ -77,7 +78,7 @@
     },
     // Squad fights: these enemies (ids 'enemy', 'enemy2') face the squad; a one-hero game (newGame with a single build name) has only 'enemy'.
     roster: ['enemy', 'enemy2'],
-    enemyHpPerHero: 25,        // when fighting a squad each enemy has this much hp for every hero in the squad (3 heroes: 75 each; tuned with tools/squad.mjs)
+    enemyHpPerHero: 18.5,      // when fighting a squad each enemy has this much hp for every hero in the squad (3 heroes: 55.5 each; tuned with tools/classic.mjs)
     heroStarts: [[0, 3], [-2, 3], [-1, 2]],                     // default start hexes for heroes 1, 2, 3 (all in the back half)
     enemyStarts: { enemy: [0, -3], enemy2: [2, -3] },
     // Random battles (Random Play and Random Watch; newRandomGame): a random squad against a random pack, in a room of random width.
@@ -90,7 +91,7 @@
       hpSpread: 0.25,           // start hp is the type's default +- this fraction
       statSpread: 3,            // Dexterity and Intelligence are the type's defaults +- this many points
       damageSpread: 0.2,        // every attack of a unit is multiplied by 1 +- this
-      monsterHp: 36,            // a monster's default hp (before the scaling below)
+      monsterHp: 31,            // a monster's default hp (before the scaling below; tuned with tools/classic.mjs)
       monsterTypes: { stalker: { from: 'enemy', name: 'Stalker' }, gunner: { from: 'enemy2', name: 'Gunner' } },
       // Balance by the size of the squad against the size of the pack (key 'heroes v monsters'): the monsters' hp and damage are multiplied
       // by these, so a lone hero faces a weaker pack, and a pack bigger than the squad is made weaker still. Tuned with tools/random.mjs.
@@ -104,9 +105,9 @@
     // (ties: higher Dex, then heroes before enemies) and its action's tick cost is added to its clock. No rounds: the battle is lost when the next unit to act
     // is already at `cap` ticks. `waitCost`: the cost of a Wait (a unit that has nothing useful to do). A beam with a wind-up (foeBeam) takes its wind-up
     // ticks with the line locked, fires at once when that unit's clock comes up again, and then takes the rest of the beam's cost as recovery.
-    // `enemyHpPerHero` and `scale` replace the classic values of the same names (the two systems balance differently); tuned with tools/tick.mjs.
+    // `enemyHpPerHero`, `monsterHp` and `scale` replace the classic values of the same names (the two systems balance differently); tuned with tools/tick.mjs.
     tick: {
-      cap: 600, waitCost: 10, enemyHpPerHero: 20,
+      cap: 600, waitCost: 10, enemyHpPerHero: 20, monsterHp: 36,
       scale: {
         '1v1': { hp: 0.7, damage: 0.88 }, '1v2': { hp: 0.36, damage: 0.67 }, '1v3': { hp: 0.23, damage: 0.55 },
         '2v1': { hp: 1.55, damage: 1.32 }, '2v2': { hp: 0.83, damage: 0.95 }, '2v3': { hp: 0.55, damage: 0.82 },

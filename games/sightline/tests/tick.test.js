@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const E = require('../src/engine.js');
-const BASE = require('../src/rules.js');
+const BASE = JSON.parse(JSON.stringify(require('../src/rules.js'))); BASE.costScale = 1;   // as tickRules does: the tick clock uses the base costs
 require('../src/tick.js');
 
 // A one-hero, one-enemy tick game with perfect accuracy, units placed where the test wants them.

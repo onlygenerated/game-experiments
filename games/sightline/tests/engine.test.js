@@ -1,7 +1,11 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const E = require('../src/engine.js');
-const BASE = require('../src/rules.js');
+require('../src/tick.js');
+const REAL = require('../src/rules.js');
+// Most tests were written against the base costs (step 12, quick shot 10, beam 30...). Classic rounds now double every cost
+// (rules.costScale), so the fixtures run with a scale of 1; the doubling and the balance are tested against REAL.
+const BASE = JSON.parse(JSON.stringify(REAL)); BASE.costScale = 1;
 
 // Deterministic setup: perfect accuracy unless a test opts in, units placed where the test wants them, the enemy idle
 // (an empty plan = Wait all round) unless a test gives it a plan. The test hero knows every hero move.
@@ -666,11 +670,11 @@ test('a squad game has up to 3 heroes (any mix, repeats allowed) against 2 enemi
   assert.deepEqual(E.heroes(s).map((u) => u.build), ['fighter', 'ranger', 'mage']);
   assert.deepEqual(E.heroes(s).map((u) => u.maxHp), [32, 16, 12]);
   assert.ok(E.heroes(s).every((u) => u.r >= BASE.hero.startMinR), 'heroes start in the back half');
-  assert.deepEqual(E.enemies(s).map((u) => u.maxHp), [75, 75]);     // 25 per hero in the squad
+  assert.deepEqual(E.enemies(s).map((u) => u.maxHp), [3 * BASE.enemyHpPerHero, 3 * BASE.enemyHpPerHero]);     // enemyHpPerHero for each hero in the squad
   assert.deepEqual(E.moveSet(s.rules, 'hero2'), BASE.builds.ranger.set);
   assert.deepEqual(E.moveSet(s.rules, 'enemy2'), BASE.enemy2.set);
   assert.equal(E.newGame(BASE, 5, ['ranger', 'ranger', 'ranger', 'ranger']).units.filter((u) => u.side === 'hero').length, 3);   // capped at 3
-  assert.deepEqual(E.enemies(E.newGame(BASE, 5, ['mage'])).map((u) => u.maxHp), [25, 25]);
+  assert.deepEqual(E.enemies(E.newGame(BASE, 5, ['mage'])).map((u) => u.maxHp), [BASE.enemyHpPerHero, BASE.enemyHpPerHero]);
 });
 test('the squad can be changed and each hero placed in the back half before the round, never on another unit', () => {
   const s = E.newGame(BASE, 5, ['ranger']);
@@ -746,15 +750,15 @@ test('Fighter attacks are close range: Strike needs an adjacent foe, Thrust reac
   const g = squadGame(['fighter'], { hero: [0, 0], enemy: [0, -2], enemy2: [3, -3] }); g.hero.plan = [{ type: 'thrust', target: 'enemy' }];
   assert.equal(E.resolveRound(g).state.enemy.hp, g.enemy.hp - BASE.moves.thrust.damage, 'a Thrust at two hexes lands');
 });
-test('Cleave hits every unit in the three hexes in front (allies too) and nothing behind or further off', () => {
+test('Cleave hits every foe in the three hexes in front (never an ally) and nothing behind or further off', () => {
   const s = squadGame(['fighter', 'ranger'], { hero: [0, 0], hero2: [-1, 0], enemy: [0, -1], enemy2: [1, -1] });
   // fighter at 0,0 aims at the enemy at 0,-1 (north-west... direction 4); the three hexes in front are dirs 3,4,5: (-1,0) (0,-1) (1,-1)
   s.units.find((u) => u.id === 'enemy').plan = []; s.units.find((u) => u.id === 'enemy2').plan = [];
   act(s, 'hero', { type: 'cleave', target: 'enemy' });
   const res = E.resolveRound(s), st = res.state, dmg = BASE.moves.cleave.damage;
   assert.ok(st.enemy.hp < s.enemy.hp && st.enemy2.hp < s.enemy2.hp, 'both enemies in front are hit');
-  assert.ok(st.hero2.hp < s.hero2.hp, 'the ally in the arc is hit too');
-  assert.equal(res.frames.find((f) => f.attacks.length).attacks[0].hits.length, 3);
+  assert.equal(st.hero2.hp, s.hero2.hp, 'the ally in the arc is not hit');
+  assert.equal(res.frames.find((f) => f.attacks.length).attacks[0].hits.length, 2);
   const behind = squadGame(['fighter'], { hero: [0, 0], enemy: [0, -1], enemy2: [0, 1] });   // the other enemy is behind
   behind.units.find((u) => u.id === 'enemy').plan = []; behind.units.find((u) => u.id === 'enemy2').plan = [];
   act(behind, 'hero', { type: 'cleave', target: 'enemy' });
@@ -788,31 +792,34 @@ test('Guard takes reduced damage while it runs and nothing before or after', () 
   assert.ok(guardTicks > 0 && guardTicks < 25);
   assert.ok(32 - gap.state.hero.hp > loss(g) && 32 - gap.state.hero.hp < loss(open), 'a Guard that covers only part of the beam helps only for that part');
 });
-test('friendly fire: a shot stops at the first unit on the line, an ally in front soaks it', () => {
+test('no friendly fire: a shot passes through an ally in front and hits the enemy behind it', () => {
   const s = squadGame(['ranger', 'fighter'], { hero: [0, 3], hero2: [0, 1], enemy: [0, -3], enemy2: [3, -3] });
   s.units.find((u) => u.id === 'enemy').plan = []; s.units.find((u) => u.id === 'enemy2').plan = [];
   act(s, 'hero', { type: 'aimedShot', target: 'enemy' });
   const res = E.resolveRound(s);
-  assert.ok(res.state.hero2.hp < s.hero2.hp, 'the fighter in the way is hit');
-  assert.equal(res.state.enemy.hp, s.enemy.hp, 'the enemy behind it is not');
-  const rec = res.frames.find((f) => f.attacks.length).attacks[0];
-  assert.equal(rec.hit, 'hero2');
-  // a shot from an enemy stops at an enemy in front too
+  assert.equal(res.state.hero2.hp, s.hero2.hp, 'the fighter in the way is not hit');
+  assert.ok(res.state.enemy.hp < s.enemy.hp, 'the enemy behind it is');
+  assert.equal(res.frames.find((f) => f.attacks.length).attacks[0].hit, 'enemy');
+  // the same for an enemy's beam through an enemy in front
   const t = squadGame(['ranger'], { hero: [0, 3], enemy: [0, -1], enemy2: [0, -3] });
   t.units.find((u) => u.id === 'enemy').plan = [];
   t.units.find((u) => u.id === 'enemy2').plan = [{ type: 'foeBeam', target: 'hero' }];
   t.rules.moves.foeBeam.cone = 0;
   const r2 = E.resolveRound(t).state;
-  assert.ok(r2.enemy.hp < t.enemy.hp, 'the Gunner\'s beam hits the Stalker standing in its line');
-  assert.equal(r2.hero.hp, t.hero.hp);
+  assert.equal(r2.enemy.hp, t.enemy.hp, 'the Gunner\'s beam leaves the Stalker in its line alone');
+  assert.ok(r2.hero.hp < t.hero.hp);
+  // a ray with allies ignored still stops at a foe
+  assert.equal(E.castRay(s, s.hero, 0, null, null, 'hero'), null);
+  assert.equal(E.castRay(s, s.hero, E.angleToward(s.hero, s.hero2), null).unit, s.hero2);
+  assert.equal(E.castRay(s, s.hero, E.angleToward(s.hero, s.hero2), null, null, 'hero').unit, s.enemy);
 });
-test('stepping aside lines the shot up past an ally (lineup matters)', () => {
-  const s = squadGame(['ranger', 'fighter'], { hero: [0, 3], hero2: [0, 1], enemy: [0, -3], enemy2: [3, -3] });
+test('no friendly fire: a Fire Bolt landing on or behind an ally leaves the ally unhurt', () => {
+  const s = squadGame(['mage', 'fighter'], { hero: [0, 0], hero2: [0, -1], enemy: [0, -2], enemy2: [3, -3] });
   s.units.find((u) => u.id === 'enemy').plan = []; s.units.find((u) => u.id === 'enemy2').plan = [];
-  act(s, 'hero2', { type: 'step', dir: 0 });                       // the fighter leaves the line on tick 0
-  act(s, 'hero', { type: 'aimedShot', target: 'enemy' });
-  const res = E.resolveRound(s);
-  assert.ok(res.state.enemy.hp < s.enemy.hp && res.state.hero2.hp === s.hero2.hp);
+  s.rules.moves.fireBolt.cone = 0;
+  act(s, 'hero', { type: 'fireBolt', target: 'enemy' });
+  const st = E.resolveRound(s).state;
+  assert.equal(st.hero2.hp, s.hero2.hp);
 });
 test('two heroes or a hero and an enemy stepping into one hex are both blocked; moving through an ally is blocked', () => {
   const s = squadGame(['fighter', 'ranger'], { hero: [-1, 2], hero2: [1, 2], enemy: [0, -3], enemy2: [3, -3] });
@@ -869,32 +876,14 @@ test('a squad round plays through in the engine without touching its input, and 
   assert.equal(JSON.stringify(s), copy);
   assert.equal(JSON.stringify(a.state), JSON.stringify(b.state));
 });
-test('balance: a mixed squad (Fighter, Ranger, Mage) with sensible plans wins roughly 40-75%', () => {
-  const fill = (s, ...types) => { for (let i = 0; i < 50; i++) if (!types.some((t) => E.addAction(s, { type: t }))) break; };
-  const closeTo = (s, type, want, times) => {
-    for (let n = 0; n < times; n++) {
-      const u = E.active(s), p = E.posBefore(s, u.plan.length), foe = E.nearestFoe(s, u, p);
-      if (!foe || E.dist(p, foe) <= want) return;
-      const opts = E.legalMoves(s, type).sort((a, b) => E.dist(a, foe) - E.dist(b, foe));
-      if (!opts.length || E.dist(opts[0], foe) >= E.dist(p, foe) || !E.addAction(s, { type, by: opts[0].by })) return;
-    }
-  };
-  const roles = {
-    fighter: (s) => { E.addAction(s, { type: 'guard' }); closeTo(s, 'step', 1, 3); fill(s, 'strike', 'cleave', 'thrust'); },
-    ranger: (s) => { closeTo(s, 'step', 3, 2); fill(s, 'aimedShot', 'quickShot'); },
-    mage: (s) => { closeTo(s, 'step', 4, 1); fill(s, 'fireBolt', 'beam'); },
-  };
+test('balance: the computer-played mixed squad (Fighter, Ranger, Mage) wins roughly 50-70% in classic rounds', () => {
   let wins = 0, n = 250;
   for (let seed = 1; seed <= n; seed++) {
-    let s = E.newGame(BASE, seed, ['fighter', 'ranger', 'mage']); E.startPlanning(s);
-    for (let r = 0; s.phase === 'plan' && r < 40; r++) {
-      E.heroes(s).forEach((h) => { if (!h.alive) return; E.setActive(s, h.id); s.target = E.enemies(s).filter((u) => u.alive).sort((a, b) => a.hp - b.hp)[0].id; roles[h.build](s); });
-      s = E.resolveRound(s).state;
-    }
-    if (s.phase === 'won') wins++;
+    const s = E.newGame(REAL, seed, ['fighter', 'ranger', 'mage']); E.startPlanning(s);
+    if (playAi(s).phase === 'won') wins++;
   }
-  console.log(`fighter+ranger+mage ${wins / n} (npm run squad for more)`);
-  assert.ok(wins / n >= 0.35 && wins / n <= 0.8, `rate ${wins / n}`);
+  console.log(`mixed squad: heroes win ${(100 * wins / n).toFixed(1)}% of ${n} (npm run classic for 1000)`);
+  assert.ok(wins / n >= 0.5 && wins / n <= 0.7, 'rate ' + wins / n);
 });
 
 /* ---- random battles ---- */
@@ -999,23 +988,20 @@ test('hero AI: a Fighter beside its foe strikes; a Ranger in sight of its foe sh
   }
 });
 
-test('hero AI: moves out of the way of an ally standing in its line of fire', () => {
+test('hero AI: shoots through an ally in its line of fire instead of sidestepping', () => {
   const s = E.newRandomGame(BASE, 11, { heroes: 2, monsters: 1 });
   const [a, b] = E.heroes(s), m = E.enemies(s)[0];
   E.applyBuild(s.rules, 'ranger', 'hero'); a.build = 'ranger'; s.rules.hero2.dex = 14;
   a.q = 0; a.r = 3; b.q = 0; b.r = 2; m.q = 0; m.r = -2;
-  assert.equal(E.lineClear(s, a, a, m), false);                     // b is in the way
+  assert.equal(E.lineClear(s, a, a, m), true);                      // b is in the line, but shots pass through it
   E.planSide(s, 'hero');
-  const moves = a.plan.filter((x) => E.isMove(s.rules, x.type));
-  assert.ok(moves.length, 'sidestepped: ' + JSON.stringify(a.plan));
-  const end = moves.reduce((p, x) => ({ q: p.q + x.by.q, r: p.r + x.by.r }), { q: a.q, r: a.r });
-  assert.equal(E.lineClear(s, a, end, m), true);
+  assert.ok(a.plan.some((x) => E.aims(s.rules, x.type)), 'it attacks from where it stands: ' + JSON.stringify(a.plan));
 });
 
 test('balance: the computer-played heroes win about half of random battles (45-65%), and no hero-count against monster-count is hopeless or a walkover', () => {
   const n = 400, cells = {}; let wins = 0;
   for (let seed = 1; seed <= n; seed++) {
-    const s0 = E.newRandomGame(BASE, seed), k = s0.random.heroes + 'v' + s0.random.monsters, s = playAi(s0);
+    const s0 = E.newRandomGame(REAL, seed), k = s0.random.heroes + 'v' + s0.random.monsters, s = playAi(s0);
     (cells[k] = cells[k] || { n: 0, w: 0 }).n++; if (s.phase === 'won') { wins++; cells[k].w++; }
   }
   console.log(`random battles: heroes win ${(100 * wins / n).toFixed(1)}% of ${n} (npm run random for 1000)`);
@@ -1029,4 +1015,19 @@ test('damageMult scales a unit\'s hits', () => {
   plan(s, SHOT);
   const before = s.enemy.hp, res = E.resolveRound(s);
   assert.equal(before - E.byId(res.state, 'enemy').hp, 2 * BASE.moves.quickShot.damage);
+});
+
+test('classic rounds double every move cost and the beam wind-up; the tick clock keeps the base costs', () => {
+  const R = E.newGame(REAL, 1, 'ranger').rules;
+  assert.equal(REAL.costScale, 2);
+  const base = (id, type) => E.baseCost(Object.assign({}, R, { costScale: 1 }), id, type);
+  for (const type of ['step', 'dash', 'quickShot', 'aimedShot']) assert.equal(E.baseCost(R, 'hero', type), 2 * base('hero', type));
+  assert.equal(E.cost(R, 'hero', 'quickShot'), Math.round(20 * (1 - 0.05 * 6)));                // Dex 16: 30% off the doubled 20
+  assert.equal(E.baseCost(R, 'enemy', 'foeBeam'), 50);
+  assert.equal(E.windupTicks(R, 'enemy', 'foeBeam'), 20);                                       // 10 wind-up doubles; cost 50 at Int 10
+  assert.equal(R.roundTicks, 60);                                                               // the round stays 60 ticks
+  const T = E.tickRules(REAL);
+  assert.equal(E.baseCost(T, 'enemy', 'foeBeam'), 25);
+  assert.equal(E.windupTicks(T, 'enemy', 'foeBeam'), 10);
+  assert.equal(E.cost(T, 'hero', 'step'), 12);
 });
