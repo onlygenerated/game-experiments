@@ -178,6 +178,11 @@
       if (au) out += ghosts(au, watch.rev[au.id], au.side === 'hero' ? HERO : FOE, au.side === 'hero' ? '' : 'foe');
     } else if (planning) {
       out += ghosts(me, me.plan.length, HERO, '');
+      S.heroes(G).forEach(function (h) {          // where the other heroes will end up: later heroes plan around these
+        if (h === me || !h.alive || !h.plan.some(function (a) { return S.isMove(R, a.type); })) return;
+        var e = S.projection(G, null, h.id), end = e[e.length - 1], c = S.toPixel(end.q, end.r);
+        out += '<polygon class="ghost-hex ally" points="' + hexPoints(c, .8) + '"/>';
+      });
       // Of the enemies' plans the player sees only who each is aiming at; the foe the next attack aims at has a ring.
       S.enemies(G).forEach(function (en) {
         if (!en.alive) return;

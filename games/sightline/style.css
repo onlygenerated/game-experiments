@@ -113,6 +113,7 @@ button:disabled { opacity: .35; }
 .moves button.pick { border-color: var(--gold); background: #3a3320; color: var(--gold); box-shadow: 0 0 0 2px var(--gold), 0 0 12px rgba(255, 211, 90, .5); opacity: 1; }
 .moves button:disabled:not(.pick) { opacity: .45; }
 .lane .blk.pick { border-color: var(--gold); background: #3a3320; }
+.ghost-hex.ally { opacity: .5; }
 .ghost-hex.foe { fill: rgba(224, 69, 90, .12); stroke: var(--foe); }
 .slot-n.foe { fill: var(--foe); }
 .dim { color: var(--dim); font-weight: 400; }

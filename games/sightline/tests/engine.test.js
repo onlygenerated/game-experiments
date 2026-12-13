@@ -863,13 +863,17 @@ test('no friendly fire: a Fire Bolt landing on or behind an ally leaves the ally
 });
 test('two heroes or a hero and an enemy stepping into one hex are both blocked; moving through an ally is blocked', () => {
   const s = squadGame(['fighter', 'ranger'], { hero: [-1, 2], hero2: [1, 2], enemy: [0, -3], enemy2: [3, -3] });
-  act(s, 'hero', { type: 'step', dir: 0 }); act(s, 'hero2', { type: 'step', dir: 3 });   // both to 0,2
+  act(s, 'hero', { type: 'step', dir: 0 });
+  assert.ok(!E.setActive(s, 'hero2') || !E.canAdd(s, { type: 'step', dir: 3 }), 'planning refuses the second claim on 0,2');
+  s.hero2.plan = [{ type: 'step', by: { q: -1, r: 0 } }];                                  // forced past planning: the round still blocks both
   const r = E.resolveRound(s);
   assert.deepEqual(r.frames[0].moves.map((m) => m.blocked), [true, true]);
   assert.deepEqual([r.state.hero.q, r.state.hero.r, r.state.hero2.q, r.state.hero2.r], [-1, 2, 1, 2]);
   const t = squadGame(['ranger', 'fighter'], { hero: [0, 3], hero2: [0, 2], enemy: [0, -3], enemy2: [3, -3] });
   assert.ok(!E.legalMoves(t, 'dash', 'hero').some((m) => m.q === 0 && m.r === 1), 'cannot dash through an ally');
-  assert.ok(!E.legalMoves(t, 'step', 'hero').some((m) => m.q === 0 && m.r === 2), 'cannot step onto an ally');
+  assert.ok(E.legalMoves(t, 'step', 'hero').some((m) => m.q === 0 && m.r === 2), 'an ally with no plan yet is open ground (a pending swap or chain)');
+  act(t, 'hero2', { type: 'guard' });
+  assert.ok(!E.legalMoves(t, 'step', 'hero').some((m) => m.q === 0 && m.r === 2), 'but not an ally that is staying');
 });
 test('win when both enemies are dead, not before; lose when every hero is dead; time runs out after rules.maxRounds', () => {
   const s = squadGame(['ranger', 'mage'], { hero: [0, 1], hero2: [-1, 1], enemy: [0, -1], enemy2: [3, -3] });
@@ -1070,4 +1074,75 @@ test('classic rounds double every move cost and the beam wind-up; the tick clock
   assert.equal(E.baseCost(T, 'enemy', 'foeBeam'), 25);
   assert.equal(E.windupTicks(T, 'enemy', 'foeBeam'), 10);
   assert.equal(E.cost(T, 'hero', 'step'), 12);
+});
+
+
+/* ---- classic planning: ghosts, swaps, chains and clashes ---- */
+const E0 = { enemy: [0, -3], enemy2: [3, -3] };
+test('planning: a hex an ally has claimed is blocked for the next hero; clearing the plan frees it', () => {
+  const s = squadGame(['fighter', 'fighter'], { hero: [-1, 2], hero2: [1, 2], ...E0 });
+  act(s, 'hero', { type: 'step', dir: 0 });                                     // hero claims 0,2
+  E.setActive(s, 'hero2');
+  assert.ok(!E.legalMoves(s, 'step').some((m) => m.q === 0 && m.r === 2));
+  assert.ok(!E.canAdd(s, { type: 'step', dir: 3 }));
+  E.setActive(s, 'hero'); E.clearPlan(s); E.setActive(s, 'hero2');
+  assert.ok(E.canAdd(s, { type: 'step', dir: 3 }), 'the claim is gone');
+});
+test('planning: a hex an ally is leaving is a legal destination, and the move works in the round', () => {
+  const s = squadGame(['fighter', 'fighter'], { hero: [0, 1], hero2: [1, 1], ...E0 });
+  act(s, 'hero2', { type: 'step', dir: 0 });                                    // hero2 leaves 1,1
+  act(s, 'hero', { type: 'step', dir: 0 });                                     // hero steps into it
+  assert.deepEqual(E.projection(s, null, 'hero')[0], { q: 1, r: 1 });
+  const r = E.resolveRound(s).state;
+  assert.deepEqual([r.hero.q, r.hero.r, r.hero2.q, r.hero2.r], [1, 1, 2, 1]);
+});
+test('planning: if the ally changes its mind, the plan that leaned on its hex is cut back', () => {
+  const s = squadGame(['fighter', 'fighter'], { hero: [0, 1], hero2: [1, 1], ...E0 });
+  act(s, 'hero2', { type: 'step', dir: 0 });
+  act(s, 'hero', { type: 'step', dir: 0 });
+  E.setActive(s, 'hero2'); E.clearPlan(s);
+  assert.equal(s.hero.plan.length, 1, 'an ally with no plan is open ground');
+  plan(s, { type: 'guard' });                                                      // hero2 now stays put and guards
+  assert.equal(s.hero.plan.length, 0);
+});
+test('allies can swap places', () => {
+  const s = squadGame(['fighter', 'fighter'], { hero: [0, 1], hero2: [1, 1], ...E0 });
+  act(s, 'hero', { type: 'step', dir: 0 });
+  act(s, 'hero2', { type: 'step', dir: 3 });
+  const r = E.resolveRound(s);
+  assert.deepEqual(r.frames[0].moves.map((m) => m.blocked), [false, false]);
+  assert.deepEqual([r.state.hero.q, r.state.hero2.q], [1, 0]);
+});
+test('three heroes in a line can all step forward together (planned front to back)', () => {
+  const s = squadGame(['fighter', 'fighter', 'fighter'], { hero: [-1, 1], hero2: [0, 1], hero3: [1, 1], ...E0 });
+  act(s, 'hero3', { type: 'step', dir: 0 });
+  act(s, 'hero2', { type: 'step', dir: 0 });
+  act(s, 'hero', { type: 'step', dir: 0 });
+  const r = E.resolveRound(s).state;
+  assert.deepEqual([r.hero.q, r.hero2.q, r.hero3.q], [0, 1, 2]);
+  assert.ok(r.units.every((u, i, a) => a.every((v, j) => i === j || u.q !== v.q || u.r !== v.r)));
+});
+test('a hero and an enemy aiming at one hex both stop short and face each other', () => {
+  const s = squadGame(['fighter'], { hero: [-2, 0], enemy: [2, 0], enemy2: [3, -3] });
+  s.units.forEach((u) => { if (u.side === 'enemy') u.plan = []; });
+  s.hero.plan = [{ type: 'dash', by: { q: 2, r: 0 } }];                         // dash to 0,0
+  s.enemy.plan = [{ type: 'dash', by: { q: -2, r: 0 } }];                       // dash to 0,0
+  const r = E.resolveRound(s);
+  assert.deepEqual([r.state.hero.q, r.state.enemy.q], [-1, 1]);
+  assert.ok(r.frames[0].moves.every((m) => m.clash && !m.blocked));
+  const f = r.frames[0].end;
+  assert.ok(E.angDiff(f.hero.facing, 0) < 1e-6 && E.angDiff(f.enemy.facing, 180) < 1e-6);
+  const t = squadGame(['fighter'], { hero: [-1, 0], enemy: [1, 0], enemy2: [3, -3] });
+  t.units.forEach((u) => { if (u.side === 'enemy') u.plan = []; });
+  t.hero.plan = [{ type: 'step', by: { q: 1, r: 0 } }]; t.enemy.plan = [{ type: 'step', by: { q: -1, r: 0 } }];
+  const rt = E.resolveRound(t).state;
+  assert.deepEqual([rt.hero.q, rt.enemy.q], [-1, 1], 'one-hex steps stop where they stood');
+});
+test('final guard: no two units ever end a round on one hex', () => {
+  const s = squadGame(['fighter', 'fighter'], { hero: [-1, 0], hero2: [1, 2], enemy: [1, 0], enemy2: [3, -3] });
+  s.units.forEach((u) => { if (u.side === 'enemy') u.plan = []; });
+  s.hero.plan = [{ type: 'step', by: { q: 1, r: 0 } }]; s.enemy.plan = [{ type: 'step', by: { q: -1, r: 0 } }];
+  const r = E.resolveRound(s).state;
+  const keys = r.units.filter((u) => u.alive).map((u) => u.q + ',' + u.r);
+  assert.equal(new Set(keys).size, keys.length);
 });
