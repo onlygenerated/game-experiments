@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { BookOpen, Undo2, RotateCcw, Play } from "lucide-react"
-import { arena, defaultMatch, squad, visible } from "./combat"
+import { arena, defaultMatch, encounters, squad, teams, visible } from "./combat"
 import type { Hex, Matchup, Unit } from "./combat"
 import { bombTargets, budget, costs, conflict, moves, destinations, forecast, opponents, playRound, position, used } from "./round"
 import type { Lanes, Move, Order, Travel } from "./round"
@@ -13,12 +13,31 @@ const shape = Array.from({ length: 6 }, (_, i) => {
 }).join(' ')
 
 
+const encounterInfo: Record<Matchup['foes'], [string, string]> = {
+  Both: ['Moss-backed boar + hollow deer', 'Dodge the boar’s charge while the deer attacks from range.'],
+  Tangle: ['Vine snake + puffcap', 'Avoid the snake’s two-hex lash. Finish the puffcap from a distance.'],
+  Herd: ['Moss boar + vine snake', 'The boar absorbs 1 damage per hit. The snake can lash over it.'],
+  Beetles: ['Glow beetle pair', 'Adjacent beetles deal 3 damage each. Knock one out to weaken the other.'],
+  Boar: ['Moss-backed boar', 'Rushes two hexes in a straight line, then strikes up close.'],
+  Deer: ['Hollow deer', 'Backs away and sends insects at the weakest hero in range.'],
+  'Moss boar': ['Moss boar', 'Charges like its surface cousin. Armor absorbs 1 damage per hit.'],
+  'Vine snake': ['Vine snake', 'Lashes for 3 damage from up to two hexes away.'],
+  Puffcap: ['Puffcap', 'On defeat, spores deal 3 damage to every adjacent hero.'],
+  Beetle: ['Single glow beetle', 'Without another beetle beside it, its bite deals only 1 damage.'],
+}
+
+function shortName(name: string) {
+  if (name === 'Moss boar') return 'Moss'
+  if (name === 'Vine snake') return 'Snake'
+  return name.replace('Beetle ', 'Bug ')
+}
+
 function Token({ unit, selected }: { unit: Unit; selected: boolean }) {
   return <g className={unit.hero ? 'friend' : 'enemy'}>
     {selected && <circle r="27" className="active-ring" />}
     {unit.hero ? <circle r="22" /> : <rect x="-21" y="-21" width="42" height="42" rx="7" />}
     {unit.marked && <text className="marked" x="18" y="-14">+2</text>}
-    <text className="unit-name" textLength={unit.hero ? 46 : 36} lengthAdjust="spacingAndGlyphs" y="0">{unit.name}</text>
+    <text className="unit-name" textLength={unit.hero ? 46 : 40} lengthAdjust="spacingAndGlyphs" y="0">{shortName(unit.name)}</text>
     <text className="hp" y="16">{unit.hp}/{unit.maxHp}</text>
   </g>
 }
@@ -32,7 +51,7 @@ function Timeline({ lane }: { lane: Order[] }) {
   const left = budget - used(lane)
   return <span className="track">
     {lane.map((order, i) => {
-      const target = 'to' in order ? order.to.id : order.target
+      const target = 'to' in order ? order.to.id : shortName(order.target)
       return <span key={i} style={{ flexGrow: costs[order.move] }}
         className={order.move === 'Step' || order.move === 'Dash' ? 'travel' : 'attack'}>
         {order.move}<small>{target}</small>
@@ -54,6 +73,7 @@ export default function Fight({ paused }: { paused: boolean }) {
   const [index, setIndex] = useState(0)
   const journal = useRef<HTMLDialogElement>(null)
   const setup = useRef<HTMLDialogElement>(null)
+  const [encounter, setEncounter] = useState<Matchup['foes']>(defaultMatch.foes)
   const { round, history, outcome, enemies } = game
   const playing = frames.length > 0
   const frame = frames[index]
@@ -126,7 +146,8 @@ export default function Fight({ paused }: { paused: boolean }) {
   }
 
   function resetPlanner(next: Unit[]) {
-    setActive(next.find(u => u.hero && u.hp)?.name ?? 'Hunter')
+    const party = next.filter(u => u.hero)
+    setActive((party.find(u => u.hp) ?? party[0]).name)
     setAim(undefined)
     setSelection(null)
     setLanes({})
@@ -149,7 +170,7 @@ export default function Fight({ paused }: { paused: boolean }) {
   useEffect(() => {
     function key(event: KeyboardEvent) {
       if (paused || playing || event.repeat || setup.current?.open || journal.current?.open || outcome || event.altKey || event.ctrlKey || event.metaKey) return
-      if (event.key === '1' || event.key === '2') choose(heroes[Number(event.key) - 1])
+      if (['1', '2', '3'].includes(event.key)) choose(heroes[Number(event.key) - 1])
       if (event.key === 'Escape') {
         if (selection) setSelection(null)
         else edit(lane.slice(0, -1))
@@ -174,8 +195,10 @@ export default function Fight({ paused }: { paused: boolean }) {
     Salve: 'Tap a hero to restore up to 4 HP.',
   }
   let hint = target ? `Aim: ${target.name}. Tap a foe to switch.` : 'Move closer for a clear shot.'
+  if (actor.name === 'Spotter' && target) hint = `Aim: ${target.name} · Range 6 · Sling hits for 4`
   if (actor.supplies) hint = `${supplies('Bomb')} bombs · ${supplies('Salve')} salves · ${target ? 'Aim: ' + target.name : 'No shot'}`
-  if (left < costs.Step) hint = 'Choose another hero or press Go.'
+  if (left < costs.Step) hint = heroes.some(u => u.hp && u !== actor && used(lanes[u.name] ?? []) <= budget - costs.Step)
+    ? 'Choose another hero or press Go.' : 'Press Go to play the round.'
   if (issue) hint = issue
   if (selection) hint = prompts[selection]
 
@@ -233,7 +256,7 @@ export default function Fight({ paused }: { paused: boolean }) {
     <aside>
       <div className="round">
         <h2>{outcome || `Round ${round}`}</h2>
-        <button disabled={playing} onClick={() => { setup.current?.querySelector("form")?.reset(); setup.current?.showModal() }}>Arena</button>
+        <button disabled={playing} onClick={() => { setEncounter(game.match.foes); setup.current?.querySelector("form")?.reset(); setup.current?.showModal() }}>Arena</button>
         <button disabled={playing} onClick={() => journal.current?.showModal()}><BookOpen /> Rules & log</button>
       </div>
       {frame ? <Replay frames={frames} index={index} paused={paused} seek={setIndex} finish={finish} /> :
@@ -245,11 +268,14 @@ export default function Fight({ paused }: { paused: boolean }) {
           <strong>{active} · {used(lane)} / {budget} ticks</strong>
           <span>{left ? `${left} left` : 'Full'}</span>
         </div>
+        <div className={heroes.length === 3 ? 'party trio' : 'party'}>
         {heroes.map(u => <button key={u.name} className="lane" aria-pressed={actor === u}
           disabled={playing || !u.hp} onClick={() => choose(u)}>
-          <span>{u.name}<small>{u.hp} HP</small></span>
+          <span>{u.name}<small>{u.hp} HP<span className="lane-time"> · {used(lanes[u.name] ?? [])}/60</span></small></span>
           {u.hp ? <Timeline lane={lanes[u.name] ?? []} /> : 'Fallen'}
         </button>)}
+        </div>
+        {heroes.length === 3 && <div className="compact-track"><Timeline lane={lane} /></div>}
         <div className="moves">
           {moves[active].map(move => {
             let available = Boolean(target)
@@ -281,30 +307,32 @@ export default function Fight({ paused }: { paused: boolean }) {
         event.preventDefault()
         const data = new FormData(event.currentTarget)
         setup.current?.close()
-        restart({ team: data.get('team') as Matchup['team'], foes: data.get('foes') as Matchup['foes'] })
+        restart({ team: data.get('team') as Matchup['team'], foes: encounter })
       }}>
         <label>Heroes<select name="team" defaultValue={game.match.team}>
-          <option value="Both">Hunter and Brewer</option>
-          <option>Hunter</option><option>Brewer</option>
+          {Object.entries(teams).map(([key, names]) =>
+            <option key={key} value={key}>{names.join(' + ')}</option>)}
         </select></label>
-        <label>Enemies<select name="foes" defaultValue={game.match.foes}>
-          <option value="Both">Both creatures</option>
-          <option value="Boar">Moss-backed boar</option>
-          <option value="Deer">Hollow deer</option>
+        <label>Enemies<select name="foes" value={encounter}
+          onChange={event => setEncounter(event.target.value as Matchup['foes'])}>
+          {(Object.keys(encounters) as Matchup['foes'][]).map(key =>
+            <option key={key} value={key}>{encounterInfo[key][0]}</option>)}
         </select></label>
-        <p>The boar rushes two hexes and strikes up close. The deer backs away and sends insects at the weakest hero in range.</p>
+        <p>{encounterInfo[encounter][1]}</p>
         <button className="center" type="submit">Start new fight</button>
       </form>
     </dialog>
     <dialog ref={journal}>
       <button className="close" onClick={() => journal.current?.close()}>Close</button>
       <h2>Plan 60 ticks</h2>
-      <p>Tap a hero’s lane and queue actions from left to right. Go plays both lanes together. Pause or tap a tick to inspect it. Next round returns to planning.</p>
+      <p>Tap a hero’s lane and queue actions from left to right. Go plays all lanes together. Pause or tap a tick to inspect it. Next round returns to planning.</p>
       <p>Step one hex or Dash two in a straight line. Dashed circles show destinations. To swap, Step onto your ally, then plan their Step away at the same time.</p>
       <p>Tap a red foe to aim. Hunter shoots for 2 (Quick) or 5 (Aimed) at range 4. Mark adds 2 damage to each hit on that foe for the rest of the round, including hits at the same tick. Hunter reveals later attacks as well as immediate threats.</p>
       <p>Brewer shoots for 3 at range 3. Tap Bomb, then a hex to deal 4 to enemies there and one hex around it. Tap Salve, then a living hero to heal 4. Each fight starts with two of each.</p>
       <p>Each action starts at its left edge. Shots lock on before movement and land after it. Dodge marked hexes by the indicated tick. The arena is open. Range limits still apply.</p>
-      <p>1 or 2 selects a hero. Escape cancels targeting or undoes an action. Enter plays the round.</p>
+      <p>Spotter can reach six hexes. Quick deals 2 damage in 20 ticks and Sling deals 4 in 30 ticks.</p>
+      <p>{encounterInfo[game.match.foes][1]}</p>
+      <p>1, 2 or 3 selects a hero. Escape cancels targeting or undoes an action. Enter plays the round.</p>
       <h2>Combat log</h2>
       {history.map(entry => <section key={entry.round}>
         <h3>Round {entry.round}</h3>
