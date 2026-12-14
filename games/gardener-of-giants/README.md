@@ -14,10 +14,15 @@ Use `npm run build` for a static build in `dist/`.
 
 Run `npm test` here with Node 22.6 or newer for the combat rules.
 
-Open Arena to choose any one, two or three heroes and one of ten
-encounters. Start new fight resets health and supplies. Fight again
-repeats the same matchup. Try Hunter + Spotter against the vine snake
-and puffcap. Keep clear of the puffcap when it falls.
+Start with Hunter against the boar. Queue Mark, Step to C2, then Quick.
+Tap the tick 20 warning to check where everyone will be. Green means the
+target hex is clear. A living Hunter can see future attacks. Forecasts
+resolve movement and collisions but assume everyone survives.
+
+After a win, Next fight pairs Hunter and Brewer against the boar and deer,
+then sends them against a vine snake and puffcap on separate flanks.
+Arena still offers all seven teams and ten encounters. Start new fight
+resets health and supplies. Fight again repeats the same matchup.
 
 The test arena is wide open. All 37 hexes are visible, with range and
 unit collisions still in effect.
@@ -26,7 +31,9 @@ Each hero has 60 ticks. Step (15) and Dash (25) ask for a highlighted hex.
 Quick (20), Aimed (40) and Mark (20) queue against the selected foe.
 Tap a visible foe in range to change aim. Go plays all lanes together.
 Pause, step through actions, or tap a tick to review the board at that
-moment. Replay repeats the round. Next round resumes planning.
+moment. Replay repeats the round. Retry round restores the original health,
+supplies and plan so you can edit the timing. Next round resumes planning.
+Open Rules & log for details or to retry the previous round.
 Orders start at the left edge of their block. Shots lock on before movement
 and land afterward. Unused ticks are spent waiting.
 
@@ -40,8 +47,9 @@ Spotter sees and shoots up to six hexes away. Sling uses 30 ticks for
 matter when fog returns. On phones with three heroes, tap a hero to see
 their lane. The other tabs show health and ticks used.
 
-The playtest question is whether the enemy mix changes your first target
-or timing. Try the glow beetles alone and together.
+For the timing test, mark the boar, Step to C2 and Quick the deer. Queue two
+bombs at D4. Retry with Quick before Step. Can you explain the 2 HP difference
+without the log? In the split fight, what would you change about that plan?
 
 Map opens the original exploration board. Tap a hex to inspect it, drag
 to pan, and use the crosshair to return to the selection. Fight resumes

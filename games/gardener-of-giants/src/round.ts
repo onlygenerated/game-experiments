@@ -98,7 +98,23 @@ export function forecast(units: Unit[]) {
   return events
 }
 
-export function playRound(units: Unit[], lanes: Lanes, enemies: Map<number, Plans>) {
+// Trace positions with the same collision rules as Go, without revealing damage or deaths.
+export function preview(units: Unit[], lanes: Lanes, enemies: Map<number, Plans>) {
+  const hunter = units.some(u => u.hero && u.name === 'Hunter' && u.hp)
+  const known = new Map([...enemies].filter(([tick]) => hunter || tick === 0))
+  const frames = playRound(units, lanes, known, true)
+  const threats = [...known].flatMap(([tick, orders]) => {
+    const frame = frames.find(f => f.tick === tick)!
+    return Object.entries(orders).flatMap(([foe, action]) => {
+      if (action?.kind !== 'Shoot') return []
+      const victim = frame.units.find(u => u.hero && u.hp && u.at === action.to)
+      return [{ tick, foe, cell: action.to, victim, frame }]
+    })
+  })
+  return { frames, threats }
+}
+
+export function playRound(units: Unit[], lanes: Lanes, enemies: Map<number, Plans>, movementOnly = false) {
   if (conflict(units, lanes)) throw new Error('Overlapping hero paths')
   const schedule = new Map<number, Map<string, Order>>()
   for (const hero of units.filter(u => u.hero)) {
@@ -156,6 +172,9 @@ export function playRound(units: Unit[], lanes: Lanes, enemies: Map<number, Plan
         delete plans[u.name]
         notes.push(`${u.name} is blocked.`)
       }
+    }
+    if (movementOnly) {
+      for (const name in plans) if (plans[name]?.kind !== 'Move') delete plans[name]
     }
     const result = resolve(current, plans)
     frames.push({ ...result, before: current, plans, tick, log: [...notes, ...result.log] })

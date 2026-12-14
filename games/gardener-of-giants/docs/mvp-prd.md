@@ -233,7 +233,7 @@ These are the calls this PRD made where the concept doc was silent or pulled two
 12. **Resources:** amber resin, spore sacs, sinew, bone and moss. Milestone 6.
 13. **Hosting and saves:** a static page on GitHub Pages, saved in the browser on one device. Milestone 1.
 14. **Where the code lives:** the self-contained `games/gardener-of-giants/` workspace in game-experiments, beside Sightline. Milestone 1.
-15. **What Sightline code carries over:** Milestone 2 adapts the classic hex math, ghost reservations from PR 169 and simultaneous movement in a standalone TypeScript arena. Prototype hero costs are Step 15, Dash 25, Quick shot 20 and Aimed shot 40 ticks. At each action start, shots lock aim before simultaneous movement and land afterward. The first Milestone 3 playtest pairs Hunter and Brewer against moss-backed boar and hollow deer.
+15. **What Sightline code carries over:** Milestone 2 adapts the classic hex math, ghost reservations from PR 169 and simultaneous movement in a standalone TypeScript arena. Prototype hero costs are Step 15, Dash 25, Quick shot 20 and Aimed shot 40 ticks. At each action start, shots lock aim before simultaneous movement and land afterward. The first duo playtest pairs Hunter and Brewer against moss-backed boar and hollow deer.
 
 ### Milestone 3 arena defaults
 
@@ -247,3 +247,10 @@ These are the calls this PRD made where the concept doc was silent or pulled two
 - Spotter starts the arena with 8 HP, sight and range 6, Quick (20 ticks, 2 damage) and Sling (30 ticks, 4 damage). The campaign still introduces Spotter after the guest hut.
 - The interior moss boar charges like the surface boar and absorbs 1 damage per hit. The vine snake lashes from up to two hexes away and stays visible on the open board.
 - A defeated puffcap bursts once for 3 damage to adjacent heroes. Glow beetles bite for 1 damage, or 3 if another living beetle is adjacent after movement. Swarm strength uses the same tick-start survival rule as simultaneous attacks.
+
+### Combat playtest before Milestone 4
+
+- Start with Hunter against the boar, then offer the duo fight and a split approach by the snake and puffcap. Keep all ten arena choices and the open board. Creature stats and action costs stay fixed.
+- Show enemy movement and let players inspect incoming ticks. Forecast positions account for collisions and assume everyone survives. Only a living Hunter reveals later enemy actions.
+- Keep the lanes visible through aim, movement and impact. A practice retry restores the pre-round state and queued actions. This applies to the arena only.
+- With five new players, look for four who anticipate the threatened hex and tick, dodge within two tries and explain a miss without the log. Watch for three choosing another attempt or fight unprompted. These are playtest goals.

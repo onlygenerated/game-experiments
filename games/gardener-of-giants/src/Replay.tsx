@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from 'lucide-react'
 import { visible, type Hex } from './combat'
 import type { playRound } from './round'
@@ -11,7 +11,7 @@ export const x = (cell: Hex) => pitch * (cell.q + cell.r / 2)
 export const y = (cell: Hex) => radius * 1.5 * cell.r
 
 // End the arrow at the token edge so the tip never hides its health.
-function Arrow({ from, to, kind }: { from: Hex; to: Hex; kind: string }) {
+export function Arrow({ from, to, kind }: { from: Hex; to: Hex; kind: string }) {
   const dx = x(to) - x(from)
   const dy = y(to) - y(from)
   const length = Math.hypot(dx, dy)
@@ -24,12 +24,15 @@ function Arrow({ from, to, kind }: { from: Hex; to: Hex; kind: string }) {
   </g>
 }
 
-export function BoardEvents({ frame }: { frame: Frame }) {
+export type Phase = 'aim' | 'move' | 'impact'
+
+export function BoardEvents({ frame, phase }: { frame: Frame; phase: Phase }) {
   const { before, units, plans } = frame
   return <g className="events" aria-hidden="true">
     {before.map((actor, i) => {
       const order = plans[actor.name]
       if (!actor.hp || !order || !visible(before, actor.at)) return null
+      if (order.kind === 'Move' && phase === 'aim') return null
       const target = before.findIndex(u => u.hp && u.at === order.to)
       let destination = order.to
       if (order.kind === 'Move') destination = units[i].at
@@ -64,29 +67,48 @@ interface ReplayProps {
   paused: boolean
   seek: (index: number) => void
   finish: () => void
+  retry: () => void
+  running: boolean
+  setRunning: (running: boolean) => void
+  phase: Phase
+  setPhase: (phase: Phase) => void
 }
 
-export function Replay({ frames, index, paused, seek, finish }: ReplayProps) {
-  const [running, setRunning] = useState(true)
+export function Replay({ frames, index, paused, seek, finish, retry, running, setRunning, phase, setPhase }: ReplayProps) {
   const frame = frames[index]
   const last = index === frames.length - 1
 
+  const done = last && phase === 'impact'
+  const changes = frame.units.flatMap((unit, i) => {
+    const delta = unit.hp - frame.before[i].hp
+    return delta ? [unit.name + (unit.hp ? ' ' + (delta > 0 ? '+' : '') + delta : ' falls')] : []
+  })
+  const dodges = frame.dodges.map(d => d.hero + ' dodged · ' + d.damage + ' HP saved')
+  const misses = frame.log.filter(line => line.includes('dodges ') && line.includes(' shot') ||
+    line.includes('misses') || line.includes('no target'))
+  const summary = [...dodges, ...changes, ...misses].join(' · ') || frame.log.at(-1) || 'Hold position'
   useEffect(() => {
-    if (paused || !running || last) return
-    const delay = Math.max(2100, frame.log.length * 850)
-    const timer = window.setTimeout(() => seek(index + 1), delay)
+    if (paused || !running || done) return
+    const timer = window.setTimeout(() => {
+      if (phase === 'impact') {
+        setPhase('aim')
+        seek(index + 1)
+      } else setPhase(phase === 'aim' ? 'move' : 'impact')
+    }, phase === 'impact' ? 1400 : 420)
     return () => window.clearTimeout(timer)
-  }, [paused, running, last, index, frame, seek])
+  }, [paused, running, done, index, phase, seek, setPhase])
 
   function step(next: number) {
     setRunning(false)
+    setPhase('impact')
     seek(next)
   }
 
   return <div className="replay">
     <div className="budget">
       <strong>Tick {frame.tick} / 60</strong>
-      <span>Step {index + 1} of {frames.length}</span>
+      <span>{phase === 'aim' ? 'Aim' : phase === 'move' ? 'Move' : frame.outcome ?? 'Impact'}</span>
+      <button className="retry" onClick={retry}><RotateCcw />Retry round</button>
     </div>
     <div className="scrubber" aria-label="Action ticks">
       {frames.map((event, i) =>
@@ -94,17 +116,17 @@ export function Replay({ frames, index, paused, seek, finish }: ReplayProps) {
           onClick={() => step(i)}>{event.tick}</button>
       )}
     </div>
-    <ul className="events-list" key={index} aria-live="polite">
-      {frame.log.map((line, i) => <li key={i}>{line}</li>)}
-    </ul>
+    <div className="impact" aria-live="polite">
+      {phase === 'impact' ? summary : phase === 'aim' ? 'Targets locked' : 'Movement resolves before hits'}
+    </div>
     <div className="transport">
       <button aria-label="Previous action" disabled={!index} onClick={() => step(index - 1)}><ChevronLeft /></button>
-      {last ? <button onClick={() => { seek(0); setRunning(true) }}><RotateCcw /> Replay</button> :
+      {done ? <button onClick={() => { seek(0); setPhase('aim'); setRunning(true) }}><RotateCcw /> Replay</button> :
         <button onClick={() => setRunning(!running)}>
           {running ? <><Pause />Pause</> : <><Play />Play</>}
         </button>}
       <button aria-label="Next action" disabled={last} onClick={() => step(index + 1)}><ChevronRight /></button>
-      <button className="center" onClick={finish}>{last ? frame.outcome ? 'Results' : 'Next round' : 'Skip'}</button>
+      <button className="center" onClick={finish}>{done ? frame.outcome ? 'Results' : 'Next round' : 'Skip'}</button>
     </div>
   </div>
 }
