@@ -233,4 +233,14 @@ These are the calls this PRD made where the concept doc was silent or pulled two
 12. **Resources:** amber resin, spore sacs, sinew, bone and moss. Milestone 6.
 13. **Hosting and saves:** a static page on GitHub Pages, saved in the browser on one device. Milestone 1.
 14. **Where the code lives:** the self-contained `games/gardener-of-giants/` workspace in game-experiments, beside Sightline. Milestone 1.
-15. **What Sightline code carries over:** Milestone 2 adapts the classic hex math, ghost reservations from PR 169 and simultaneous movement in a standalone TypeScript arena. Prototype hero costs are Step 15, Dash 25, Quick shot 20 and Aimed shot 40 ticks. At each action start, shots lock aim before simultaneous movement and land afterward. The two heroes and two foes use placeholder stats until Milestone 3.
+15. **What Sightline code carries over:** Milestone 2 adapts the classic hex math, ghost reservations from PR 169 and simultaneous movement in a standalone TypeScript arena. Prototype hero costs are Step 15, Dash 25, Quick shot 20 and Aimed shot 40 ticks. At each action start, shots lock aim before simultaneous movement and land afterward. The first Milestone 3 playtest pairs Hunter and Brewer against moss-backed boar and hollow deer.
+
+### Milestone 3 arena defaults
+
+- Use an open field for this playtest. All 37 hexes are visible, with no rocks or fog. Keep attack ranges and unit collisions.
+- Group simultaneous actions by tick during playback. Show movement, targets and health changes on the board. Allow pause, stepping and replay before the next planning phase.
+
+- The 60-tick planner stays in place. Arena allows either hero, either foe or both on each side. Fallen heroes stay down until a fresh fight.
+- Hunter has Quick, Aimed and Mark. Mark costs 20 ticks and adds 2 damage per hit on one foe for the squad through the end of the round, including hits on the marking tick. A living Hunter reveals later attack times during planning. Without Hunter only immediate attacks are shown.
+- Brewer has Quick, Bomb (30 ticks, 4 damage to enemies on or adjacent to a chosen hex) and Salve (20 ticks, restore 4 HP to one living hero before damage). Two bombs and two salves per fight stand in for camp supplies.
+- The moss-backed boar rushes up to two hexes in a straight line and strikes adjacent heroes. The hollow deer tries to leave melee and sends insects at the weakest hero within three hexes.

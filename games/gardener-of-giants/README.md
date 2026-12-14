@@ -14,19 +14,28 @@ Use `npm run build` for a static build in `dist/`.
 
 Run `npm test` here with Node 22.6 or newer for the combat rules.
 
-Pick a hero's lane and fill up to 60 ticks. Step (15) and Dash (25)
-ask for a highlighted hex. Quick shot (20) and Aimed shot (40) queue
-immediately against the selected foe. Tap an eligible foe to change aim.
-For example, Step, Dash and Quick shot fill one lane. Select the other
-hero to plan independently. Undo removes the last action and Clear resets
-the selected lane. Go plays both lanes together over three seconds.
+Open Arena to select the Hunter, Brewer or both against a moss-backed
+boar, a hollow deer or both. Start new fight resets health and supplies.
+Fight again repeats the same matchup.
 
-Orders start at the left edge of their block. Shots aim at a foe's position
-at that moment and land after simultaneous movement. Incoming warnings
-list the targeted hex and tick. Unused time is spent waiting.
+The test arena is wide open. All 37 hexes are visible, with range and
+unit collisions still in effect.
 
-The playtest question is whether you can tell when to move to dodge a
-shot and how much time remains for a counterattack. Costs are provisional.
+Each hero has 60 ticks. Step (15) and Dash (25) ask for a highlighted hex.
+Quick (20), Aimed (40) and Mark (20) queue against the selected foe.
+Tap a visible foe in range to change aim. Go plays all lanes together.
+Pause, step through actions, or tap a tick to review the board at that
+moment. Replay repeats the round. Next round resumes planning.
+Orders start at the left edge of their block. Shots lock on before movement
+and land afterward. Unused ticks are spent waiting.
+
+Try marking the boar and throwing a bomb at D4 as it charges. Mark gives
+both heroes +2 damage against that creature for this round. Bomb (30)
+hits enemies in the selected hex and its neighbors. Salve (20) restores
+up to 4 HP to a living hero. The Brewer starts with two of each.
+
+The playtest question is whether setting up a combo is worth the ticks
+and supplies compared with shooting or dodging.
 
 Map opens the original exploration board. Tap a hex to inspect it, drag
 to pan, and use the crosshair to return to the selection. Fight resumes
