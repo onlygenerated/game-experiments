@@ -188,8 +188,7 @@ small { margin-top: 14px; }
 .fight aside { width: clamp(370px, 34vw, 490px); padding: 24px; gap: 14px; text-align: left; }
 .round, .budget, .moves, .actions { display: flex; align-items: center; gap: 8px; }
 .round, .budget { justify-content: space-between; }
-.round button, .hint, .alert, .budget { font-size: 14px; }
-.alert { color: var(--danger); font-weight: 600; }
+.round button, .hint, .budget { font-size: 14px; }
 .fight small { display: block; margin: 0; font-size: 12px; color: inherit; font-weight: 400; }
 .fight button { font-size: 14px; gap: 4px; }
 .fight .lane, .moves button, .actions button {
@@ -266,16 +265,14 @@ dialog::backdrop { background: #10271dc9; }
   .fight .round button { font-size: 13px; }
   .fight .moves button { font-size: 12px; }
   .fight .hint { max-height: 34px; overflow-y: auto; }
-  .fight .alert { font-size: 12px; }
   .round button { padding: 4px; }
   .round button svg { display: none; }
   .fight .hint { font-size: 12px; }
 }
 @media (max-height: 590px) and (max-width: 639px) {
   .fight .budget { font-size: 12px; }
-  .fight .hint, .fight .alert { line-height: 15px; min-height: 15px; }
+  .fight .hint { line-height: 15px; min-height: 15px; }
   .actions button { min-height: 44px; }
-  .fight .alert { font-size: 11px; }
   .fight .budget { line-height: 14px; }
 }
 .tile .marked { transform: translate(6px, 0); fill: var(--gold); stroke: var(--pine); stroke-width: 3; paint-order: stroke; font-size: 16px; }
@@ -325,26 +322,12 @@ dialog::backdrop { background: #10271dc9; }
 .scrubber button[aria-pressed=true] { background: var(--hero); color: var(--paper); }
 .transport button[aria-label] { flex: 0; }
 .transport .center { margin: 0; flex: 1.3; }
-.events-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  overflow-y: auto;
-  height: 218px;
-  font-size: 16px;
-}
-.events-list li { padding: 7px 0; border-bottom: 1px solid var(--rule); }
 @media (max-width: 800px), (max-height: 560px) {
   .replay { gap: 6px; }
-  .events-list { font-size: 14px; height: min(165px, 20dvh); }
-  .events-list li { padding: 3px 0; }
   .scrubber button, .transport button { min-width: 44px; min-height: 44px; }
 }
 @media (max-height: 620px) {
   .replay { gap: 3px; }
-  .events-list { height: 105px; font-size: 13px; }
-  .events-list li { padding: 1px 0; }
-  .fight .alert { display: flex; flex-wrap: wrap; justify-content: space-between; }
 }
 
 .party { display: grid; gap: 7px; }
@@ -357,4 +340,43 @@ dialog::backdrop { background: #10271dc9; }
   .trio .lane-time { display: inline; }
   .compact-track { display: block; }
   .compact-track .track { height: 36px; }
+}
+
+.threats { display: flex; gap: 5px; align-items: stretch; color: var(--muted); font-size: 14px; }
+.threats button { flex: 1; flex-direction: column; gap: 0; min-height: 44px; border-radius: 7px; padding: 3px; }
+.threats button span { font-weight: 400; font-size: 13px; }
+.risk { background: #ffe1d0; color: #8d2b16; }
+.clear { background: #d2edda; color: #16533e; }
+.threats [aria-pressed=true] { box-shadow: inset 0 0 0 2px currentColor; }
+.tile.safe polygon { fill: #c0ecd2; stroke: #217452; stroke-width: 3; }
+.forecast .motion { stroke: #8b5424; }
+.cursor { position: absolute; top: 0; bottom: 0; width: 3px; background: #ffdc73; box-shadow: 0 0 0 1px #543d04; }
+.impact { font-size: 15px; font-weight: 600; min-height: 42px; align-content: center; }
+.fight .retry { color: var(--hero); padding: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .replay-token.sliding { transition: transform .32s ease-out; }
+}
+@media (max-width: 800px), (max-height: 560px) {
+  .impact { font-size: 14px; min-height: 34px; }
+  .threats button span { font-size: 12px; }
+  .fight .retry { font-size: 13px; }
+}
+
+.board-label {
+  position: absolute;
+  top: 5%;
+  font: 600 18px var(--title);
+  pointer-events: none;
+  display: none;
+}
+@container (min-aspect-ratio: 1/2) and (max-aspect-ratio: 10/11) {
+  .board-label { display: block; }
+}
+@container (min-height: 800px) {
+  .board-label { display: block; top: 2%; }
+}
+@media (max-height: 610px) and (max-width: 639px) {
+  .grid { width: min(99cqw, 108cqh); }
+  .threats button span { font-size: 11px; }
+  .fight .budget { font-size: 11px; }
 }

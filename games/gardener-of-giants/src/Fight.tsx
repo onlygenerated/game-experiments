@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { BookOpen, Undo2, RotateCcw, Play } from "lucide-react"
 import { arena, defaultMatch, encounters, squad, teams, visible } from "./combat"
 import type { Hex, Matchup, Unit } from "./combat"
-import { bombTargets, budget, costs, conflict, moves, destinations, forecast, opponents, playRound, position, used } from "./round"
+import { bombTargets, budget, costs, conflict, moves, destinations, forecast, opponents, playRound, position, preview, used } from "./round"
 import type { Lanes, Move, Order, Travel } from "./round"
 
-import { BoardEvents, HealthChanges, Replay, radius, x, y } from './Replay'
+import type { Phase } from './Replay'
+import { Arrow, BoardEvents, HealthChanges, Replay, radius, x, y } from './Replay'
 
 const shape = Array.from({ length: 6 }, (_, i) => {
   const angle = Math.PI * i / 3
@@ -42,12 +43,15 @@ function Token({ unit, selected }: { unit: Unit; selected: boolean }) {
   </g>
 }
 
-function start(match = defaultMatch) {
+const practice: Matchup[] = [
+  { team: 'Hunter', foes: 'Boar' }, defaultMatch, { team: 'Both', foes: 'Tangle' },
+]
+function start(match = practice[0]) {
   const units = squad(match)
   return { units, match, round: 1, enemies: forecast(units), outcome: null as string | null, history: [] as { round: number; lines: string[] }[] }
 }
 
-function Timeline({ lane }: { lane: Order[] }) {
+function Timeline({ lane, tick }: { lane: Order[]; tick?: number }) {
   const left = budget - used(lane)
   return <span className="track">
     {lane.map((order, i) => {
@@ -60,6 +64,7 @@ function Timeline({ lane }: { lane: Order[] }) {
     {left > 0 && <span className="wait" style={{ flexGrow: left }}>
       {!lane.length ? 'Add actions' : left >= 15 ? 'Wait ' + left : left}
     </span>}
+    {tick !== undefined && <i className="cursor" style={{ left: tick / budget * 100 + '%' }} />}
   </span>
 }
 
@@ -71,13 +76,19 @@ export default function Fight({ paused }: { paused: boolean }) {
   const [aim, setAim] = useState<string>()
   const [frames, setFrames] = useState<ReturnType<typeof playRound>>([])
   const [index, setIndex] = useState(0)
+  const [inspect, setInspect] = useState<number>()
+  const [running, setRunning] = useState(false)
+  const [phase, setPhase] = useState<Phase>('impact')
+  const [lastRound, setLastRound] = useState<{ game: typeof game; lanes: Lanes; active: string }>()
   const journal = useRef<HTMLDialogElement>(null)
   const setup = useRef<HTMLDialogElement>(null)
   const [encounter, setEncounter] = useState<Matchup['foes']>(defaultMatch.foes)
   const { round, history, outcome, enemies } = game
   const playing = frames.length > 0
   const frame = frames[index]
-  const units = frame?.units ?? game.units
+  const units = frame ? phase === 'impact' ? frame.units : frame.before : game.units
+  const stage = practice.findIndex(m => m.team === game.match.team && m.foes === game.match.foes)
+  const nextMatch = stage >= 0 ? practice[stage + 1] : undefined
   const heroes = units.filter(u => u.hero)
   const actor = heroes.find(u => u.name === active)!
   const lane = lanes[active] ?? []
@@ -96,23 +107,34 @@ export default function Fight({ paused }: { paused: boolean }) {
   const supplies = (move: 'Bomb' | 'Salve') =>
     (actor.supplies?.[move] ?? 0) - lane.filter(order => order.move === move).length
   const issue = conflict(units, lanes)
-  const danger = [...enemies].filter(([at]) => reading || at === 0).flatMap(([at, plans]) =>
-    Object.entries(plans).flatMap(([foe, a]) => a?.kind === 'Shoot' ? [{ foe, at, to: a.to }] : []))
+  const plan = !playing && !outcome && !issue ? preview(units, lanes, enemies) : undefined
+  const danger = plan?.threats ?? []
+  const viewed = danger.find(d => d.tick === inspect)?.frame
+  const cursor = frame?.tick ?? viewed?.tick
+  const tick = used(lane)
+  const motion = plan?.frames.find(f => f.tick === tick)
+  const moving = target && motion && motion.units.some((u, i) =>
+    u.name === target.name && u.at !== motion.before[i].at)
+  const future = heroes.map(u => ({ ...u, at: position(u, lanes[u.name] ?? []) }))
+  const currentLog = frames.slice(0, index + (phase === 'impact' ? 1 : 0)).map(f => 'Tick ' + f.tick + ' · ' + f.log.join(' '))
 
   function choose(hero?: Unit) {
     if (!hero?.hp || playing || outcome) return
+    setInspect(undefined)
     setActive(hero.name)
     setSelection(null)
     setAim(undefined)
   }
 
   function edit(next: Order[]) {
+    setInspect(undefined)
     setSelection(null)
     if (used(next) <= budget) setLanes({ ...lanes, [active]: next })
   }
 
   function pick(cell: Hex) {
-    if (playing || outcome) return
+    setInspect(undefined)
+    if (playing || outcome || viewed) return
     const unit = units.find(u => u.at === cell && u.hp)
     if (selection && choices[selection].includes(cell)) {
       if (selection === 'Salve' && unit?.hero) edit([...lane, { move: 'Salve', target: unit.name }])
@@ -127,12 +149,14 @@ export default function Fight({ paused }: { paused: boolean }) {
   }
 
   function add(move: Move) {
+    setInspect(undefined)
     if (move === 'Step' || move === 'Dash' || move === 'Bomb' || move === 'Salve') setSelection(selection === move ? null : move)
     else if (target) edit([...lane, { move, target: target.name }])
   }
 
   function restart(match = game.match) {
     const initial = start(match)
+    setLastRound(undefined)
     setGame(initial)
     resetPlanner(initial.units)
   }
@@ -140,12 +164,27 @@ export default function Fight({ paused }: { paused: boolean }) {
   function go() {
     if (issue || outcome || playing) return
     setSelection(null)
+    setInspect(undefined)
+    setRunning(true)
+    setPhase('aim')
+    setLastRound({ game, lanes, active })
     const result = playRound(units, lanes, enemies)
     const events = result.filter(f => f.log.length || f.outcome)
     setFrames(events.length ? events : result.slice(-1))
   }
 
+  function retry() {
+    if (!lastRound) return
+    setGame(lastRound.game)
+    resetPlanner(lastRound.game.units)
+    setLanes(lastRound.lanes)
+    setActive(lastRound.active)
+    setLastRound(undefined)
+  }
+
   function resetPlanner(next: Unit[]) {
+    setInspect(undefined)
+    setRunning(false)
     const party = next.filter(u => u.hero)
     setActive((party.find(u => u.hp) ?? party[0]).name)
     setAim(undefined)
@@ -181,13 +220,6 @@ export default function Fight({ paused }: { paused: boolean }) {
     return () => window.removeEventListener('keydown', key)
   })
 
-  const warnings = [...new Set(danger.map(d => d.foe))].map(foe => {
-    const shots = danger.filter(d => d.foe === foe)
-    const cell = shots[0].to
-    const victim = heroes.find(u => u.hp && u.at === cell)
-    const when = shots.length === 1 ? 'tick' : 'ticks'
-    return `${foe} → ${victim?.name ?? cell.id} (${cell.id}) · ${when} ${shots.map(d => d.at).join(', ')}`
-  })
   const prompts = {
     Step: 'Tap a blue hex to step one hex.',
     Dash: 'Tap a blue hex to dash two hexes.',
@@ -197,8 +229,14 @@ export default function Fight({ paused }: { paused: boolean }) {
   let hint = target ? `Aim: ${target.name}. Tap a foe to switch.` : 'Move closer for a clear shot.'
   if (actor.name === 'Spotter' && target) hint = `Aim: ${target.name} · Range 6 · Sling hits for 4`
   if (actor.supplies) hint = `${supplies('Bomb')} bombs · ${supplies('Salve')} salves · ${target ? 'Aim: ' + target.name : 'No shot'}`
+  if (moving && target) hint = shortName(target.name) + ' moves at ' + tick + '. Shots miss.' +
+    (active === 'Hunter' ? ' Mark follows.' : actor.supplies && supplies('Bomb') ? ' Try Bomb.' : '')
+  if (stage === 0 && round === 1 && !tick) hint = 'Boar charges at 0. Shots miss. Try Mark first.'
+  if (stage === 0 && round === 1 && tick === 20) hint = 'Step now to dodge the hit at tick 20.'
+  if (stage === 0 && round === 1 && tick === 35 && !danger.some(d => d.victim)) hint = 'You’re clear. Quick fits before the round ends.'
   if (left < costs.Step) hint = heroes.some(u => u.hp && u !== actor && used(lanes[u.name] ?? []) <= budget - costs.Step)
     ? 'Choose another hero or press Go.' : 'Press Go to play the round.'
+  if (viewed) hint = danger.filter(d => d.tick === viewed.tick).map(d => shortName(d.foe) + ' → ' + d.cell.id).join(', ') + ' · ' + viewed.units.filter(u => u.hero && u.hp).map(u => u.name + ' ' + u.at.id).join(' · ')
   if (issue) hint = issue
   if (selection) hint = prompts[selection]
 
@@ -208,18 +246,25 @@ export default function Fight({ paused }: { paused: boolean }) {
       (focused instanceof HTMLElement || focused instanceof SVGElement)) focused.blur()
   }}>
     <section className="arena" aria-label="Combat board">
+      <div className="board-label">
+        {viewed ? 'Tick ' + viewed.tick + ' · projected positions' : frame ? 'Tick ' + frame.tick + ' · ' + phase :
+          outcome || (stage === 0 ? 'Dodge the charge' : stage === 1 ? 'Catch both in the blast' :
+          stage === 2 ? 'Watch both flanks' : encounterInfo[game.match.foes][0])}
+      </div>
       <svg viewBox="-226 -207 452 414" className="grid">
         {arena.map(cell => {
           const seen = visible(units, cell)
-          const unit = units.find(u => u.hp && u.at === cell && seen)
-          const ghost = !playing && heroes.find(u => u.hp && u.at !== cell && position(u, lanes[u.name] ?? []) === cell)
+          const unit = (viewed?.units ?? units).find(u => u.hp && u.at === cell && seen)
+          const ghost = !playing && !viewed && future.find(u => u.hero && u.hp && u.at === cell && u.name !== unit?.name)
           const aimed = !playing && !outcome && target && target === unit
-          const threatened = !playing && !outcome && danger.some(d => d.to === cell)
+          const attacks = danger.filter(d => d.cell === cell && (!viewed || d.tick === viewed.tick))
+          const threatened = attacks.some(d => d.victim)
+          const clear = attacks.length > 0 && !threatened
           const legal = selection && choices[selection].includes(cell)
           const label = [cell.id, seen ? unit?.name : 'Fog', cell.cover && seen && 'Rock',
             legal && selection, threatened && 'Danger'].filter(Boolean).join(' ')
           return <g key={cell.id} transform={`translate(${x(cell)} ${y(cell)})`}
-            className={`tile ${seen ? '' : 'fog'} ${legal ? 'legal' : ''} ${threatened ? 'danger' : ''}`}
+            className={`tile ${seen ? '' : 'fog'} ${legal ? 'legal' : ''} ${threatened ? 'danger' : clear ? 'safe' : ''}`}
             role="button" aria-label={label} tabIndex={outcome || playing ? -1 : 0}
             onClick={() => pick(cell)}
             onKeyDown={event => {
@@ -231,8 +276,8 @@ export default function Fight({ paused }: { paused: boolean }) {
             }}>
             <polygon points={shape} />
             {cell.cover && seen && <path className="rock" d="M-21 12L-14 -8L-4 -15L9 -13L21 6L15 13Z M-14 -8L4 -2L9 -13 M4 -2L0 12" />}
-            {!unit && !cell.cover && seen && <text className="coord" y="5">{cell.id}</text>}
-            {unit && !playing && <Token unit={unit} selected={!outcome && unit === actor} />}
+            {!unit && !ghost && !cell.cover && seen && (legal || attacks.length > 0 || lanes.Brewer?.some(o => o.move === 'Bomb' && o.to === cell)) && <text className="coord" y="5">{cell.id}</text>}
+            {unit && !playing && <Token unit={unit} selected={!outcome && unit.name === active} />}
             {ghost && <g className="ghost" transform={unit ? 'translate(17 -15)' : ''}>
               <circle r="16"/><text y="6">{ghost.name[0]}</text>
             </g>}
@@ -242,14 +287,26 @@ export default function Fight({ paused }: { paused: boolean }) {
             </g>}
           </g>
         })}
+        {plan && <g className="events forecast" aria-hidden="true">
+          {!viewed && plan.frames[0].before.map(u => {
+            const action = plan.frames[0].plans[u.name]
+            if (u.hero || !u.hp || action?.kind !== 'Move') return null
+            return <Arrow key={u.name} from={u.at} to={action.to} kind="motion" />
+          })}
+          {viewed && danger.filter(d => d.tick === viewed.tick).map(d =>
+            <Arrow key={d.foe} from={viewed.before.find(u => u.name === d.foe)!.at} to={d.cell} kind={d.victim ? 'danger' : 'motion'} />
+          )}
+        </g>}
         {frame && <>
-          <BoardEvents frame={frame} />
-          {units.filter(u => u.hp && visible(units, u.at)).map(u =>
-            <g key={u.name} className="tile replay-token" transform={`translate(${x(u.at)} ${y(u.at)})`}>
+          <BoardEvents frame={frame} phase={phase} />
+          {units.map((u, i) => {
+            if (!u.hp || !visible(units, u.at)) return null
+            const at = phase === 'move' ? frame.units[i].at : u.at
+            return <g key={u.name} className={phase === 'move' ? 'tile replay-token sliding' : 'tile replay-token'} style={{ transform: `translate(${x(at)}px, ${y(at)}px)` }}>
               <Token unit={u} selected={false} />
             </g>
-          )}
-          <HealthChanges frame={frame} />
+          })}
+          {phase === 'impact' && <HealthChanges frame={frame} />}
         </>}
       </svg>
     </section>
@@ -257,25 +314,44 @@ export default function Fight({ paused }: { paused: boolean }) {
       <div className="round">
         <h2>{outcome || `Round ${round}`}</h2>
         <button disabled={playing} onClick={() => { setEncounter(game.match.foes); setup.current?.querySelector("form")?.reset(); setup.current?.showModal() }}>Arena</button>
-        <button disabled={playing} onClick={() => journal.current?.showModal()}><BookOpen /> Rules & log</button>
+        <button onClick={() => { setRunning(false); journal.current?.showModal() }}><BookOpen /> Rules & log</button>
       </div>
-      {frame ? <Replay frames={frames} index={index} paused={paused} seek={setIndex} finish={finish} /> :
-      outcome ? <>
-        {history[0].lines.map(line => <p key={line}>{line}</p>)}
-        <button className="center" onClick={() => restart()}><RotateCcw /> Fight again</button>
-      </> : <>
-        <div className="budget">
-          <strong>{active} · {used(lane)} / {budget} ticks</strong>
-          <span>{left ? `${left} left` : 'Full'}</span>
+      {outcome ? <>
+        <p>{game.units.filter(u => u.hero).map(u => u.name + ' ' + u.hp + '/' + u.maxHp + ' HP').join(' · ')}</p>
+        {outcome === 'Victory' && nextMatch &&
+          <button className="center" onClick={() => restart(nextMatch)}>Next fight · {encounterInfo[nextMatch.foes][0]}</button>}
+        <div className="actions">
+          <button onClick={retry}>Retry round</button>
+          <button onClick={() => restart()}><RotateCcw />Fight again</button>
         </div>
+      </> : <>
+        {!playing && <div className="threats" aria-label="Incoming attacks">
+          {[...new Set(danger.map(d => d.tick))].map(at => {
+            const shots = danger.filter(d => d.tick === at)
+            const cells = [...new Set(shots.map(d => d.cell))]
+            return <button key={at} className={shots.some(d => d.victim) ? 'risk' : 'clear'}
+              aria-label={'Tick ' + at + ' · ' + shots.map(d => d.foe + ' → ' + d.cell.id + ' ' + (d.victim?.name ?? 'clear')).join(', ')}
+              aria-pressed={inspect === at} onClick={() => { setSelection(null); setInspect(inspect === at ? undefined : at) }}>
+              <b>{shots.length === 1 ? shortName(shots[0].foe) : '×' + shots.length} · T{at}</b>
+              <span>{cells.map(cell => cell.id + ' ' + (shots.find(d => d.cell === cell)?.victim?.name ?? 'clear')).join(' · ')}</span>
+            </button>
+          })}
+          {!danger.length && <span>{issue ? 'Paths overlap' : reading ? 'No incoming attacks' : 'Only tick 0 is visible without Hunter'}</span>}
+        </div>}
         <div className={heroes.length === 3 ? 'party trio' : 'party'}>
         {heroes.map(u => <button key={u.name} className="lane" aria-pressed={actor === u}
           disabled={playing || !u.hp} onClick={() => choose(u)}>
           <span>{u.name}<small>{u.hp} HP<span className="lane-time"> · {used(lanes[u.name] ?? [])}/60</span></small></span>
-          {u.hp ? <Timeline lane={lanes[u.name] ?? []} /> : 'Fallen'}
+          {u.hp || playing ? <Timeline tick={cursor} lane={lanes[u.name] ?? []} /> : 'Fallen'}
         </button>)}
         </div>
-        {heroes.length === 3 && <div className="compact-track"><Timeline lane={lane} /></div>}
+        {heroes.length === 3 && <div className="compact-track"><Timeline tick={cursor} lane={lane} /></div>}
+        {frame ? <Replay frames={frames} index={index} paused={paused} seek={setIndex} finish={finish}
+          running={running} setRunning={setRunning} phase={phase} setPhase={setPhase} retry={retry} /> : <>
+        <div className="budget">
+          <strong>{active} · {tick} / {budget} ticks</strong>
+          <span>{left >= costs.Step ? 'Next at tick ' + tick + ' · ' + left + ' left' : left ? 'Wait ' + left : 'Full'}</span>
+        </div>
         <div className="moves">
           {moves[active].map(move => {
             let available = Boolean(target)
@@ -295,9 +371,7 @@ export default function Fight({ paused }: { paused: boolean }) {
           <button disabled={playing || !lane.length} onClick={() => edit([])}>Clear</button>
           <button className="center" disabled={playing || !!issue} onClick={go}><Play />Go</button>
         </div>
-        {warnings.length > 0 && <div className="alert">
-          {warnings.map(line => <div key={line}>{line}</div>)}
-        </div>}
+        </>}
       </>}
     </aside>
     <dialog ref={setup}>
@@ -325,6 +399,9 @@ export default function Fight({ paused }: { paused: boolean }) {
     <dialog ref={journal}>
       <button className="close" onClick={() => journal.current?.close()}>Close</button>
       <h2>Plan 60 ticks</h2>
+      {lastRound && !playing && !outcome && <button className="retry" onClick={() => { journal.current?.close(); retry() }}>Retry previous round</button>}
+      {playing && <section><h3>Round {round}</h3>{currentLog.map(line => <p key={line}>{line}</p>)}</section>}
+      <p>Tap an incoming tick to check positions after movement. Green means your plan clears that hex. Forecasts assume everyone survives. Dashed arrows show enemy movement.</p>
       <p>Tap a hero’s lane and queue actions from left to right. Go plays all lanes together. Pause or tap a tick to inspect it. Next round returns to planning.</p>
       <p>Step one hex or Dash two in a straight line. Dashed circles show destinations. To swap, Step onto your ally, then plan their Step away at the same time.</p>
       <p>Tap a red foe to aim. Hunter shoots for 2 (Quick) or 5 (Aimed) at range 4. Mark adds 2 damage to each hit on that foe for the rest of the round, including hits at the same tick. Hunter reveals later attacks as well as immediate threats.</p>

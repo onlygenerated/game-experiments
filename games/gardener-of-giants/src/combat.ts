@@ -97,13 +97,13 @@ export function squad(match: Matchup = defaultMatch): Unit[] {
     Hunter: unit('Hunter', true, 'D2', 10, 4, 4, 2),
     Brewer: { ...unit('Brewer', true, match.team === 'Brewer' ? 'D3' : 'E2', 10, 3, 3, 3), supplies: { Bomb: 2, Salve: 2 } },
     Spotter: unit('Spotter', true, 'C1', 8, 6, 6, 2),
-    Boar: unit('Boar', false, 'D6', 12, 1, 4, 3),
-    Deer: unit('Deer', false, 'C5', 10, 3, 4, 2),
+    Boar: unit('Boar', false, match.foes === 'Boar' ? 'D5' : 'D6', 12, 1, 4, 3),
+    Deer: unit('Deer', false, match.foes === 'Deer' ? 'B3' : 'C5', 10, 3, 4, 2),
     'Moss boar': unit('Moss boar', false, 'D6', 14, 1, 4, 3),
-    'Vine snake': unit('Vine snake', false, 'C5', 9, 2, 4, 3),
-    Puffcap: unit('Puffcap', false, 'D5', 6, 1, 3, 2),
-    'Beetle 1': unit('Beetle 1', false, 'D5', 5, 1, 4, 1),
-    'Beetle 2': unit('Beetle 2', false, 'E5', 5, 1, 4, 1),
+    'Vine snake': unit('Vine snake', false, 'B2', 9, 2, 4, 3),
+    Puffcap: unit('Puffcap', false, match.foes === 'Tangle' ? 'F4' : 'F3', 6, 1, 3, 2),
+    'Beetle 1': unit('Beetle 1', false, match.foes === 'Beetle' ? 'C2' : 'F2', 5, 1, 4, 1),
+    'Beetle 2': unit('Beetle 2', false, 'F3', 5, 1, 4, 1),
   }
   return [...teams[match.team], ...encounters[match.foes]].map(name => roster[name])
 }
@@ -171,6 +171,7 @@ export function resolve(units: Unit[], orders: Plans) {
   const next = units.map(unit => ({ ...unit }))
   const alive = next.filter(u => u.hp > 0)
   const log: string[] = []
+  const dodges: { hero: string; damage: number }[] = []
   const end = new Map<Unit, Hex>()
   for (const u of alive) {
     const action = orders[u.name]
@@ -257,15 +258,16 @@ export function resolve(units: Unit[], orders: Plans) {
       log.push(`${attack} misses ${action.to.id} (${reason}).`)
       continue
     }
+    // Resolve swarm strength after movement, using the same living snapshot for both beetles.
+    const swarm = u.name.startsWith('Beetle') && alive.some(v =>
+        v.name.startsWith('Beetle') && distance(v.at, u.at) === 1)
     if (!hits.length) {
       const dodged = units.find(v => v.hp && v.hero !== u.hero && v.at === action.to)
+      if (dodged?.hero) dodges.push({ hero: dodged.name, damage: u.power + (swarm ? 2 : 0) })
       log.push(dodged ? `${dodged.name} dodges ${attack} at ${action.to.id}.` : `${attack} misses at ${action.to.id}.`)
       continue
     }
     for (const hit of hits) {
-      // Resolve swarm strength after movement, using the same living snapshot for both beetles.
-      const swarm = u.name.startsWith('Beetle') && alive.some(v =>
-        v.name.startsWith('Beetle') && distance(v.at, u.at) === 1)
       const armor = hit.name === 'Moss boar' ? 1 : 0
       const base = bomb ? 4 : action.damage ?? u.power
       const damage = Math.max(0, base + (hit.marked ? 2 : 0) + (swarm ? 2 : 0) - armor)
@@ -287,5 +289,5 @@ export function resolve(units: Unit[], orders: Plans) {
   const heroes = alive.some(u => u.hero && u.hp > 0)
   const foes = alive.some(u => !u.hero && u.hp > 0)
   const outcome = heroes ? (foes ? null : 'Victory') : (foes ? 'Defeat' : 'Draw')
-  return { units: next, log, outcome }
+  return { units: next, log, outcome, dodges }
 }

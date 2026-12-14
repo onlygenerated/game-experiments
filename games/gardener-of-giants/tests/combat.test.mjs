@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { arena, encounters, teams, clearLine, enemyPlans, hex, resolve, squad, visible } from '../src/combat.ts'
 
-import { conflict, destinations, forecast, playRound, position, used } from '../src/round.ts'
+import { conflict, destinations, forecast, playRound, position, preview, used } from '../src/round.ts'
 
 const move = id => ({ kind: 'Move', to: hex(id) })
 const shoot = id => ({ kind: 'Shoot', to: hex(id) })
@@ -224,4 +224,46 @@ test('Spotter can sling at six hexes and a vine snake can lash across a gap', ()
   assert.equal(frames.at(-1).units[1].hp, 1)
   units[1].at = hex('D3')
   assert.deepEqual(enemyPlans(units)['Vine snake'], shoot('D1'))
+})
+
+test('a same-tick sidestep clears D2, a late one costs 2 HP, and a retry starts untouched', () => {
+  const units = squad()
+  const enemies = forecast(units)
+  const mark = { move: 'Mark', target: 'Boar' }
+  const step = { move: 'Step', to: hex('C2') }
+  const quick = { move: 'Quick', target: 'Deer' }
+  const bomb = { move: 'Bomb', to: hex('D4') }
+  for (const early of [false, true]) {
+    const lanes = { Hunter: early ? [mark, step, quick] : [mark, quick, step], Brewer: [bomb, bomb] }
+    const { threats } = preview(units, lanes, enemies)
+    const first = threats[0]
+    assert.equal(first.tick, 20)
+    assert.equal(first.cell.id, 'D2')
+    assert.equal(first.victim?.name, early ? undefined : 'Hunter')
+    assert.deepEqual(first.frame.units.map(u => u.hp), [10, 10, 12, 10])
+    const frames = playRound(units, lanes, enemies)
+    assert.deepEqual(frames.find(f => f.tick === 20).dodges, early ? [{ hero: 'Hunter', damage: 2 }] : [])
+    assert.equal(frames.at(-1).outcome, 'Victory')
+    assert.equal(frames.at(-1).units[0].hp, early ? 10 : 8)
+    assert.equal(units[1].supplies.Bomb, 2)
+    assert.equal(units[0].at, hex('D2'))
+  }
+})
+
+test('only a living Hunter reveals later attacks and a clash can stop a planned dodge', () => {
+  const units = squad()
+  const orders = new Map([[0, { Boar: move('D3') }], [20, { Deer: shoot('D2') }]])
+  units[2].at = hex('D4')
+  const lanes = { Hunter: [{ move: 'Step', to: hex('D3') }] }
+  assert.equal(preview(units, lanes, orders).threats[0].victim.name, 'Hunter')
+  units[0].hp = 0
+  assert.equal(preview(units, {}, orders).threats.length, 0)
+})
+
+test('the split approach leaves the snake outside the D4 blast', () => {
+  const units = squad({ team: 'Both', foes: 'Tangle' })
+  const bomb = { move: 'Bomb', to: hex('D4') }
+  const result = playRound(units, { Brewer: [bomb, bomb] }, forecast(units)).at(-1)
+  assert.equal(result.units[2].hp, units[2].hp)
+  assert.equal(result.units[3].hp, 0)
 })
