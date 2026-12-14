@@ -60,29 +60,52 @@ export interface Unit {
   marked?: boolean
   supplies?: { Bomb: number; Salve: number }
 }
-export interface Action { kind: 'Move' | 'Shoot' | 'Salve' | 'Mark' | 'Bomb'; to: Hex; damage?: number; via?: Hex; shot?: 'Quick' | 'Aimed' }
+export interface Action { kind: 'Move' | 'Shoot' | 'Salve' | 'Mark' | 'Bomb'; to: Hex; damage?: number; via?: Hex; shot?: 'Quick' | 'Aimed' | 'Sling' }
 export type Plans = Partial<Record<string, Action>>
 
-export type Matchup = {
-  team: 'Both' | 'Hunter' | 'Brewer'
-  foes: 'Both' | 'Boar' | 'Deer'
-}
+export const teams = {
+  Both: ['Hunter', 'Brewer'],
+  Scouts: ['Hunter', 'Spotter'],
+  Support: ['Brewer', 'Spotter'],
+  All: ['Hunter', 'Brewer', 'Spotter'],
+  Hunter: ['Hunter'],
+  Brewer: ['Brewer'],
+  Spotter: ['Spotter'],
+} as const
 
+export const encounters = {
+  Both: ['Boar', 'Deer'],
+  Tangle: ['Vine snake', 'Puffcap'],
+  Herd: ['Moss boar', 'Vine snake'],
+  Beetles: ['Beetle 1', 'Beetle 2'],
+  Boar: ['Boar'],
+  Deer: ['Deer'],
+  'Moss boar': ['Moss boar'],
+  'Vine snake': ['Vine snake'],
+  Puffcap: ['Puffcap'],
+  Beetle: ['Beetle 1'],
+} as const
+
+export type Matchup = { team: keyof typeof teams; foes: keyof typeof encounters }
 export const defaultMatch: Matchup = { team: 'Both', foes: 'Both' }
 
 export function squad(match: Matchup = defaultMatch): Unit[] {
   function unit(name: string, hero: boolean, id: string, hp: number, range: number, sight: number, power: number) {
     return { name, hero, at: hex(id), hp, maxHp: hp, range, sight, power }
   }
-  return [
-    unit('Hunter', true, 'D2', 10, 4, 4, 2),
-    { ...unit('Brewer', true, match.team === 'Brewer' ? 'D3' : 'E2', 10, 3, 3, 3), supplies: { Bomb: 2, Salve: 2 } },
-    unit('Boar', false, 'D6', 12, 1, 4, 3),
-    unit('Deer', false, 'C5', 10, 3, 4, 2),
-  ].filter(u => {
-    const selection = u.hero ? match.team : match.foes
-    return selection === 'Both' || selection === u.name
-  })
+  const roster = {
+    Hunter: unit('Hunter', true, 'D2', 10, 4, 4, 2),
+    Brewer: { ...unit('Brewer', true, match.team === 'Brewer' ? 'D3' : 'E2', 10, 3, 3, 3), supplies: { Bomb: 2, Salve: 2 } },
+    Spotter: unit('Spotter', true, 'C1', 8, 6, 6, 2),
+    Boar: unit('Boar', false, 'D6', 12, 1, 4, 3),
+    Deer: unit('Deer', false, 'C5', 10, 3, 4, 2),
+    'Moss boar': unit('Moss boar', false, 'D6', 14, 1, 4, 3),
+    'Vine snake': unit('Vine snake', false, 'C5', 9, 2, 4, 3),
+    Puffcap: unit('Puffcap', false, 'D5', 6, 1, 3, 2),
+    'Beetle 1': unit('Beetle 1', false, 'D5', 5, 1, 4, 1),
+    'Beetle 2': unit('Beetle 2', false, 'E5', 5, 1, 4, 1),
+  }
+  return [...teams[match.team], ...encounters[match.foes]].map(name => roster[name])
 }
 
 export function visible(units: Unit[], cell: Hex) {
@@ -116,7 +139,7 @@ export function enemyPlans(units: Unit[]): Plans {
       orders[foe.name] = { kind: 'Shoot', to: victim.at }
       continue
     }
-    if (foe.name === 'Boar') {
+    if (foe.name === 'Boar' || foe.name === 'Moss boar') {
       for (const via of steps) {
         const to = arena.find(cell => cell.q === 2 * via.q - foe.at.q && cell.r === 2 * via.r - foe.at.r)
         if (to && free(to) && nearest(to) === nearest(foe.at) - 2) {
@@ -227,6 +250,7 @@ export function resolve(units: Unit[], orders: Plans) {
     const hits = alive.filter(v => v.hero !== u.hero && distance(v.at, action.to) <= (bomb ? 1 : 0))
     let attack = u.name
     if (bomb) attack = "Brewer's bomb"
+    if (u.name === 'Vine snake') attack = 'Vine lash'
     if (action.shot) attack = `${u.name}'s ${action.shot.toLowerCase()} shot`
     if (!inRange(u.at, action.to, u.range)) {
       const reason = distance(u.at, action.to) > u.range ? 'out of range' : 'behind cover'
@@ -239,9 +263,24 @@ export function resolve(units: Unit[], orders: Plans) {
       continue
     }
     for (const hit of hits) {
-      const damage = (bomb ? 4 : action.damage ?? u.power) + (hit.marked ? 2 : 0)
+      // Resolve swarm strength after movement, using the same living snapshot for both beetles.
+      const swarm = u.name.startsWith('Beetle') && alive.some(v =>
+        v.name.startsWith('Beetle') && distance(v.at, u.at) === 1)
+      const armor = hit.name === 'Moss boar' ? 1 : 0
+      const base = bomb ? 4 : action.damage ?? u.power
+      const damage = Math.max(0, base + (hit.marked ? 2 : 0) + (swarm ? 2 : 0) - armor)
       hit.hp = Math.max(0, hit.hp - damage)
-      log.push(`${attack} at ${action.to.id} hits ${hit.name} for ${damage}.`)
+      const reason = armor ? ' (armor −1)' : swarm ? ' (swarm +2)' : ''
+      log.push(`${attack} at ${action.to.id} hits ${hit.name} for ${damage}${reason}.`)
+    }
+  }
+  const burst = alive.find(u => u.name === 'Puffcap' && !u.hp)
+  if (burst) {
+    const nearby = alive.filter(u => u.hero && u.hp && distance(u.at, burst.at) === 1)
+    if (!nearby.length) log.push('Puffcap bursts beyond reach of the squad.')
+    for (const hero of nearby) {
+      hero.hp = Math.max(0, hero.hp - 3)
+      log.push(`Puffcap spores hit ${hero.name} for 3.`)
     }
   }
   for (const u of alive) if (!u.hp) log.push(`${u.name} falls.`)

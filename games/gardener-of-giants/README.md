@@ -14,9 +14,10 @@ Use `npm run build` for a static build in `dist/`.
 
 Run `npm test` here with Node 22.6 or newer for the combat rules.
 
-Open Arena to select the Hunter, Brewer or both against a moss-backed
-boar, a hollow deer or both. Start new fight resets health and supplies.
-Fight again repeats the same matchup.
+Open Arena to choose any one, two or three heroes and one of ten
+encounters. Start new fight resets health and supplies. Fight again
+repeats the same matchup. Try Hunter + Spotter against the vine snake
+and puffcap. Keep clear of the puffcap when it falls.
 
 The test arena is wide open. All 37 hexes are visible, with range and
 unit collisions still in effect.
@@ -30,12 +31,17 @@ Orders start at the left edge of their block. Shots lock on before movement
 and land afterward. Unused ticks are spent waiting.
 
 Try marking the boar and throwing a bomb at D4 as it charges. Mark gives
-both heroes +2 damage against that creature for this round. Bomb (30)
+all heroes +2 damage against that creature for this round. Bomb (30)
 hits enemies in the selected hex and its neighbors. Salve (20) restores
 up to 4 HP to a living hero. The Brewer starts with two of each.
 
-The playtest question is whether setting up a combo is worth the ticks
-and supplies compared with shooting or dodging.
+Spotter sees and shoots up to six hexes away. Sling uses 30 ticks for
+4 damage. The arena has open visibility, so the extra sight stat will
+matter when fog returns. On phones with three heroes, tap a hero to see
+their lane. The other tabs show health and ticks used.
+
+The playtest question is whether the enemy mix changes your first target
+or timing. Try the glow beetles alone and together.
 
 Map opens the original exploration board. Tap a hex to inspect it, drag
 to pan, and use the crosshair to return to the selection. Fight resumes

@@ -2,15 +2,16 @@ import { arena, clearLine, distance, enemyPlans, resolve, visible } from './comb
 import type { Hex, Plans, Unit } from './combat.ts'
 
 export const budget = 60
-export const costs = { Step: 15, Dash: 25, Quick: 20, Aimed: 40, Mark: 20, Bomb: 30, Salve: 20 }
+export const costs = { Step: 15, Dash: 25, Quick: 20, Aimed: 40, Sling: 30, Mark: 20, Bomb: 30, Salve: 20 }
 export type Move = keyof typeof costs
 export type Travel = 'Step' | 'Dash'
 export type Order =
   | { move: Travel; to: Hex }
   | { move: 'Bomb'; to: Hex }
-  | { move: 'Quick' | 'Aimed' | 'Mark' | 'Salve'; target: string }
+  | { move: 'Quick' | 'Aimed' | 'Sling' | 'Mark' | 'Salve'; target: string }
 
 export const moves: Record<string, Move[]> = {
+  Spotter: ['Step', 'Dash', 'Quick', 'Sling'],
   Hunter: ['Step', 'Dash', 'Quick', 'Aimed', 'Mark'],
   Brewer: ['Step', 'Dash', 'Quick', 'Bomb', 'Salve'],
 }
@@ -62,13 +63,15 @@ export function destinations(units: Unit[], lanes: Lanes, actor: Unit, move: Tra
 
 // Check all moments when positions change, including after undoing an ally's step.
 export function conflict(units: Unit[], lanes: Lanes) {
-  const [a, b] = units.filter(u => u.hero && u.hp)
-  if (!b) return
-  const left = lanes[a.name] ?? []
-  const right = lanes[b.name] ?? []
+  const heroes = units.filter(u => u.hero && u.hp)
   for (let tick = 0; tick < budget; tick++) {
-    const at = position(a, left, tick)
-    if (at === position(b, right, tick)) return `Both reach ${at.id}. Move one hero away or undo.`
+    const occupied = new Map<Hex, string>()
+    for (const hero of heroes) {
+      const at = position(hero, lanes[hero.name] ?? [], tick)
+      const other = occupied.get(at)
+      if (other) return `${other} and ${hero.name} reach ${at.id}. Move one or undo.`
+      occupied.set(at, hero.name)
+    }
   }
 }
 
@@ -132,7 +135,8 @@ export function playRound(units: Unit[], lanes: Lanes, enemies: Map<number, Plan
         } else if (order.move === 'Salve' || order.move === 'Mark') {
           plans[u.name] = { kind: order.move, to: target.at }
         } else {
-          plans[u.name] = { kind: 'Shoot', shot: order.move, to: target.at, damage: order.move === 'Quick' ? u.power : u.power * 2 + 1 }
+          const damage = { Quick: u.power, Aimed: u.power * 2 + 1, Sling: 4 }
+          plans[u.name] = { kind: 'Shoot', shot: order.move, to: target.at, damage: damage[order.move] }
         }
       }
       if (order?.move === 'Bomb') {

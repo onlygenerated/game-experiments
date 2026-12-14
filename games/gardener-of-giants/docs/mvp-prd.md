@@ -240,7 +240,10 @@ These are the calls this PRD made where the concept doc was silent or pulled two
 - Use an open field for this playtest. All 37 hexes are visible, with no rocks or fog. Keep attack ranges and unit collisions.
 - Group simultaneous actions by tick during playback. Show movement, targets and health changes on the board. Allow pause, stepping and replay before the next planning phase.
 
-- The 60-tick planner stays in place. Arena allows either hero, either foe or both on each side. Fallen heroes stay down until a fresh fight.
+- The 60-tick planner stays in place. Arena now offers every nonempty subset of the three heroes and ten encounters covering all six regular creatures. Fallen heroes stay down until a fresh fight.
 - Hunter has Quick, Aimed and Mark. Mark costs 20 ticks and adds 2 damage per hit on one foe for the squad through the end of the round, including hits on the marking tick. A living Hunter reveals later attack times during planning. Without Hunter only immediate attacks are shown.
 - Brewer has Quick, Bomb (30 ticks, 4 damage to enemies on or adjacent to a chosen hex) and Salve (20 ticks, restore 4 HP to one living hero before damage). Two bombs and two salves per fight stand in for camp supplies.
 - The moss-backed boar rushes up to two hexes in a straight line and strikes adjacent heroes. The hollow deer tries to leave melee and sends insects at the weakest hero within three hexes.
+- Spotter starts the arena with 8 HP, sight and range 6, Quick (20 ticks, 2 damage) and Sling (30 ticks, 4 damage). The campaign still introduces Spotter after the guest hut.
+- The interior moss boar charges like the surface boar and absorbs 1 damage per hit. The vine snake lashes from up to two hexes away and stays visible on the open board.
+- A defeated puffcap bursts once for 3 damage to adjacent heroes. Glow beetles bite for 1 damage, or 3 if another living beetle is adjacent after movement. Swarm strength uses the same tick-start survival rule as simultaneous attacks.

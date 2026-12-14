@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { arena, clearLine, enemyPlans, hex, resolve, squad, visible } from '../src/combat.ts'
+import { arena, encounters, teams, clearLine, enemyPlans, hex, resolve, squad, visible } from '../src/combat.ts'
 
 import { conflict, destinations, forecast, playRound, position, used } from '../src/round.ts'
 
@@ -165,13 +165,63 @@ test('supplies last across rounds, marks expire, and a new fight restocks', () =
 })
 
 test('every arena matchup starts with visible opponents and distinct positions', () => {
-  for (const team of ['Hunter', 'Brewer', 'Both']) {
-    for (const foes of ['Boar', 'Deer', 'Both']) {
+  for (const team of Object.keys(teams)) {
+    for (const foes of Object.keys(encounters)) {
       const units = squad({ team, foes })
       assert.equal(new Set(units.map(u => u.at)).size, units.length)
-      assert.equal(units.filter(u => u.hero).length, team === 'Both' ? 2 : 1)
-      assert.equal(units.filter(u => !u.hero).length, foes === 'Both' ? 2 : 1)
+      assert.equal(units.filter(u => u.hero).length, teams[team].length)
+      assert.equal(units.filter(u => !u.hero).length, encounters[foes].length)
       assert.ok(units.every(u => visible(units, u.at)))
     }
   }
+})
+
+test('the All roster includes Spotter and checks every hero path for conflicts', () => {
+  const units = squad({ team: 'All', foes: 'Moss boar' })
+  assert.deepEqual(units.map(u => u.name), ['Hunter', 'Brewer', 'Spotter', 'Moss boar'])
+  assert.equal(units[2].range, 6)
+  assert.equal(units[2].sight, 6)
+  units[2].at = hex('D1')
+  for (const to of ['D2', 'E2']) {
+    if (to === 'E2') units[2].at = hex('E1')
+    assert.ok(conflict(units, { Spotter: [{ move: 'Step', to: hex(to) }] }))
+  }
+})
+
+test('Moss boar reduces each hit and Puffcap damages adjacent heroes when defeated', () => {
+  const moss = squad({ team: 'Hunter', foes: 'Moss boar' })
+  assert.equal(resolve(moss, { Hunter: shoot('D6') }).units[1].hp, moss[1].hp - 1)
+
+  const puff = squad({ team: 'All', foes: 'Puffcap' })
+  puff[0].at = hex('D3')
+  puff[1].at = hex('E3')
+  puff[3].at = hex('D4')
+  puff[3].hp = 1
+  const result = resolve(puff, { Hunter: shoot(puff[3].at.id) })
+  assert.deepEqual(result.units.slice(0, 3).map(u => u.hp), [7, 7, 8])
+})
+
+test('Beetles are distinct and hit harder when both attack adjacent heroes', () => {
+  const units = squad({ team: 'All', foes: 'Beetles' })
+  const bugs = units.filter(u => !u.hero)
+  assert.equal(bugs.length, 2)
+  assert.notEqual(bugs[0].name, bugs[1].name)
+  bugs[0].at = hex('D3')
+  bugs[1].at = hex('E3')
+  const result = resolve(units, enemyPlans(units))
+  assert.equal(result.units.slice(0, 2).reduce((total, u) => total + 10 - u.hp, 0), 6)
+  bugs[1].at = hex('A1')
+  const alone = resolve(units, enemyPlans(units))
+  assert.equal(10 - alone.units[0].hp, 1)
+})
+
+test('Spotter can sling at six hexes and a vine snake can lash across a gap', () => {
+  const units = squad({ team: 'Spotter', foes: 'Vine snake' })
+  units[0].at = hex('D1')
+  units[1].at = hex('D7')
+  const lane = [{ move: 'Sling', target: 'Vine snake' }, { move: 'Sling', target: 'Vine snake' }]
+  const frames = playRound(units, { Spotter: lane }, new Map())
+  assert.equal(frames.at(-1).units[1].hp, 1)
+  units[1].at = hex('D3')
+  assert.deepEqual(enemyPlans(units)['Vine snake'], shoot('D1'))
 })

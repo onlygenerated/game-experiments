@@ -346,3 +346,15 @@ dialog::backdrop { background: #10271dc9; }
   .events-list li { padding: 1px 0; }
   .fight .alert { display: flex; flex-wrap: wrap; justify-content: space-between; }
 }
+
+.party { display: grid; gap: 7px; }
+.compact-track, .lane-time { display: none; }
+@media (max-width: 800px), (max-height: 560px) {
+  .party { gap: 3px; }
+  .trio { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .fight .trio .lane { grid-template-columns: 1fr; }
+  .trio .lane .track { display: none; }
+  .trio .lane-time { display: inline; }
+  .compact-track { display: block; }
+  .compact-track .track { height: 36px; }
+}
