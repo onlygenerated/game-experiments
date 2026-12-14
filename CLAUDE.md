@@ -2,11 +2,27 @@
 
 A repo of small, separate game prototypes. One folder per game under `games/`.
 
-Follow the [working rules](AGENTS.md) for all games. The remaining sections
-are guidelines, not a framework. They exist to stop two specific failures:
+Follow the working rules below and the [working rules](AGENTS.md) for all games.
+Where the two differ on Gardener of Giants, the Claude build follows the rules
+here. The sections after the working rules are guidelines, not a framework. They exist to stop two specific failures:
 games bleeding into each other, and design documents growing faster than the
 game does. Where a guideline gets in the way of a good prototype, the prototype
 wins. Say so in the game's README and move on.
+
+## Working rules for coding agents
+
+- Planning docs in `games/<game>/docs/` are the source of truth. Read the
+  relevant ones before starting work, and update them in the same PR when a
+  change alters a decision.
+- The Claude build of Gardener of Giants lives in
+  `games/gardener-of-giants-claude/` and is built from its
+  [MVP PRD](games/gardener-of-giants-claude/docs/mvp-prd.md), one milestone per
+  task, in the order the PRD gives. Never edit `games/gardener-of-giants/`,
+  which is the Codex build.
+- Never use em dashes in docs, code comments, commit messages or UI text.
+- Games are mobile-first web builds that must also work in a desktop browser.
+- Keep changes small, run existing tests before opening a PR, and say in the PR
+  what you could not check in a browser.
 
 ## Each game is its own game
 
