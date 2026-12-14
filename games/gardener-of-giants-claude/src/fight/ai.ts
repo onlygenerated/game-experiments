@@ -62,11 +62,11 @@ function planSpitter(s: FightState, u: Unit, target: Unit): void {
   const tune = AI.spitter;
   const range = ACTIONS.spit.range ?? 4;
   const field = distanceField(s, target.hex);
-  // Lower is better: be near the stand-off distance, with a clear line.
+  // Lower is better: first get within range, then be near the stand-off distance with a clear line.
   const score = (h: Hex) => {
-    const d = field.get(hexKey(h)) ?? 99;
+    const d = Math.min(field.get(hexKey(h)) ?? 99, hexDistance(h, target.hex) + 2);
     const line = lineOfSight(s.board, h, target.hex) ? 0 : 3;
-    return Math.abs(Math.min(d, hexDistance(h, target.hex) + 2) - tune.standOff) + line;
+    return Math.max(0, d - range) * 10 + Math.abs(d - tune.standOff) + line;
   };
   for (let moves = 0; moves < tune.maxMoves; moves++) {
     const from = posAfter(u);

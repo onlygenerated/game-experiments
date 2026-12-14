@@ -38,7 +38,7 @@ export const ACTIONS: Record<ActionId, ActionDef> = {
   dash: { name: 'Dash', short: 'Dash', cost: 25, effect: 'move', reach: 2 },
   quick: { name: 'Quick shot', short: 'Quick', cost: 20, effect: 'shot', damage: 2, range: 4 },
   aimed: { name: 'Aimed shot', short: 'Aimed', cost: 40, effect: 'shot', damage: 5, range: 5 },
-  gore: { name: 'Gore', short: 'Gore', cost: 20, effect: 'shot', damage: 3, range: 1 },
+  gore: { name: 'Gore', short: 'Gore', cost: 20, effect: 'shot', damage: 2, range: 1 },
   rearUp: { name: 'Rear up', short: 'Rear', cost: 20, effect: 'windup', strike: 'slam', shape: 'arc' },
   slam: { name: 'Slam', short: 'Slam', cost: 15, effect: 'strike', damage: 5 },
   spit: { name: 'Spit', short: 'Spit', cost: 20, effect: 'shot', damage: 2, range: 4 },
@@ -128,7 +128,7 @@ export const AI = {
     windupChance: 0.4,
     /** It likes to stand this many hexes from its target. */
     standOff: 3,
-    maxMoves: 1,
+    maxMoves: 2,
   },
   /** With two heroes alive, chance to pick a random one instead of the nearest. */
   spread: 0.25,

@@ -84,11 +84,13 @@ export function visibleFrom(board: Board, from: Hex, range: number): Hex[] {
 
 /** Keys of every hex the living heroes see right now. This is the player's view; the rest is fog. */
 export function squadVision(s: FightState): Set<string> {
+  return visionOf(s.board, s.units.filter((u) => u.alive && u.side === 'hero'));
+}
+
+/** Keys of every hex these units see. The replay uses it with positions mid-round. */
+export function visionOf(board: Board, viewers: { hex: Hex; kind: Unit['kind'] }[]): Set<string> {
   const out = new Set<string>();
-  for (const u of s.units) {
-    if (!u.alive || u.side !== 'hero') continue;
-    for (const h of visibleFrom(s.board, u.hex, UNIT_KINDS[u.kind].sight)) out.add(hexKey(h));
-  }
+  for (const u of viewers) for (const h of visibleFrom(board, u.hex, UNIT_KINDS[u.kind].sight)) out.add(hexKey(h));
   return out;
 }
 
