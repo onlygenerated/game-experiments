@@ -32,14 +32,13 @@ test('a clash stops both movers and the ally following behind', () => {
   assert.equal(result.units[2].facing, units[0].at)
 })
 
-test('rocks block shots and sight in both directions and fog respects individual sight', () => {
+test('open arena keeps every hex clear and visible beyond hero sight', () => {
   const units = squad()
-  assert.ok(!clearLine(hex('D3'), hex('B3')))
-  assert.ok(!destinations(units, {}, units[0], 'Step').includes(hex('C3')))
-  for (const a of arena) for (const b of arena) assert.equal(clearLine(a, b), clearLine(b, a))
-  assert.ok(visible(units, hex('D6')))
-  units[0].hp = 0
-  assert.ok(!visible(units, hex('D6')))
+  assert.ok(arena.every(cell => !cell.cover && visible(units, cell)))
+  assert.ok(clearLine(hex('D3'), hex('B3')))
+  units[0].at = hex('D3')
+  assert.ok(destinations(units, {}, units[0], 'Step').includes(hex('C3')))
+  assert.ok(destinations(units, {}, units[0], 'Dash').includes(hex('B3')))
 })
 
 test('an announced attack hits a stationary hero but can be dodged, without friendly fire', () => {
@@ -82,7 +81,7 @@ test('each hero has an independent 60-tick budget and the clock resolves action 
   assert.throws(() => playRound(units, { Hunter: [...lane, lane[2]] }, forecast(units)), /budget/)
 })
 
-test('a dash stops one short of a clash and cannot pass through cover', () => {
+test('a dash stops one short of a clash and cannot pass through a unit', () => {
   const units = squad()
   units[2].at = hex('D5')
   const frames = playRound(units, { Hunter: [{ move: 'Dash', to: hex('D4') }] },
@@ -90,6 +89,7 @@ test('a dash stops one short of a clash and cannot pass through cover', () => {
   assert.equal(frames[0].units[0].at, hex('D3'))
   assert.equal(frames[0].units[2].at, hex('D5'))
   units[0].at = hex('D3')
+  units[1].at = hex('C3')
   assert.ok(!destinations(units, {}, units[0], 'Dash').includes(hex('B3')))
 })
 

@@ -9,13 +9,15 @@ export function distance(a: Point, b: Point) {
   return Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r))
 }
 
+// Open playtest layout. The old clearing used rocks at C3 and E4.
+const layout = { rocks: new Set<string>(), fog: false }
 export const arena: Hex[] = []
 for (let r = -3; r <= 3; r++) {
   let column = 0
   for (let q = -3; q <= 3; q++) {
     if (distance({ q, r }, { q: 0, r: 0 }) > 3) continue
     const id = String.fromCharCode(68 + r) + ++column
-    arena.push({ id, q, r, cover: id === 'C3' || id === 'E4' })
+    arena.push({ id, q, r, cover: layout.rocks.has(id) })
   }
 }
 
@@ -58,7 +60,7 @@ export interface Unit {
   marked?: boolean
   supplies?: { Bomb: number; Salve: number }
 }
-export interface Action { kind: 'Move' | 'Shoot' | 'Salve' | 'Mark' | 'Bomb'; to: Hex; damage?: number; via?: Hex }
+export interface Action { kind: 'Move' | 'Shoot' | 'Salve' | 'Mark' | 'Bomb'; to: Hex; damage?: number; via?: Hex; shot?: 'Quick' | 'Aimed' }
 export type Plans = Partial<Record<string, Action>>
 
 export type Matchup = {
@@ -84,7 +86,7 @@ export function squad(match: Matchup = defaultMatch): Unit[] {
 }
 
 export function visible(units: Unit[], cell: Hex) {
-  return units.some(u => u.hero && u.hp > 0 && distance(u.at, cell) <= u.sight && clearLine(u.at, cell))
+  return !layout.fog || units.some(u => u.hero && u.hp > 0 && distance(u.at, cell) <= u.sight && clearLine(u.at, cell))
 }
 
 function inRange(from: Hex, to: Hex, range: number) {
@@ -158,11 +160,15 @@ export function resolve(units: Unit[], orders: Plans) {
     const action = orders[u.name]
     if (!action) continue
 
-    if (action.kind === 'Mark' && inRange(u.at, action.to, u.range)) {
+    if (action.kind === 'Mark') {
+      if (!inRange(u.at, action.to, u.range)) {
+        log.push(`Hunter cannot mark ${action.to.id} from ${u.at.id}.`)
+        continue
+      }
       const foe = alive.find(v => !v.hero && v.at === action.to)
       if (foe) {
         foe.marked = true
-        log.push(`${foe.name} marked (+2).`)
+        log.push(`Hunter marks ${foe.name} (+2 per hit).`)
       }
     }
     if (action.kind === 'Salve' && u.supplies?.Salve) {
@@ -171,7 +177,7 @@ export function resolve(units: Unit[], orders: Plans) {
         u.supplies = { ...u.supplies, Salve: u.supplies.Salve - 1 }
         const amount = Math.min(4, ally.maxHp - ally.hp)
         ally.hp += amount
-        log.push(`${ally.name} heals ${amount}.`)
+        log.push(`Brewer heals ${ally.name} for ${amount} HP.`)
       }
     }
   }
@@ -191,7 +197,7 @@ export function resolve(units: Unit[], orders: Plans) {
           clashed.add(b)
           a.facing = b.at
           b.facing = a.at
-          log.push(`${a.name} and ${b.name} clash.`)
+          log.push(`${a.name} and ${b.name} clash at ${end.get(a)!.id}.`)
         }
       }
     }
@@ -204,7 +210,7 @@ export function resolve(units: Unit[], orders: Plans) {
   for (const u of alive) {
     const to = end.get(u)!
     if (to !== u.at && (u.hero || visible(units, u.at) || visible(units, to))) {
-      log.push(`${u.name} ${orders[u.name]?.via ? "rushes" : "moves"} to ${to.id}.`)
+      log.push(`${u.name} ${orders[u.name]?.via ? "rushes" : "moves"} ${u.at.id} → ${to.id}.`)
     }
     u.at = to
   }
@@ -219,14 +225,23 @@ export function resolve(units: Unit[], orders: Plans) {
       u.supplies = { ...u.supplies, Bomb: u.supplies.Bomb - 1 }
     }
     const hits = alive.filter(v => v.hero !== u.hero && distance(v.at, action.to) <= (bomb ? 1 : 0))
-    if (!hits.length || !inRange(u.at, action.to, u.range)) {
-      log.push(`${u.name} misses at ${action.to.id}.`)
+    let attack = u.name
+    if (bomb) attack = "Brewer's bomb"
+    if (action.shot) attack = `${u.name}'s ${action.shot.toLowerCase()} shot`
+    if (!inRange(u.at, action.to, u.range)) {
+      const reason = distance(u.at, action.to) > u.range ? 'out of range' : 'behind cover'
+      log.push(`${attack} misses ${action.to.id} (${reason}).`)
+      continue
+    }
+    if (!hits.length) {
+      const dodged = units.find(v => v.hp && v.hero !== u.hero && v.at === action.to)
+      log.push(dodged ? `${dodged.name} dodges ${attack} at ${action.to.id}.` : `${attack} misses at ${action.to.id}.`)
       continue
     }
     for (const hit of hits) {
       const damage = (bomb ? 4 : action.damage ?? u.power) + (hit.marked ? 2 : 0)
       hit.hp = Math.max(0, hit.hp - damage)
-      log.push(`${bomb ? 'Bomb' : u.name} hits ${hit.name} for ${damage}.`)
+      log.push(`${attack} at ${action.to.id} hits ${hit.name} for ${damage}.`)
     }
   }
   for (const u of alive) if (!u.hp) log.push(`${u.name} falls.`)

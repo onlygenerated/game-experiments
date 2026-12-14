@@ -132,7 +132,7 @@ export function playRound(units: Unit[], lanes: Lanes, enemies: Map<number, Plan
         } else if (order.move === 'Salve' || order.move === 'Mark') {
           plans[u.name] = { kind: order.move, to: target.at }
         } else {
-          plans[u.name] = { kind: 'Shoot', to: target.at, damage: order.move === 'Quick' ? u.power : u.power * 2 + 1 }
+          plans[u.name] = { kind: 'Shoot', shot: order.move, to: target.at, damage: order.move === 'Quick' ? u.power : u.power * 2 + 1 }
         }
       }
       if (order?.move === 'Bomb') {
@@ -154,7 +154,7 @@ export function playRound(units: Unit[], lanes: Lanes, enemies: Map<number, Plan
       }
     }
     const result = resolve(current, plans)
-    frames.push({ ...result, tick, log: [...notes, ...result.log] })
+    frames.push({ ...result, before: current, plans, tick, log: [...notes, ...result.log] })
     current = result.units
     if (result.outcome) break
   }

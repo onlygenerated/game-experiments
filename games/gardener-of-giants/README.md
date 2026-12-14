@@ -18,9 +18,14 @@ Open Arena to select the Hunter, Brewer or both against a moss-backed
 boar, a hollow deer or both. Start new fight resets health and supplies.
 Fight again repeats the same matchup.
 
+The test arena is wide open. All 37 hexes are visible, with range and
+unit collisions still in effect.
+
 Each hero has 60 ticks. Step (15) and Dash (25) ask for a highlighted hex.
 Quick (20), Aimed (40) and Mark (20) queue against the selected foe.
 Tap a visible foe in range to change aim. Go plays all lanes together.
+Pause, step through actions, or tap a tick to review the board at that
+moment. Replay repeats the round. Next round resumes planning.
 Orders start at the left edge of their block. Shots lock on before movement
 and land afterward. Unused ticks are spent waiting.
 
