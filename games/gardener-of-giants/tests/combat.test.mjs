@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { arena, encounters, teams, clearLine, enemyPlans, hex, resolve, squad, visible } from '../src/combat.ts'
+import { arena, canRetreat, thicket, encounters, teams, clearLine, enemyPlans, hex, resolve, squad, visible } from '../src/combat.ts'
 
-import { conflict, destinations, forecast, playRound, position, preview, used } from '../src/round.ts'
+import { conflict, destinations, fieldAt, forecast, opponents, playRound, position, preview, used } from '../src/round.ts'
 
 const move = id => ({ kind: 'Move', to: hex(id) })
 const shoot = id => ({ kind: 'Shoot', to: hex(id) })
@@ -266,4 +266,80 @@ test('the split approach leaves the snake outside the D4 blast', () => {
   const result = playRound(units, { Brewer: [bomb, bomb] }, forecast(units)).at(-1)
   assert.equal(result.units[2].hp, units[2].hp)
   assert.equal(result.units[3].hp, 0)
+})
+
+test('root landings extend the lane, ghost reservation and actual schedule by ten ticks', () => {
+  const units = squad()
+  const first = { move: 'Step', to: hex('C2') }
+  const second = { move: 'Step', to: hex('B2') }
+  assert.equal(used([first], thicket), 25)
+  assert.equal(used([{ move: 'Dash', to: hex('B4') }], thicket), 35)
+  assert.equal(used([first]), 15)
+  const lane = [first, second]
+  assert.equal(position(units[0], lane, 24, thicket), first.to)
+  assert.equal(position(units[0], lane, 25, thicket), second.to)
+  const frames = playRound(units, { Hunter: lane }, new Map(), thicket)
+  assert.deepEqual(frames.map(f => f.tick), [0, 25])
+  assert.equal(frames[1].units[0].at, second.to)
+  const aimed = { move: 'Aimed', target: 'Deer' }
+  assert.ok(!destinations(units, { Hunter: [aimed] }, units[0], 'Step', thicket).includes(first.to))
+  assert.throws(() => playRound(units, { Hunter: [first, aimed] }, new Map(), thicket), /budget/)
+})
+
+test('only landing on spores hurts, once per entry, including lethal moves', () => {
+  const units = squad()
+  const lanes = { Hunter: [{ move: 'Step', to: hex('E1') }] }
+  const enemies = new Map([[0, { Deer: move('C4') }], [20, {}]])
+  const frames = playRound(units, lanes, enemies, thicket)
+  for (const f of frames) assert.deepEqual(f.units.map(u => u.hp), [8, 10, 12, 8])
+  assert.equal(preview(units, lanes, enemies, thicket).frames[0].units[0].hp, 10)
+  assert.equal(units[0].hp, 10)
+  const lone = squad({ team: 'Hunter', foes: 'Boar' })
+  lone[0].hp = 2
+  assert.equal(playRound(lone, lanes, new Map(), thicket)[0].outcome, 'Defeat')
+})
+
+test('vines block sight, movement and attacks until a valid adjacent cut resolves', () => {
+  const units = squad({ team: 'Hunter', foes: 'Boar' })
+  const [hunter, boar] = units
+  const vine = hex('D3')
+  assert.equal(visible(units, boar.at, thicket), false)
+  assert.deepEqual(opponents(units, hunter, [], thicket), [])
+  assert.ok(!destinations(units, {}, hunter, 'Dash', thicket).includes(hex('D4')))
+  assert.ok(!destinations(units, {}, hunter, 'Step', thicket).includes(vine))
+  assert.equal(resolve(units, { Hunter: shoot('D5') }, thicket).units[1].hp, boar.hp)
+  const cut = { move: 'Cut', to: vine }
+  const lanes = { Hunter: [cut, { move: 'Quick', target: 'Boar' }] }
+  assert.ok(fieldAt(thicket, lanes, 0).vines.includes(vine))
+  assert.ok(!fieldAt(thicket, lanes, 20).vines.includes(vine))
+  assert.ok(destinations(units, { Hunter: [cut] }, hunter, 'Step', thicket).includes(vine))
+  const [first, last] = playRound(units, lanes, new Map(), thicket)
+  assert.ok(first.beforeField.vines.includes(vine))
+  assert.equal(visible(units, boar.at, first.field), true)
+  assert.equal(last.units[1].hp, boar.hp - hunter.power)
+  assert.equal(last.tick, 20)
+  assert.equal(thicket.vines.length, 2)
+  assert.equal(resolve(units, { Hunter: { kind: 'Cut', to: hex('F3') } }, thicket).field, thicket)
+})
+
+test('retreat requires a living hero on the rim', () => {
+  const units = squad()
+  units[2].at = hex('D7')
+  assert.equal(canRetreat(units), false)
+  units[1].at = hex('E1')
+  assert.equal(canRetreat(units), true)
+  units[1].hp = 0
+  assert.equal(canRetreat(units), false)
+})
+
+test('all thicket matchups start clear of vines and resolve without stacking', () => {
+  for (const team of Object.keys(teams)) for (const foes of Object.keys(encounters)) {
+    const units = squad({ team, foes, thicket: true })
+    const frames = playRound(units, {}, forecast(units, thicket), thicket)
+    for (const state of [units, ...frames.map(f => f.units)]) {
+      const occupied = state.filter(u => u.hp).map(u => u.at)
+      assert.equal(new Set(occupied).size, occupied.length)
+      assert.ok(occupied.every(cell => !thicket.vines.includes(cell)))
+    }
+  }
 })

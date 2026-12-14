@@ -380,3 +380,26 @@ dialog::backdrop { background: #10271dc9; }
   .threats button span { font-size: 11px; }
   .fight .budget { font-size: 11px; }
 }
+
+.tile.Roots polygon { fill: #f4dfb8; stroke: #a87127; }
+.tile.Spores polygon { fill: #edd9f1; stroke: #8b5397; }
+.tile.Vine polygon { fill: #347156; stroke: #153d34; }
+.terrain text { font-size: 14px; }
+.Roots .terrain text { fill: #71420e; }
+.Spores .terrain text { fill: #6f337c; }
+.tile.legal polygon { stroke: #0c7299; stroke-width: 4; }
+.tile.edge polygon { stroke: #c98a19; stroke-width: 4; }
+.tile.danger polygon { stroke: var(--danger); stroke-width: 4; }
+.round .withdraw { color: var(--danger); }
+.fight .round button { padding-inline: 3px; }
+@media (max-width: 440px), (max-height: 710px) {
+  .round .rules span { display: none; }
+  .round .rules svg { display: block; }
+  .fight .moves { gap: 3px; }
+  .moves button { min-width: 44px; }
+  .fight .moves small { font-size: 11px; }
+}
+@media (max-height: 710px) and (max-width: 800px) {
+  .round .withdraw { color: #ffe1ad; }
+  .fight .round { left: 36px; right: 86px; }
+}

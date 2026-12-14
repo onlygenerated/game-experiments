@@ -31,7 +31,7 @@ export function BoardEvents({ frame, phase }: { frame: Frame; phase: Phase }) {
   return <g className="events" aria-hidden="true">
     {before.map((actor, i) => {
       const order = plans[actor.name]
-      if (!actor.hp || !order || !visible(before, actor.at)) return null
+      if (!actor.hp || !order || !visible(before, actor.at, frame.beforeField)) return null
       if (order.kind === 'Move' && phase === 'aim') return null
       const target = before.findIndex(u => u.hp && u.at === order.to)
       let destination = order.to
@@ -51,7 +51,7 @@ export function HealthChanges({ frame }: { frame: Frame }) {
   return <g className="events" aria-hidden="true">
     {units.map((unit, i) => {
       const change = unit.hp - before[i].hp
-      if (!change || (!visible(before, unit.at) && !visible(units, unit.at))) return null
+      if (!change || (!visible(before, unit.at, frame.beforeField) && !visible(units, unit.at, frame.field))) return null
       const label = !unit.hp ? 'KO' : change > 0 ? '+' + change : String(change)
       return <g key={unit.name} transform={`translate(${x(unit.at)} ${y(unit.at) - 24})`}>
         <rect className={change > 0 ? 'gain' : 'loss'} x="-17" y="-10" width="34" height="20" rx="6" />
@@ -86,7 +86,8 @@ export function Replay({ frames, index, paused, seek, finish, retry, running, se
   const dodges = frame.dodges.map(d => d.hero + ' dodged · ' + d.damage + ' HP saved')
   const misses = frame.log.filter(line => line.includes('dodges ') && line.includes(' shot') ||
     line.includes('misses') || line.includes('no target'))
-  const summary = [...dodges, ...changes, ...misses].join(' · ') || frame.log.at(-1) || 'Hold position'
+  const terrain = frame.log.filter(line => line.includes(' cuts the vine') || line.includes(' lands in spores') || line.includes('cannot cut'))
+  const summary = [...terrain, ...dodges, ...changes, ...misses].join(' · ') || frame.log.at(-1) || 'Hold position'
   useEffect(() => {
     if (paused || !running || done) return
     const timer = window.setTimeout(() => {

@@ -14,7 +14,20 @@ Use `npm run build` for a static build in `dist/`.
 
 Run `npm test` here with Node 22.6 or newer for the combat rules.
 
-Start with Hunter against the boar. Queue Mark, Step to C2, then Quick.
+The default fight is Hunter and Brewer against the boar and deer in the
+Living thicket. Tap the vine next to Hunter to cut it for 20 ticks.
+Queue a shot after the cut and check how the sight line changes. Switching
+heroes shows the board at the start of that hero’s next action.
+
+- Roots add 10 ticks to a hero’s Step or Dash on landing.
+- Spores deal 2 damage to anyone landing there. Dashing over them is safe.
+- Vines block sight, shots and movement. Any hero can cut an adjacent vine.
+- Retreat highlights the rim. End a round with one survivor there to withdraw
+  to the previous chamber in the thicket or to camp on the open board.
+  The arena simulates these destinations. Re-enter resumes the same encounter.
+
+For the original practice sequence choose Arena, Open arena, Hunter and the
+moss-backed boar. Queue Mark, Step to C2, then Quick.
 Tap the tick 20 warning to check where everyone will be. Green means the
 target hex is clear. A living Hunter can see future attacks. Forecasts
 resolve movement and collisions but assume everyone survives.
@@ -24,7 +37,7 @@ then sends them against a vine snake and puffcap on separate flanks.
 Arena still offers all seven teams and ten encounters. Start new fight
 resets health and supplies. Fight again repeats the same matchup.
 
-The test arena is wide open. All 37 hexes are visible, with range and
+The Open arena has no living terrain. All 37 hexes are visible, with range and
 unit collisions still in effect.
 
 Each hero has 60 ticks. Step (15) and Dash (25) ask for a highlighted hex.

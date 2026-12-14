@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { BookOpen, Undo2, RotateCcw, Play } from "lucide-react"
-import { arena, defaultMatch, encounters, squad, teams, visible } from "./combat"
-import type { Hex, Matchup, Unit } from "./combat"
-import { bombTargets, budget, costs, conflict, moves, destinations, forecast, opponents, playRound, position, preview, used } from "./round"
+import { arena, atEdge, canRetreat, defaultMatch, distance, encounters, openField, squad, teams, thicket, visible } from "./combat"
+import type { Field, Hex, Matchup, Unit } from "./combat"
+import { bombTargets, budget, costs, conflict, duration, fieldAt, moves, destinations, forecast, opponents, playRound, position, preview, used } from "./round"
 import type { Lanes, Move, Order, Travel } from "./round"
 
 import type { Phase } from './Replay'
@@ -46,17 +46,18 @@ function Token({ unit, selected }: { unit: Unit; selected: boolean }) {
 const practice: Matchup[] = [
   { team: 'Hunter', foes: 'Boar' }, defaultMatch, { team: 'Both', foes: 'Tangle' },
 ]
-function start(match = practice[0]) {
+function start(match: Matchup = { ...defaultMatch, thicket: true }) {
   const units = squad(match)
-  return { units, match, round: 1, enemies: forecast(units), outcome: null as string | null, history: [] as { round: number; lines: string[] }[] }
+  const field = match.thicket ? thicket : openField
+  return { units, match, field, round: 1, enemies: forecast(units, field), outcome: null as string | null, history: [] as { round: number; lines: string[] }[] }
 }
 
-function Timeline({ lane, tick }: { lane: Order[]; tick?: number }) {
-  const left = budget - used(lane)
+function Timeline({ lane, tick, field }: { lane: Order[]; tick?: number; field: Field }) {
+  const left = budget - used(lane, field)
   return <span className="track">
     {lane.map((order, i) => {
       const target = 'to' in order ? order.to.id : shortName(order.target)
-      return <span key={i} style={{ flexGrow: costs[order.move] }}
+      return <span key={i} style={{ flexGrow: duration(order, field) }}
         className={order.move === 'Step' || order.move === 'Dash' ? 'travel' : 'attack'}>
         {order.move}<small>{target}</small>
       </span>
@@ -72,7 +73,7 @@ export default function Fight({ paused }: { paused: boolean }) {
   const [game, setGame] = useState(start)
   const [lanes, setLanes] = useState<Lanes>({})
   const [active, setActive] = useState('Hunter')
-  const [selection, setSelection] = useState<Travel | 'Bomb' | 'Salve' | null>(null)
+  const [selection, setSelection] = useState<Travel | 'Cut' | 'Bomb' | 'Salve' | null>(null)
   const [aim, setAim] = useState<string>()
   const [frames, setFrames] = useState<ReturnType<typeof playRound>>([])
   const [index, setIndex] = useState(0)
@@ -80,6 +81,8 @@ export default function Fight({ paused }: { paused: boolean }) {
   const [running, setRunning] = useState(false)
   const [phase, setPhase] = useState<Phase>('impact')
   const [lastRound, setLastRound] = useState<{ game: typeof game; lanes: Lanes; active: string }>()
+  const retreat = useRef<HTMLDialogElement>(null)
+  const [showEdge, setShowEdge] = useState(false)
   const journal = useRef<HTMLDialogElement>(null)
   const setup = useRef<HTMLDialogElement>(null)
   const [encounter, setEncounter] = useState<Matchup['foes']>(defaultMatch.foes)
@@ -87,31 +90,38 @@ export default function Fight({ paused }: { paused: boolean }) {
   const playing = frames.length > 0
   const frame = frames[index]
   const units = frame ? phase === 'impact' ? frame.units : frame.before : game.units
-  const stage = practice.findIndex(m => m.team === game.match.team && m.foes === game.match.foes)
+  const destination = game.match.thicket ? 'Previous chamber' : 'Camp'
+  const withdrawn = outcome === destination
+  const stage = game.match.thicket ? -1 : practice.findIndex(m => m.team === game.match.team && m.foes === game.match.foes)
   const nextMatch = stage >= 0 ? practice[stage + 1] : undefined
   const heroes = units.filter(u => u.hero)
   const actor = heroes.find(u => u.name === active)!
   const lane = lanes[active] ?? []
-  const left = budget - used(lane)
-  const options = opponents(units, actor, lane)
+  const tick = used(lane, game.field)
+  const left = budget - tick
+  const field = frame ? (phase === 'impact' ? frame.field : frame.beforeField) : fieldAt(game.field, lanes, tick)
+  const sight = !playing && lane.length ? units.map(u =>
+    u === actor ? { ...u, at: position(actor, lane) } : u) : units
+  const options = opponents(sight, actor, lane, field)
   const target = options.find(u => u.name === aim) ?? options[0]
-  const steps = destinations(units, lanes, actor, 'Step')
-  const dashes = destinations(units, lanes, actor, 'Dash')
+  const steps = destinations(units, lanes, actor, 'Step', game.field)
+  const dashes = destinations(units, lanes, actor, 'Dash', game.field)
   const choices = {
     Step: steps,
     Dash: dashes,
-    Bomb: bombTargets(actor, lane),
+    Cut: field.vines.filter(cell => distance(position(actor, lane), cell) === 1),
+    Bomb: bombTargets(actor, lane, field),
     Salve: heroes.filter(u => u.hp).map(u => u.at),
   }
   const reading = heroes.some(u => u.name === 'Hunter' && u.hp)
   const supplies = (move: 'Bomb' | 'Salve') =>
     (actor.supplies?.[move] ?? 0) - lane.filter(order => order.move === move).length
-  const issue = conflict(units, lanes)
-  const plan = !playing && !outcome && !issue ? preview(units, lanes, enemies) : undefined
+  const issue = conflict(units, lanes, game.field)
+  const plan = !playing && !outcome && !issue ? preview(units, lanes, enemies, game.field) : undefined
   const danger = plan?.threats ?? []
   const viewed = danger.find(d => d.tick === inspect)?.frame
+  const board = viewed?.field ?? field
   const cursor = frame?.tick ?? viewed?.tick
-  const tick = used(lane)
   const motion = plan?.frames.find(f => f.tick === tick)
   const moving = target && motion && motion.units.some((u, i) =>
     u.name === target.name && u.at !== motion.before[i].at)
@@ -129,7 +139,7 @@ export default function Fight({ paused }: { paused: boolean }) {
   function edit(next: Order[]) {
     setInspect(undefined)
     setSelection(null)
-    if (used(next) <= budget) setLanes({ ...lanes, [active]: next })
+    if (used(next, game.field) <= budget) setLanes({ ...lanes, [active]: next })
   }
 
   function pick(cell: Hex) {
@@ -141,6 +151,10 @@ export default function Fight({ paused }: { paused: boolean }) {
       else if (selection !== 'Salve') edit([...lane, { move: selection, to: cell }])
       return
     }
+    if (!selection && choices.Cut.includes(cell) && left >= costs.Cut) {
+      edit([...lane, { move: 'Cut', to: cell }])
+      return
+    }
     if (unit?.hero) choose(unit)
     else if (unit && options.includes(unit)) {
       setSelection(null)
@@ -150,7 +164,7 @@ export default function Fight({ paused }: { paused: boolean }) {
 
   function add(move: Move) {
     setInspect(undefined)
-    if (move === 'Step' || move === 'Dash' || move === 'Bomb' || move === 'Salve') setSelection(selection === move ? null : move)
+    if (move === 'Step' || move === 'Dash' || move === 'Cut' || move === 'Bomb' || move === 'Salve') setSelection(selection === move ? null : move)
     else if (target) edit([...lane, { move, target: target.name }])
   }
 
@@ -165,10 +179,11 @@ export default function Fight({ paused }: { paused: boolean }) {
     if (issue || outcome || playing) return
     setSelection(null)
     setInspect(undefined)
+    setShowEdge(false)
     setRunning(true)
     setPhase('aim')
     setLastRound({ game, lanes, active })
-    const result = playRound(units, lanes, enemies)
+    const result = playRound(units, lanes, enemies, game.field)
     const events = result.filter(f => f.log.length || f.outcome)
     setFrames(events.length ? events : result.slice(-1))
   }
@@ -184,6 +199,7 @@ export default function Fight({ paused }: { paused: boolean }) {
 
   function resetPlanner(next: Unit[]) {
     setInspect(undefined)
+    setShowEdge(false)
     setRunning(false)
     const party = next.filter(u => u.hero)
     setActive((party.find(u => u.hp) ?? party[0]).name)
@@ -200,7 +216,7 @@ export default function Fight({ paused }: { paused: boolean }) {
     setGame({
       match: game.match, units: last.units.map(u => ({ ...u, marked: false })),
       round: last.outcome ? round : round + 1,
-      enemies: forecast(last.units), outcome: last.outcome,
+      field: last.field, enemies: forecast(last.units, last.field), outcome: last.outcome,
       history: [{ round, lines }, ...history],
     })
     resetPlanner(last.units)
@@ -208,7 +224,7 @@ export default function Fight({ paused }: { paused: boolean }) {
 
   useEffect(() => {
     function key(event: KeyboardEvent) {
-      if (paused || playing || event.repeat || setup.current?.open || journal.current?.open || outcome || event.altKey || event.ctrlKey || event.metaKey) return
+      if (paused || playing || event.repeat || setup.current?.open || retreat.current?.open || journal.current?.open || outcome || event.altKey || event.ctrlKey || event.metaKey) return
       if (['1', '2', '3'].includes(event.key)) choose(heroes[Number(event.key) - 1])
       if (event.key === 'Escape') {
         if (selection) setSelection(null)
@@ -221,8 +237,9 @@ export default function Fight({ paused }: { paused: boolean }) {
   })
 
   const prompts = {
-    Step: 'Tap a blue hex to step one hex.',
-    Dash: 'Tap a blue hex to dash two hexes.',
+    Cut: 'Tap an adjacent vine. It clears after this tick.',
+    Step: game.match.thicket ? 'Step costs 15 ticks, or 25 on roots. Spores cost 2 HP.' : 'Tap a blue hex to step one hex.',
+    Dash: game.match.thicket ? 'Dash costs 25 ticks, or 35 on roots. Only landing counts.' : 'Tap a blue hex to dash two hexes.',
     Bomb: 'Tap a hex to hit it and its neighbors for 4.',
     Salve: 'Tap a hero to restore up to 4 HP.',
   }
@@ -234,7 +251,9 @@ export default function Fight({ paused }: { paused: boolean }) {
   if (stage === 0 && round === 1 && !tick) hint = 'Boar charges at 0. Shots miss. Try Mark first.'
   if (stage === 0 && round === 1 && tick === 20) hint = 'Step now to dodge the hit at tick 20.'
   if (stage === 0 && round === 1 && tick === 35 && !danger.some(d => d.victim)) hint = 'You’re clear. Quick fits before the round ends.'
-  if (left < costs.Step) hint = heroes.some(u => u.hp && u !== actor && used(lanes[u.name] ?? []) <= budget - costs.Step)
+  if (left >= costs.Cut && choices.Cut.length && !target && !actor.supplies) hint = 'Tap a neighboring vine to cut it for 20 ticks.'
+  if (showEdge) hint = 'End the round on a gold edge hex, then tap Retreat.'
+  if (left < costs.Step) hint = heroes.some(u => u.hp && u !== actor && used(lanes[u.name] ?? [], game.field) <= budget - costs.Step)
     ? 'Choose another hero or press Go.' : 'Press Go to play the round.'
   if (viewed) hint = danger.filter(d => d.tick === viewed.tick).map(d => shortName(d.foe) + ' → ' + d.cell.id).join(', ') + ' · ' + viewed.units.filter(u => u.hero && u.hp).map(u => u.name + ' ' + u.at.id).join(' · ')
   if (issue) hint = issue
@@ -248,12 +267,14 @@ export default function Fight({ paused }: { paused: boolean }) {
     <section className="arena" aria-label="Combat board">
       <div className="board-label">
         {viewed ? 'Tick ' + viewed.tick + ' · projected positions' : frame ? 'Tick ' + frame.tick + ' · ' + phase :
-          outcome || (stage === 0 ? 'Dodge the charge' : stage === 1 ? 'Catch both in the blast' :
+          outcome || (game.match.thicket ? 'Living thicket' : stage === 0 ? 'Dodge the charge' : stage === 1 ? 'Catch both in the blast' :
           stage === 2 ? 'Watch both flanks' : encounterInfo[game.match.foes][0])}
       </div>
       <svg viewBox="-226 -207 452 414" className="grid">
         {arena.map(cell => {
-          const seen = visible(units, cell)
+          const seen = visible(viewed?.units ?? sight, cell, board) || heroes.some(u => u.hp && u.at === cell)
+          const terrain = board.vines.includes(cell) ? 'Vine' : board.roots.includes(cell) ? 'Roots' : board.spores.includes(cell) ? 'Spores' : ''
+          const edge = showEdge && atEdge(cell)
           const unit = (viewed?.units ?? units).find(u => u.hp && u.at === cell && seen)
           const ghost = !playing && !viewed && future.find(u => u.hero && u.hp && u.at === cell && u.name !== unit?.name)
           const aimed = !playing && !outcome && target && target === unit
@@ -261,10 +282,10 @@ export default function Fight({ paused }: { paused: boolean }) {
           const threatened = attacks.some(d => d.victim)
           const clear = attacks.length > 0 && !threatened
           const legal = selection && choices[selection].includes(cell)
-          const label = [cell.id, seen ? unit?.name : 'Fog', cell.cover && seen && 'Rock',
+          const label = [cell.id, terrain, edge && 'Exit', seen ? unit?.name : 'Fog', cell.cover && seen && 'Rock',
             legal && selection, threatened && 'Danger'].filter(Boolean).join(' ')
           return <g key={cell.id} transform={`translate(${x(cell)} ${y(cell)})`}
-            className={`tile ${seen ? '' : 'fog'} ${legal ? 'legal' : ''} ${threatened ? 'danger' : clear ? 'safe' : ''}`}
+            className={`tile ${terrain} ${edge ? 'edge' : ''} ${seen ? '' : 'fog'} ${legal ? 'legal' : ''} ${threatened ? 'danger' : clear ? 'safe' : ''}`}
             role="button" aria-label={label} tabIndex={outcome || playing ? -1 : 0}
             onClick={() => pick(cell)}
             onKeyDown={event => {
@@ -276,7 +297,11 @@ export default function Fight({ paused }: { paused: boolean }) {
             }}>
             <polygon points={shape} />
             {cell.cover && seen && <path className="rock" d="M-21 12L-14 -8L-4 -15L9 -13L21 6L15 13Z M-14 -8L4 -2L9 -13 M4 -2L0 12" />}
-            {!unit && !ghost && !cell.cover && seen && (legal || attacks.length > 0 || lanes.Brewer?.some(o => o.move === 'Bomb' && o.to === cell)) && <text className="coord" y="5">{cell.id}</text>}
+            {terrain && !unit && !ghost && <g className="terrain">
+              <text y="-3">{terrain}</text>
+              <text y="14">{terrain === 'Roots' ? '+10t' : terrain === 'Spores' ? '−2 HP' : 'Cut'}</text>
+            </g>}
+            {!terrain && !unit && !ghost && !cell.cover && seen && (legal || attacks.length > 0 || lanes.Brewer?.some(o => o.move === 'Bomb' && o.to === cell)) && <text className="coord" y="5">{cell.id}</text>}
             {unit && !playing && <Token unit={unit} selected={!outcome && unit.name === active} />}
             {ghost && <g className="ghost" transform={unit ? 'translate(17 -15)' : ''}>
               <circle r="16"/><text y="6">{ghost.name[0]}</text>
@@ -290,7 +315,7 @@ export default function Fight({ paused }: { paused: boolean }) {
         {plan && <g className="events forecast" aria-hidden="true">
           {!viewed && plan.frames[0].before.map(u => {
             const action = plan.frames[0].plans[u.name]
-            if (u.hero || !u.hp || action?.kind !== 'Move') return null
+            if (u.hero || !u.hp || !visible(units, u.at, board) || action?.kind !== 'Move') return null
             return <Arrow key={u.name} from={u.at} to={action.to} kind="motion" />
           })}
           {viewed && danger.filter(d => d.tick === viewed.tick).map(d =>
@@ -300,7 +325,7 @@ export default function Fight({ paused }: { paused: boolean }) {
         {frame && <>
           <BoardEvents frame={frame} phase={phase} />
           {units.map((u, i) => {
-            if (!u.hp || !visible(units, u.at)) return null
+            if (!u.hp || !visible(units, u.at, board)) return null
             const at = phase === 'move' ? frame.units[i].at : u.at
             return <g key={u.name} className={phase === 'move' ? 'tile replay-token sliding' : 'tile replay-token'} style={{ transform: `translate(${x(at)}px, ${y(at)}px)` }}>
               <Token unit={u} selected={false} />
@@ -314,16 +339,22 @@ export default function Fight({ paused }: { paused: boolean }) {
       <div className="round">
         <h2>{outcome || `Round ${round}`}</h2>
         <button disabled={playing} onClick={() => { setEncounter(game.match.foes); setup.current?.querySelector("form")?.reset(); setup.current?.showModal() }}>Arena</button>
-        <button onClick={() => { setRunning(false); journal.current?.showModal() }}><BookOpen /> Rules & log</button>
+        {!outcome && !playing && <button className="withdraw" onClick={() => retreat.current?.showModal()}>Retreat</button>}
+        <button className="rules" aria-label="Rules & log" onClick={() => { setRunning(false); journal.current?.showModal() }}><BookOpen /><span>Rules & log</span></button>
       </div>
       {outcome ? <>
         <p>{game.units.filter(u => u.hero).map(u => u.name + ' ' + u.hp + '/' + u.maxHp + ' HP').join(' · ')}</p>
+        {withdrawn ? <>
+          <p>Your squad withdrew safely. The arena keeps this fight paused here for practice.</p>
+          <button className="center" onClick={() => setGame({ ...game, outcome: null })}>Re-enter fight</button>
+        </> : <>
         {outcome === 'Victory' && nextMatch &&
           <button className="center" onClick={() => restart(nextMatch)}>Next fight · {encounterInfo[nextMatch.foes][0]}</button>}
         <div className="actions">
           <button onClick={retry}>Retry round</button>
           <button onClick={() => restart()}><RotateCcw />Fight again</button>
         </div>
+        </>}
       </> : <>
         {!playing && <div className="threats" aria-label="Incoming attacks">
           {[...new Set(danger.map(d => d.tick))].map(at => {
@@ -341,11 +372,11 @@ export default function Fight({ paused }: { paused: boolean }) {
         <div className={heroes.length === 3 ? 'party trio' : 'party'}>
         {heroes.map(u => <button key={u.name} className="lane" aria-pressed={actor === u}
           disabled={playing || !u.hp} onClick={() => choose(u)}>
-          <span>{u.name}<small>{u.hp} HP<span className="lane-time"> · {used(lanes[u.name] ?? [])}/60</span></small></span>
-          {u.hp || playing ? <Timeline tick={cursor} lane={lanes[u.name] ?? []} /> : 'Fallen'}
+          <span>{u.name}<small>{u.hp} HP<span className="lane-time"> · {used(lanes[u.name] ?? [], game.field)}/60</span></small></span>
+          {u.hp || playing ? <Timeline field={game.field} tick={cursor} lane={lanes[u.name] ?? []} /> : 'Fallen'}
         </button>)}
         </div>
-        {heroes.length === 3 && <div className="compact-track"><Timeline tick={cursor} lane={lane} /></div>}
+        {heroes.length === 3 && <div className="compact-track"><Timeline field={game.field} tick={cursor} lane={lane} /></div>}
         {frame ? <Replay frames={frames} index={index} paused={paused} seek={setIndex} finish={finish}
           running={running} setRunning={setRunning} phase={phase} setPhase={setPhase} retry={retry} /> : <>
         <div className="budget">
@@ -355,6 +386,8 @@ export default function Fight({ paused }: { paused: boolean }) {
         <div className="moves">
           {moves[active].map(move => {
             let available = Boolean(target)
+            if (move === 'Cut' && !game.match.thicket) return null
+            if (move === 'Cut') available = choices.Cut.length > 0
             if (move === 'Step') available = steps.length > 0
             if (move === 'Dash') available = dashes.length > 0
             if (move === 'Bomb' || move === 'Salve') available = supplies(move) > 0
@@ -374,6 +407,21 @@ export default function Fight({ paused }: { paused: boolean }) {
         </>}
       </>}
     </aside>
+    <dialog ref={retreat}>
+      <button className="close" onClick={() => retreat.current?.close()}>Cancel</button>
+      <h2>Retreat</h2>
+      {canRetreat(game.units) ? <>
+        <p>A hero reached the edge. Withdraw the squad to {game.match.thicket ? 'the previous chamber' : 'camp'}? Unplayed actions will be cleared.</p>
+        <button className="center" onClick={() => {
+          retreat.current?.close()
+          resetPlanner(game.units)
+          setGame({ ...game, outcome: destination })
+        }}>Withdraw squad</button>
+      </> : <>
+        <p>Finish a round with one living hero on the outer rim. Then tap Retreat to withdraw everyone.</p>
+        <button className="center" onClick={() => { setShowEdge(true); retreat.current?.close() }}>Show exits</button>
+      </>}
+    </dialog>
     <dialog ref={setup}>
       <button className="close" onClick={() => setup.current?.close()}>Cancel</button>
       <h2>Test arena</h2>
@@ -381,8 +429,12 @@ export default function Fight({ paused }: { paused: boolean }) {
         event.preventDefault()
         const data = new FormData(event.currentTarget)
         setup.current?.close()
-        restart({ team: data.get('team') as Matchup['team'], foes: encounter })
+        restart({ team: data.get('team') as Matchup['team'], foes: encounter, thicket: data.get('field') === 'thicket' })
       }}>
+        <label>Board<select name="field" defaultValue={game.match.thicket ? 'thicket' : 'open'}>
+          <option value="thicket">Living thicket</option>
+          <option value="open">Open arena</option>
+        </select></label>
         <label>Heroes<select name="team" defaultValue={game.match.team}>
           {Object.entries(teams).map(([key, names]) =>
             <option key={key} value={key}>{names.join(' + ')}</option>)}
@@ -401,12 +453,14 @@ export default function Fight({ paused }: { paused: boolean }) {
       <h2>Plan 60 ticks</h2>
       {lastRound && !playing && !outcome && <button className="retry" onClick={() => { journal.current?.close(); retry() }}>Retry previous round</button>}
       {playing && <section><h3>Round {round}</h3>{currentLog.map(line => <p key={line}>{line}</p>)}</section>}
+      {game.match.thicket && <p>Roots add 10 ticks to a hero’s Step or Dash. Landing on spores costs anyone 2 HP. Vines block movement and sight. Cut a neighboring vine for 20 ticks to open the path for later actions.</p>}
+      <p>Finish a round at the edge with any living hero to retreat.</p>
       <p>Tap an incoming tick to check positions after movement. Green means your plan clears that hex. Forecasts assume everyone survives. Dashed arrows show enemy movement.</p>
       <p>Tap a hero’s lane and queue actions from left to right. Go plays all lanes together. Pause or tap a tick to inspect it. Next round returns to planning.</p>
       <p>Step one hex or Dash two in a straight line. Dashed circles show destinations. To swap, Step onto your ally, then plan their Step away at the same time.</p>
       <p>Tap a red foe to aim. Hunter shoots for 2 (Quick) or 5 (Aimed) at range 4. Mark adds 2 damage to each hit on that foe for the rest of the round, including hits at the same tick. Hunter reveals later attacks as well as immediate threats.</p>
       <p>Brewer shoots for 3 at range 3. Tap Bomb, then a hex to deal 4 to enemies there and one hex around it. Tap Salve, then a living hero to heal 4. Each fight starts with two of each.</p>
-      <p>Each action starts at its left edge. Shots lock on before movement and land after it. Dodge marked hexes by the indicated tick. The arena is open. Range limits still apply.</p>
+      <p>Each action starts at its left edge. Shots lock on before movement and land after it. Dodge marked hexes by the indicated tick. Range limits still apply.</p>
       <p>Spotter can reach six hexes. Quick deals 2 damage in 20 ticks and Sling deals 4 in 30 ticks.</p>
       <p>{encounterInfo[game.match.foes][1]}</p>
       <p>1, 2 or 3 selects a hero. Escape cancels targeting or undoes an action. Enter plays the round.</p>

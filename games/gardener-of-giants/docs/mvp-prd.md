@@ -89,7 +89,7 @@ Fights use Sightline's classic simultaneous rounds. Each hero queues actions in 
 - [ ] Each planned move shows a ghost where the hero will end up. Later heroes plan around ghosts: a hex being left is open, a claimed hex is blocked, and allies can swap or step forward in a line.
 - [ ] If a hero and an enemy aim for the same hex, both stop one hex short facing each other. No two units end a turn on one hex.
 - [ ] Kept from Sightline: hex sight lines and cover, fog by each hero's sight range, wind-ups shown a turn ahead, no friendly fire.
-- [ ] Living terrain: roots that slow, spore patches that hurt, vines that block sight and can be cut.
+- [x] Living terrain includes roots that slow, spore patches that hurt and cuttable vines that block sight.
 - [ ] Retreat inside a corpse pulls the squad back one chamber.
 - [ ] Small, easy skirmishes run on their own. Bigger fights are manual, and so is any fight that introduces a new environment or game mechanic. In the MVP, the first overworld fight, the first Thicket, the moss lynx and the boss are manual; later Thickets run on their own (**Default**).
 - [ ] Automatic fights: you set a stance (aggressive or careful) and watch. You can step in to use an item, pull a hero back, retreat, or switch to manual at any time. A health warning offers to switch to manual.
@@ -254,3 +254,10 @@ These are the calls this PRD made where the concept doc was silent or pulled two
 - Show enemy movement and let players inspect incoming ticks. Forecast positions account for collisions and assume everyone survives. Only a living Hunter reveals later enemy actions.
 - Keep the lanes visible through aim, movement and impact. A practice retry restores the pre-round state and queued actions. This applies to the arena only.
 - With five new players, look for four who anticipate the threatened hex and tick, dodge within two tries and explain a miss without the log. Watch for three choosing another attempt or fight unprompted. These are playtest goals.
+
+### Milestone 4 arena decisions
+
+- Start on Living thicket with Hunter and Brewer against the boar and deer. Arena offers both boards for all matchups. Open arena keeps the earlier practice sequence.
+- Provisional values for playtesting are 10 extra ticks for a hero landing on roots, 2 damage to any creature or hero landing on spores, and 20 ticks to cut a neighboring vine. Moving across a patch without landing avoids the effect. Native creatures ignore the root delay.
+- Vines block movement and sight for both sides. A cut opens the path for actions starting on later ticks. Retry restores the pre-round board.
+- One living hero at the rim between rounds lets the squad withdraw. The arena shows the previous chamber or camp and permits re-entry with the same health, supplies and terrain. Actual map travel is pending the overworld and chamber milestones.
