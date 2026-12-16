@@ -1,10 +1,10 @@
-import { isEdge, withTerrain } from '../board/board';
+import { cellAt, withTerrain } from '../board/board';
 import { DIRECTIONS, hexAdd, hexDistance, hexEquals, hexKey, neighbors, type Hex } from '../hex/hex';
 import { planFoes } from './ai';
 import { schedule } from './plan';
-import { ACTIONS, FIGHT, UNIT_KINDS } from './rules';
+import { ACTIONS, BURN, FIGHT, LIVING, UNIT_KINDS } from './rules';
 import { angleBetween, castShot, updateExplored } from './sight';
-import { cloneFight, living, nearest, terrainAt, unitById, walkable, type Action, type FightState, type Unit } from './state';
+import { canRetreatFrom, cloneFight, living, nearest, terrainAt, unitById, walkable, type Action, type FightState, type Unit } from './state';
 
 // One round, Sightline's classic way. Every lane plays on one shared 60-tick clock. On each tick:
 //   1. shots and wind-ups that start this tick lock their aim where the target stands now;
@@ -84,6 +84,11 @@ export interface SporeEvent {
   damage: number;
 }
 
+export interface BurnEvent {
+  id: string;
+  damage: number;
+}
+
 export interface Frame {
   tick: number;
   moves: MoveEvent[];
@@ -96,10 +101,14 @@ export interface Frame {
   retreats: RetreatEvent[];
   /** Units that stood in a spore patch as the round ended. Only on the frame at the end of the round. */
   spores: SporeEvent[];
+  /** Burning units as the round ended (milestone 12). Only on the frame at the end of the round. */
+  burns: BurnEvent[];
+  /** Units set alight by an Ember spear hit on this tick. */
+  lit: string[];
   /** Units that fell on this tick. */
   fell: string[];
   /** Where everyone stands and how they are after this tick. */
-  after: Record<string, { hex: Hex; hp: number; alive: boolean }>;
+  after: Record<string, { hex: Hex; hp: number; alive: boolean; burning?: boolean }>;
 }
 
 export interface RoundResult {
@@ -110,7 +119,7 @@ export interface RoundResult {
 
 function snapshot(s: FightState): Frame['after'] {
   const out: Frame['after'] = {};
-  for (const u of s.units) out[u.id] = { hex: { ...u.hex }, hp: u.hp, alive: u.alive };
+  for (const u of s.units) out[u.id] = { hex: { ...u.hex }, hp: u.hp, alive: u.alive, ...(u.burning ? { burning: true } : {}) };
   return out;
 }
 
@@ -227,7 +236,7 @@ function resolveMoves(s: FightState, movers: Map<string, Action>, out: MoveEvent
 /**
  * Damage one hit does to `unit`, from `base`. In order: cover halves a ranged hit (rounded up); armor takes
  * its share off, to a least of 1; a swarm hit does more while a packmate stands next to the victim; and the
- * Hunter's mark adds its bonus to any hero hit.
+ * Hunter's mark adds its bonus to any hero hit. The squad leader's first hit of the fight adds its first-strike bonus.
  */
 export function hitDamage(s: FightState, source: Unit, unit: Unit, base: number, ranged: boolean): { damage: number; cover: boolean } {
   const cover = ranged && !!terrainAt(s.board, unit.hex)?.cover && hexDistance(source.hex, unit.hex) > 1;
@@ -235,13 +244,254 @@ export function hitDamage(s: FightState, source: Unit, unit: Unit, base: number,
   if (unit.armor) damage = Math.max(1, damage - unit.armor);
   const swarm = UNIT_KINDS[source.kind].swarm ?? 0;
   if (swarm && s.units.some((v) => v.alive && v !== source && v.kind === source.kind && hexDistance(v.hex, unit.hex) === 1)) damage += swarm;
-  if (unit.marked && source.side === 'hero') damage += ACTIONS.mark.bonus ?? 0;
+  if (unit.marked && source.side === 'hero') damage += (ACTIONS.mark.bonus ?? 0) + markExtra(s);
+  if (source.firstStrike) damage += source.firstStrike;
   return { damage, cover };
 }
 
-/** Damage a shot does to `unit`. */
+/** What a living Tracker adds to the mark (milestone 12). */
+export function markExtra(s: FightState): number {
+  return Math.max(0, ...s.units.filter((u) => u.alive && u.side === 'hero').map((u) => u.markBonus ?? 0));
+}
+
+/** Damage a shot does to `unit`. A hero's level-up path can add to every shot (milestone 12). */
 export function shotDamage(s: FightState, shooter: Unit, unit: Unit, base: number): { damage: number; cover: boolean } {
-  return hitDamage(s, shooter, unit, base, true);
+  return hitDamage(s, shooter, unit, base + (shooter.side === 'hero' ? (shooter.shotBonus ?? 0) : 0), true);
+}
+
+/**
+ * Plays every action in `starting` that starts on one tick, on `next` (changed in place): locks, moves, cuts, heals,
+ * then shots, bombs and strikes, then damage all at once, then deaths and bursts, then retreats. The round system calls it
+ * once a tick with every lane's action; the turn-order system calls it once a turn with the acting unit's one action.
+ * `out` is true when a retreat pulled the squad out.
+ */
+export function playTick(next: FightState, starting: Map<string, Action>, tick: number): { frame: Frame; out: boolean } {
+  const frame: Frame = { tick, moves: [], shots: [], strikes: [], windups: [], marks: [], heals: [], cuts: [], retreats: [], spores: [], burns: [], lit: [], fell: [], after: {} };
+  const aim = new Map<string, { angle: number; target: string }>();
+
+  // 0. Limited actions (the Brewer's bombs and salves) are used up as they start.
+  for (const [id, a] of starting) {
+    const u = unitById(next, id)!;
+    if (u.stock[a.type] !== undefined) u.stock[a.type] = Math.max(0, (u.stock[a.type] ?? 0) - 1);
+  }
+
+  // 1. Locks, before anyone moves. Aim locks where the target stands. A wind-up marks its hexes. The Hunter's
+  //    mark lands on its foe, so hits on this same tick already count. A salve picks the hero it reaches.
+  const healLock = new Map<string, Unit | null>();
+  for (const [id, a] of starting) {
+    const u = unitById(next, id)!;
+    const def = ACTIONS[a.type];
+    if (def.effect === 'heal') {
+      const want = unitById(next, a.target);
+      const ok = !!want && want.alive && want.side === u.side && hexDistance(u.hex, want.hex) <= (def.range ?? 0);
+      healLock.set(id, ok ? want! : null);
+      if (!ok) frame.heals.push({ by: id, target: a.target ?? '', amount: 0, ok: false });
+      continue;
+    }
+    if (def.effect === 'mark') {
+      const want = unitById(next, a.target);
+      const ok = !!want && want.alive && want.side !== u.side && hexDistance(u.hex, want.hex) <= (def.range ?? 0);
+      if (ok) want!.marked = true;
+      frame.marks.push({ by: id, target: a.target ?? '', ok });
+      continue;
+    }
+    if (def.effect !== 'shot' && def.effect !== 'windup') continue;
+    const want = unitById(next, a.target);
+    const target = want?.alive && want.side !== u.side ? want : nearest(u.hex, living(next).filter((v) => v.side !== u.side));
+    if (!target) continue;
+    if (def.effect === 'shot') aim.set(id, { angle: angleBetween(u.hex, target.hex), target: target.id });
+    else {
+      const hexes = markHexes(next, u.hex, target.hex, def.shape ?? 'arc');
+      const strike = def.strike!;
+      u.pending = { strike, hexes, damage: ACTIONS[strike].damage ?? 0 };
+      frame.windups.push({ by: id, type: a.type, target: target.id, hexes });
+    }
+  }
+
+  // 2. Moves.
+  const movers = new Map([...starting].filter(([, a]) => ACTIONS[a.type].effect === 'move'));
+  if (movers.size) resolveMoves(next, movers, frame.moves);
+
+  // 2b. Cuts: a hero next to vines hacks them down, so shots landing on this tick already see through.
+  for (const [id, a] of starting) {
+    if (ACTIONS[a.type].effect !== 'cut' || !a.at) continue;
+    const u = unitById(next, id)!;
+    const into = terrainAt(next.board, a.at)?.cutInto;
+    const ok = !!into && hexDistance(u.hex, a.at) === 1;
+    if (ok) next.board = withTerrain(next.board, a.at, into!);
+    frame.cuts.push({ by: id, at: { ...a.at }, ok });
+  }
+
+  // 3. Salves heal first (and the orchid feeds from its roots), then shots, bombs and strikes land against where units stand now.
+  for (const [id, who] of healLock) {
+    if (!who) continue;
+    const def = ACTIONS[starting.get(id)!.type];
+    const amount = Math.min((def.heal ?? 0) + (unitById(next, id)?.healBonus ?? 0), who.maxHp - who.hp);
+    who.hp += amount;
+    frame.heals.push({ by: id, target: who.id, amount, ok: true });
+  }
+  for (const [id, a] of starting) {
+    if (ACTIONS[a.type].effect !== 'feed') continue;
+    const u = unitById(next, id)!;
+    const roots = next.units.filter((v) => v.alive && UNIT_KINDS[v.kind].partOf === u.kind).length;
+    const amount = Math.min((ACTIONS[a.type].heal ?? 0) * roots, u.maxHp - u.hp);
+    u.hp += amount;
+    frame.heals.push({ by: id, target: id, amount, ok: roots > 0 });
+  }
+  const dealt: { unit: Unit; damage: number; ignite?: boolean }[] = [];
+  for (const [id, a] of starting) {
+    const u = unitById(next, id)!;
+    const def = ACTIONS[a.type];
+    if (def.effect === 'shot') {
+      const lock = aim.get(id);
+      if (!lock) continue;
+      const { hit, length } = castShot(next, u, lock.angle, def.range ?? 99);
+      const ev: ShotEvent = { by: id, type: a.type, from: { ...u.hex }, angle: lock.angle, length, target: lock.target, hit: null, damage: 0, cover: false };
+      if (hit) {
+        const d = shotDamage(next, u, hit.unit, def.damage ?? 0);
+        ev.hit = hit.unit.id;
+        ev.damage = d.damage;
+        ev.cover = d.cover;
+        dealt.push({ unit: hit.unit, damage: d.damage, ignite: u.ignites });
+        u.firstStrike = 0;
+      }
+      frame.shots.push(ev);
+    } else if (def.effect === 'lob') {
+      if (!a.at) continue;
+      const hexes = [a.at, ...neighbors(a.at)].filter((h) => terrainAt(next.board, h));
+      const ev: StrikeEvent = { by: id, type: a.type, hexes, hits: [] };
+      for (const v of next.units) {
+        if (!v.alive || v.side === u.side || !hexes.some((h) => hexEquals(h, v.hex))) continue;
+        const d = hitDamage(next, u, v, def.damage ?? 0, false);
+        dealt.push({ unit: v, damage: d.damage });
+        ev.hits.push({ id: v.id, damage: d.damage });
+      }
+      if (ev.hits.length) u.firstStrike = 0;
+      frame.strikes.push(ev);
+    } else if (def.effect === 'strike') {
+      const p = u.pending;
+      u.pending = null;
+      if (!p) continue;
+      const ev: StrikeEvent = { by: id, type: a.type, hexes: p.hexes, hits: [] };
+      for (const v of next.units) {
+        if (!v.alive || v.side === u.side || !p.hexes.some((h) => hexEquals(h, v.hex))) continue;
+        dealt.push({ unit: v, damage: p.damage });
+        ev.hits.push({ id: v.id, damage: p.damage });
+      }
+      frame.strikes.push(ev);
+    }
+  }
+
+  // 4. Damage all at once. What dies may burst: a puffcap hurts every hero on its hex or next to it.
+  for (const d of dealt) d.unit.hp = Math.max(0, d.unit.hp - d.damage);
+  // An Ember spear hit sets a moss or fungus creature alight (it burns as each round ends).
+  for (const d of dealt) {
+    if (d.ignite && d.unit.hp > 0 && UNIT_KINDS[d.unit.kind].flammable) {
+      d.unit.burning = BURN.rounds;
+      if (!frame.lit.includes(d.unit.id)) frame.lit.push(d.unit.id);
+    }
+  }
+  const fallen: Unit[] = [];
+  for (const u of next.units) {
+    if (u.alive && u.hp <= 0) {
+      u.alive = false;
+      u.pending = null;
+      frame.fell.push(u.id);
+      fallen.push(u);
+    }
+  }
+  // A creature's parts wither with it: the orchid's feeding roots fall the moment the orchid does.
+  for (const u of fallen) {
+    for (const v of next.units) {
+      if (v.alive && UNIT_KINDS[v.kind].partOf === u.kind) {
+        v.alive = false;
+        v.pending = null;
+        frame.fell.push(v.id);
+      }
+    }
+  }
+  for (const u of fallen) {
+    const burst = UNIT_KINDS[u.kind].onDeath;
+    if (!burst) continue;
+    const hexes = [u.hex, ...neighbors(u.hex)].filter((h) => terrainAt(next.board, h));
+    const ev: StrikeEvent = { by: u.id, type: burst, hexes, hits: [] };
+    for (const v of next.units) {
+      if (!v.alive || v.side === u.side || !hexes.some((h) => hexEquals(h, v.hex))) continue;
+      const damage = ACTIONS[burst].damage ?? 0;
+      v.hp = Math.max(0, v.hp - damage);
+      ev.hits.push({ id: v.id, damage });
+      if (v.hp <= 0) {
+        v.alive = false;
+        v.pending = null;
+        frame.fell.push(v.id);
+      }
+    }
+    frame.strikes.push(ev);
+  }
+  // 5. Retreat: a hero still standing on a board-edge hex pulls the whole squad out, unless the fight ended on this tick.
+  let out = false;
+  for (const [id, a] of starting) {
+    if (ACTIONS[a.type].effect !== 'retreat') continue;
+    const u = unitById(next, id)!;
+    const ok = u.alive && canRetreatFrom(next, u.hex);
+    frame.retreats.push({ by: id, ok });
+    if (ok) out = true;
+  }
+  frame.after = snapshot(next);
+  return { frame, out };
+}
+
+/** The end of a round: anyone still standing in a spore patch breathes it in, and burning creatures burn. Null if nothing happened. */
+export function roundEnd(next: FightState, tick: number = FIGHT.roundTicks): Frame | null {
+  const end: Frame = { tick, moves: [], shots: [], strikes: [], windups: [], marks: [], heals: [], cuts: [], retreats: [], spores: [], burns: [], lit: [], fell: [], after: {} };
+  for (const u of next.units) {
+    const ground = cellAt(next.board, u.hex)?.terrain;
+    // In the open dungeon a spore vent stings on the step in instead (src/corpse/dungeon.ts); pollen still hurts here.
+    const damage = u.alive && !UNIT_KINDS[u.kind].sporeproof && !(next.open && ground === 'spores') ? terrainAt(next.board, u.hex)?.hurts ?? 0 : 0;
+    if (!damage) continue;
+    u.hp = Math.max(0, u.hp - damage);
+    end.spores.push({ id: u.id, damage });
+    if (u.hp <= 0) {
+      u.alive = false;
+      u.pending = null;
+      end.fell.push(u.id);
+    }
+  }
+  // Burning creatures take fire damage as the round ends, for BURN.rounds rounds.
+  for (const u of next.units) {
+    if (!u.alive || !u.burning) continue;
+    u.hp = Math.max(0, u.hp - BURN.damage);
+    u.burning -= 1;
+    end.burns.push({ id: u.id, damage: BURN.damage });
+    if (u.hp <= 0) {
+      u.alive = false;
+      u.pending = null;
+      u.burning = 0;
+      end.fell.push(u.id);
+    }
+  }
+  // A creature that fell to the fire takes its parts with it, as in a fight.
+  for (const u of next.units) {
+    if (u.alive || !end.fell.includes(u.id)) continue;
+    for (const v of next.units) {
+      if (v.alive && UNIT_KINDS[v.kind].partOf === u.kind) {
+        v.alive = false;
+        v.pending = null;
+        end.fell.push(v.id);
+      }
+    }
+  }
+  if (!end.spores.length && !end.burns.length) return null;
+  end.after = snapshot(next);
+  return end;
+}
+
+/** Who struck, wound up or moved in a frame: a creature that hides is given away by it. */
+export function noteExposure(frame: Frame, attacked: Set<string>, moved: Set<string>): void {
+  for (const e of frame.shots) attacked.add(e.by);
+  for (const e of frame.strikes) attacked.add(e.by);
+  for (const e of frame.windups) attacked.add(e.by);
+  for (const e of frame.moves) if (!e.blocked && !hexEquals(e.from, e.to)) moved.add(e.id);
 }
 
 /** Plays the round from the plans in `s`. Pure: `s` is not changed. */
@@ -249,9 +499,10 @@ export function resolveRound(s: FightState): RoundResult {
   const next = cloneFight(s);
   const frames: Frame[] = [];
   const sched = new Map(next.units.map((u) => [u.id, schedule(u.plan)]));
-  const aim = new Map<string, { angle: number; target: string }>();
-  /** Everyone who struck this round: a creature that hides is given away by it. */
+  /** Everyone who struck or wound up this round: a creature that hides is given away by it. */
   const attacked = new Set<string>();
+  /** Everyone who moved this round: that gives away a creature that stalks (the moss lynx). */
+  const moved = new Set<string>();
   let retreated = false;
 
   for (let tick = 0; tick < FIGHT.roundTicks; tick++) {
@@ -262,152 +513,8 @@ export function resolveRound(s: FightState): RoundResult {
       if (e) starting.set(u.id, e.action);
     }
     if (!starting.size) continue;
-    const frame: Frame = { tick, moves: [], shots: [], strikes: [], windups: [], marks: [], heals: [], cuts: [], retreats: [], spores: [], fell: [], after: {} };
-
-    // 0. Limited actions (the Brewer's bombs and salves) are used up as they start.
-    for (const [id, a] of starting) {
-      const u = unitById(next, id)!;
-      if (u.stock[a.type] !== undefined) u.stock[a.type] = Math.max(0, (u.stock[a.type] ?? 0) - 1);
-    }
-
-    // 1. Locks, before anyone moves. Aim locks where the target stands. A wind-up marks its hexes. The Hunter's
-    //    mark lands on its foe, so hits on this same tick already count. A salve picks the hero it reaches.
-    const healLock = new Map<string, Unit | null>();
-    for (const [id, a] of starting) {
-      const u = unitById(next, id)!;
-      const def = ACTIONS[a.type];
-      if (def.effect === 'heal') {
-        const want = unitById(next, a.target);
-        const ok = !!want && want.alive && want.side === u.side && hexDistance(u.hex, want.hex) <= (def.range ?? 0);
-        healLock.set(id, ok ? want! : null);
-        if (!ok) frame.heals.push({ by: id, target: a.target ?? '', amount: 0, ok: false });
-        continue;
-      }
-      if (def.effect === 'mark') {
-        const want = unitById(next, a.target);
-        const ok = !!want && want.alive && want.side !== u.side && hexDistance(u.hex, want.hex) <= (def.range ?? 0);
-        if (ok) want!.marked = true;
-        frame.marks.push({ by: id, target: a.target ?? '', ok });
-        continue;
-      }
-      if (def.effect !== 'shot' && def.effect !== 'windup') continue;
-      const want = unitById(next, a.target);
-      const target = want?.alive && want.side !== u.side ? want : nearest(u.hex, living(next).filter((v) => v.side !== u.side));
-      if (!target) continue;
-      if (def.effect === 'shot') aim.set(id, { angle: angleBetween(u.hex, target.hex), target: target.id });
-      else {
-        const hexes = markHexes(next, u.hex, target.hex, def.shape ?? 'arc');
-        const strike = def.strike!;
-        u.pending = { strike, hexes, damage: ACTIONS[strike].damage ?? 0 };
-        frame.windups.push({ by: id, type: a.type, target: target.id, hexes });
-      }
-    }
-
-    // 2. Moves.
-    const movers = new Map([...starting].filter(([, a]) => ACTIONS[a.type].effect === 'move'));
-    if (movers.size) resolveMoves(next, movers, frame.moves);
-
-    // 2b. Cuts: a hero next to vines hacks them down, so shots landing on this tick already see through.
-    for (const [id, a] of starting) {
-      if (ACTIONS[a.type].effect !== 'cut' || !a.at) continue;
-      const u = unitById(next, id)!;
-      const into = terrainAt(next.board, a.at)?.cutInto;
-      const ok = !!into && hexDistance(u.hex, a.at) === 1;
-      if (ok) next.board = withTerrain(next.board, a.at, into!);
-      frame.cuts.push({ by: id, at: { ...a.at }, ok });
-    }
-
-    // 3. Salves heal first, then shots, bombs and strikes land against where units stand now.
-    for (const [id, who] of healLock) {
-      if (!who) continue;
-      const def = ACTIONS[starting.get(id)!.type];
-      const amount = Math.min(def.heal ?? 0, who.maxHp - who.hp);
-      who.hp += amount;
-      frame.heals.push({ by: id, target: who.id, amount, ok: true });
-    }
-    const dealt: { unit: Unit; damage: number }[] = [];
-    for (const [id, a] of starting) {
-      const u = unitById(next, id)!;
-      const def = ACTIONS[a.type];
-      if (def.effect === 'shot') {
-        const lock = aim.get(id);
-        if (!lock) continue;
-        const { hit, length } = castShot(next, u, lock.angle, def.range ?? 99);
-        const ev: ShotEvent = { by: id, type: a.type, from: { ...u.hex }, angle: lock.angle, length, target: lock.target, hit: null, damage: 0, cover: false };
-        if (hit) {
-          const d = shotDamage(next, u, hit.unit, def.damage ?? 0);
-          ev.hit = hit.unit.id;
-          ev.damage = d.damage;
-          ev.cover = d.cover;
-          dealt.push({ unit: hit.unit, damage: d.damage });
-        }
-        frame.shots.push(ev);
-      } else if (def.effect === 'lob') {
-        if (!a.at) continue;
-        const hexes = [a.at, ...neighbors(a.at)].filter((h) => terrainAt(next.board, h));
-        const ev: StrikeEvent = { by: id, type: a.type, hexes, hits: [] };
-        for (const v of next.units) {
-          if (!v.alive || v.side === u.side || !hexes.some((h) => hexEquals(h, v.hex))) continue;
-          const d = hitDamage(next, u, v, def.damage ?? 0, false);
-          dealt.push({ unit: v, damage: d.damage });
-          ev.hits.push({ id: v.id, damage: d.damage });
-        }
-        frame.strikes.push(ev);
-      } else if (def.effect === 'strike') {
-        const p = u.pending;
-        u.pending = null;
-        if (!p) continue;
-        const ev: StrikeEvent = { by: id, type: a.type, hexes: p.hexes, hits: [] };
-        for (const v of next.units) {
-          if (!v.alive || v.side === u.side || !p.hexes.some((h) => hexEquals(h, v.hex))) continue;
-          dealt.push({ unit: v, damage: p.damage });
-          ev.hits.push({ id: v.id, damage: p.damage });
-        }
-        frame.strikes.push(ev);
-      }
-    }
-
-    // 4. Damage all at once. What dies may burst: a puffcap hurts every hero on its hex or next to it.
-    for (const d of dealt) d.unit.hp = Math.max(0, d.unit.hp - d.damage);
-    const fallen: Unit[] = [];
-    for (const u of next.units) {
-      if (u.alive && u.hp <= 0) {
-        u.alive = false;
-        u.pending = null;
-        frame.fell.push(u.id);
-        fallen.push(u);
-      }
-    }
-    for (const u of fallen) {
-      const burst = UNIT_KINDS[u.kind].onDeath;
-      if (!burst) continue;
-      const hexes = [u.hex, ...neighbors(u.hex)].filter((h) => terrainAt(next.board, h));
-      const ev: StrikeEvent = { by: u.id, type: burst, hexes, hits: [] };
-      for (const v of next.units) {
-        if (!v.alive || v.side === u.side || !hexes.some((h) => hexEquals(h, v.hex))) continue;
-        const damage = ACTIONS[burst].damage ?? 0;
-        v.hp = Math.max(0, v.hp - damage);
-        ev.hits.push({ id: v.id, damage });
-        if (v.hp <= 0) {
-          v.alive = false;
-          v.pending = null;
-          frame.fell.push(v.id);
-        }
-      }
-      frame.strikes.push(ev);
-    }
-    // 5. Retreat: a hero still standing on a board-edge hex pulls the whole squad out, unless the fight ended on this tick.
-    let out = false;
-    for (const [id, a] of starting) {
-      if (ACTIONS[a.type].effect !== 'retreat') continue;
-      const u = unitById(next, id)!;
-      const ok = u.alive && isEdge(next.board, u.hex);
-      frame.retreats.push({ by: id, ok });
-      if (ok) out = true;
-    }
-    for (const e of frame.shots) attacked.add(e.by);
-    for (const e of frame.strikes) attacked.add(e.by);
-    frame.after = snapshot(next);
+    const { frame, out } = playTick(next, starting, tick);
+    noteExposure(frame, attacked, moved);
     frames.push(frame);
     if (!living(next, 'hero').length || !living(next, 'foe').length) break;
     if (out) {
@@ -418,34 +525,20 @@ export function resolveRound(s: FightState): RoundResult {
 
   // The round is over. Anyone still standing in a spore patch breathes it in, friend and foe alike.
   if (!retreated && living(next, 'hero').length && living(next, 'foe').length) {
-    const end: Frame = { tick: FIGHT.roundTicks, moves: [], shots: [], strikes: [], windups: [], marks: [], heals: [], cuts: [], retreats: [], spores: [], fell: [], after: {} };
-    for (const u of next.units) {
-      const damage = u.alive && !UNIT_KINDS[u.kind].sporeproof ? terrainAt(next.board, u.hex)?.hurts ?? 0 : 0;
-      if (!damage) continue;
-      u.hp = Math.max(0, u.hp - damage);
-      end.spores.push({ id: u.id, damage });
-      if (u.hp <= 0) {
-        u.alive = false;
-        u.pending = null;
-        end.fell.push(u.id);
-      }
-    }
-    if (end.spores.length) {
-      end.after = snapshot(next);
-      frames.push(end);
-    }
+    const end = roundEnd(next);
+    if (end) frames.push(end);
   }
 
-  finishRound(next, attacked, retreated);
+  finishRound(next, attacked, moved, retreated);
   return { frames, state: next };
 }
 
 /** Clears the plans, checks for the end, and lets the foes plan the next round. */
-function finishRound(s: FightState, attacked: Set<string>, retreated: boolean): void {
+function finishRound(s: FightState, attacked: Set<string>, moved: Set<string>, retreated: boolean): void {
   for (const u of s.units) {
     u.plan = [];
     u.marked = false;
-    u.exposed = attacked.has(u.id);
+    u.exposed = attacked.has(u.id) || (!!UNIT_KINDS[u.kind].movesGiveAway && moved.has(u.id));
   }
   updateExplored(s);
   if (!living(s, 'hero').length) s.phase = 'lost';
@@ -454,6 +547,50 @@ function finishRound(s: FightState, attacked: Set<string>, retreated: boolean): 
   else if (s.round >= FIGHT.maxRounds) s.phase = 'draw';
   else {
     s.round += 1;
+    driftPollen(s);
     planFoes(s);
   }
+}
+
+/**
+ * Pollen clouds drift (milestone 10): each moves `LIVING.pollenDrift` hexes along the wind, and one that would leave the
+ * beating floor (off the board, or into a wall or doorway inside a corpse) comes back in on the far side of its row. The old hex goes back to beating floor, and a cloud never settles on a hex
+ * that is not beating floor or already holds a cloud. Runs as a round ends, so the clouds the squad sees when it plans are
+ * the clouds that hurt at the end of that round.
+ */
+export function driftPollen(s: FightState): void {
+  if (!s.wind) return;
+  const clouds = s.board.cells.filter((c) => c.terrain === 'pollen').map((c) => c.hex);
+  if (!clouds.length) return;
+  const wind = s.wind;
+  const back = { q: -wind.q, r: -wind.r };
+  const floor = (h: Hex) => {
+    const t = cellAt(s.board, h)?.terrain;
+    return t === 'heartFloor' || t === 'pollen';
+  };
+  const targets = clouds.map((h) => {
+    let p = h;
+    for (let k = 0; k < LIVING.pollenDrift; k++) {
+      const n = hexAdd(p, wind);
+      if (floor(n)) p = n;
+      else {
+        p = h;
+        while (floor(hexAdd(p, back))) p = hexAdd(p, back);
+        break;
+      }
+    }
+    return p;
+  });
+  let board = s.board;
+  for (const h of clouds) board = withTerrain(board, h, 'heartFloor');
+  for (const h of targets) if (cellAt(board, h)?.terrain === 'heartFloor') board = withTerrain(board, h, 'pollen');
+  s.board = board;
+}
+
+/** The hexes pollen will drift onto at the end of this round, for showing the squad where it is heading. */
+export function pollenNext(s: FightState): Hex[] {
+  if (!s.wind) return [];
+  const probe = { ...s, board: s.board };
+  driftPollen(probe);
+  return probe.board.cells.filter((c) => c.terrain === 'pollen' && cellAt(s.board, c.hex)?.terrain !== 'pollen').map((c) => c.hex);
 }

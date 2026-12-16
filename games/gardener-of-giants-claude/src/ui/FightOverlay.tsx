@@ -22,6 +22,8 @@ export interface UnitView {
   alive: boolean;
   /** The Hunter's mark is on it: hero hits do more until the round ends. */
   marked?: boolean;
+  /** Alight from an Ember spear hit (milestone 12). */
+  burning?: boolean;
   /** A creature hiding in vines: not drawn, as if it were in the fog. */
   hidden?: boolean;
 }
@@ -109,8 +111,12 @@ interface Props {
   cutDown: Hex[];
   /** Heroes who will end the round in spores. */
   hazards: HazardView[];
+  /** Hexes pollen will drift onto after this round (milestone 10), drawn as a faint dashed outline. */
+  drift: Hex[];
   /** Draw the rim of the board: the hexes a squad can retreat from. */
   rim: boolean;
+  /** How thick the fog is over hexes nobody has seen. The open dungeon hides its map fully (milestone 16). */
+  deepFog?: number;
   shots: ShotView[];
   strikes: StrikeView[];
   floaters: FloaterView[];
@@ -206,7 +212,7 @@ export function FightOverlay(p: Props) {
             key={`fog${k}`}
             points={polygonPoints(c.hex, size)}
             fill={deep ? colors.fogDeep : colors.fog}
-            fillOpacity={deep ? fightTheme.fogDeepOpacity : fightTheme.fogOpacity}
+            fillOpacity={deep ? (p.deepFog ?? fightTheme.fogDeepOpacity) : fightTheme.fogOpacity}
             stroke={colors.inkFaint}
             strokeWidth={boardTheme.lineWidth * 0.6}
           />
@@ -308,6 +314,11 @@ export function FightOverlay(p: Props) {
         );
       })}
 
+      {/* Where the pollen drifts next, so the squad can plan a round ahead. */}
+      {p.drift.map((h) => (
+        <polygon key={`drift${hexKey(h)}`} points={polygonPoints(h, size, size * 0.8)} fill="none" stroke={colors.amber} strokeWidth={2} strokeDasharray="2 5" strokeLinecap="round" />
+      ))}
+
       {/* Heroes who end the round in spores: what it will cost. */}
       {p.hazards.map((hz) => {
         const c = px(hz.hex);
@@ -372,6 +383,11 @@ export function FightOverlay(p: Props) {
                 <line x1={0} y1={r + 1} x2={0} y2={r + 10} />
                 <line x1={-(r + 10)} y1={0} x2={-(r + 1)} y2={0} />
                 <line x1={r + 1} y1={0} x2={r + 10} y2={0} />
+              </g>
+            )}
+            {u.burning && (
+              <g aria-label="Burning" fill={colors.amber} stroke={colors.ink} strokeWidth={1.2} strokeLinejoin="round">
+                <path d={`M ${fmt(r * 0.2)} ${fmt(-r - 14)} C ${fmt(r * 0.9)} ${fmt(-r - 6)} ${fmt(r * 0.8)} ${fmt(-r + 2)} ${fmt(r * 0.2)} ${fmt(-r + 3)} C ${fmt(-r * 0.4)} ${fmt(-r + 2)} ${fmt(-r * 0.3)} ${fmt(-r - 6)} ${fmt(r * 0.2)} ${fmt(-r - 14)} Z`} />
               </g>
             )}
             <g fill={u.side === 'hero' ? colors.heroToken : colors.foeToken} stroke={colors.ink} strokeWidth={1.8}>

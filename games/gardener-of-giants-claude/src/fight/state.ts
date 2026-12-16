@@ -1,4 +1,4 @@
-import { cellAt, makeBoard, type Board, type Cell } from '../board/board';
+import { cellAt, isEdge, makeBoard, type Board, type Cell } from '../board/board';
 import { TERRAIN, type TerrainId } from '../board/terrain';
 import { hexDistance, hexEquals, hexKey, type Hex } from '../hex/hex';
 import { UNIT_KINDS, type ActionId, type KindId, type Side } from './rules';
@@ -45,6 +45,16 @@ export interface Unit {
   kit: ActionId[];
   /** Taken off every hit to a least of 1: its kind's armor, or the armor a hero wears from camp. */
   armor: number;
+  /** The squad's leader strikes first (milestone 8): this much extra damage on its first hit of the fight, then gone. */
+  firstStrike?: number;
+  /** Rounds of burning left (milestone 12). Burning units take damage as each round ends. */
+  burning?: number;
+  /** Its shots set moss and fungus creatures burning (the Ember spear). */
+  ignites?: boolean;
+  /** Level-up path bonuses (milestone 12): more damage on every shot, more on the Hunter's mark, more from a salve. */
+  shotBonus?: number;
+  markBonus?: number;
+  healBonus?: number;
 }
 
 /** What camp hands a hero for one fight (milestone 6). Anything left out is the kind's own value. */
@@ -55,6 +65,14 @@ export interface HeroGear {
   hpBonus?: number;
   /** The Brewer's flasks: replaces the kind's per-fight stock. */
   stock?: Partial<Record<ActionId, number>>;
+  /** The weapon sets moss and fungus creatures burning (milestone 12). */
+  ignites?: boolean;
+  /** From the hero's level-up path (milestone 12). Shots do this much more; the Hunter's mark and the Brewer's salve do more. */
+  shotBonus?: number;
+  markBonus?: number;
+  healBonus?: number;
+  /** Hexes the hero sees farther on the maps (the Lookout). Fights have no fog, so only the overworld and the Mossback use it. */
+  sightBonus?: number;
 }
 
 /** `retreated`: a hero left by the board edge and the squad pulled out. The fight is over and the survivors go home. */
@@ -71,6 +89,41 @@ export interface FightState {
   explored: string[];
   /** False in the open test arena: every hex is always seen. Missing means fog is on. */
   fog?: boolean;
+  /** Nobody on the squad sees farther than this many hexes (an overland battle room in fog, milestone 15). Missing means each hero's own sight. */
+  sightCap?: number;
+  /** The way pollen clouds drift each round (milestone 10), as a hex step. Missing means nothing drifts. */
+  wind?: Hex;
+  /** Set when the fight uses the turn-order system (src/fight/turns.ts) instead of simultaneous rounds. */
+  turns?: TurnClock;
+  /**
+   * The open dungeon inside a corpse (milestone 16, src/corpse/dungeon.ts): one turn-order clock for the whole map that never
+   * ends in a win or a draw. Creatures come and go, only the squad falling ends it, and spore vents hurt on the step in
+   * (the dungeon's own rule) rather than as a round ends.
+   */
+  open?: boolean;
+  /** Units that take no turns for now: creatures asleep in their chamber in the open dungeon. */
+  idle?: string[];
+}
+
+/**
+ * The turn-order system's clock. Each unit acts when its own clock is the lowest. `round` on the fight still counts every
+ * FIGHT.roundTicks of clock time, so spores, pollen, burning and the draw keep their pace.
+ */
+export interface TurnClock {
+  /** The tick each unit's next turn comes up. */
+  clocks: Record<string, number>;
+  /** Ticks spent and turns taken by each unit, to guess the order further ahead. */
+  spent: Record<string, number>;
+  acts: Record<string, number>;
+  /** The tick of the latest turn. */
+  time: number;
+  /** Foe id to the tick the Hunter's mark on it wears off. */
+  markedUntil: Record<string, number>;
+  /** Who struck or wound up, and who moved, since the last round boundary: that gives away a creature that hides. */
+  attacked: string[];
+  moved: string[];
+  /** The tick each creature's last wind-up struck, so it rests a while before the next. */
+  struckAt: Record<string, number>;
 }
 
 export function makeUnit(id: string, kind: KindId, at: Hex, name?: string): Unit {
@@ -105,9 +158,20 @@ export function walkable(board: Board, h: Hex): boolean {
   return !!t && !t.blocksMove;
 }
 
+/** The hexes a hero can retreat from: every hex on the rim of the board. */
+export function retreatHexes(s: FightState): Hex[] {
+  return s.board.cells.map((c) => c.hex).filter((h) => isEdge(s.board, h));
+}
+
+/** A hero standing on `h` can retreat: the rim of the board. The open dungeon has no retreat: the squad simply walks away. */
+export function canRetreatFrom(s: FightState, h: Hex): boolean {
+  return !s.open && isEdge(s.board, h);
+}
+
 export function cloneFight(s: FightState): FightState {
   return {
     ...s,
+    wind: s.wind && { ...s.wind },
     units: s.units.map((u) => ({
       ...u,
       hex: { ...u.hex },
@@ -117,6 +181,17 @@ export function cloneFight(s: FightState): FightState {
       pending: u.pending && { ...u.pending, hexes: u.pending.hexes.map((h) => ({ ...h })) },
     })),
     explored: [...s.explored],
+    idle: s.idle && [...s.idle],
+    turns: s.turns && {
+      ...s.turns,
+      clocks: { ...s.turns.clocks },
+      spent: { ...s.turns.spent },
+      acts: { ...s.turns.acts },
+      markedUntil: { ...s.turns.markedUntil },
+      struckAt: { ...s.turns.struckAt },
+      attacked: [...s.turns.attacked],
+      moved: [...s.turns.moved],
+    },
   };
 }
 

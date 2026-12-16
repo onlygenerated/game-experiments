@@ -54,7 +54,11 @@ export function HexBoard({ board, hexSize, selected, onTap, onLongPress, overlay
   const [hover, setHover] = useState<Hex | null>(null);
   const [dragging, setDragging] = useState(false);
 
-  const bounds = useMemo(() => boardBounds(board.cells.map((c) => c.hex), hexSize), [board, hexSize]);
+  // Kept while the board's extent stays the same: a board whose ground changes (a cut vine, drifting pollen) is a new
+  // object, and must not send the view back to the middle.
+  const rawBounds = useMemo(() => boardBounds(board.cells.map((c) => c.hex), hexSize), [board, hexSize]);
+  const boundsKey = `${rawBounds.minX},${rawBounds.minY},${rawBounds.maxX},${rawBounds.maxY}`;
+  const bounds = useMemo(() => rawBounds, [boundsKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Latest callbacks, so the native listeners below never go stale.
   const handlers = useRef({ onTap, onLongPress });
@@ -198,8 +202,9 @@ export function HexBoard({ board, hexSize, selected, onTap, onLongPress, overlay
         const sprite = sprites[t.sprite];
         const s = hexSize * 0.55;
         return (
-          <g key={hexKey(cell.hex)}>
+          <g key={hexKey(cell.hex)} data-cell={hexKey(cell.hex)}>
             <polygon
+              className={`terrain-${cell.terrain}`}
               points={polygonPoints(cell.hex, hexSize)}
               fill={colors[t.wash]}
               stroke={colors.ink}

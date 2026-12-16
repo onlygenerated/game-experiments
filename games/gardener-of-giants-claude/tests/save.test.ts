@@ -3,6 +3,11 @@ import { bury, leaveCamp, newCamp, recruit, returnHome, setArmor, setGoal, toggl
 import { autoPlanHeroes } from '../src/fight/autoplay';
 import { resolveRound } from '../src/fight/resolve';
 import type { FightState } from '../src/fight/state';
+import { chamberAt, chamberById, fightId, groundAt, type CorpseState, type Inside } from '../src/corpse/corpse';
+import { ensureDungeon, leaderTurn, playOthers, playTurn } from '../src/corpse/dungeon';
+import { MOSSBACK, MOSSBACK_MAP } from '../src/corpse/mossback';
+import { hexEquals, hexKey } from '../src/hex/hex';
+import { getAway, reachFight, winNow } from './mossbackWalk';
 import { WORLD } from '../src/overworld/map';
 import { applyFight, encounterAt, newOverworld, startEncounter, withHeroes } from '../src/overworld/world';
 import {
@@ -47,6 +52,16 @@ function playOut(s: FightState): FightState {
 describe('reading a save', () => {
   it('starts a new game when there is no save', () => {
     expect(loadGame(memoryStore())).toBeNull();
+  });
+
+  it('reads a save from before milestone 15, dropping the overworld trail now that the squad is one token', () => {
+    const snap = leave({ ...freshSnapshot(), camp: fullCamp() });
+    const old = JSON.parse(encode(snap));
+    old.world.trail = [old.world.at, { q: 0, r: 0 }];
+    const back = decode(JSON.stringify(old))!;
+    expect(back).not.toBeNull();
+    expect(back.world).not.toHaveProperty('trail');
+    expect(back.world).toEqual(snap.world);
   });
 
   it('gives back what was written', () => {
@@ -294,5 +309,101 @@ describe('a new world matches a loaded one', () => {
     const snap = freshSnapshot();
     expect(JSON.parse(JSON.stringify(snap))).toEqual(snap);
     expect(newOverworld(['hunter'])).toEqual(snap.world);
+  });
+});
+
+describe('the open dungeon in a save (milestone 16)', () => {
+  /** The game as it stands with the squad inside, saved at a checkpoint. */
+  const insideSnap = (i: Inside, fight: Snapshot['fight']): Snapshot => ({ ...freshSnapshot(), camp: fullCamp(), world: i.world, out: true, inside: true, corpse: i.corpse, fight, fights: 1 });
+
+  it('saves every hero and creature as a fight begins, and a reload carries on exactly from there', () => {
+    const i = reachFight('b');
+    const back = reload(insideSnap(i, null))!;
+    expect(back.fight).toBeNull();
+    expect(back.corpse!.dungeon).toEqual(i.corpse.dungeon);
+    const again: Inside = ensureDungeon({ world: back.world, corpse: back.corpse! });
+    expect(again.corpse.dungeon).toEqual(i.corpse.dungeon);
+    // The next turns play the same from the reload as from where it was saved.
+    const play = (x: Inside) => (leaderTurn(x) ? playTurn(x, { type: 'wait' }) : playOthers(x)).inside.corpse.dungeon;
+    expect(play(again)).toEqual(play(i));
+  });
+
+  it('keeps a death in the middle of a fight, and carries on with whoever is left', () => {
+    const i = reachFight('b', ['hunter', 'brewer', 'spotter']);
+    const back = reload(buryFallen(insideSnap(i, null), ['brewer']))!;
+    expect(back.world.squad.map((m) => m.kind)).toEqual(['hunter', 'spotter']);
+    const again = ensureDungeon({ world: back.world, corpse: back.corpse! });
+    const heroes = again.corpse.dungeon!.units.filter((u) => u.side === 'hero' && u.alive);
+    expect(heroes.map((u) => u.id).sort()).toEqual(['hunter', 'spotter']);
+    expect(again.corpse.dungeon!.awake).toEqual(['b']);
+    expect(heroes.find((u) => u.id === 'hunter')!.hex).toEqual(back.corpse!.at);
+  });
+
+  it('after getting away, saves the creatures back at home and still waiting, and drops any old waiting fight', () => {
+    const out = getAway(reachFight('b', ['hunter']), 'c');
+    expect(out.events.some((e) => e.kind === 'left')).toBe(true);
+    const back = reload(insideSnap(out.inside, { enc: fightId('b'), seed: 1 }))!;
+    expect(back.fight).toBeNull();
+    expect(chamberAt(back.corpse!.at)?.id).toBe('c');
+    expect(back.corpse!.cleared).not.toContain('b');
+    expect(back.corpse!.dungeon!.awake).toEqual([]);
+    expect(back.corpse!.dungeon!.units.some((u) => u.id === 'b:mossBoar' && u.alive)).toBe(true);
+  });
+
+  it('drops the dungeon once the squad is out, so the next trip in starts it fresh', () => {
+    const i = reachFight('b');
+    const back = reload({ ...insideSnap(i, null), inside: false })!;
+    expect(back.corpse!.dungeon).toBeUndefined();
+  });
+});
+
+describe('saved chamber state on the reshaped Mossback (milestone 14)', () => {
+  const insideSnap = (i: Inside, fight: Snapshot['fight'] = null): Snapshot => ({ ...freshSnapshot(), camp: fullCamp(), world: i.world, out: true, inside: true, corpse: i.corpse, fight, fights: 1 });
+
+  it('marks a corpse with the drawing of the map it was saved on, and keeps it through a reload', () => {
+    const i = reachFight('d');
+    expect(i.corpse.shape).toBe(MOSSBACK.shape);
+    const back = reload(insideSnap(i))!;
+    expect(back.corpse).toEqual(i.corpse);
+  });
+
+  it('keeps cleared chambers, the heart hollow\'s settled pollen and the lifted fog across a reload', () => {
+    const i = reachFight('j');
+    const ch = chamberById('j')!;
+    const won = winNow(i).inside;
+    const back = reload(insideSnap(won))!;
+    expect(back.corpse!.cleared).toEqual(['b', 'd', 'f', 'j']);
+    const cloud = MOSSBACK_MAP.board.cells.find((c) => c.terrain === 'pollen')!.hex;
+    expect(groundAt(back.corpse!, cloud)).toBe('heartFloor');
+    for (const h of ch.hexes) expect(back.corpse!.explored).toContain(hexKey(h));
+  });
+
+  it('moves a squad saved inside the old, smaller map to the mouth of this one, keeping what it cleared and carried', () => {
+    // A save from milestone 13: no shape, hexes from the 13 by 25 map, and a fight waiting in the log slope.
+    const i = reachFight('d');
+    const old: CorpseState = { ...i.corpse, at: { q: 2, r: -3 }, trail: [{ q: 2, r: -3 }, { q: 2, r: -2 }], explored: ['2,-3', '2,-2', '9,9'], slots: { hunter: ['c-resin'] }, pack: ['g-bone'] };
+    delete old.shape;
+    const raw = JSON.parse(encode(insideSnap({ ...i, corpse: old }, { enc: fightId('d'), seed: 5 })));
+    const back = decode(JSON.stringify(raw))!;
+    const c = back.corpse!;
+    expect(c.shape).toBe(MOSSBACK.shape);
+    expect(hexEquals(c.at, MOSSBACK_MAP.mouth)).toBe(true);
+    expect(c.trail).toEqual([MOSSBACK_MAP.mouth]);
+    expect(c.chamber).toBe('a');
+    expect(c.cleared).toEqual(old.cleared);
+    expect(c.entered).toEqual(old.entered);
+    expect(c.taken).toEqual(old.taken);
+    expect(c.slots).toEqual({ hunter: ['c-resin'] });
+    expect(c.pack).toEqual(['g-bone']);
+    // The fog is lifted over the chambers it had walked into, and nowhere else.
+    for (const id of old.entered) for (const h of chamberById(id)!.hexes) expect(c.explored).toContain(hexKey(h));
+    for (const h of chamberById('k')!.hexes) expect(c.explored).not.toContain(hexKey(h));
+    // The fight that was waiting is dropped: the squad no longer stands where it began. Walking back in starts it.
+    expect(back.inside).toBe(true);
+    expect(back.fight).toBeNull();
+    // Out on the overworld an old corpse is reshaped too, and nothing else changes.
+    const outside = decode(JSON.stringify({ ...raw, inside: false, fight: null }))!;
+    expect(outside.corpse!.shape).toBe(MOSSBACK.shape);
+    expect(outside.corpse!.cleared).toEqual(old.cleared);
   });
 });

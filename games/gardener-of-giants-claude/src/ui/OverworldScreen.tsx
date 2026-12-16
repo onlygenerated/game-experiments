@@ -1,3 +1,4 @@
+import type { FightInfo } from '../log/report';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { cellAt } from '../board/board';
 import { TERRAIN } from '../board/terrain';
@@ -5,36 +6,41 @@ import type { FightState } from '../fight/state';
 import type { KindId } from '../fight/rules';
 import type { PendingFight } from '../save/save';
 import { UNIT_KINDS } from '../fight/rules';
-import { hexEquals, type Hex } from '../hex/hex';
+import { hexEquals, hexKey, type Hex } from '../hex/hex';
 import { OVERWORLD, WORLD, type Encounter } from '../overworld/map';
+import { ROOM_MODIFIERS } from '../overworld/room';
 import {
   applyFight,
   canEnterHill,
   encounterAt,
+  encounterRoom,
   findPath,
   isExplored,
   poiAt,
   returnToCamp,
-  squadTokens,
+  partyToken,
   startEncounter,
   stepTo,
   trackHexes,
   type FightOutcome,
   type OverworldState,
 } from '../overworld/world';
+import { hasSeen, hookPending, linesFor, markSeen, type Line, type StoryState } from '../story/story';
 import { board as boardTheme } from '../theme';
+import { firstStrikeLine } from '../fight/describe';
 import { FightScreen } from './FightScreen';
 import { HeroIcon } from './HeroIcon';
 import { HexBoard, type HexBoardHandle } from './HexBoard';
 import { OverworldOverlay } from './OverworldOverlay';
+import { StoryCard } from './StoryCard';
 
-// The overworld (milestone 5): a small fogged map around camp. Tap a hex and the leader walks there by the
-// shortest path, followers trailing one hex behind. Walking into a beast starts a fight on an open field, and
+// The overworld (milestone 5): a small fogged map around camp. Tap a hex and the squad, one token (milestone 15), walks
+// there by the shortest path. Walking into a beast opens a battle room built from its tile and one modifier, and
 // a retreat sends the squad home. Camp is its own screen (milestone 6): the squad comes out of it with the loadouts
 // chosen there, and every way home (walking onto camp, retreat, a lost fight) hands the survivors back to it.
-// The Mossback is a stub until milestone 8.
+// Entering the Mossback hill opens the corpse map (milestone 8).
 
-type Phase = 'map' | 'fight' | 'hill' | 'inside';
+type Phase = 'map' | 'fight' | 'hill' | 'hook';
 
 interface ActiveFight {
   enc: Encounter;
@@ -67,9 +73,26 @@ interface Props {
   onCheckpoint(world: OverworldState, fight: PendingFight | null): void;
   /** Heroes fell in a fight. They are gone from the squad and the roster at once and the game is saved. */
   onFallen(kinds: KindId[]): void;
+  /** A fight is over, before the map changes: the game logs it and hands out experience (milestone 12). */
+  onFightEnd(info: FightInfo, final: FightState): void;
+  /** The squad goes into the Mossback. */
+  onEnter(): void;
+  /** The squad has been inside the Mossback before, so it can go back in without the Brewer. */
+  beenInside: boolean;
+  /** The first hint line, such as what the squad brought out of the Mossback. */
+  note?: string;
+  /** The story so far, and who is on the roster, which decide whether the garden scene is due. */
+  story: StoryState;
+  roster: KindId[];
+  /** A story moment was shown on the map. */
+  onStory(next: StoryState): void;
+  /** The scene at the wilting garden is over: the Brewer joins the squad and the roster. Saved. */
+  onJoinBrewer(): void;
+  /** Creatures the squad can see, for the journal. */
+  onSeen(kinds: KindId[]): void;
 }
 
-export function OverworldScreen({ isDesktop, switcher, world, setWorld, onHome, fight, nextSeed, onCheckpoint, onFallen }: Props) {
+export function OverworldScreen({ isDesktop, switcher, world, setWorld, onHome, fight, nextSeed, onCheckpoint, onFallen, onFightEnd, onEnter, beenInside, note, story, roster, onStory, onJoinBrewer, onSeen }: Props) {
   // A save that was closed mid-fight starts that fight again from its beginning.
   const resumed = useMemo(() => {
     const enc = fight && WORLD.encounters.find((e) => e.id === fight.enc);
@@ -77,17 +100,41 @@ export function OverworldScreen({ isDesktop, switcher, world, setWorld, onHome, 
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [phase, setPhase] = useState<Phase>(resumed ? 'fight' : 'map');
   const [queue, setQueue] = useState<Hex[]>([]);
-  const [hint, setHint] = useState(START_HINT);
+  const [hint, setHint] = useState(note || START_HINT);
   const [fightOn, setFightOn] = useState<ActiveFight | null>(resumed);
+  /** What the heroes say on the hill card, fixed when the card opens. */
+  const [hillLines, setHillLines] = useState<Line[]>([]);
+  /** The Brewer joined on this walk, so the walk home says so. */
+  const joined = useRef(false);
   const boardRef = useRef<HexBoardHandle>(null);
   const hexSize = isDesktop ? boardTheme.hexSizeDesktop : boardTheme.hexSizePhone;
 
   const explored = useMemo(() => new Set(world.explored), [world.explored]);
-  const tokens = useMemo(() => squadTokens(world), [world]);
+  const party = useMemo(() => partyToken(world), [world]);
   const tracks = useMemo(() => trackHexes(world), [world]);
   const beasts = useMemo(() => WORLD.encounters.filter((e) => !world.defeated.includes(e.id)), [world.defeated]);
+  const squadKinds = useMemo(() => world.squad.map((m) => m.kind), [world.squad]);
+  const hookDue = hookPending(story, roster, world.defeated);
+  const gardenHex = WORLD.pois.find((p) => p.id === 'garden')!.hex;
   const onCamp = hexEquals(world.at, WORLD.camp);
   const onHill = hexEquals(world.at, WORLD.hill);
+
+  // Beasts on the map count as seen once their hex is out of the fog.
+  useEffect(() => {
+    const kinds = beasts.filter((e) => explored.has(hexKey(e.hex))).flatMap((e) => e.foes);
+    if (kinds.length) onSeen(kinds);
+  }, [beasts, explored, onSeen]);
+
+  /** The hill card: the first time the squad could go in the heroes talk; before the Brewer joins they say why they wait. */
+  const openHill = useCallback(() => {
+    if (canEnterHill(world, beenInside)) {
+      if (!hasSeen(story, 'warm')) {
+        setHillLines(linesFor('warm', squadKinds));
+        onStory(markSeen(story, 'warm'));
+      } else setHillLines([]);
+    } else setHillLines(linesFor('hillWait', squadKinds));
+    setPhase('hill');
+  }, [world, beenInside, story, squadKinds, onStory]);
 
   const beginFight = useCallback(
     (enc: Encounter) => {
@@ -101,6 +148,11 @@ export function OverworldScreen({ isDesktop, switcher, world, setWorld, onHome, 
     [world, nextSeed, onCheckpoint],
   );
 
+  const homeLine = () =>
+    joined.current
+      ? 'The squad walked home with the Brewer. Everyone rests and heals. Choose who goes out and who leads, and pack the Brewer\'s flasks.'
+      : 'The squad walked home. Everyone rests and heals.';
+
   // ---- walking: one step at a time along the queued path ----
   useEffect(() => {
     if (phase !== 'map' || !queue.length) return;
@@ -108,7 +160,7 @@ export function OverworldScreen({ isDesktop, switcher, world, setWorld, onHome, 
       const next = queue[0];
       const enc = encounterAt(world, next);
       if (enc) {
-        // The beast is in the way: the leader stops short and the fight starts.
+        // The beast is in the way: the squad stops short and the fight starts.
         beginFight(enc);
         return;
       }
@@ -118,17 +170,20 @@ export function OverworldScreen({ isDesktop, switcher, world, setWorld, onHome, 
       const poi = poiAt(next);
       if (hexEquals(next, WORLD.camp)) {
         setQueue([]);
-        onHome(returnToCamp(moved), 'The squad walked home. Everyone rests and heals.');
+        onHome(returnToCamp(moved), homeLine());
       } else if (hexEquals(next, WORLD.hill)) {
         setQueue([]);
-        setPhase('hill');
+        openHill();
+      } else if (poi?.id === 'garden' && hookDue) {
+        setQueue([]);
+        setPhase('hook');
       } else if (poi) setHint(`${poi.name}. ${poi.note}`);
       else if (!queue.slice(1).length) setHint(START_HINT);
     }, OVERWORLD.stepMs);
     return () => window.clearTimeout(id);
-  }, [phase, queue, world, beginFight, setWorld, onHome]);
+  }, [phase, queue, world, beginFight, setWorld, onHome, openHill, hookDue]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Keep the leader in view as it walks.
+  // Keep the squad in view as it walks.
   useEffect(() => {
     boardRef.current?.focus(world.at);
   }, [world.at, hexSize, phase]);
@@ -138,7 +193,8 @@ export function OverworldScreen({ isDesktop, switcher, world, setWorld, onHome, 
     if (hexEquals(h, world.at)) {
       setQueue([]);
       if (onCamp) onHome(returnToCamp(world), 'The squad is back at camp. Everyone rests and heals.');
-      else if (onHill) setPhase('hill');
+      else if (onHill) openHill();
+      else if (hookDue && hexEquals(h, gardenHex)) setPhase('hook');
       else {
         const poi = poiAt(h);
         setHint(poi ? `${poi.name}. ${poi.note}` : 'The squad is here. Tap a hex to walk.');
@@ -149,6 +205,16 @@ export function OverworldScreen({ isDesktop, switcher, world, setWorld, onHome, 
       setQueue([]);
       setHint('Fog. Walk closer to see what is there.');
       return;
+    }
+    // The first walk home after the first fight goes by the wilting garden, where the Brewer is waiting.
+    if (hookDue && hexEquals(h, WORLD.camp)) {
+      const toGarden = findPath(world, gardenHex);
+      const toCamp = findPath({ ...world, at: gardenHex }, WORLD.camp);
+      if (toGarden && toCamp) {
+        setHint('Walking home by the garden.');
+        setQueue([...toGarden, ...toCamp]);
+        return;
+      }
     }
     const path = findPath(world, h);
     if (!path) {
@@ -176,6 +242,7 @@ export function OverworldScreen({ isDesktop, switcher, world, setWorld, onHome, 
   // ---- fights ----
   const finishFight = (final: FightState) => {
     if (!fightOn) return;
+    onFightEnd({ where: `${UNIT_KINDS[fightOn.enc.foes[0]].name} (overworld)`, inside: false, auto: false }, final);
     const { state, outcome } = applyFight(world, fightOn.enc, final);
     setFightOn(null);
     if (outcome === 'lost') {
@@ -186,11 +253,14 @@ export function OverworldScreen({ isDesktop, switcher, world, setWorld, onHome, 
       // After each fight the game is saved, with no fight waiting.
       onCheckpoint(state, null);
       setPhase('map');
-      setHint(OUTCOME_HINT[outcome]);
+      const firstWin = outcome === 'won' && !hookDue && hookPending(story, roster, state.defeated);
+      setHint(firstWin ? 'The beast is down. Your garden has looked wrong all week. Head home and see what is wrong with it.' : OUTCOME_HINT[outcome]);
     }
   };
 
   if (phase === 'fight' && fightOn) {
+    const room = encounterRoom(fightOn.enc, fightOn.seed);
+    const roomLine = `${TERRAIN[room.tile].name}, ${ROOM_MODIFIERS[room.modifier].name.toLowerCase()}. ${ROOM_MODIFIERS[room.modifier].note} `;
     return (
       <FightScreen
         key={`${fightOn.enc.id}-${fightOn.seed}`}
@@ -198,8 +268,9 @@ export function OverworldScreen({ isDesktop, switcher, world, setWorld, onHome, 
         session={{
           fight: fightOn.state,
           seed: fightOn.seed,
-          intro: `A ${fightOn.enc.foes.map((f) => UNIT_KINDS[f].name.toLowerCase()).join(' and a ')} bars the way. Retreat sends the squad back to camp.`,
+          intro: `A ${fightOn.enc.foes.map((f) => UNIT_KINDS[f].name.toLowerCase()).join(' and a ')} bars the way. ${roomLine}${firstStrikeLine(world.leader)}Retreat sends the squad back to camp.`,
           onDone: finishFight,
+          onSeen,
           onProgress: (state) => {
             const fallen = world.squad.filter((m) => state.units.some((u) => u.id === m.kind && !u.alive)).map((m) => m.kind);
             if (fallen.length) onFallen(fallen);
@@ -209,9 +280,19 @@ export function OverworldScreen({ isDesktop, switcher, world, setWorld, onHome, 
     );
   }
 
+  const finishHook = () => {
+    // The Brewer joins the squad and the roster, and the walk home carries on from the garden.
+    joined.current = true;
+    onJoinBrewer();
+    setPhase('map');
+    const path = findPath(world, WORLD.camp);
+    setHint('The Brewer joined the squad at level 1. Heading home.');
+    if (path) setQueue(path);
+  };
+
   // ---- layout ----
   const overlay = (
-    <OverworldOverlay board={WORLD.board} hexSize={hexSize} explored={explored} pois={WORLD.pois} beasts={beasts} tracks={tracks} tokens={tokens} path={queue} />
+    <OverworldOverlay board={WORLD.board} hexSize={hexSize} explored={explored} pois={WORLD.pois} beasts={beasts} tracks={tracks} party={party} path={queue} />
   );
 
   const squadRows = world.squad.map((m) => (
@@ -253,24 +334,33 @@ export function OverworldScreen({ isDesktop, switcher, world, setWorld, onHome, 
 
   const cards = (
     <>
+      {phase === 'hook' && (
+        <StoryCard title="The wilting garden" lines={linesFor('hook', ['hunter', 'brewer'])}>
+          <p className="story-join">The Brewer joins the squad at level 1.</p>
+          <div className="setup-go">
+            <button type="button" className="act-go" onClick={finishHook}>
+              Go home together
+            </button>
+          </div>
+        </StoryCard>
+      )}
       {phase === 'hill' && (
-        <div className="fight-end" role="dialog" aria-label="The Mossback hill">
-          <h2>The Mossback hill</h2>
-          {canEnterHill(world) ? (
+        <StoryCard title={canEnterHill(world, beenInside) && hillLines.length ? 'Warm ground' : 'The Mossback hill'} lines={hillLines}>
+          {canEnterHill(world, beenInside) ? (
             <>
-              <p>The ground is warm and slowly rises and falls, like breathing. Go in?</p>
+              <p>{hillLines.length ? 'Go in?' : 'The ground is warm and slowly rises and falls, like breathing. Go in?'}</p>
               <div className="setup-go">
                 <button type="button" onClick={() => setPhase('map')}>
                   Not yet
                 </button>
-                <button type="button" className="act-go" onClick={() => setPhase('inside')}>
+                <button type="button" className="act-go" onClick={onEnter}>
                   Enter
                 </button>
               </div>
             </>
           ) : (
             <>
-              <p>The ground is warm and the moss moves when you are not looking. You are not ready to go in. Someone who knows plants should see this first.</p>
+              <p>{hillLines.length ? 'You are not ready to go in.' : 'The ground is warm and the moss moves when you are not looking. You are not ready to go in. Someone who knows plants should see this first.'}</p>
               <div className="setup-go">
                 <button type="button" className="act-go" onClick={() => setPhase('map')}>
                   Step back
@@ -278,18 +368,7 @@ export function OverworldScreen({ isDesktop, switcher, world, setWorld, onHome, 
               </div>
             </>
           )}
-        </div>
-      )}
-      {phase === 'inside' && (
-        <div className="fight-end" role="dialog" aria-label="Inside the Mossback">
-          <h2>Inside the Mossback</h2>
-          <p>The corpse map is milestone 8 and is not built yet. For now the squad turns back at the mouth of the hill.</p>
-          <div className="setup-go">
-            <button type="button" className="act-go" onClick={() => setPhase('map')}>
-              Walk back out
-            </button>
-          </div>
-        </div>
+        </StoryCard>
       )}
     </>
   );
@@ -315,7 +394,7 @@ export function OverworldScreen({ isDesktop, switcher, world, setWorld, onHome, 
             {hintLine}
             {mapActions}
           </section>
-          <p className="keys muted">Click a hex to walk there. Drag or scroll to look around. Right click for details. A beast stops the walk and starts a fight. Retreat sends the squad back to camp.</p>
+          <p className="keys muted">Click a hex to walk there. Drag or scroll to look around. Right click for details. A beast stops the walk and opens a battle room. Retreat sends the squad back to camp.</p>
         </aside>
       ) : (
         <footer className="bottombar fight-bottom overworld-bottom">

@@ -1,8 +1,12 @@
 import { HERO_KINDS, type KindId } from '../fight/rules';
 import { CAMP, type ResourceId } from '../camp/items';
 import { bury, newCamp, type CampState } from '../camp/camp';
+import { PATHS, XP, type Progress } from '../camp/levels';
 import { WORLD } from '../overworld/map';
 import { newOverworld, withoutFallen, type OverworldState } from '../overworld/world';
+import { chamberOfFight, dropFallen, reshapeCorpse, type CorpseState } from '../corpse/corpse';
+import type { DungeonState } from '../corpse/dungeon';
+import { ENTRY_KINDS, newStory, type StoryState } from '../story/story';
 
 // Saving (milestone 7). One slot, autosave only, kept in the browser. This file is plain data and rules with no
 // drawing, so what is saved and what a load puts back can be tested without a browser.
@@ -10,10 +14,12 @@ import { newOverworld, withoutFallen, type OverworldState } from '../overworld/w
 // Save points, as the PRD gives them:
 // - at camp: every change there, and every time the squad gets home;
 // - on the overworld: when the squad leaves camp, when a fight starts and after each fight;
-// - in a corpse: on entering each chamber (the corpse map is milestone 8; it will call the same save).
-// A fight is never saved halfway. The save written when it began says "this fight is waiting", so closing the tab
-// in the middle puts you back at its start. A death is the one exception: the hero is struck from the squad and
-// the roster at once, so reloading cannot undo it.
+// - in a corpse (milestone 8): on walking in, on entering each chamber, when a fight starts, after each fight and
+//   on walking out.
+// A fight on the land is never saved halfway. The save written when it began says "this fight is waiting", so closing
+// the tab in the middle puts you back at its start. Inside a corpse (milestone 16) the open dungeon is saved whole at
+// each save point, so a reload carries on from the last one: a fight starting, a hero falling or a fight ending. A death
+// is saved the moment it happens: the hero is struck from the squad and the roster at once, so reloading cannot undo it.
 
 export const SAVE_KEY = 'gardener-of-giants-claude/save';
 export const SAVE_VERSION = 1;
@@ -34,6 +40,12 @@ export interface Snapshot {
   fight: PendingFight | null;
   /** How many fights have begun, so each gets its own seed. */
   fights: number;
+  /** Is the squad inside the Mossback? Only while it is out. */
+  inside: boolean;
+  /** The Mossback as the squad left it: fog, cleared chambers, finds taken, and while inside, where it stands and what it carries. Null until first entered. */
+  corpse: CorpseState | null;
+  /** The story so far: which moments were shown and which creatures are in the journal. Saves from before milestone 11 have none and start it empty. */
+  story: StoryState;
 }
 
 /** Where the save lives. The browser's local storage in the game; a plain object in tests. */
@@ -92,7 +104,7 @@ export function browserStore(key: string = SAVE_KEY): Store {
 
 /** A new game: camp with only the Hunter, nothing out on the map. */
 export function freshSnapshot(): Snapshot {
-  return { version: SAVE_VERSION, camp: newCamp(), world: newOverworld(['hunter']), out: false, fight: null, fights: 0 };
+  return { version: SAVE_VERSION, camp: newCamp(), world: newOverworld(['hunter']), out: false, fight: null, fights: 0, inside: false, corpse: null, story: newStory() };
 }
 
 /** Seed for the nth fight of a game. */
@@ -107,18 +119,27 @@ export function fightSeed(n: number): number {
  * - a fight that names a beast that is not there, or is already beaten, is dropped.
  */
 export function settle(snap: Snapshot): Snapshot {
-  let { camp, world, out, fight } = snap;
+  let { camp, world, out, fight, inside, corpse } = snap;
   if (out && !world.squad.length) out = false;
   if (!out) fight = null;
+  if (!out || !corpse) inside = false;
+  // Nothing is carried outside the corpse: a crew that fell lost it, and a squad that walked out banked it. The open
+  // dungeon only lives while the squad is inside.
+  if (!inside && corpse && (corpse.pack.length || Object.keys(corpse.slots).length || corpse.dungeon)) corpse = { ...corpse, slots: {}, pack: [], dungeon: undefined };
   if (fight) {
-    const enc = WORLD.encounters.find((e) => e.id === fight!.enc);
-    if (!enc || world.defeated.includes(enc.id)) fight = null;
+    // Inside a corpse there is no waiting fight since milestone 16: the dungeon itself is saved. A save from before keeps
+    // the squad where it stood and the creatures wake again as it stands there.
+    if (chamberOfFight(fight.enc)) fight = null;
+    else {
+      const enc = WORLD.encounters.find((e) => e.id === fight!.enc);
+      if (inside || !enc || world.defeated.includes(enc.id)) fight = null;
+    }
   }
   if (!out && !camp.going.length && camp.roster.length) {
     const going = camp.roster.slice(0, 1);
     camp = { ...camp, going, leader: going[0] };
   }
-  return { ...snap, camp, world, out, fight };
+  return { ...snap, camp, world, out, fight, inside, corpse };
 }
 
 /**
@@ -127,7 +148,9 @@ export function settle(snap: Snapshot): Snapshot {
  */
 export function buryFallen(snap: Snapshot, fallen: KindId[]): Snapshot {
   if (!fallen.length) return snap;
-  return { ...snap, camp: bury(snap.camp, fallen), world: withoutFallen(snap.world, fallen) };
+  const world = withoutFallen(snap.world, fallen);
+  const corpse = snap.corpse && dropFallen(snap.corpse, world.squad.map((m) => m.kind));
+  return { ...snap, camp: bury(snap.camp, fallen), world, corpse };
 }
 
 export function encode(snap: Snapshot): string {
@@ -158,12 +181,75 @@ export function decode(text: string | null): Snapshot | null {
   if (!c.resources || !(Object.keys(CAMP.startResources) as ResourceId[]).every((id) => isNum((c.resources as Record<string, unknown>)[id]))) return null;
   if (!isStrings(c.gear) || !isStrings(c.artifacts) || !c.kit || !isNum(c.kit.bombs) || !isNum(c.kit.salves) || !isKind(c.leader)) return null;
   if (!Array.isArray(w.squad) || !w.squad.every((m) => m && isKind(m.kind) && isNum(m.hp) && isNum(m.maxHp))) return null;
-  if (!isKind(w.leader) || !isHex(w.at) || !Array.isArray(w.trail) || !w.trail.every(isHex) || !isStrings(w.explored) || !isStrings(w.defeated)) return null;
+  if (!isKind(w.leader) || !isHex(w.at) || !isStrings(w.explored) || !isStrings(w.defeated)) return null;
+  // Saves from before milestone 15 also carry the overworld trail followers stood on. The squad is one token now, so it is dropped.
+  const world: OverworldState = { leader: w.leader, squad: w.squad as OverworldState['squad'], at: w.at as OverworldState['at'], explored: w.explored, defeated: w.defeated };
   const f = r.fight as PendingFight | null | undefined;
   const fight = f && typeof f.enc === 'string' && isNum(f.seed) ? { enc: f.enc, seed: f.seed } : null;
   const defaults = newCamp();
-  const camp: CampState = { ...defaults, ...(c as CampState), loadouts: { ...defaults.loadouts, ...(c.loadouts ?? {}) } };
-  return settle({ version: SAVE_VERSION, camp, world: w as OverworldState, out: r.out, fight, fights: isNum(r.fights) ? r.fights : 0 });
+  const camp: CampState = {
+    ...defaults,
+    ...(c as CampState),
+    loadouts: { ...defaults.loadouts, ...(c.loadouts ?? {}) },
+    heroes: readHeroes(c.heroes),
+    garden: readGarden(c.garden),
+    hutBuilt: c.hutBuilt === true,
+  };
+  const read = readCorpse(r.corpse);
+  // A corpse saved on an older drawing of the map (before milestone 14) is moved to the mouth of this one, and a fight
+  // that was waiting in a chamber is dropped: the squad no longer stands where it began. Walking back in starts it again.
+  const corpse = read && reshapeCorpse(read);
+  const reshaped = !!read && corpse !== read;
+  return settle({ version: SAVE_VERSION, camp, world, out: r.out, fight: reshaped && fight && chamberOfFight(fight.enc) ? null : fight, fights: isNum(r.fights) ? r.fights : 0, inside: r.inside === true && !!corpse, corpse, story: readStory(r.story) });
+}
+
+/** Experience and paths (milestone 12). A save from before it has none: everyone is at level 1. A damaged entry is dropped. */
+function readHeroes(x: unknown): CampState['heroes'] {
+  const out: CampState['heroes'] = {};
+  if (!x || typeof x !== 'object') return out;
+  for (const [k, v] of Object.entries(x as Record<string, unknown>)) {
+    const p = v as Partial<Progress> | null;
+    if (!isKind(k) || !p || !isNum(p.xp) || !isNum(p.level)) continue;
+    out[k] = { xp: Math.max(0, p.xp), level: Math.max(1, Math.min(XP.maxLevel, Math.floor(p.level))), path: typeof p.path === 'string' && PATHS[p.path]?.hero === k ? p.path : null };
+  }
+  return out;
+}
+
+/** The garden (milestone 12). Asleep and at level 0 when the save has none. */
+function readGarden(x: unknown): CampState['garden'] {
+  const g = x && typeof x === 'object' ? (x as Partial<CampState['garden']>) : {};
+  return { awake: g.awake === true, level: isNum(g.level) ? Math.max(0, Math.min(CAMP.garden.maxLevel, Math.floor(g.level))) : 0 };
+}
+
+/** The story part of a save. A save from before milestone 11 has none, and a damaged one keeps only what it can read. */
+function readStory(x: unknown): StoryState {
+  const s = x && typeof x === 'object' ? (x as Partial<StoryState>) : {};
+  const bestiary = Array.isArray(s.bestiary) ? s.bestiary.filter((k): k is KindId => typeof k === 'string' && (ENTRY_KINDS as string[]).includes(k)) : [];
+  return { seen: isStrings(s.seen) ? s.seen : [], bestiary: [...new Set(bestiary)] };
+}
+
+/** The corpse part of a save, or null when it is missing or does not look right (saves from before milestone 8 have none). */
+function readCorpse(x: unknown): CorpseState | null {
+  if (!x || typeof x !== 'object') return null;
+  const c = x as Partial<CorpseState>;
+  if (!isHex(c.at) || !Array.isArray(c.trail) || !c.trail.every(isHex) || !isStrings(c.explored) || !isStrings(c.entered)) return null;
+  if (!isStrings(c.cleared) || !isStrings(c.taken) || !isStrings(c.done) || !isStrings(c.pack) || typeof c.chamber !== 'string' || !isNum(c.seed)) return null;
+  if (!c.slots || typeof c.slots !== 'object' || !Object.entries(c.slots).every(([k, v]) => isKind(k) && isStrings(v))) return null;
+  return { ...(c as CorpseState), prev: typeof c.prev === 'string' ? c.prev : null, shape: isNum(c.shape) ? c.shape : undefined, dungeon: readDungeon(c.dungeon) };
+}
+
+/**
+ * The open dungeon inside a corpse (milestone 16), or undefined when it is missing or damaged: then a fresh one is made
+ * where the squad stands, with every creature not yet beaten back in its chamber.
+ */
+function readDungeon(x: unknown): DungeonState | undefined {
+  if (!x || typeof x !== 'object') return undefined;
+  const d = x as Partial<DungeonState>;
+  const unitsOk = Array.isArray(d.units) && d.units.every((u) => u && typeof u.id === 'string' && typeof u.kind === 'string' && isHex(u.hex) && isNum(u.hp) && isNum(u.maxHp) && typeof u.alive === 'boolean' && Array.isArray(u.kit));
+  const t = d.turns;
+  const turnsOk = !!t && typeof t === 'object' && !!t.clocks && typeof t.clocks === 'object' && isNum(t.time);
+  if (!unitsOk || !turnsOk || !isNum(d.round) || !isNum(d.rng) || !isStrings(d.awake) || !d.ground || typeof d.ground !== 'object') return undefined;
+  return { ...(d as DungeonState), lastSeen: d.lastSeen && typeof d.lastSeen === 'object' ? d.lastSeen : {}, battles: d.battles && typeof d.battles === 'object' ? d.battles : {} };
 }
 
 export function saveGame(store: Store, snap: Snapshot): void {
