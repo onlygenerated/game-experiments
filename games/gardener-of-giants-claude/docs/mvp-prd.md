@@ -187,7 +187,7 @@ To check these, the build keeps a simple local log of each fight's result and ea
 
 ## Build order
 
-Twelve MVP milestones (a fight redesign adds 13 to 21 after the list), each small enough to be one coding prompt and each playable on a phone when done. Each one names what it needs from earlier milestones, so it can be handed over on its own.
+Twelve MVP milestones (a fight redesign adds 13 to 22 after the list), each small enough to be one coding prompt and each playable on a phone when done. Each one names what it needs from earlier milestones, so it can be handed over on its own.
 
 1. **Shell and hex board:** an empty web page with the adaptive phone and desktop layout, a hex board that draws and scrolls, tap and mouse input, and the theme file with placeholder colors. Done when a hex can be tapped on a phone and on a desktop.
 2. **Fight engine:** bring over Sightline's classic simultaneous turns, with ghost planning, ally swaps and chains, clashes that stop one hex short, sight lines, cover, fog by sight range, wind-ups and no friendly fire. Uses 1. Done when a test fight of two heroes against two enemies plays start to finish.
@@ -393,7 +393,7 @@ Phil asked for Sightline's tick clock as an alternate battle system (Dec 15). It
 
 ## Fight redesign
 
-Phil asked for this on Dec 15, after turn order was built. It changes where and how fights are played, in milestones 13 to 21 that follow the original twelve. Milestones 13, 14 and 15 are built (their defaults are below). On Dec 16 Phil changed the plan again: fights become an open dungeon with one leader and a turn strip. The old milestone 16 is replaced by milestones 16 to 21 below, which are still the plan.
+Phil asked for this on Dec 15, after turn order was built. It changes where and how fights are played, in milestones 13 to 22 that follow the original twelve. Milestones 13, 14 and 15 are built (their defaults are below). On Dec 16 Phil changed the plan again: fights become an open dungeon with one leader and a turn strip. The old milestone 16 is replaced by milestones 16 to 21 below, which are still the plan.
 
 ### Rules as built in milestones 13 to 15
 
@@ -415,7 +415,7 @@ Phil asked for these on Dec 16, before more balance work. They replace rules 1 a
 4. **AI companions.** Other heroes are AI-controlled with a stance: follow, guard leader, hang back and shoot, or hold position.
 5. **Aiming.** Tapping an enemy sets the leader's target. One-tap orders let the player give a companion a target ("focus this one") or a spot ("go here") without taking control of it. Every hero's current target is visible on the map.
 6. **Swap leader.** The player can make any living hero the leader at any time, and the old leader returns to AI.
-7. **Overland.** Meeting a beast overland still opens a battle room with its ground and modifier, but the room uses these same rules by default. The rounds and turn-order modes stay reachable as a setting for now.
+7. **Overland.** Meeting a beast overland still opens a battle room with its ground and modifier, but the room uses these same rules by default. The rounds and turn-order modes stay reachable as a test-only setting for now and are removed before the final version (milestone 22).
 
 ### Milestone 13: in-place turn-order fights on the current map
 
@@ -501,7 +501,7 @@ Uses 16 and 17. Done when each companion can be set to follow, guard leader, han
 
 ### Milestone 19: overland battle rooms use the new rules by default
 
-Uses 15 to 18. Done when meeting a beast overland opens a battle room with its ground and modifier that plays by the open-dungeon rules by default, and the rounds and turn-order modes are still reachable from a setting.
+Uses 15 to 18. Done when meeting a beast overland opens a battle room with its ground and modifier that plays by the open-dungeon rules by default, and the rounds and turn-order modes are still reachable from a test-only setting.
 
 - **Tests that will need rewriting:** `room.test.ts` and `overworld.test.ts`, `fight.test.ts` and `turns.test.ts` where they assume the toggle default, and the settings tests.
 
@@ -520,7 +520,13 @@ Uses 16 to 20. Done when the balance targets hold again: 80 to 90% wins, early r
 - Open dungeons change these numbers, since creatures can now reach the party from several sides and companions act on their own. Re-measure all of them.
 - **Tests that will need rewriting:** the balance-log checks in `growth.test.ts` and any test that pins win counts or hit points lost.
 
-### Open questions for the fight redesign
+### Decisions for the fight redesign (Phil, Dec 16)
 
-- Can an AI-controlled companion die permanently, or only go down unless the leader falls? Not decided.
-- Are the rounds and turn-order modes removed after playtests of the new rules? Not decided.
+- AI-controlled companions have permadeath, the same as any hero. There is no "down unless the leader falls" state.
+- The rounds and turn-order fight modes stay reachable as a test-only setting for now. They are removed before the final version, which has one fight style only (see milestone 22).
+
+### Milestone 22: remove the old fight modes (later)
+
+Uses 16 to 21. Done when the rounds and turn-order modes, their toggle and their code are gone and the game has one fight style. Not started until Phil says so, and after the rebalance in milestone 21 settles on the new rules.
+
+- **Tests that will need rewriting:** tests that still exercise rounds or turn order directly (`fight.test.ts`, `turns.test.ts`, `kits.test.ts`, `living.test.ts`, `auto.test.ts`) and the settings tests.

@@ -284,8 +284,8 @@ Fights build on Sightline's classic mode, not its tick clock, which played less 
 - **Turn strip:** a row of portraits shows who acts next. Choosing an action previews where the leader lands in the strip before you confirm.
 - **AI companions and orders:** the other heroes are AI-controlled with a stance: follow, guard leader, hang back and shoot, or hold position. Tapping an enemy sets the leader's target. One-tap orders give a companion a target ("focus this one") or a spot ("go here") without taking control of it. Every hero's current target is visible on the map.
 - **Swap leader:** you can make any living hero the leader at any time, and the old leader returns to AI.
-- **Which system:** the open-dungeon rules above are the plan for everywhere. Until they are built, turn order is the only system inside corpses, and the simultaneous rounds stay for overland battles. The rounds and turn-order modes stay reachable as a setting for now.
-- **Permadeath:** a hero who dies is gone for good. The fight goes on with whoever is left. If the whole squad dies, you return to base and can send other heroes. The game ends when you can't field a squad, as Recruiting and losing describes.
+- **Which system:** the open-dungeon rules above are the plan for everywhere. Until they are built, turn order is the only system inside corpses, and the simultaneous rounds stay for overland battles. The rounds and turn-order modes stay reachable as a test-only setting for now and are removed before the final version, which has one fight style only.
+- **Permadeath:** a hero who dies is gone for good, AI-controlled companions included (Phil decided Dec 16: they die like any hero). The fight goes on with whoever is left. If the whole squad dies, you return to base and can send other heroes. The game ends when you can't field a squad, as Recruiting and losing describes.
 - **Difficulty:** aim for players to win 80 to 90% of fights, especially early while they are learning.
 
 ### Recruiting and losing
@@ -381,5 +381,3 @@ Ways to widen the gap from Breath of the Wild:
 - How does this connect to Unfolding and its portals, if at all?
 - Is there a later use for dungeon actions changing the surface?
 - Which parts of Unfolding's dungeon system carry over into expeditions?
-- Can an AI-controlled companion die permanently, or only go down unless the leader falls? (Fight redesign, not decided.)
-- Are the rounds and turn-order modes removed after playtests of the open-dungeon rules? (Not decided.)
