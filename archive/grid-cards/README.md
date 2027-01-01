@@ -1,3 +1,5 @@
+> Archived January 2027: explored out. The variant sweep answered the questions it was built to ask.
+
 # Grid Card Prototype
 
 A mechanics test, not a game. Built to answer two questions:

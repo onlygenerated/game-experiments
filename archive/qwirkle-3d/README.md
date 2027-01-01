@@ -1,3 +1,5 @@
+> Archived January 2027: it was only ever a spec and was never built.
+
 # Qwirkle 3D
 
 Qwirkle played in a cubic lattice. Same 108-piece set, same line rule — but the
