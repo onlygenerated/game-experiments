@@ -60,4 +60,4 @@ Describe what the player does over and over at three sizes:
 | A combo | Can I break the game and enjoy it? | You try another build on purpose |
 | A look | Would I know a screenshot as this game? | You'd know it and can tell what to tap |
 
-Then three more: when did you first smile, when did you first get lost, and would you open it again tomorrow?
+Then three more: when did you first smile, when did you first get lost, and would you open it again tomorrow? More on choices and playtests is under Learning in [resources.md](resources.md).
