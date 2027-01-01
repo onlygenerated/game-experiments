@@ -1,20 +1,41 @@
 # game-experiments
 
-Small game prototypes, one folder each under `games/`. Every game is
-self-contained and runs on its own.
+The home for our game-making: how we design, how we build, what to avoid, what we've tried and
+what we've learned. New games start here. A game that proves itself moves to its own repo.
+
+Start with the [docs index](docs/README.md). Agents start with [AGENTS.md](AGENTS.md).
+
+## Games
 
 | Game | What it is | State |
 |---|---|---|
 | [`unfolding`](games/unfolding/) | A roguelike about many worlds, each with its own rulebook and one hero; the AI plays, you can take over. | Playable, in progress |
-| [`grid-cards`](games/grid-cards/) | Place a card on a grid, score every line it joins. Three boards (grid, hex sprawl, rooms) and thirty scoring variants. | Playable, explored out |
+| [`sightline`](games/sightline/) | Hex-grid squad tactics for phones: plan your heroes, then watch the round play out. | Playable proof of concept |
 | [`bury`](games/bury/) | Nine cards, seven positions, a pip cap; buried cards come back with the ghost of that line. | Playable prototype |
 | [`kangaroo`](games/kangaroo/) | A word toy for finding kangaroo words (`lager` carries `ale`) by stripping letters off tile racks. | Playable |
-| [`qwirkle-3d`](games/qwirkle-3d/) | Qwirkle in a cubic lattice — a placement joins three lines instead of two. | Spec only |
+| [Gardener of Giants](https://github.com/onlygenerated/gardener-of-giants) | Salvage dead giants, then heal living ones. | Moved to its own repo |
+| [The Walking Hills](https://github.com/onlygenerated/the-walking-hills) | Creature fights with one lane per hero. | Moved to its own repo |
+| [`grid-cards`](archive/grid-cards/) | Place a card on a grid and score every line it joins. | Archived, explored out |
+| [`qwirkle-3d`](archive/qwirkle-3d/) | Qwirkle in a cubic lattice. | Archived, spec only |
+
+## Layout
+
+- `docs/`: design, development, mechanics, lessons and tropes to avoid.
+- `games/`: games being tried now.
+- `archive/`: games we're done with, kept for reference.
+- `template/`: the starter folder for a new game.
+- `site/`: the landing page and redirects.
+- `tools/`: environment infrastructure such as commit signing and headless Chromium launch. No game logic.
+
+## Running things
 
 ```bash
-npm install                      # once, at the root — it's a workspace
-cd games/grid-cards && npm run dev
+npm install                      # once, at the root (it's a workspace over games/*)
+cd games/unfolding && npm run dev
+npm test                         # every game's tests, from the root
 ```
+
+Archived games and `template/` are outside the workspace. Run `npm install` inside their folder.
 
 ## Browsing them all
 
@@ -22,23 +43,9 @@ cd games/grid-cards && npm run dev
 every game behind it:
 
 ```bash
-npm install
 npm run site            # builds each game into _site/<game>/
 npm run site:preview    # http://localhost:4300
 ```
 
 On every push to `main`, `.github/workflows/pages.yml` builds the same `_site/`
 and publishes it with GitHub Pages (Settings → Pages → Source: GitHub Actions).
-
-When you add a game, give it a `build` script that writes `dist/index.html`
-with a relative base (`base: './'` in Vite), and add a card to `site/index.html`.
-
-`docs/reference/` holds reference guides (genre principles, Phil's taste) that games can
-follow; each game's own plan says which.
-
-`CLAUDE.md` has the guidelines that apply across all of them. The short version:
-each game is genuinely its own game, ship something playable before you write
-much down, and measure only when playing it can't settle a question.
-
-`tools/` at the root is environment infrastructure — commit signing, headless
-Chromium launch. No game logic lives there.

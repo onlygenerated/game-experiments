@@ -42,6 +42,9 @@
   .play:hover { filter: brightness(1.08); }
   .more { color: var(--muted); font-size: 14px; }
   .more:hover { color: var(--ink); }
+  .archived { margin-top: 40px; color: var(--muted); font-size: 15px; }
+  .archived h2 { font-size: 17px; margin: 0 0 8px; color: var(--ink); }
+  .archived ul { margin: 0; padding-left: 20px; }
   footer { margin-top: 40px; color: var(--muted); font-size: 14px; }
   a { color: inherit; }
 </style>
@@ -60,16 +63,6 @@
         <a class="play" href="./unfolding/">Play</a>
         <a class="more" href="./unfolding/sim.html">Branch simulator</a>
         <a class="more" href="https://github.com/onlygenerated/game-experiments/tree/main/games/unfolding">Source</a>
-      </div>
-    </article>
-
-    <article class="card">
-      <span class="tag">Card placement · explored out</span>
-      <h2>Grid cards</h2>
-      <p>Place a card on a grid and score every line it joins. Three boards (grid, hex sprawl, rooms) and thirty scoring variants.</p>
-      <div class="links">
-        <a class="play" href="./grid-cards/">Play</a>
-        <a class="more" href="https://github.com/onlygenerated/game-experiments/tree/main/games/grid-cards">Source</a>
       </div>
     </article>
 
@@ -102,16 +95,15 @@
         <a class="more" href="https://github.com/onlygenerated/game-experiments/tree/main/games/kangaroo">Source</a>
       </div>
     </article>
-
-    <article class="card">
-      <span class="tag">Spec only · not built</span>
-      <h2>Qwirkle 3D</h2>
-      <p>The Qwirkle set and line rule in a cubic lattice, so a placement joins three lines instead of two. Nothing playable yet.</p>
-      <div class="links">
-        <a class="more" href="https://github.com/onlygenerated/game-experiments/tree/main/games/qwirkle-3d">Read the spec</a>
-      </div>
-    </article>
   </div>
+
+  <section class="archived">
+    <h2>Archived</h2>
+    <ul>
+      <li><a href="https://github.com/onlygenerated/game-experiments/tree/main/archive/grid-cards">Grid cards</a>: card placement, explored out.</li>
+      <li><a href="https://github.com/onlygenerated/game-experiments/tree/main/archive/qwirkle-3d">Qwirkle 3D</a>: a spec that was never built.</li>
+    </ul>
+  </section>
 
   <footer>Built from <a href="https://github.com/onlygenerated/game-experiments">onlygenerated/game-experiments</a> by <code>npm run site</code>.</footer>
 </main>
