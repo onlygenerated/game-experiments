@@ -88,6 +88,7 @@ canvas, plain TS, or something else entirely, take it.
 - No backend, no persistence, no accounts, unless the game is about that.
 - Runs on a phone. Touch is not a port; design for it as you go.
 - Tunable numbers in one place, so balance is an edit and not a search.
+- Before adding a tool, library or asset source, check [resources.md](resources.md), and ask Phil before installing anything new.
 
 ## Starting a new game
 
